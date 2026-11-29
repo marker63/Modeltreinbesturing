@@ -3417,10 +3417,12 @@ public static class Tests
     private static string? _traject2Klaar445;
     internal static VerkenStatus StartStatus445(VerkenInstellingen ins)
     {
-        if (Environment.GetEnvironmentVariable("MARCO2_TRAJECT2") != "1") return new VerkenStatus { Instellingen = ins };
-        // het tweede traject eerst helemaal verkennen (zoals Marco deed), daarna met die kennis op de hoofdbaan verder
-        if (_traject2Klaar445 is null) TweedeTrajectRun();
-        var st = VerkenStatus.VanJson(_traject2Klaar445!)!;
+        var t2 = Environment.GetEnvironmentVariable("MARCO2_TRAJECT2");
+        if (t2 is not ("1" or "onaf")) return new VerkenStatus { Instellingen = ins };
+        // het tweede traject eerst helemaal verkennen (zoals Marco deed), daarna met die kennis op de hoofdbaan verder.
+        // BUG #447: MARCO2_TRAJECT2=onaf = de half verkende stand van Marco (139 nog niet verkend); met MARCO2_TWEE=1 moet de verkenner dan vragen de loc terug te zetten.
+        if (t2 == "1" && _traject2Klaar445 is null) TweedeTrajectRun();
+        var st = VerkenStatus.VanJson(t2 == "1" ? _traject2Klaar445! : File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "testdata", "voortgang_traject2_2026-11-29.json")))!;
         st.Instellingen = ins;
         st.Module = 2;
         st.Module2!.LocMelder = 0; st.Module2.LocVia = 0;
@@ -3449,6 +3451,14 @@ public static class Tests
                 Baanverkenner.Kern.Simulatie.MiniworldBaan.Sectiescheidingen = false;
                 if (double.TryParse(Environment.GetEnvironmentVariable("MARCO2_SCHEIDING_KANS"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var kansVast)) sim.KansVastOpGrens = kansVast;
                 sim.BuurwisselHeftKruisKortsluitingOp = variant == "streng";
+                // BUG #447: MARCO2_TWEE=1 = het tweede traject (132-144, fysiek los van de hoofdbaan) zit in dezelfde simulatie; alleen met de hand bereikbaar
+                if (Environment.GetEnvironmentVariable("MARCO2_TWEE") == "1")
+                {
+                    var A2 = Baanverkenner.Kern.Simulatie.SimulatieBaan.Eind.A; var B2 = Baanverkenner.Kern.Simulatie.SimulatieBaan.Eind.B;
+                    var t139 = sim.NieuweSectie(139, 110, 10); var t132 = sim.NieuweSectie(132, 120, 10); var t133 = sim.NieuweSectie(133, 100, 11);
+                    var t136 = sim.NieuweSectie(136, 130, 12); var t144 = sim.NieuweSectie(144, 90, 12); var t143 = sim.NieuweSectie(143, 100, 12);
+                    sim.Verbind(t139, B2, t132, A2); sim.Verbind(t132, B2, t133, A2); sim.Verbind(t133, B2, t136, A2); sim.Verbind(t136, B2, t144, A2); sim.Verbind(t144, B2, t143, A2);
+                }
                 // BUG #421: MARCO2_RUIS=1 = ruis zoals in de hardwarelogs (niet-bestaande melder 268, soms gemiste 24/129)
                 if (Environment.GetEnvironmentVariable("MARCO2_RUIS") == "1") { sim.KansNietBestaandeMelder = 0.05; sim.GemisteMelders[24] = 0.1; sim.GemisteMelders[129] = 0.1; }
                 // BUG #396: MARCO2_STIL=1 = Dinamo meldt bij de start niet dat de loc al op een melder staat (alleen wijzigingen)
@@ -3463,7 +3473,7 @@ public static class Tests
                 var v = new BaanVerkenner2(sim, ins, klok, log, (kop, tekst) =>
                 {
                     var m = System.Text.RegularExpressions.Regex.Match(tekst, @"met de hand op melder (\d+)");
-                    if (kop == "Loc terugzetten" && m.Success) sim.ZetLocOpMelder(int.Parse(m.Groups[1].Value));
+                    if (kop is "Loc terugzetten" or "Loc naar het volgende traject" && m.Success) sim.ZetLocOpMelder(int.Parse(m.Groups[1].Value));
                     return Task.FromResult(true);
                 }, StartStatus445(ins));
                 using var cts = new CancellationTokenSource();
@@ -3485,7 +3495,13 @@ public static class Tests
                     var st412 = VerkenStatus.VanJson(v.Status.AlsJson())!;
                     st412.VoorControle(klok.Nu);
                     var log412 = new VerkenLog(klok);
-                    var v412 = new BaanVerkenner2(sim, ins, klok, log412, (kop, tekst) => Task.FromResult(true), st412);
+                    var v412 = new BaanVerkenner2(sim, ins, klok, log412, (kop, tekst) =>
+                    {
+                        // zoals Marco: de loc met de hand op de gevraagde melder zetten (BUG #447: ook op een ander traject)
+                        var m = System.Text.RegularExpressions.Regex.Match(tekst, @"met de hand op melder (\d+)");
+                        if (m.Success) sim.ZetLocOpMelder(int.Parse(m.Groups[1].Value));
+                        return Task.FromResult(true);
+                    }, st412);
                     int onderVoor = sim.OnderLocOmgezet; var t412 = klok.Nu; string einde412 = "klaar";
                     using var cts412 = new CancellationTokenSource();
                     klok.Getikt += nu => { if ((nu - t412).TotalHours > 6) cts412.Cancel(); };
@@ -3534,7 +3550,7 @@ public static class Tests
                 v = new BaanVerkenner2(sim, ins, klok, log, (kop, tekst) =>
                 {
                     var m = System.Text.RegularExpressions.Regex.Match(tekst, @"met de hand op melder (\d+)");
-                    if (kop == "Loc terugzetten" && m.Success) sim.ZetLocOpMelder(int.Parse(m.Groups[1].Value));
+                    if (kop is "Loc terugzetten" or "Loc naar het volgende traject" && m.Success) sim.ZetLocOpMelder(int.Parse(m.Groups[1].Value));
                     return Task.FromResult(true);
                 }, status);
                 using var cts = new CancellationTokenSource();
@@ -3587,7 +3603,7 @@ public static class Tests
                 v = new BaanVerkenner(sim, ins, klok, log, (kop, tekst) =>
                 {
                     var m = System.Text.RegularExpressions.Regex.Match(tekst, @"met de hand op melder (\d+)");
-                    if (kop == "Loc terugzetten" && m.Success) sim.ZetLocOpMelder(int.Parse(m.Groups[1].Value));
+                    if (kop is "Loc terugzetten" or "Loc naar het volgende traject" && m.Success) sim.ZetLocOpMelder(int.Parse(m.Groups[1].Value));
                     return Task.FromResult(true);
                 }, status) { VraagJaNee = (_, _) => Task.FromResult<bool?>(true) };
                 using var cts = new CancellationTokenSource();
@@ -4007,6 +4023,18 @@ public static class Tests
             Eis(u.Contains(" voltooid") && kort <= 30, $"tweede traject + hoofdbaan (#445): voltooid en niet steeds dezelfde kortsluiting ({u[..Math.Min(200, u.Length)]})");
         }
         finally { Environment.SetEnvironmentVariable("MARCO2_TRAJECT2", null); }
+        // BUG #447 (Marco 29-11 17:43): beide trajecten in één simulatie, traject 2 nog niet af en de loc op de hoofdbaan. De verkenner moet vragen de loc op het
+        // andere traject te zetten (verkenning en controle), en dan alles verkennen en controleren.
+        Environment.SetEnvironmentVariable("MARCO2_TRAJECT2", "onaf"); Environment.SetEnvironmentVariable("MARCO2_TWEE", "1"); Environment.SetEnvironmentVariable("MARCO2_CONTROLE", "1");
+        try
+        {
+            var u = Marco2Bench("13", "gewoon");
+            var verk = u.First(x => x.StartsWith("MARCO2 start")); var ctrl = u.FirstOrDefault(x => x.StartsWith("MARCO2-CONTROLE")) ?? "geen controle";
+            var cm = System.Text.RegularExpressions.Regex.Match(ctrl, @"(\d+) van (\d+) overgangen gereden, 0 kortsluiting");
+            Eis(verk.Contains(" voltooid") && verk.Contains("melders 29/") && cm.Success && cm.Groups[1].Value == cm.Groups[2].Value,
+                $"twee losse trajecten (#447): verkenning en controle vragen de loc naar het andere traject en doen alles ({verk[..Math.Min(120, verk.Length)]} | {ctrl[..Math.Min(160, ctrl.Length)]})");
+        }
+        finally { Environment.SetEnvironmentVariable("MARCO2_TRAJECT2", null); Environment.SetEnvironmentVariable("MARCO2_TWEE", null); Environment.SetEnvironmentVariable("MARCO2_CONTROLE", null); }
     }
 
     // Snelheidsijking: Dinamo meldt een melder pas bij de volgende cyclus van 0,2 s; deze omhulling levert de meldingen van de simulatie zo af.

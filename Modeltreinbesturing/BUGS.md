@@ -3973,3 +3973,17 @@ Simulatie module 2: gelijk aan #419.
   slechter: start 5 met sectiescheiding gaf 'adressen zonder effect' leeg in plaats van [3,4,7,8,11,12], omdat 24 -> 8 (door de kruiswissel) in die rit nooit
   met de adressen omgezet gereden werd (8 -> 24 wel). Opgelost: een overgang telt als getest als hij in één van beide richtingen gereden is (regel van Marco #169:
   een wissel in de verkeerde stand valt in beide richtingen op).
+
+## #447 Meerdere fysiek gescheiden trajecten: de gebruiker vragen de loc op het volgende traject te zetten (Marco 29-11 17:43)
+- Marco: "als er 2 of meer fysiek gescheiden trajecten zijn, dat je bij de 'voltooide baan checken' op een gegeven moment mij moet vragen om de loc op het
+  volgende traject te zetten".
+- Een traject = de melders die via gereden stappen met elkaar verbonden zijn. Controle: is op het traject van de loc alles gereden (of niet te bereiken) en
+  liggen er nog open overgangen op een ander traject, dan vraagt het programma: "Zet de loc met de hand op melder X ... en klik op OK" (X = een gewone sectie,
+  geen wissel of kruising, met de meeste open punten). Daarna zoekt hij de loc op dat traject en controleert daar verder. Annuleren = dat traject overslaan.
+  Verkenning: zelfde vraag als de taken die nog open staan allemaal op een ander traject liggen.
+- Ook opgelost: de controle haalde een overgang die niet gereden kon worden en maar één keer gezien was weg als "foute waarneming" (#427); dat gebeurt niet meer
+  voor overgangen op een traject waar de loc niet geweest is.
+- Kanttekening: een traject waar de loc nog nooit geweest is, kent het programma niet; daar kan het dus niet naar vragen. Zet de loc dan zelf op dat traject
+  en hervat (zoals 29-11 15:35): de verkenner vindt de loc en gaat daar verder.
+- Simulatie (MARCO2_TWEE=1: beide trajecten in één simulatie; MARCO2_TRAJECT2=onaf: traject 2 half verkend, loc op de hoofdbaan): verkenning voltooid met 29
+  melders (na de vraag naar melder 139), controle 64 van 64 overgangen zonder kortsluiting (vraag naar melder 5 en terug). Test toegevoegd. Nog niet getest op de baan.

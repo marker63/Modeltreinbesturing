@@ -28,6 +28,7 @@ public partial class BaanVerkenner2
         var nietBereikt = new HashSet<(int, int, Richting)>();
         var pogingen = new Dictionary<(int, int, Richting), int>();
         var reden = new Dictionary<(int, int, Richting), string>();
+        var anderTraject447 = new HashSet<(int, int, Richting)>();   // BUG #447: niet gereden omdat de loc niet op dat traject is gezet
         int kortVoor = _k.Kortsluitingen, rittenVoor = _k.Ritten;
         _log.Stap($"{(tweede ? "Tweede controle" : "Controle")} van de voltooide baan (module 2): {alle.Count} bekende overgangen rijden met de bekende wisselstanden (BUG #412, nog niet getest op de baan).");
         for (int ronde = 0; ronde < 4 * alle.Count + 20; ronde++)
@@ -40,7 +41,18 @@ public partial class BaanVerkenner2
             var kaart = Dijkstra();
             var bereikbaar = open.Select(o => (O: o, Doel: new Toestand(o.Naar, o.Van, o.R)))
                                  .Where(x => kaart.Kosten.ContainsKey(x.Doel)).OrderBy(x => kaart.Kosten[x.Doel]).ToList();
-            if (bereikbaar.Count == 0) { foreach (var o in open) nietBereikt.Add(o); break; }
+            if (bereikbaar.Count == 0)
+            {
+                // BUG #447 (Marco 29-11 17:43): liggen de open overgangen op een ander, fysiek gescheiden traject, dan de gebruiker vragen de loc daar
+                // neer te zetten en daar verder controleren. Wat op dit traject niet te bereiken is, blijft 'niet gereden'.
+                var hier447 = VerbondenMet445(_k.LocMelder);
+                foreach (var o in open.Where(o => hier447.Contains(o.Van))) nietBereikt.Add(o);
+                var elders447 = open.Where(o => !hier447.Contains(o.Van)).ToList();
+                if (elders447.Count == 0) break;
+                if (_trajectVragen447 < 4 && await NaarAnderTraject447(elders447.Select(o => o.Van), "de controle")) continue;
+                foreach (var o in elders447) { nietBereikt.Add(o); reden[o] = "ander traject; de loc is daar niet neergezet"; anderTraject447.Add(o); }
+                break;
+            }
             int kortNu = _k.Kortsluitingen;
             bool ok;
             // De wissels voorbij de doelmelder alvast goed zetten voor een bekende vervolgstap: na aankomst kruipt de loc nog een stukje door (netjes op één
@@ -85,7 +97,8 @@ public partial class BaanVerkenner2
         // melder op de grens van twee secties). Die wordt uit de kennis gehaald en telt niet meer mee.
         // WAAROM (BUG #427, controle 19-11 16:49 en 17:09: "Niet gereden: 24->129 (vooruit), 129->21 (vooruit)"): rit #99 om 09:08 meldde 24, 129, 21 vooruit, terwijl
         // de loc op de grens van 24 en 129 stond. Zo'n overgang bestaat op de baan niet en de controle kan hem nooit rijden.
-        var onbetrouwbaar427 = alle.Where(o => !_gereden412.Contains(o)
+        // BUG #447: niet voor een overgang op een traject waar de loc niet geweest is
+        var onbetrouwbaar427 = alle.Where(o => !_gereden412.Contains(o) && !anderTraject447.Contains(o)
             && _k.Stappen.Where(x => x.Melder == o.Van && x.Uitkomst == o.Naar && x.Richting == o.R && !x.Afgeleid).Sum(x => x.Aantal) <= 1).ToList();
         foreach (var o in onbetrouwbaar427)
         {

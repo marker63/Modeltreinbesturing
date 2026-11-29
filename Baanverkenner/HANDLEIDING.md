@@ -103,3 +103,10 @@ Knop **Snelheden ijken…** onder 1. Verbinding. Per rijstap wordt de werkelijke
 - In de voorlaatste sectie remt de loc geleidelijk af naar de parkeerstap (de beginstap, nooit hoger dan de kruipstap): uit de lengte van de sectie en de gemeten snelheden berekent het programma de remtijd en verdeelt de tussenstappen daarover (bijv. 14 > 13 > ... > 5 over 90 cm). In het logboek staat per rit het remplan. Zodra de loc de laatste sectie inrijdt, stopt hij direct. Remt de loc bij hoge stappen te traag af, dan begint het afremmen bij de volgende stappen een sectie eerder; kan dat niet meer, dan stopt de ijking (remweg te lang voor dit traject).
 - Het resultaat (km/u op schaal, vooruit, achteruit en gemiddeld; per sectie en met een controle per sectie) staat rechts en wordt automatisch bewaard in `%AppData%\Modeltreinbesturing\Ijking\snelheidsijking_loc<adres>.json` (voor Modeltreinbesturing, later) en als tekst.
 - Tijdens de ijking zijn de rijregelaar en het starten van een verkenning geblokkeerd.
+
+
+## Meerdere losse trajecten (BUG #447)
+Ligt een deel van de baan fysiek los van de rest (zoals het tweede traject 132-144), dan kan de loc daar niet zelf naartoe rijden. Is de verkenning of de
+controle op het traject van de loc klaar en ligt er op een ander traject nog werk, dan vraagt het programma: "Zet de loc met de hand op melder X ... en klik
+op OK". Daarna zoekt het de loc op dat traject en gaat het daar verder. Met Annuleren wordt dat traject overgeslagen (het staat dan als 'niet gereden' in het
+verslag). Een traject waar de loc nog nooit geweest is, kent het programma niet: zet de loc daar zelf neer en hervat.

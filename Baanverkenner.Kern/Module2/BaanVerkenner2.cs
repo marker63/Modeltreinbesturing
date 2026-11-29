@@ -228,6 +228,16 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                         _k.Overgeslagen.Clear(); _k.Mislukt.Clear();
                         continue;
                     }
+                    // BUG #447 (Marco 29-11 17:43): liggen de taken die niet te plannen zijn op een ander, fysiek gescheiden traject, dan de gebruiker vragen
+                    // de loc daarheen te zetten en daar verder gaan.
+                    var elders447 = _onbereikbaarMelders447.Where(m => m > 0).ToList();
+                    var hier447 = VerbondenMet445(_k.LocMelder);
+                    if (elders447.Count > 0 && elders447.All(m => !hier447.Contains(m)) && _trajectVragen447 < 4
+                        && await NaarAnderTraject447(elders447, "de verkenning"))
+                    {
+                        verplaatst = 0; _herkansing404 = false;
+                        continue;
+                    }
                     break;
                 }
                 verplaatst = 0;
@@ -683,6 +693,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     {
         var kaart = Dijkstra();
         var onbereikbaar = new List<string>();
+        _onbereikbaarMelders447.Clear();
         foreach (var soort in new[] { Soort.Tegenspraak, Soort.Verken, Soort.NaProef, Soort.Uitweg, Soort.Bevestig, Soort.Andersom, Soort.Dekking, Soort.Blok })
         {
             Taak? beste = null; int besteKosten = int.MaxValue;
@@ -694,7 +705,15 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                 if (soort == Soort.Dekking && _mislukTotaal421.GetValueOrDefault(t.Sleutel) >= 4) continue;
                 var (plan, kosten) = PlanVoor(t, kaart);
                 // BUG #421: een 'andersom'- of 'na de kortsluitproef'-rit is een extra controle; is die niet te plannen, dan houdt dat de verkenning niet tegen
-                if (plan is null) { if (soort != Soort.Andersom && soort != Soort.NaProef) onbereikbaar.Add(t.Omschrijving); continue; }
+                if (plan is null)
+                {
+                    if (soort != Soort.Andersom && soort != Soort.NaProef)
+                    {
+                        onbereikbaar.Add(t.Omschrijving);
+                        _onbereikbaarMelders447.Add(t.Dekking?.Start.M ?? (t.Melder > 0 ? t.Melder : t.Via));   // BUG #447: waar deze taak ligt
+                    }
+                    continue;
+                }
                 if (kosten >= besteKosten) continue;
                 t.Plan = plan; beste = t; besteKosten = kosten;
                 if (soort == Soort.Dekking) break;   // de dekkingsritten komen al op volgorde van nut
@@ -769,6 +788,79 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         return null;
     }
     private int _onbereikbaar;
+    /// <summary>BUG #447: de melders van de taken die in de laatste taakkeuze niet te plannen waren.</summary>
+    private readonly List<int> _onbereikbaarMelders447 = new();
+    /// <summary>BUG #447: hoe vaak de gebruiker al gevraagd is de loc op een ander traject te zetten (niet eindeloos vragen).</summary>
+    private int _trajectVragen447;
+
+    /// <summary>WAT: alle trajecten (groepen melders die via gereden stappen met elkaar verbonden zijn). Fysiek gescheiden stukken baan zijn aparte trajecten.</summary>
+    internal List<HashSet<int>> Trajecten447()
+    {
+        var rest = _k.Melders.Where(m => m > 0).ToHashSet();
+        var uit = new List<HashSet<int>>();
+        while (rest.Count > 0)
+        {
+            var t = VerbondenMet445(rest.First());
+            t.IntersectWith(_k.Melders);
+            if (t.Count == 0) t.Add(rest.First());
+            uit.Add(t);
+            rest.ExceptWith(t);
+        }
+        return uit;
+    }
+
+    /// <summary>WAT: vraagt de gebruiker de loc op het traject te zetten waar <paramref name="doelMelders"/> liggen (het traject met de meeste open punten),
+    /// en zoekt de loc daarna op. Geeft true als de loc daarna op dat traject staat.
+    /// WAAROM (BUG #447, Marco 29-11 17:43: "als er 2 of meer fysiek gescheiden trajecten zijn, dat je bij de 'voltooide baan checken' op een gegeven moment mij
+    /// moet vragen om de loc op het volgende traject te zetten"): een los traject is nooit te bereiken; alleen de gebruiker kan de loc daar neerzetten.
+    /// Dit is de enige vraag die nodig is (geen wisselvraag): zelf oplossen kan hier niet.</summary>
+    private async Task<bool> NaarAnderTraject447(IEnumerable<int> doelMelders, string waarvoor)
+    {
+        _trajectVragen447++;
+        var trajecten = Trajecten447();
+        var hier = VerbondenMet445(_k.LocMelder);
+        var doelen = doelMelders.Where(m => !hier.Contains(m)).ToList();
+        if (doelen.Count == 0) return false;
+        var traject = trajecten.Where(t => !t.Overlaps(hier)).OrderByDescending(t => doelen.Count(t.Contains)).FirstOrDefault();
+        if (traject is null || !doelen.Any(traject.Contains)) return false;
+        // de melder met de meeste open punten, en bij voorkeur een met een bekend blok (dan rijdt de loc er direct)
+        // WAT: een gewone sectie (geen wissel of kruising: ProefPlek) met de meeste open punten, bij voorkeur met een bekend blok. WAAROM: de loc met de hand op
+        // een wissel of de kruiswissel zetten geeft makkelijk kortsluiting of een ontsporing (simulatie: melder 24 en 129 zijn geen gewone sectie).
+        int doel = traject.Where(m => _k.Melders.Contains(m)).OrderBy(m => ProefPlek(m) ? 0 : 1).ThenByDescending(m => doelen.Count(d => d == m))
+            .ThenBy(m => _k.Blokken.ContainsKey(m) ? 0 : 1).ThenBy(m => m).First();
+        string lijst = string.Join(", ", traject.OrderBy(x => x));
+        await Stop();
+        _log.Waarschuwing($"Op dit traject is {waarvoor} klaar; het traject met melder {lijst} ligt los van dit traject en is alleen met de hand te bereiken (BUG #447, nog niet getest op de baan).");
+        bool ok = await _vraag("Loc naar het volgende traject", $"Op dit traject is {waarvoor} klaar. Het traject met melder {lijst} ligt los van dit traject. "
+            + $"Zet de loc met de hand op melder {doel}, zodat {waarvoor} ook dat traject kan doen, en klik op OK. Met Annuleren wordt dat traject overgeslagen.");
+        if (!ok) { _log.Info($"De gebruiker slaat het traject met melder {lijst} over."); return false; }
+        await Wacht(TimeSpan.FromSeconds(2));
+        _monitor.Bijwerken();
+        if (!_monitor.Bezet.Overlaps(traject) && _hw.KanMelderStatusOpvragen)
+        {
+            await VraagStatusOp430(traject);
+            _monitor.Bijwerken();
+        }
+        bool gezocht = false;
+        if (!_monitor.Bezet.Overlaps(traject))
+        {
+            await ZoekLoc396();
+            _monitor.Bijwerken();
+            gezocht = true;
+        }
+        var op = _monitor.Bezet.Where(traject.Contains).ToList();
+        if (op.Count == 0)
+        {
+            _log.Waarschuwing($"De loc is niet op het traject met melder {lijst} gevonden.");
+            return false;
+        }
+        _k.LocMelder = op.Contains(doel) ? doel : op[0]; _k.LocVia = 0;
+        // waar hij vandaan kwam is onbekend (LocVia = 0); moest de loc gezocht worden, dan is ook de eerste stap van de volgende rit onzeker (#432)
+        if (gezocht) _startOnzeker432 = true;
+        _omwegCache.Clear();
+        _log.Info($"De loc staat nu op melder {_k.LocMelder} (traject met melder {lijst}).");
+        return true;
+    }
     /// <summary>BUG #404: de laatste taak faalde doordat een wissel op de plek van de loc niet om mocht.</summary>
     private bool _nietHier404;
     private int _syncAchterElkaar407;
