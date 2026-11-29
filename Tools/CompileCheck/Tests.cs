@@ -3944,6 +3944,37 @@ public static class Tests
         Eis(hw2.Log.SequenceEqual(new[] { "S3:100V@0/126" }), "rijregelaar: centrale zonder blokken krijgt één commando");
     }
 
+    // BUG #434 (Marco 29-11 08:46): tweede traject 139 - 132 - 133 - 136 - 144 - 143 (rechte lijn, twee doodlopende einden). Hervatten met Marco's voortgang
+    // (loc op 136): melder 139 moet bereikt en zijn blok bepaald worden, en de verkenning moet af zijn.
+    internal static (bool Voltooid, int Melders, bool Blok139, string Einde) TweedeTrajectRun()
+    {
+        var st = VerkenStatus.VanJson(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "testdata", "voortgang_traject2_2026-11-29.json")))!;
+        var sim = new Baanverkenner.Kern.Simulatie.SimulatieBaan { DinamoGedrag = true, StaatStilZonderBlokcommando = true, StilstaanRemtOpGrens = true, LocAdres = 5408, MeldersBevrorenBijKortsluiting = true, MeldBlokAlarm = true };
+        var A = Baanverkenner.Kern.Simulatie.SimulatieBaan.Eind.A; var B = Baanverkenner.Kern.Simulatie.SimulatieBaan.Eind.B;
+        var s139 = sim.NieuweSectie(139, 110, 10); var s132 = sim.NieuweSectie(132, 120, 10); var s133 = sim.NieuweSectie(133, 100, 11);
+        var s136 = sim.NieuweSectie(136, 130, 12); var s144 = sim.NieuweSectie(144, 90, 12); var s143 = sim.NieuweSectie(143, 100, 12);
+        sim.Verbind(s139, B, s132, A); sim.Verbind(s132, B, s133, A); sim.Verbind(s133, B, s136, A); sim.Verbind(s136, B, s144, A); sim.Verbind(s144, B, s143, A);
+        sim.PlaatsLoc(s136, 65, +1);
+        sim.VerbindenAsync("SIM").GetAwaiter().GetResult();
+        var klok = new VirtueleKlok(); klok.Getikt += sim.Tik;
+        var log = new VerkenLog(klok);
+        var v = new BaanVerkenner2(sim, st.Instellingen, klok, log, (kop, tekst) => Task.FromResult(true), st);
+        using var cts = new CancellationTokenSource();
+        var t0 = klok.Nu;
+        klok.Getikt += nu => { if ((nu - t0).TotalHours > 3) cts.Cancel(); };
+        string einde = "klaar";
+        try { v.VoerUit(cts.Token).GetAwaiter().GetResult(); } catch (OperationCanceledException) { einde = "tijdslimiet"; } catch (Exception ex) { einde = "FOUT: " + ex.Message; }
+        if (Environment.GetEnvironmentVariable("MARCO_LOG") is { Length: > 0 } lp) File.WriteAllLines(lp + "_traject2.txt", log.Regels.Select(x => x.Tijd.ToString("HH:mm:ss.f") + "  " + x.Tekst));
+        var k = v.Kaart;
+        return (k.Voltooid, k.Melders.Count, k.Melders.FirstOrDefault(m => m.Nummer == 139)?.DinamoBlok == 10, einde);
+    }
+
+    private static void TweedeTrajectTest()
+    {
+        var r = TweedeTrajectRun();
+        Eis(r.Voltooid && r.Melders == 6 && r.Blok139, $"tweede traject (#434): verkenning af, 6 melders, blok van 139 bepaald (voltooid {r.Voltooid}, melders {r.Melders}, blok139 {r.Blok139}, {r.Einde})");
+    }
+
     public static int Main()
     {
         if (Environment.GetEnvironmentVariable("ALLEEN_KEERLUS") == "1") { KeerlusTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
@@ -3955,6 +3986,7 @@ public static class Tests
         if (Environment.GetEnvironmentVariable("MARCO2_ECHT") is { Length: > 0 } echtPad) { Marco2EchteControle(echtPad); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO2_HERVAT") == "1") { Marco2HervatBench(double.Parse(Environment.GetEnvironmentVariable("MARCO_MIN") ?? "40"), start: int.Parse(Environment.GetEnvironmentVariable("MARCO2_START") ?? "13"), realistisch: Environment.GetEnvironmentVariable("MARCO2_HERVAT_REALISTISCH") == "1"); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO_HERVAT") == "1") { foreach (var mn in (Environment.GetEnvironmentVariable("MARCO_MIN") ?? "40").Split(',')) MarcoHervatBench(double.Parse(mn)); return 0; }
+        if (Environment.GetEnvironmentVariable("ALLEEN_434") == "1") { TweedeTrajectTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_382") == "1") { SpookmelderTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_MATRIX") == "1") { StapMatrixTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_RONDRIT") == "1") { RondritTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
@@ -4134,6 +4166,7 @@ public static class Tests
         WisselEisenTest();
         WisselstratenTest();
 
+        TweedeTrajectTest();
         RijregelaarTest();
         Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)");
         return _fouten == 0 ? 0 : 1;

@@ -737,6 +737,18 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             _omwegCache.Clear();
             return null;
         }
+        // BUG #434: is er niets meer te plannen, kijk dan ook naar uitgangen die alleen 'bekend' zijn omdat de loc er ooit andersom binnenkwam, maar waar
+        // nooit vanuit gereden is (tweede traject: 133 achteruit). Die worden dan gewone verkentaken.
+        if (onbereikbaar.Count > 0 && !_strengeUitgang434)
+        {
+            _strengeUitgang434 = true;
+            var t434 = KiesTaak();
+            if (t434 is not null)
+            {
+                _log.Info("Vastgelopen: ik verken nu ook de uitgangen waar nog nooit vanuit gereden is (BUG #434, nog niet getest op de baan).");
+                return t434;
+            }
+        }
         // BUG #432: is er niets meer te plannen en hangt een tegenspraak alleen aan één afgeleide waarneming die door minstens 3 echte ritten wordt
         // tegengesproken, dan is die waarneming fout (bijv. uit een rit met een onzekere start) en wordt hij vergeten.
         if (onbereikbaar.Count > 0 && _k.OverstemdeAfleidingen432() is { Count: > 0 } weg432)
@@ -869,7 +881,13 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     /// andere richting binnenkwam (die kwam dan door het r-einde van m binnen).</summary>
     internal bool UitgangBekend(int m, Richting r)
     {
-        if (_k.Stappen.Any(s => s.Uitkomst == m && s.Richting == r.Om())) return true;
+        // BUG #434 (Marco 29-11 08:46, tweede traject: "melder 139 wordt niet verder ontdekt"): de loc was 132 -> 133 vooruit gereden, dus 'achteruit uit 133
+        // kom je bij 132' gold als bekend. Maar er was geen enkele stap vanuit 133 achteruit vastgelegd (de rit 132 -> 133 -> 136 begon met een onzekere eerste
+        // stap), dus kon de planner nooit van 133 achteruit naar 132 en 139 rijden. Er kwam ook geen taak om dat te verkennen: de verkenning bleef 'niet af'.
+        // Nu telt die regel, zodra de verkenning verder vastzit (_strengeUitgang434), alleen als er vanuit m in richting r ook echt een stap bekend is waarmee
+        // de planner kan rijden. Altijd zo streng maakte de simulatie van de hoofdbaan veel slechter (start 8: niet af, met ruis 1847 ritten).
+        if (_k.Stappen.Any(s => s.Uitkomst == m && s.Richting == r.Om())
+            && (!_strengeUitgang434 || _k.Stappen.Any(s => s.Melder == m && s.Richting == r && s.Uitkomst > 0))) return true;
         var obs = _k.Stappen.Where(s => s.Melder == m && s.Richting == r).ToList();
         if (obs.Count == 0) return false;
         if (obs.Any(s => s.Uitkomst != StapUitkomst.Kortsluiting)) return true;
@@ -1320,6 +1338,8 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     private readonly Dictionary<string, int> _tegenspraakPogingen421 = new();
     /// <summary>BUG #432: true nadat de loc gezocht moest worden (geen melder bezet); de eerste stap van de volgende rit wordt dan niet vastgelegd.</summary>
     private bool _startOnzeker432;
+    /// <summary>BUG #434: true zodra de verkenning vastliep; dan telt 'de loc kwam hier andersom binnen' pas als bekende uitgang als er ook een stap vanuit is.</summary>
+    private bool _strengeUitgang434;
     /// <summary>BUG #421: mislukte pogingen per taak over de hele verkenning.</summary>
     private readonly Dictionary<string, int> _mislukTotaal421 = new();
 

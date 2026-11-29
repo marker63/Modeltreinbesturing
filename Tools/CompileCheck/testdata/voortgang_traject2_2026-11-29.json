@@ -1,0 +1,1558 @@
+{
+  "Instellingen": {
+    "LocAdres": 5408,
+    "KruisMotoren": "13\u002B10",
+    "LocStappen": 28,
+    "Verkensnelheid": 12,
+    "Kruipsnelheid": 5,
+    "AutoSnelheid": false,
+    "WisselAdresVan": 1,
+    "WisselAdresTot": 14,
+    "WisselPauzeMs": 600,
+    "WisselHerhalingen": 1,
+    "KruisPulsTijd": 24,
+    "DinamoBlokken": "1-12",
+    "OmgekeerdAangesloten": "6, 9",
+    "UitgevoerdeAanpassingen": [
+      "239-wissel6-omgekeerd",
+      "259-overloop-5-6",
+      "418-wissel9-omgekeerd"
+    ],
+    "GekoppeldeWissels": "5\u002B6, 2\u002B1",
+    "HoogsteMelder": 64,
+    "BlokproefLangSeconden": 30,
+    "BlokproefKortSeconden": 6,
+    "BlokproefInrijSeconden": 1.5,
+    "MaxSecondenTussenMelders": 30,
+    "SlimmeTimeout": true,
+    "AutoTussenstandMinuten": 10,
+    "AutoTussenstandMap": "C:\\Marco",
+    "MinSecondenTussenMelders": 10,
+    "LegeMeldersSeconden": 3,
+    "MaxKortsluitingenPerPlek": 3,
+    "MaxPartnerProeven": 8,
+    "OntdenderMs": 300,
+    "StapVoorStap": false,
+    "Rondrit": false,
+    "Module2": true,
+    "StapAanloop": false,
+    "StapDoorrijSeconden": 2,
+    "BasisritHerhalen": true,
+    "ExtraMeldersNaAfwijking": 0,
+    "MaxMeldersPerRit": 60,
+    "MaxOpdrachten": 300,
+    "NietBestaandeWissels": ""
+  },
+  "Kaart": {
+    "FormaatVersie": 1,
+    "Programma": "Baanverkenner module 2",
+    "Gestart": "2026-11-29T08:21:31.1247287+01:00",
+    "Bijgewerkt": "2026-11-29T08:45:22.5594149+01:00",
+    "Voltooid": false,
+    "Hardware": "VPEB Dinamo",
+    "LocAdres": 5408,
+    "LocStappen": 28,
+    "RefSnelheid": 12,
+    "StartMelder": 139,
+    "EerdereStartMelders": [],
+    "WisselAdresVan": 1,
+    "OmgekeerdeWissels": [
+      6,
+      9
+    ],
+    "WisselAdresTot": 14,
+    "Melders": [
+      {
+        "Nummer": 132,
+        "DinamoBlok": 10
+      },
+      {
+        "Nummer": 133,
+        "DinamoBlok": 11
+      },
+      {
+        "Nummer": 136,
+        "DinamoBlok": 12
+      },
+      {
+        "Nummer": 139,
+        "DinamoBlok": null
+      },
+      {
+        "Nummer": 143,
+        "DinamoBlok": 12
+      },
+      {
+        "Nummer": 144,
+        "DinamoBlok": 12
+      }
+    ],
+    "Overgangen": [
+      {
+        "Van": 132,
+        "Naar": 133,
+        "Richting": "Vooruit",
+        "AantalKeer": 1,
+        "GemiddeldeSeconden": 2.0826996,
+        "AantalMetingen": 1,
+        "GezienBijConfiguraties": [
+          ""
+        ]
+      },
+      {
+        "Van": 133,
+        "Naar": 136,
+        "Richting": "Vooruit",
+        "AantalKeer": 8,
+        "GemiddeldeSeconden": 5.648507292857143,
+        "AantalMetingen": 2,
+        "GezienBijConfiguraties": [
+          ""
+        ]
+      },
+      {
+        "Van": 136,
+        "Naar": 144,
+        "Richting": "Vooruit",
+        "AantalKeer": 7,
+        "GemiddeldeSeconden": 2.0373477799999997,
+        "AantalMetingen": 3,
+        "GezienBijConfiguraties": [
+          ""
+        ]
+      },
+      {
+        "Van": 144,
+        "Naar": 143,
+        "Richting": "Vooruit",
+        "AantalKeer": 2,
+        "GemiddeldeSeconden": 19.86505335,
+        "AantalMetingen": 2,
+        "GezienBijConfiguraties": [
+          ""
+        ]
+      },
+      {
+        "Van": 143,
+        "Naar": 144,
+        "Richting": "Achteruit",
+        "AantalKeer": 3,
+        "GemiddeldeSeconden": 3.1348947333333332,
+        "AantalMetingen": 1,
+        "GezienBijConfiguraties": [
+          ""
+        ]
+      },
+      {
+        "Van": 144,
+        "Naar": 136,
+        "Richting": "Achteruit",
+        "AantalKeer": 7,
+        "GemiddeldeSeconden": 14.582645399999999,
+        "AantalMetingen": 3,
+        "GezienBijConfiguraties": [
+          ""
+        ]
+      },
+      {
+        "Van": 136,
+        "Naar": 133,
+        "Richting": "Achteruit",
+        "AantalKeer": 7,
+        "GemiddeldeSeconden": 2.889020766666667,
+        "AantalMetingen": 2,
+        "GezienBijConfiguraties": [
+          ""
+        ]
+      }
+    ],
+    "Wissels": [],
+    "Kopsporen": [
+      {
+        "Melder": 143,
+        "Richting": "Vooruit",
+        "Configuratie": "alle wissels rechtdoor"
+      }
+    ],
+    "Trajecten": [],
+    "Kortsluitpunten": [],
+    "Doorgangen": [
+      {
+        "Via": 139,
+        "Melder": 132,
+        "Volgende": 133,
+        "Richting": "Vooruit",
+        "AantalKeer": 1,
+        "Configuraties": [
+          ""
+        ],
+        "Tellers": {
+          "": 1
+        }
+      },
+      {
+        "Via": 133,
+        "Melder": 132,
+        "Volgende": 139,
+        "Richting": "Achteruit",
+        "AantalKeer": 1,
+        "Configuraties": [
+          ""
+        ],
+        "Tellers": {
+          "": 1
+        }
+      },
+      {
+        "Via": 133,
+        "Melder": 136,
+        "Volgende": 144,
+        "Richting": "Vooruit",
+        "AantalKeer": 4,
+        "Configuraties": [
+          ""
+        ],
+        "Tellers": {
+          "": 4
+        }
+      },
+      {
+        "Via": 144,
+        "Melder": 136,
+        "Volgende": 133,
+        "Richting": "Achteruit",
+        "AantalKeer": 4,
+        "Configuraties": [
+          ""
+        ],
+        "Tellers": {
+          "": 4
+        }
+      },
+      {
+        "Via": 136,
+        "Melder": 144,
+        "Volgende": 143,
+        "Richting": "Vooruit",
+        "AantalKeer": 4,
+        "Configuraties": [
+          ""
+        ],
+        "Tellers": {
+          "": 4
+        }
+      },
+      {
+        "Via": 143,
+        "Melder": 144,
+        "Volgende": 136,
+        "Richting": "Achteruit",
+        "AantalKeer": 4,
+        "Configuraties": [
+          ""
+        ],
+        "Tellers": {
+          "": 4
+        }
+      }
+    ],
+    "BekendeKortsluitOplossingen": [],
+    "WeerlegdeOplossingen": [],
+    "KruisMotoren": "13\u002B10",
+    "KruisMidden": [],
+    "KruisReferentie": false,
+    "AdressenZonderEffect": [],
+    "VoorgesteldeBlokken": [
+      {
+        "Nummer": 10,
+        "Label": "10",
+        "Melders": [
+          132
+        ],
+        "DinamoBlok": 10,
+        "Buren": [
+          11
+        ]
+      },
+      {
+        "Nummer": 11,
+        "Label": "11",
+        "Melders": [
+          133
+        ],
+        "DinamoBlok": 11,
+        "Buren": [
+          10,
+          12
+        ]
+      },
+      {
+        "Nummer": 12,
+        "Label": "12",
+        "Melders": [
+          136,
+          144,
+          143
+        ],
+        "DinamoBlok": 12,
+        "Buren": [
+          11
+        ]
+      },
+      {
+        "Nummer": 90003,
+        "Label": "onbekend (melder 139)",
+        "Melders": [
+          139
+        ],
+        "DinamoBlok": null,
+        "Buren": []
+      }
+    ],
+    "Wisselstraatvoorstellen": [
+      {
+        "VanMelder": 132,
+        "NaarMelder": 133,
+        "Richting": "Vooruit",
+        "AantalKeer": 1,
+        "VanBlok": 10,
+        "NaarBlok": 11,
+        "VanLabel": "10",
+        "NaarLabel": "11",
+        "Eisen": [],
+        "Standen": "",
+        "EisenTekst": "geen wissel nodig",
+        "Sleutel": "132\u003E133:Vooruit|"
+      },
+      {
+        "VanMelder": 133,
+        "NaarMelder": 136,
+        "Richting": "Vooruit",
+        "AantalKeer": 8,
+        "VanBlok": 11,
+        "NaarBlok": 12,
+        "VanLabel": "11",
+        "NaarLabel": "12",
+        "Eisen": [],
+        "Standen": "",
+        "EisenTekst": "geen wissel nodig",
+        "Sleutel": "133\u003E136:Vooruit|"
+      },
+      {
+        "VanMelder": 136,
+        "NaarMelder": 133,
+        "Richting": "Achteruit",
+        "AantalKeer": 7,
+        "VanBlok": 12,
+        "NaarBlok": 11,
+        "VanLabel": "12",
+        "NaarLabel": "11",
+        "Eisen": [],
+        "Standen": "",
+        "EisenTekst": "geen wissel nodig",
+        "Sleutel": "136\u003E133:Achteruit|"
+      }
+    ],
+    "Waarschuwingen": [
+      "De verkenning is nog NIET af: 2 taak/taken konden vanaf melder 136 niet gepland worden (BUG #402).",
+      "De verkenning is nog NIET af: van melder 139 is het Dinamo-blok niet bepaald."
+    ],
+    "Overschrijvingen": [],
+    "Ritten": [
+      {
+        "Nr": 1,
+        "Tijd": "2026-11-29T08:26:53.8014403+01:00",
+        "Navigatie": false,
+        "Start": 139,
+        "Richting": "Vooruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          139,
+          132
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 2,
+        "Tijd": "2026-11-29T08:27:25.952076+01:00",
+        "Navigatie": false,
+        "Start": 132,
+        "Richting": "Vooruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          132,
+          133
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 3,
+        "Tijd": "2026-11-29T08:28:37.3910031+01:00",
+        "Navigatie": false,
+        "Start": 133,
+        "Richting": "Vooruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          133,
+          136
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 4,
+        "Tijd": "2026-11-29T08:29:19.1495154+01:00",
+        "Navigatie": false,
+        "Start": 136,
+        "Richting": "Vooruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          136,
+          144
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 5,
+        "Tijd": "2026-11-29T08:35:36.3436926+01:00",
+        "Navigatie": false,
+        "Start": 144,
+        "Richting": "Achteruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          144,
+          136
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 6,
+        "Tijd": "2026-11-29T08:35:45.1871419+01:00",
+        "Navigatie": true,
+        "Start": 136,
+        "Richting": "Vooruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          136,
+          144
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 7,
+        "Tijd": "2026-11-29T08:36:14.0070811+01:00",
+        "Navigatie": false,
+        "Start": 144,
+        "Richting": "Vooruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          144,
+          143
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 8,
+        "Tijd": "2026-11-29T08:37:20.1322232+01:00",
+        "Navigatie": false,
+        "Start": 143,
+        "Richting": "Vooruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          143
+        ],
+        "Einde": "Doodlopend",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 9,
+        "Tijd": "2026-11-29T08:37:31.7839017+01:00",
+        "Navigatie": true,
+        "Start": 143,
+        "Richting": "Achteruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          143,
+          144
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 10,
+        "Tijd": "2026-11-29T08:38:12.5500376+01:00",
+        "Navigatie": false,
+        "Start": 144,
+        "Richting": "Achteruit",
+        "Afbuigend": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "Reeks": [
+          144,
+          136,
+          133
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 11,
+        "Tijd": "2026-11-29T08:38:32.5861444+01:00",
+        "Navigatie": true,
+        "Start": 133,
+        "Richting": "Vooruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          133,
+          136
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 12,
+        "Tijd": "2026-11-29T08:39:13.5823356+01:00",
+        "Navigatie": false,
+        "Start": 136,
+        "Richting": "Vooruit",
+        "Afbuigend": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "Reeks": [
+          136,
+          144,
+          143
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 13,
+        "Tijd": "2026-11-29T08:39:54.7858281+01:00",
+        "Navigatie": true,
+        "Start": 143,
+        "Richting": "Achteruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          143,
+          144,
+          136
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 14,
+        "Tijd": "2026-11-29T08:40:03.3720712+01:00",
+        "Navigatie": true,
+        "Start": 136,
+        "Richting": "Achteruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          136,
+          133
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 15,
+        "Tijd": "2026-11-29T08:40:11.7919812+01:00",
+        "Navigatie": true,
+        "Start": 133,
+        "Richting": "Vooruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          133,
+          136
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 16,
+        "Tijd": "2026-11-29T08:40:26.3806035+01:00",
+        "Navigatie": true,
+        "Start": 136,
+        "Richting": "Vooruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          136,
+          144
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 17,
+        "Tijd": "2026-11-29T08:40:37.1633194+01:00",
+        "Navigatie": true,
+        "Start": 144,
+        "Richting": "Achteruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          144,
+          136
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 18,
+        "Tijd": "2026-11-29T08:40:45.9546979+01:00",
+        "Navigatie": true,
+        "Start": 136,
+        "Richting": "Achteruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          136,
+          133
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 19,
+        "Tijd": "2026-11-29T08:40:54.1763211+01:00",
+        "Navigatie": true,
+        "Start": 133,
+        "Richting": "Vooruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          133,
+          136
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 20,
+        "Tijd": "2026-11-29T08:41:08.566481+01:00",
+        "Navigatie": true,
+        "Start": 136,
+        "Richting": "Vooruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          136,
+          144
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 21,
+        "Tijd": "2026-11-29T08:41:18.9646148+01:00",
+        "Navigatie": true,
+        "Start": 144,
+        "Richting": "Achteruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          144,
+          136
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 22,
+        "Tijd": "2026-11-29T08:41:27.6028145+01:00",
+        "Navigatie": true,
+        "Start": 136,
+        "Richting": "Achteruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          136,
+          133
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 23,
+        "Tijd": "2026-11-29T08:41:35.8940498+01:00",
+        "Navigatie": true,
+        "Start": 133,
+        "Richting": "Vooruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          133,
+          136
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 24,
+        "Tijd": "2026-11-29T08:43:12.9541711+01:00",
+        "Navigatie": true,
+        "Start": 144,
+        "Richting": "Vooruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          144,
+          143
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 25,
+        "Tijd": "2026-11-29T08:43:41.94823+01:00",
+        "Navigatie": true,
+        "Start": 143,
+        "Richting": "Achteruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          143,
+          144,
+          136
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 26,
+        "Tijd": "2026-11-29T08:43:50.5722749+01:00",
+        "Navigatie": true,
+        "Start": 136,
+        "Richting": "Achteruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          136,
+          133
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 27,
+        "Tijd": "2026-11-29T08:43:58.9410594+01:00",
+        "Navigatie": true,
+        "Start": 133,
+        "Richting": "Vooruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          133,
+          136
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 28,
+        "Tijd": "2026-11-29T08:44:13.593372+01:00",
+        "Navigatie": true,
+        "Start": 136,
+        "Richting": "Vooruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          136,
+          144
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 29,
+        "Tijd": "2026-11-29T08:44:23.7870013+01:00",
+        "Navigatie": true,
+        "Start": 144,
+        "Richting": "Achteruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          144,
+          136
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 30,
+        "Tijd": "2026-11-29T08:44:32.3848668+01:00",
+        "Navigatie": true,
+        "Start": 136,
+        "Richting": "Achteruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          136,
+          133
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 31,
+        "Tijd": "2026-11-29T08:44:40.5555635+01:00",
+        "Navigatie": true,
+        "Start": 133,
+        "Richting": "Vooruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          133,
+          136
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 32,
+        "Tijd": "2026-11-29T08:44:55.2353941+01:00",
+        "Navigatie": true,
+        "Start": 136,
+        "Richting": "Vooruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          136,
+          144
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 33,
+        "Tijd": "2026-11-29T08:45:05.3745434+01:00",
+        "Navigatie": true,
+        "Start": 144,
+        "Richting": "Achteruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          144,
+          136
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 34,
+        "Tijd": "2026-11-29T08:45:14.192754+01:00",
+        "Navigatie": true,
+        "Start": 136,
+        "Richting": "Achteruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          136,
+          133
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      },
+      {
+        "Nr": 35,
+        "Tijd": "2026-11-29T08:45:22.557937+01:00",
+        "Navigatie": true,
+        "Start": 133,
+        "Richting": "Vooruit",
+        "Afbuigend": [
+          6
+        ],
+        "Reeks": [
+          133,
+          136
+        ],
+        "Einde": "DoelBereikt",
+        "Onbetrouwbaar": false
+      }
+    ],
+    "BlokUitKortsluiting": {},
+    "ControleVerslagen": []
+  },
+  "Wachtrij": [],
+  "Huidig": null,
+  "GeplandeOpdrachten": [],
+  "GetesteOvergangen": [],
+  "Geidentificeerd": [],
+  "VolgendeOpdrachtId": 1,
+  "VolgendeKortsluitId": 1,
+  "AfgerondeOpdrachten": 0,
+  "WisselStanden": {},
+  "LocOmgedraaid": false,
+  "KortsluitingenTotaal": 0,
+  "Uitbreiden": false,
+  "Module": 2,
+  "Module2": {
+    "Stappen": [
+      {
+        "Via": 139,
+        "Melder": 132,
+        "Richting": "Vooruit",
+        "Stand": [
+          6
+        ],
+        "Uitkomst": 133,
+        "Aantal": 1,
+        "Afgeleid": false,
+        "Terug": false,
+        "Laatst": "2026-11-29T08:27:25.9462363+01:00",
+        "Seconden": 2.0826996,
+        "Metingen": 1
+      },
+      {
+        "Via": 133,
+        "Melder": 132,
+        "Richting": "Achteruit",
+        "Stand": [
+          6
+        ],
+        "Uitkomst": 139,
+        "Aantal": 1,
+        "Afgeleid": true,
+        "Terug": false,
+        "Laatst": "2026-11-29T08:27:25.9462363+01:00",
+        "Seconden": 0,
+        "Metingen": 0
+      },
+      {
+        "Via": 0,
+        "Melder": 133,
+        "Richting": "Vooruit",
+        "Stand": [
+          6
+        ],
+        "Uitkomst": 136,
+        "Aantal": 1,
+        "Afgeleid": false,
+        "Terug": false,
+        "Laatst": "2026-11-29T08:28:37.390059+01:00",
+        "Seconden": 8.916059,
+        "Metingen": 1
+      },
+      {
+        "Via": 133,
+        "Melder": 136,
+        "Richting": "Vooruit",
+        "Stand": [
+          6
+        ],
+        "Uitkomst": 144,
+        "Aantal": 5,
+        "Afgeleid": false,
+        "Terug": false,
+        "Laatst": "2026-11-29T08:44:55.235343+01:00",
+        "Seconden": 2.07084054,
+        "Metingen": 5
+      },
+      {
+        "Via": 144,
+        "Melder": 136,
+        "Richting": "Achteruit",
+        "Stand": [
+          6
+        ],
+        "Uitkomst": 133,
+        "Aantal": 5,
+        "Afgeleid": true,
+        "Terug": false,
+        "Laatst": "2026-11-29T08:44:55.235343+01:00",
+        "Seconden": 0,
+        "Metingen": 0
+      },
+      {
+        "Via": 0,
+        "Melder": 136,
+        "Richting": "Vooruit",
+        "Stand": [
+          6
+        ],
+        "Uitkomst": 144,
+        "Aantal": 1,
+        "Afgeleid": false,
+        "Terug": true,
+        "Laatst": "2026-11-29T08:35:45.1871218+01:00",
+        "Seconden": 2.1609508,
+        "Metingen": 1
+      },
+      {
+        "Via": 136,
+        "Melder": 144,
+        "Richting": "Vooruit",
+        "Stand": [
+          6
+        ],
+        "Uitkomst": 143,
+        "Aantal": 1,
+        "Afgeleid": false,
+        "Terug": false,
+        "Laatst": "2026-11-29T08:36:14.0070553+01:00",
+        "Seconden": 19.3302373,
+        "Metingen": 1
+      },
+      {
+        "Via": 143,
+        "Melder": 144,
+        "Richting": "Achteruit",
+        "Stand": [
+          6
+        ],
+        "Uitkomst": 136,
+        "Aantal": 1,
+        "Afgeleid": true,
+        "Terug": false,
+        "Laatst": "2026-11-29T08:36:14.0070553+01:00",
+        "Seconden": 0,
+        "Metingen": 0
+      },
+      {
+        "Via": 144,
+        "Melder": 143,
+        "Richting": "Vooruit",
+        "Stand": [
+          6
+        ],
+        "Uitkomst": 0,
+        "Aantal": 1,
+        "Afgeleid": false,
+        "Terug": false,
+        "Laatst": "2026-11-29T08:37:20.1322087+01:00",
+        "Seconden": 0,
+        "Metingen": 0
+      },
+      {
+        "Via": 0,
+        "Melder": 143,
+        "Richting": "Achteruit",
+        "Stand": [
+          6
+        ],
+        "Uitkomst": 144,
+        "Aantal": 3,
+        "Afgeleid": false,
+        "Terug": true,
+        "Laatst": "2026-11-29T08:43:41.9481943+01:00",
+        "Seconden": 3.1348947333333332,
+        "Metingen": 3
+      },
+      {
+        "Via": 143,
+        "Melder": 144,
+        "Richting": "Achteruit",
+        "Stand": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "Uitkomst": 136,
+        "Aantal": 1,
+        "Afgeleid": false,
+        "Terug": false,
+        "Laatst": "2026-11-29T08:38:12.550006+01:00",
+        "Seconden": 19.0709522,
+        "Metingen": 1
+      },
+      {
+        "Via": 136,
+        "Melder": 144,
+        "Richting": "Vooruit",
+        "Stand": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "Uitkomst": 143,
+        "Aantal": 1,
+        "Afgeleid": true,
+        "Terug": false,
+        "Laatst": "2026-11-29T08:38:12.550006+01:00",
+        "Seconden": 0,
+        "Metingen": 0
+      },
+      {
+        "Via": 144,
+        "Melder": 136,
+        "Richting": "Achteruit",
+        "Stand": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "Uitkomst": 133,
+        "Aantal": 1,
+        "Afgeleid": false,
+        "Terug": false,
+        "Laatst": "2026-11-29T08:38:12.5500184+01:00",
+        "Seconden": 3.5986202000000005,
+        "Metingen": 1
+      },
+      {
+        "Via": 133,
+        "Melder": 136,
+        "Richting": "Vooruit",
+        "Stand": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "Uitkomst": 144,
+        "Aantal": 1,
+        "Afgeleid": true,
+        "Terug": false,
+        "Laatst": "2026-11-29T08:38:12.5500184+01:00",
+        "Seconden": 0,
+        "Metingen": 0
+      },
+      {
+        "Via": 0,
+        "Melder": 133,
+        "Richting": "Vooruit",
+        "Stand": [
+          6
+        ],
+        "Uitkomst": 136,
+        "Aantal": 7,
+        "Afgeleid": false,
+        "Terug": true,
+        "Laatst": "2026-11-29T08:45:22.5579166+01:00",
+        "Seconden": 2.3809555857142857,
+        "Metingen": 7
+      },
+      {
+        "Via": 133,
+        "Melder": 136,
+        "Richting": "Vooruit",
+        "Stand": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "Uitkomst": 144,
+        "Aantal": 1,
+        "Afgeleid": false,
+        "Terug": false,
+        "Laatst": "2026-11-29T08:39:13.5813051+01:00",
+        "Seconden": 1.8802519999999998,
+        "Metingen": 1
+      },
+      {
+        "Via": 144,
+        "Melder": 136,
+        "Richting": "Achteruit",
+        "Stand": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "Uitkomst": 133,
+        "Aantal": 1,
+        "Afgeleid": true,
+        "Terug": false,
+        "Laatst": "2026-11-29T08:39:13.5813051+01:00",
+        "Seconden": 0,
+        "Metingen": 0
+      },
+      {
+        "Via": 136,
+        "Melder": 144,
+        "Richting": "Vooruit",
+        "Stand": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "Uitkomst": 143,
+        "Aantal": 1,
+        "Afgeleid": false,
+        "Terug": false,
+        "Laatst": "2026-11-29T08:39:13.5822995+01:00",
+        "Seconden": 20.3998694,
+        "Metingen": 1
+      },
+      {
+        "Via": 143,
+        "Melder": 144,
+        "Richting": "Achteruit",
+        "Stand": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "Uitkomst": 136,
+        "Aantal": 1,
+        "Afgeleid": true,
+        "Terug": false,
+        "Laatst": "2026-11-29T08:39:13.5822995+01:00",
+        "Seconden": 0,
+        "Metingen": 0
+      },
+      {
+        "Via": 143,
+        "Melder": 144,
+        "Richting": "Achteruit",
+        "Stand": [
+          6
+        ],
+        "Uitkomst": 136,
+        "Aantal": 2,
+        "Afgeleid": false,
+        "Terug": false,
+        "Laatst": "2026-11-29T08:43:41.9482171+01:00",
+        "Seconden": 20.600204249999997,
+        "Metingen": 2
+      },
+      {
+        "Via": 136,
+        "Melder": 144,
+        "Richting": "Vooruit",
+        "Stand": [
+          6
+        ],
+        "Uitkomst": 143,
+        "Aantal": 2,
+        "Afgeleid": true,
+        "Terug": false,
+        "Laatst": "2026-11-29T08:43:41.9482171+01:00",
+        "Seconden": 0,
+        "Metingen": 0
+      },
+      {
+        "Via": 144,
+        "Melder": 136,
+        "Richting": "Achteruit",
+        "Stand": [
+          6
+        ],
+        "Uitkomst": 133,
+        "Aantal": 6,
+        "Afgeleid": false,
+        "Terug": false,
+        "Laatst": "2026-11-29T08:45:14.1927063+01:00",
+        "Seconden": 2.1794213333333334,
+        "Metingen": 6
+      },
+      {
+        "Via": 133,
+        "Melder": 136,
+        "Richting": "Vooruit",
+        "Stand": [
+          6
+        ],
+        "Uitkomst": 144,
+        "Aantal": 6,
+        "Afgeleid": true,
+        "Terug": false,
+        "Laatst": "2026-11-29T08:45:14.1927063+01:00",
+        "Seconden": 0,
+        "Metingen": 0
+      },
+      {
+        "Via": 0,
+        "Melder": 144,
+        "Richting": "Achteruit",
+        "Stand": [
+          6
+        ],
+        "Uitkomst": 136,
+        "Aantal": 4,
+        "Afgeleid": false,
+        "Terug": true,
+        "Laatst": "2026-11-29T08:45:05.3744975+01:00",
+        "Seconden": 4.07677975,
+        "Metingen": 4
+      }
+    ],
+    "Relevant": {},
+    "Vondsten": [],
+    "Getest": {
+      "2": [
+        "144\u003E136",
+        "136\u003E133",
+        "136\u003E144",
+        "144\u003E143"
+      ],
+      "3": [
+        "144\u003E136",
+        "136\u003E133",
+        "136\u003E144",
+        "144\u003E143"
+      ],
+      "4": [
+        "144\u003E136",
+        "136\u003E133",
+        "136\u003E144",
+        "144\u003E143"
+      ],
+      "5": [
+        "144\u003E136",
+        "136\u003E133",
+        "136\u003E144",
+        "144\u003E143"
+      ],
+      "7": [
+        "144\u003E136",
+        "136\u003E133",
+        "136\u003E144",
+        "144\u003E143"
+      ],
+      "8": [
+        "144\u003E136",
+        "136\u003E133",
+        "136\u003E144",
+        "144\u003E143"
+      ],
+      "9": [
+        "144\u003E136",
+        "136\u003E133",
+        "136\u003E144",
+        "144\u003E143"
+      ],
+      "10": [
+        "144\u003E136",
+        "136\u003E133",
+        "136\u003E144",
+        "144\u003E143"
+      ],
+      "11": [
+        "144\u003E136",
+        "136\u003E133",
+        "136\u003E144",
+        "144\u003E143"
+      ],
+      "12": [
+        "144\u003E136",
+        "136\u003E133",
+        "136\u003E144",
+        "144\u003E143"
+      ],
+      "13": [
+        "144\u003E136",
+        "136\u003E133",
+        "136\u003E144",
+        "144\u003E143"
+      ],
+      "14": [
+        "144\u003E136",
+        "136\u003E133",
+        "136\u003E144",
+        "144\u003E143"
+      ]
+    },
+    "Blokken": {
+      "132": 10,
+      "133": 11,
+      "136": 12,
+      "144": 12,
+      "143": 12
+    },
+    "SoloTijd": {
+      "136": 3.5574491999999998,
+      "144": 43.9936941
+    },
+    "Standen": {
+      "2": false,
+      "1": false,
+      "3": false,
+      "4": false,
+      "5": false,
+      "6": true,
+      "7": false,
+      "8": false,
+      "9": false,
+      "10": false,
+      "11": false,
+      "12": false,
+      "13": false,
+      "14": false
+    },
+    "LocMelder": 136,
+    "LocVia": 133,
+    "LocRichting": "Vooruit",
+    "Omgedraaid": false,
+    "Overgeslagen": [],
+    "Mislukt": {},
+    "Ritten": 35,
+    "Kortsluitingen": 0,
+    "Experimenten": 0,
+    "Gestart": "2026-11-29T08:21:31.124725+01:00",
+    "Spookmelders": [],
+    "Echt": [
+      139,
+      132,
+      133,
+      136,
+      144,
+      143
+    ],
+    "ExtraZone": {},
+    "NietSamen": [],
+    "BlokTruc": {
+      "0": "10,Achteruit"
+    },
+    "GeenUitweg": [],
+    "ProefOplossingen": []
+  },
+  "Controle": false,
+  "ControleKaart": null,
+  "ControleWisselSeed": {}
+}

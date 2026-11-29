@@ -3839,3 +3839,16 @@ Simulatie module 2: gelijk aan #419.
   (Dinamo: één bericht per 0,2 s, anders ontstaat bij doorschuiven een achterstand). Richting omkeren gaat via stilstand in de oude richting. Tijdens een
   verkenning is de regelaar geblokkeerd; bij sluiten stopt de loc.
 - Regressietests "rijregelaar: ..." (11 stuks). Het venster zelf kon hier niet gecompileerd worden (WPF). Nog niet getest op de baan.
+
+## #434 Tweede traject: "verkenning nog niet voltooid", melder 139 wordt niet verder ontdekt (Marco 29-11 08:46)
+- Log 29-11 08:39-08:45: steeds "Nog 2 taken die vanaf melder 136 niet te plannen zijn: verkennen wat er na melder 139 komt (achteruit); het Dinamo-blok van
+  melder 139 bepalen", heen en weer 136 -> 133 -> 136 en 136 -> 144 -> 136, daarna "NIET af".
+- Oorzaak: UitgangBekend(133, achteruit) gaf "bekend" omdat de loc ooit 132 -> 133 vooruit was binnengekomen. Er was echter geen enkele stap vanuit 133 achteruit
+  (de rit 132 -> 133 -> 136 begon met een onzekere eerste stap, dus (132,133)->136 en daarmee de afgeleide 136 -> 133 -> 132 ontbraken). De planner kon daardoor
+  nooit van 133 achteruit naar 132/139, en er kwam ook geen verkentaak voor 133 achteruit.
+- Opgelost: loopt de verkenning vast (niets meer te plannen), dan telt die regel alleen nog als er vanuit die melder in die richting ook een gereden stap
+  met een melder als uitkomst is; zulke uitgangen worden dan gewone verkentaken. Altijd zo streng maakte de hoofdbaan-simulatie veel slechter (start 8 niet af,
+  met ruis 1847 ritten), daarom alleen als hij vastzit.
+- Metingen: MARCO2, ruis, sectiescheidingen, hervatten en controlebank gelijk aan #432. Regressietests ALLES OK.
+- Test: TweedeTrajectTest (nagebouwd traject 139-132-133-136-144-143 met Marco's voortgang van 29-11 08:45): oude versie "niet af", nieuwe versie af, 6 melders,
+  blok van 139 = 10. Nog niet getest op de baan.
