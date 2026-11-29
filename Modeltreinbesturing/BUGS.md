@@ -4037,3 +4037,32 @@ Simulatie module 2: gelijk aan #419.
 - Opgelost: bij elke stap (niet alleen de eerste) geldt de vastgelegde rijrichting van de relatie (BUG #49, uit de baankaart); zonder vastgelegde richting
   keert de loc alleen bij een Keer-relatie, niet omdat het volgende blok een kopspoor is. Keren in het kopspoor zelf blijft bij aankomst. Niet gecompileerd
   hier (WPF). Nog niet getest op de baan.
+
+## #452 Tweede controle: "63 van 64, niet gereden 136->144 (vooruit)" (Marco 29-11 18:46)
+- Log 18:29:02: de eerste controle reed 136 -> 144 als laatste, de loc stond daarna precies op het eind van die overgang. De tweede controle begon met
+  diezelfde overgang (doel = de plek van de loc, kosten 0); het plan faalde drie keer binnen 60 ms, de overgang ging naar 'niet bereikt' en werd nooit meer
+  geprobeerd.
+- Opgelost: doelen met kosten 0 komen achteraan; zijn alleen die nog over, dan rijdt de loc eerst een stukje weg over een al gereden overgang (telt niet als
+  poging). Aan het eind van een traject worden de 'niet bereikte' overgangen van dat traject nog één keer geprobeerd.
+- Test (nieuw, MARCO2_CONTROLE=2 = twee controles na elkaar): vóór de fix start 8: "49 van 50" en daarna een extra verkenning + tweede controle; nu 50 van 50
+  in beide controles (ook 13, 11, 25, gewoon en realistisch). Nog niet getest op de baan.
+
+## #453 Wissels sneller vinden: terugrit als proef en slimme volgorde (Marco 29-11 16:16 "erg lang duren voor je weet waar de wissel zich bevindt")
+- Gebouwd (module 2, DoeTegenspraak/Proef), elk apart gemeten op de 24 Marco-simulaties (6 starts x gewoon/streng/realistisch/vertraagd):
+  - slimme volgorde: kandidaten wegen (een adres dat al eens omgezet over precies deze overgang reed zonder effect telt nog maar 0,15) en het gewicht halveren
+    in plaats van het aantal: 2007 min tegen 2001 (basis #447), ritten 4252 tegen 4230. Geen winst: die situatie komt bijna niet voor.
+  - terugrit als proef (alleen bij "melder of kortsluiting"): op de terugweg staat de volgende groep in de kortsluitstand; een wissel die vanaf de tak
+    kortsluiting gaf, stuurt de loc op de terugweg (van de puntzijde) naar de andere tak. Eerste versie concludeerde ook uit "gewoon terug" en sprak bij start 8
+    wissel 9 ten onrechte vrij (bij de Engelse wissel ligt 9 naast het pad): 2435 min. Met alleen de afwijking als bewijs en zonder de terugweg vast te leggen:
+    2007 min, ritten 4182. Ook geen echte winst.
+  - herhaalde taken uit het log van 17:13 ("9 -> 10" 4x, "24 -> 129" 3x): die mislukten binnen 50 ms zonder te rijden (geen veilige beginplek / geen adres
+    verschilt) en kosten dus geen tijd; "wissel 10 andersom 9 -> 129" (3x) reed wel en kwam 24 -> 129 -> 10 uit in plaats van 9 bij dezelfde stand, waarschijnlijk
+    een wisselcommando dat Dinamo niet uitvoerde. Na 3 keer stopt #421 die taak al.
+- Daarom staan beide versnellingen standaard UIT (aan met MET453=1, alleen voor metingen); de verkenning gedraagt zich als in #452. Nog niet getest op de baan.
+
+## #454 Twee losse trajecten: de controle vroeg de loc op de kruiswissel 24 te zetten (gevonden bij de metingen voor #453)
+- Simulatie twee trajecten, start 25: de verkenning eindigde op het kleine traject; de controle vroeg "zet de loc met de hand op melder 24". Dat is de
+  kruiswissel (geen gewone sectie); de loc kwam daar niet te staan en de hele hoofdbaan bleef 'niet gereden' (10 van 58), ook in de tweede controle. Bestond al
+  sinds #447. ProefPlek was niet genoeg: in de kennis had 24 aan één kant maar één buur.
+- Opgelost: eerst een melder met aan beide kanten hoogstens één buur (gewoon spoor), daarna pas de oude voorkeur. Test #447 draait nu ook met start 25: 58 van 58.
+  Nog niet getest op de baan.

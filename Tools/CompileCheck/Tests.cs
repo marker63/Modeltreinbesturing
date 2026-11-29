@@ -3490,9 +3490,13 @@ public static class Tests
                 Console.WriteLine(regel);
                 uit.Add(regel);
                 // BUG #412: MARCO2_CONTROLE=1 = na de verkenning 'Voltooide baan nogmaals checken' op dezelfde simulatie (de loc staat waar de verkenning eindigde)
-                if (Environment.GetEnvironmentVariable("MARCO2_CONTROLE") == "1" && k.Voltooid)
+                // BUG #452: MARCO2_CONTROLE=2 = twee controles na elkaar; de tweede begint met de loc op het eind van de laatst gereden overgang (Marco 29-11 18:46)
+                var bronStatus452 = v.Status;
+                int aantalControles452 = Environment.GetEnvironmentVariable("MARCO2_CONTROLE") == "2" ? 2 : 1;
+                for (int c452 = 0; c452 < aantalControles452; c452++)
+                if (Environment.GetEnvironmentVariable("MARCO2_CONTROLE") is "1" or "2" && k.Voltooid)
                 {
-                    var st412 = VerkenStatus.VanJson(v.Status.AlsJson())!;
+                    var st412 = VerkenStatus.VanJson(bronStatus452.AlsJson())!;
                     st412.VoorControle(klok.Nu);
                     var log412 = new VerkenLog(klok);
                     var v412 = new BaanVerkenner2(sim, ins, klok, log412, (kop, tekst) =>
@@ -3507,7 +3511,8 @@ public static class Tests
                     klok.Getikt += nu => { if ((nu - t412).TotalHours > 6) cts412.Cancel(); };
                     try { v412.VoerUit(cts412.Token).GetAwaiter().GetResult(); } catch (OperationCanceledException) { einde412 = "tijdslimiet"; } catch (Exception ex) { einde412 = "FOUT: " + ex.Message; Console.WriteLine(ex); }
                     var vs = v412.Kaart.ControleVerslagen.LastOrDefault();
-                    var alleVs = v412.Kaart.ControleVerslagen.Skip(k.ControleVerslagen.Count).ToList();
+                    var alleVs = v412.Kaart.ControleVerslagen.Skip(bronStatus452.Kaart.ControleVerslagen.Count).ToList();
+                    bronStatus452 = v412.Status;
                     string regel412 = $"MARCO2-CONTROLE start {start,3} {variant,-11}: {einde412}  {(alleVs.Count == 0 ? "geen verslag" : string.Join("  >>  ", alleVs.Select(x => x.Samenvatting)))}  onder-loc {sim.OnderLocOmgezet - onderVoor}  {(klok.Nu - t412).TotalMinutes:0} min" + (vs is { Verschillen: true } ? "  | " + string.Join(" | ", vs.Regels) : "");
                     Console.WriteLine(regel412);
                     uit.Add(regel412);
@@ -4105,13 +4110,28 @@ public static class Tests
         Environment.SetEnvironmentVariable("MARCO2_TRAJECT2", "onaf"); Environment.SetEnvironmentVariable("MARCO2_TWEE", "1"); Environment.SetEnvironmentVariable("MARCO2_CONTROLE", "1");
         try
         {
-            var u = Marco2Bench("13", "gewoon");
-            var verk = u.First(x => x.StartsWith("MARCO2 start")); var ctrl = u.FirstOrDefault(x => x.StartsWith("MARCO2-CONTROLE")) ?? "geen controle";
-            var cm = System.Text.RegularExpressions.Regex.Match(ctrl, @"(\d+) van (\d+) overgangen gereden, 0 kortsluiting");
-            Eis(verk.Contains(" voltooid") && verk.Contains("melders 29/") && cm.Success && cm.Groups[1].Value == cm.Groups[2].Value,
-                $"twee losse trajecten (#447): verkenning en controle vragen de loc naar het andere traject en doen alles ({verk[..Math.Min(120, verk.Length)]} | {ctrl[..Math.Min(160, ctrl.Length)]})");
+            // BUG #454: ook start 25; daar eindigt de verkenning op het kleine traject en koos de controle de kruiswissel 24 om de loc neer te zetten
+            foreach (var start447 in new[] { "13", "25" })
+            {
+                var u = Marco2Bench(start447, "gewoon");
+                var verk = u.First(x => x.StartsWith("MARCO2 start")); var ctrl = u.FirstOrDefault(x => x.StartsWith("MARCO2-CONTROLE")) ?? "geen controle";
+                var cm = System.Text.RegularExpressions.Regex.Match(ctrl, @"(\d+) van (\d+) overgangen gereden, 0 kortsluiting");
+                Eis(verk.Contains(" voltooid") && verk.Contains("melders 29/") && cm.Success && cm.Groups[1].Value == cm.Groups[2].Value && !ctrl.Contains("Tweede controle"),
+                    $"twee losse trajecten (#447/#454, start {start447}): verkenning en controle vragen de loc naar het andere traject en doen alles ({verk[..Math.Min(120, verk.Length)]} | {ctrl[..Math.Min(160, ctrl.Length)]})");
+            }
         }
         finally { Environment.SetEnvironmentVariable("MARCO2_TRAJECT2", null); Environment.SetEnvironmentVariable("MARCO2_TWEE", null); Environment.SetEnvironmentVariable("MARCO2_CONTROLE", null); }
+        // BUG #452 (Marco 29-11 18:46 "Tweede controle 63 van 64, niet gereden 136->144"): twee controles na elkaar; de tweede begint met de loc precies op
+        // het eind van de laatst gereden overgang. Vóór de fix faalde die overgang 3x met kosten 0 (start 8: 49 van 50) en volgde een extra verkenning.
+        Environment.SetEnvironmentVariable("MARCO2_CONTROLE", "2");
+        try
+        {
+            var ctrl = Marco2Bench("8", "gewoon").Where(x => x.StartsWith("MARCO2-CONTROLE")).ToList();
+            bool allesGoed = ctrl.Count == 2 && ctrl.All(c => System.Text.RegularExpressions.Regex.Match(c, @"Controle \(module 2\): (\d+) van (\d+) overgangen gereden, 0 kortsluiting") is { Success: true } m
+                && m.Groups[1].Value == m.Groups[2].Value && !c.Contains("Tweede controle"));
+            Eis(allesGoed, $"tweede controle met de loc op het eind van de laatste overgang (#452): alles gereden ({string.Join(" || ", ctrl.Select(c => c[..Math.Min(170, c.Length)]))})");
+        }
+        finally { Environment.SetEnvironmentVariable("MARCO2_CONTROLE", null); }
     }
 
     // Snelheidsijking: Dinamo meldt een melder pas bij de volgende cyclus van 0,2 s; deze omhulling levert de meldingen van de simulatie zo af.

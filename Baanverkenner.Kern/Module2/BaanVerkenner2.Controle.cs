@@ -31,16 +31,41 @@ public partial class BaanVerkenner2
         var anderTraject447 = new HashSet<(int, int, Richting)>();   // BUG #447: niet gereden omdat de loc niet op dat traject is gezet
         int kortVoor = _k.Kortsluitingen, rittenVoor = _k.Ritten;
         _log.Stap($"{(tweede ? "Tweede controle" : "Controle")} van de voltooide baan (module 2): {alle.Count} bekende overgangen rijden met de bekende wisselstanden (BUG #412, nog niet getest op de baan).");
+        bool herkansing452 = false;
         for (int ronde = 0; ronde < 4 * alle.Count + 20; ronde++)
         {
             _token.ThrowIfCancellationRequested();
             await PauzeMoment();
             if (!await LocNetjes412()) { fout.Add($"De loc is kwijt na melder {_k.LocMelder}; de controle is gestopt."); break; }
             var open = alle.Where(o => !_gereden412.Contains(o) && !nietBereikt.Contains(o)).ToList();
-            if (open.Count == 0) break;
+            if (open.Count == 0)
+            {
+                // WAT (BUG #452): is alles op dit traject gereden of 'niet bereikt', dan de niet bereikte overgangen van dit traject nog één keer proberen.
+                // WAAROM (controle Marco 29-11 18:46 "niet gereden 136->144"): de loc stond toen op een andere plek; meestal lukt het nu wel.
+                var opnieuw452 = nietBereikt.Where(o => !anderTraject447.Contains(o) && !_gereden412.Contains(o)).ToList();
+                if (herkansing452 || opnieuw452.Count == 0) break;
+                herkansing452 = true;
+                foreach (var o in opnieuw452) { nietBereikt.Remove(o); pogingen.Remove(o); }
+                _log.Stap($"Controle: de niet bereikte overgang(en) {string.Join(", ", opnieuw452.Select(o => $"{o.Item1} -> {o.Item2}"))} nog één keer proberen nu de loc op een andere plek staat (BUG #452, nog niet getest op de baan).");
+                continue;
+            }
             var kaart = Dijkstra();
+            // BUG #452: doelen met kosten 0 (de loc staat al precies op het eind van die overgang) achteraan; die kun je vanaf hier niet rijden.
             var bereikbaar = open.Select(o => (O: o, Doel: new Toestand(o.Naar, o.Van, o.R)))
-                                 .Where(x => kaart.Kosten.ContainsKey(x.Doel)).OrderBy(x => kaart.Kosten[x.Doel]).ToList();
+                                 .Where(x => kaart.Kosten.ContainsKey(x.Doel)).OrderBy(x => kaart.Kosten[x.Doel] <= 0 ? 1 : 0).ThenBy(x => kaart.Kosten[x.Doel]).ToList();
+            // WAT (BUG #452): zijn alleen nog doelen met kosten 0 over, dan eerst een stukje wegrijden over een al gereden overgang (de dichtstbijzijnde).
+            // Die rit telt niet als poging voor het open doel. WAAROM: zo'n doel faalde 3x binnen 60 ms ("plan mislukt") en ging naar 'niet bereikt'.
+            bool wegrit452 = false;
+            if (bereikbaar.Count > 0 && kaart.Kosten[bereikbaar[0].Doel] <= 0)
+            {
+                var weg452 = alle.Where(o => !open.Contains(o)).Select(o => (O: o, Doel: new Toestand(o.Naar, o.Van, o.R)))
+                                 .Where(x => kaart.Kosten.TryGetValue(x.Doel, out var kk) && kk > 0).OrderBy(x => kaart.Kosten[x.Doel]).ToList();
+                if (weg452.Count > 0)
+                {
+                    _log.Info($"Controle: de loc staat al op het eind van {bereikbaar[0].O.Van} -> {bereikbaar[0].O.Naar}; eerst een stukje wegrijden, dan die overgang rijden (BUG #452).");
+                    bereikbaar = weg452; wegrit452 = true;
+                }
+            }
             if (bereikbaar.Count == 0)
             {
                 // BUG #447 (Marco 29-11 17:43): liggen de open overgangen op een ander, fysiek gescheiden traject, dan de gebruiker vragen de loc daar
@@ -48,7 +73,7 @@ public partial class BaanVerkenner2
                 var hier447 = VerbondenMet445(_k.LocMelder);
                 foreach (var o in open.Where(o => hier447.Contains(o.Van))) nietBereikt.Add(o);
                 var elders447 = open.Where(o => !hier447.Contains(o.Van)).ToList();
-                if (elders447.Count == 0) break;
+                if (elders447.Count == 0) continue;   // BUG #452: via 'open is leeg' naar de herkansing of het einde
                 if (_trajectVragen447 < 4 && await NaarAnderTraject447(elders447.Select(o => o.Van), "de controle")) continue;
                 foreach (var o in elders447) { nietBereikt.Add(o); reden[o] = "ander traject; de loc is daar niet neergezet"; anderTraject447.Add(o); }
                 break;
@@ -84,7 +109,7 @@ public partial class BaanVerkenner2
             }
             if (_k.Kortsluitingen > kortNu)
                 fout.Add($"Kortsluiting op weg naar {doelO.Van} -> {doelO.Naar} ({doelO.R.Tekst()}), na melder {_k.LocMelder}: de kaart klopt daar niet of een wissel stond niet goed.");
-            if (!_gereden412.Contains(doelO))
+            if (!_gereden412.Contains(doelO) && !wegrit452)
             {
                 int n = pogingen[doelO] = pogingen.GetValueOrDefault(doelO) + 1;
                 if (plan is null) reden[doelO] = $"geen uitvoerbare route: {_planFout}";

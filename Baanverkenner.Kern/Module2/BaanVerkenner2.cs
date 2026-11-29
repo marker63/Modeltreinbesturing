@@ -888,7 +888,12 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         // de melder met de meeste open punten, en bij voorkeur een met een bekend blok (dan rijdt de loc er direct)
         // WAT: een gewone sectie (geen wissel of kruising: ProefPlek) met de meeste open punten, bij voorkeur met een bekend blok. WAAROM: de loc met de hand op
         // een wissel of de kruiswissel zetten geeft makkelijk kortsluiting of een ontsporing (simulatie: melder 24 en 129 zijn geen gewone sectie).
-        int doel = traject.Where(m => _k.Melders.Contains(m)).OrderBy(m => ProefPlek(m) ? 0 : 1).ThenByDescending(m => doelen.Count(d => d == m))
+        // BUG #454: eerst een melder met aan beide kanten hoogstens één buur (gewoon spoor). ProefPlek alleen was niet genoeg: de kruiswissel 24 had in de
+        // kennis aan één kant maar één buur en werd gekozen (simulatie, twee trajecten, start 25: de loc kon daar niet neergezet worden en de hele hoofdbaan
+        // bleef in de controle 'niet gereden').
+        int doel = traject.Where(m => _k.Melders.Contains(m))
+            .OrderBy(m => _k.KantBuren(m, Richting.Vooruit).Count <= 1 && _k.KantBuren(m, Richting.Achteruit).Count <= 1 ? 0 : 1)
+            .ThenBy(m => ProefPlek(m) ? 0 : 1).ThenByDescending(m => doelen.Count(d => d == m))
             .ThenBy(m => _k.Blokken.ContainsKey(m) ? 0 : 1).ThenBy(m => m).First();
         string lijst = string.Join(", ", traject.OrderBy(x => x));
         await Stop();
@@ -1263,19 +1268,70 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             _log.Info($"De kortsluitproef bij melder {t.Melder} ({t.Richting.Tekst()}) wees adres {vooraf446} al aan; dat adres wordt zonder nieuwe proeven vastgelegd (BUG #446, nog niet getest op de baan).");
             kandidaten = new() { vooraf446 }; bewezen423 = true; aGezien = true;
         }
+        // WAT (BUG #453, slimme volgorde): elke kandidaat krijgt een gewicht = hoe waarschijnlijk hij de wissel op deze plek is. Een adres dat al eens
+        // omgezet over precies deze overgang (melder -> uitkomst) reed zonder dat de uitkomst veranderde, is hier vrijwel zeker niet de wissel: laag gewicht.
+        // De proeven verdelen daarna het GEWICHT in tweeën (niet het aantal): de waarschijnlijke adressen worden eerst onderzocht, de onwaarschijnlijke
+        // samen in één grote groep. Niets is vast ingesteld: het gewicht komt alleen uit wat deze verkenning zelf gereden heeft.
+        // WAAROM (Marco 29-11 16:16: "erg lang duren voor je weet waar de wissel zich bevindt"): de oude halvering nam steeds de eerste helft op nummer,
+        // zodat adressen die al lang uitgesloten leken in elke proef opnieuw meededen.
+        double Gewicht453(int c)
+        {
+            foreach (var w in new[] { a, b })
+                if (w.Uitkomst > 0 && _k.IsGetest(c, t.Melder, w.Uitkomst) && w.Stand.Contains(c) == BasisStand(c)) return 0.15;
+            return 1.0;
+        }
+        bool slim453 = Environment.GetEnvironmentVariable("MET453") == "1";   // BUG #453: in de simulatie geen winst, daarom standaard uit
+        if (slim453) kandidaten = kandidaten.Select((x, i) => (x, i)).OrderByDescending(q => Gewicht453(q.x)).ThenBy(q => q.i).Select(q => q.x).ToList();
+        List<int> Helft453(List<int> kand)
+        {
+            if (!slim453) return kand.Take(kand.Count / 2).ToList();
+            double totaal = kand.Sum(Gewicht453), som = 0;
+            var h = new List<int>();
+            foreach (var x in kand) { if (h.Count > 0 && som + Gewicht453(x) > totaal / 2 + 1e-9) break; h.Add(x); som += Gewicht453(x); }
+            if (h.Count >= kand.Count) h.RemoveAt(h.Count - 1);
+            return h;
+        }
+        // BUG #453: de terugrit-proef kan alleen als de ene waarneming een melder gaf en de andere kortsluiting
+        var kort453 = a.Uitkomst == StapUitkomst.Kortsluiting ? a : b.Uitkomst == StapUitkomst.Kortsluiting ? b : null;
+        var goed453 = kort453 is null ? null : ReferenceEquals(kort453, a) ? b : a;
+        bool terug453 = Environment.GetEnvironmentVariable("MET453") == "1" && kort453 is not null && goed453!.Uitkomst > 0;
+        bool bewezen453 = false;   // de terugrit-proef liet met precies één adres de afwijking zien
         while (kandidaten.Count > 1 && proeven < 8)
         {
-            var helft = kandidaten.Take(kandidaten.Count / 2).ToList();
+            var helft = Helft453(kandidaten);
             var stand = new Dictionary<int, bool>(basis);
             foreach (var x in helft) stand[x] = b.Stand.Contains(x);
             proeven++;
             _log.Stap($"Proef {proeven}: adres {string.Join(", ", helft)} {(helft.Count == 1 ? "staat" : "staan")} zoals bij de tweede uitkomst, de rest zoals bij de eerste.");
             // bij kortsluiting: terug naar stand A als die bewezen goed ging; anders langzaam terugrijden
             var voor423 = _k.ProefOplossingen.ToHashSet();
-            var u = await Proef(t.Via, t.Melder, t.Richting, stand, herstel: a.Uitkomst > 0 ? new Dictionary<int, bool>(basis) : new Dictionary<int, bool>());
+            // WAT (BUG #453, terugrit als proef): gaf de ene waarneming een melder en de andere kortsluiting, dan wordt op de terugweg alvast de volgende groep
+            // verdachte adressen getest (zie TerugritProef453).
+            List<int>? helft2 = null;
+            Func<int, Dictionary<int, bool>?>? terugProef453 = null;
+            if (terug453)
+                terugProef453 = uit =>
+                {
+                    helft2 = null;
+                    if (uit != goed453!.Uitkomst) return null;
+                    // de motoren van de Engelse wissel gaan op de terugweg nooit om (daar gelden andere regels); zit de wissel daar, dan komt de loc gewoon terug
+                    var over = (ReferenceEquals(goed453, a) ? kandidaten.Except(helft) : helft).Where(x => !kruis.Contains(x)).ToList();
+                    if (over.Count < 2) return null;
+                    helft2 = Helft453(over);
+                    return helft2.ToDictionary(x => x, x => kort453!.Stand.Contains(x));
+                };
+            var u = await Proef(t.Via, t.Melder, t.Richting, stand, herstel: a.Uitkomst > 0 ? new Dictionary<int, bool>(basis) : new Dictionary<int, bool>(), terugProef: terugProef453);
             if (u is null) return false;
             if (u.Value != a.Uitkomst) { kandidaten = helft; uitkomstLos = helft.Count == 1 ? u : null; }
             else { kandidaten = kandidaten.Except(helft).ToList(); uitkomstLos = null; aGezien = true; }
+            if (helft2 is not null && _terugUitslag453 is true && helft2.All(kandidaten.Contains))
+            {
+                bool schuldig453 = true;
+                proeven++;
+                // Alleen een afwijking telt (dat is een echte waarneming). Kwam de loc gewoon terug, dan zegt dat niets zeker: bij de Engelse wissel kan een wissel
+                // die naast het pad ligt kortsluiting geven zonder de weg terug te veranderen (simulatie start 8: wissel 9 bij 8 -> 24 werd zo ten onrechte vrijgesproken).
+                if (schuldig453) { kandidaten = helft2; uitkomstLos = null; bewezen453 = helft2.Count == 1; }
+            }
             if (u.Value == StapUitkomst.Kortsluiting && KortsluitproefWijst423(voor423, kandidaten) is int bewijs) { kandidaten = new() { bewijs }; bewezen423 = true; aGezien = true; break; }
             // WAT: hief de kortsluitproef de kortsluiting op met een al gevonden wissel die GEEN kandidaat is, dan kwam de kortsluiting door die wissel en zegt
             // deze proef niets over de kandidaten. Die wissel gaat in de basisstand zoals de kortsluitproef liet zien, en de stand A wordt aan het eind opnieuw gecontroleerd.
@@ -1303,7 +1359,9 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         if (!aGezien && !await EersteUitkomstKlopt()) return true;
         if (uitkomstLos is null && bewezen423)
             _log.Vondst($"De kortsluitproef liet zien dat adres {adres} de stap {t.Via} -> {t.Melder} ({t.Richting.Tekst()}) bepaalt; geen aparte controlerit nodig (BUG #423, nog niet getest op de baan).");
-        if (uitkomstLos is null && !bewezen423)
+        if (uitkomstLos is null && bewezen453 && !bewezen423)
+            _log.Vondst($"De terugrit-proef liet zien dat alleen adres {adres} de loc na melder {t.Melder} naar een andere tak stuurt; dat geldt als controle (BUG #453, nog niet getest op de baan).");
+        if (uitkomstLos is null && !bewezen423 && !bewezen453)
         {
             // Nooit 'door wegstrepen' concluderen: het laatste adres eerst alléén omgezet rijden. Verandert er dan niets, dan kwam het verschil door een
             // combinatie van adressen (bijv. wissel 5 en motor 13 samen bij de Engelse wissel); die waarneming wordt dan vergeten.

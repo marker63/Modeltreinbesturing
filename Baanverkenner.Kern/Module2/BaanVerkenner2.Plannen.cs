@@ -513,8 +513,10 @@ public partial class BaanVerkenner2
     /// WAAROM: Marco 26-10 08:40 ("wissel 2 rechtdoor, naar 13 doorrijden, dan wissel 2 afbuigend en weer naar 5 en kijken wat er volgt"): heen en terug langs
     /// dezelfde weg is altijd veilig, en de wissel gaat pas om als de loc er een hele melder vandaan staat.
     /// </summary>
-    private async Task<int?> Proef(int via, int m, Richting r, Dictionary<int, bool> stand, bool uitweg = false, Dictionary<int, bool>? herstel = null, IReadOnlySet<int>? zacht = null)
+    private async Task<int?> Proef(int via, int m, Richting r, Dictionary<int, bool> stand, bool uitweg = false, Dictionary<int, bool>? herstel = null, IReadOnlySet<int>? zacht = null,
+        Func<int, Dictionary<int, bool>?>? terugProef = null)
     {
+        _terugUitslag453 = null;
         for (int poging = 0; poging < 3; poging++)
         {
             var keuze = KiesProefStart(Dijkstra(), via, m, r, stand, zacht);
@@ -545,7 +547,12 @@ public partial class BaanVerkenner2
             }
             // langs dezelfde weg terug tot 'via' (de proefstanden blijven staan tot de loc daar is)
             int viaIndex = idxM >= 1 ? idxM - 1 : Math.Max(0, reeks.LastIndexOf(via));
-            await TerugNaarIndex(richting, reeks, viaIndex);
+            // BUG #453: de terugrit kan zelf ook een proef zijn (zie TerugritProef453)
+            bool terug453 = false;
+            if (uitkomst is int uu453 && terugProef?.Invoke(uu453) is { Count: > 0 } terugStand453 && idxM >= 1 && reeks.Count == idxM + 2 && _k.LocMelder == reeks[^1])
+            { await TerugritProef453(richting, reeks, viaIndex, terugStand453); terug453 = true; }
+            // na een terugrit-proef staat de loc op 'via' of (als die niet goed ging) ergens anders: dan niet blind 'langs dezelfde weg' verder
+            if (!terug453 || reeks.Contains(_k.LocMelder)) await TerugNaarIndex(richting, reeks, viaIndex);
             if (uitkomst is null) { _log.Info("De proef ging niet zoals gepland; opnieuw."); continue; }
             _log.Vondst($"Proef {via} -> {m} ({r.Tekst()}): {StapUitkomst.Tekst(uitkomst.Value)}.");
             // proefstanden van nog niet gevonden adressen terug (de loc staat nu een melder voor de knoop)
@@ -557,6 +564,47 @@ public partial class BaanVerkenner2
             return uitkomst;
         }
         return null;
+    }
+
+    /// <summary>BUG #453: uitslag van de laatste terugrit-proef: null = niet gedaan of niets te concluderen, true = de loc week direct na de knoop af
+    /// (de wissel zit in de groep die op de terugweg om stond), false = de loc kwam gewoon terug (de wissel zit daar niet in).</summary>
+    private bool? _terugUitslag453;
+
+    /// <summary>
+    /// WAT (BUG #453): de rit terug na een proef gebruiken als tweede proef. De loc staat op de uitkomst, net voorbij de knoop. Een groep nog verdachte adressen
+    /// gaat om naar de stand die eerder kortsluiting gaf; dan rijdt de loc terug. Rijdt hij gewoon terug tot 'via', dan zit de wissel niet in die groep.
+    /// Komt hij direct na de knoop op een andere melder uit, dan zit hij er wel in: dan langs dezelfde weg terug naar de uitkomst, de groep terugzetten en
+    /// alsnog naar 'via'.
+    /// WAAROM (Marco 29-11 16:16, "veel sneller"): de wissel die bij de heenweg vanaf een gesplitste tak kortsluiting gaf (regel #169), wordt op de terugweg
+    /// van de puntzijde bereden; in de verkeerde stand stuurt hij de loc dan naar de andere tak, zonder kortsluiting. Zo levert de terugrit, die toch al
+    /// gereden moest worden, dezelfde informatie als een extra proef.
+    /// </summary>
+    private async Task TerugritProef453(Richting richting, List<int> reeks, int viaIndex, Dictionary<int, bool> terugStand)
+    {
+        if (!ProefPlek(_k.LocMelder)) return;
+        int m = reeks[^2], via = reeks[viaIndex];
+        var terug = new List<int>();
+        for (int j = reeks.Count - 2; j >= viaIndex; j--) terug.Add(reeks[j]);
+        var vorig = terugStand.Keys.ToDictionary(x => x, Fysiek);
+        _log.Stap($"De terugrit is ook een proef: adres {string.Join(", ", terugStand.Keys)} {(terugStand.Count == 1 ? "staat" : "staan")} nu zoals bij de kortsluiting (BUG #453, nog niet getest op de baan).");
+        if (!await ZetStand(terugStand, "proef op de terugweg")) return;   // geen extra rit: telt niet als proef
+        var r2 = await Rijd(new RitOpdracht2 { Richting = richting.Om(), Verwacht = terug, StopBijAfwijking = true, Reden = "terug langs dezelfde weg (ook een proef)", Herstel = vorig, NietVastleggen = Environment.GetEnvironmentVariable("MET453V") != "1" });
+        var q = r2.Reeks;
+        if (r2.Einde == RitEinde2.Geparkeerd && r2.AfwijkingIndex is null && q.Count >= 1 && q[^1] == via)
+        {
+            _terugUitslag453 = false;
+            _log.Info($"Terugrit-proef: gewoon terug tot melder {via}; daaruit wordt niets geconcludeerd (alleen een afwijking telt).");
+            return;
+        }
+        if (q.Count >= 3 && q[0] == reeks[^1] && q[1] == m && q[2] != via && r2.Einde != RitEinde2.Kortsluiting)
+        {
+            _terugUitslag453 = true;
+            _log.Vondst($"Terugrit-proef: na melder {m} naar melder {q[2]} in plaats van {via}: de wissel zit bij adres {string.Join(", ", terugStand.Keys)}.");
+            await TerugNaarIndex(richting.Om(), q, 0);
+            if (_k.LocMelder == q[0] && ProefPlek(_k.LocMelder)) await ZetStand(vorig, "terugrit-proef terug");
+            return;
+        }
+        _log.Info("De terugrit-proef ging niet zoals gepland; geen conclusie (BUG #453).");
     }
 
     /// <summary>WAT: de stand van de proefwissels waarmee de stap via -> m (richting r) eerder wel goed ging (geen kortsluiting); leeg als die niet bekend is.</summary>
