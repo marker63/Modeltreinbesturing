@@ -4026,7 +4026,7 @@ public static class Tests
     }
 
     // Snelheidsijking (Marco 29-11 09:19): nagebouwd tweede traject, loc met een niet-lineaire snelheidscurve en optrek-/remvertraging.
-    internal static (IjkResultaat Res, int Stootjuk, VerkenLog Log) IjkRun(double traagheid, Func<int, double> curve, string stappen = "14-28", double[]? lengtes = null, bool cyclus = false, bool stil = false, int startSectie = 3, double startPos = 65, int kruip = 5)
+    internal static (IjkResultaat Res, int Stootjuk, VerkenLog Log) IjkRun(double traagheid, Func<int, double> curve, string stappen = "14-28", double[]? lengtes = null, bool cyclus = false, bool stil = false, int startSectie = 3, double startPos = 65, int kruip = 5, bool auto = false)
     {
         var sim = new Baanverkenner.Kern.Simulatie.SimulatieBaan { DinamoGedrag = true, StaatStilZonderBlokcommando = true, StilstaanRemtOpGrens = true, LocAdres = 5408, MeldBlokAlarm = true,
             SnelheidBijStap = curve, TraagheidCmPerS2 = traagheid };
@@ -4039,7 +4039,7 @@ public static class Tests
         sim.VerbindenAsync("SIM").GetAwaiter().GetResult();
         var klok = new VirtueleKlok(); klok.Getikt += sim.Tik;
         var log = new VerkenLog(klok);
-        var ins = new IjkInstellingen { Blokken = "10-12", Stappen = stappen, Kruipstap = kruip,
+        var ins = new IjkInstellingen { Blokken = "10-12", Stappen = stappen, Kruipstap = kruip, Automatisch = auto,
             Secties = melders.Select((m, i) => new IjkSectie { Melder = m, Blok = blokken[i], LengteCm = l[i] }).ToList() };
         Modeltreinbesturing.Hardware.IHardwareInterface hw = cyclus || stil ? new GekwantiseerdeHw(sim, klok) { BeantwoordtStandvraagNiet = stil } : sim;
         var ij = new Snelheidsijking(hw, klok, log, 5408, 28, ins);
@@ -4085,6 +4085,11 @@ public static class Tests
             $"ijking: loc gevonden midden in een sectie van 280 cm op een langzame kruipstap ({string.Join(" | ", r7.Opmerkingen)})");
         Eis(new IjkInstellingen { Secties = new() { new() { Melder = 1, LengteCm = 60 }, new() { Melder = 2, LengteCm = 1 }, new() { Melder = 3, LengteCm = 60 }, new() { Melder = 4, LengteCm = 60 } } }.Controleer(28)?.Contains("maar 1 cm") == true,
             "ijking: sectie van 1 cm wordt als waarschijnlijke typefout gemeld");
+        // 3e. Marco 29-11 10:43: automatisch vanaf stap 6 omlaag tot 10 km/h op schaal (stap 3 = 7,5 km/h), daarna omhoog tot 28
+        var (r8, sj8, _) = IjkRun(0, x => x <= 1 ? 0 : 0.8 * x, "", auto: true);
+        var st8 = r8.Ritten.Select(x => x.Stap).Distinct().ToList();
+        Eis(st8.Take(4).SequenceEqual(new[] { 6, 5, 4, 3 }) && st8.Skip(4).SequenceEqual(Enumerable.Range(7, 22)) && sj8 == 0 && r8.Stappen.All(x => x.Gemiddeld is not null),
+            $"ijking automatisch: 6, 5, 4, 3 (onder 10 km/h), daarna 7 t/m 28 ({string.Join(",", st8)}; {string.Join(" | ", r8.Opmerkingen)})");
         // 4. voorstel uit de baankaart: tweede traject in volgorde
         var kaart = new Baankaart();
         foreach (var (m, b) in new[] { (139, 10), (132, 10), (133, 11), (136, 12), (144, 12), (143, 12), (5, 3) }) kaart.Melders.Add(new MelderInfo { Nummer = m, DinamoBlok = b });

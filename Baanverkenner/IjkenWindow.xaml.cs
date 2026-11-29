@@ -46,6 +46,11 @@ public partial class IjkenWindow : Window
         SchaalBox.Text = ins.Schaal.ToString();
         BlokkenBox.Text = ins.Blokken;
         MeetStappenBox.Text = ins.Stappen.Length > 0 ? ins.Stappen : StandaardStappen(stappen);
+        BeginStapBox.Text = ins.BeginStap.ToString();
+        MinKmhBox.Text = ins.MinKmh.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        StapGrootteBox.Text = ins.StapGrootte.ToString();
+        AutomatischCheck.IsChecked = ins.Automatisch;
+        Automatisch_Gewijzigd(this, new RoutedEventArgs());
         RittenBox.Text = ins.RittenPerStap.ToString();
         KruipBox.Text = ins.Kruipstap.ToString();
         MargeBox.Text = ins.MargeCm.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -55,8 +60,23 @@ public partial class IjkenWindow : Window
     /// <summary>WAT: standaard vanaf de middelste rijstap steeds sneller (28 stappen: 14-28; 126 stappen: 63-126; 14 stappen: 7-14).</summary>
     private static string StandaardStappen(int stappen) => stappen switch { 126 => "63-126", 14 => "7-14", _ => "14-28" };
 
+    /// <summary>WAT: bij 'Automatisch' gelden beginstap, ondergrens en stapgrootte; anders de eigen lijst met rijstappen.</summary>
+    private void Automatisch_Gewijzigd(object sender, RoutedEventArgs e)
+    {
+        if (BeginStapBox is null || MeetStappenBox is null) return;   // tijdens het opbouwen van het venster
+        bool auto = AutomatischCheck.IsChecked == true;
+        BeginStapBox.IsEnabled = auto; MinKmhBox.IsEnabled = auto; StapGrootteBox.IsEnabled = auto;
+        MeetStappenBox.IsEnabled = !auto;
+    }
+
     private void StappenCombo_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
+        // Beginstap en stapgrootte meeschalen met het aantal rijstappen (28: stap 6 per 1; 126: stap 27 per 4; 14: stap 3 per 1), als de standaard nog staat.
+        if (StappenCombo.SelectedItem is int st0 && BeginStapBox is not null && BeginStapBox.Text is "6" or "27" or "3" or "")
+        {
+            BeginStapBox.Text = st0 switch { 126 => "27", 14 => "3", _ => "6" };
+            StapGrootteBox.Text = st0 == 126 ? "4" : "1";
+        }
         // Alleen de standaard aanpassen als de gebruiker nog een standaard heeft staan.
         if (StappenCombo.SelectedItem is int st && MeetStappenBox.Text is "14-28" or "63-126" or "7-14" or "") MeetStappenBox.Text = StandaardStappen(st);
     }
@@ -84,11 +104,17 @@ public partial class IjkenWindow : Window
         SectieGrid.CommitEdit(); SectieGrid.CommitEdit();
         double marge = double.TryParse(MargeBox.Text.Trim().Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var m) ? m : -1;
         if (marge < 0 || marge > 200) throw new FormatException("Afstand tot eind: vul een getal in van 0 t/m 200 cm.");
+        double minKmh = double.TryParse(MinKmhBox.Text.Trim().Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var mk) ? mk : -1;
+        if (minKmh < 0 || minKmh > 300) throw new FormatException("Ondergrens: vul een snelheid in van 0 t/m 300 km/h.");
         return new IjkInstellingen
         {
             Blokken = BlokkenBox.Text.Trim(),
             Schaal = Geheel(SchaalBox.Text, "Schaal", 1, 1000),
             Stappen = MeetStappenBox.Text.Trim(),
+            Automatisch = AutomatischCheck.IsChecked == true,
+            BeginStap = Geheel(BeginStapBox.Text, "Beginstap", 1, 126),
+            MinKmh = minKmh,
+            StapGrootte = Geheel(StapGrootteBox.Text, "Stapgrootte", 1, 126),
             RittenPerStap = Geheel(RittenBox.Text, "Ritten per stap", 1, 10),
             Kruipstap = Geheel(KruipBox.Text, "Kruipstap", 1, 126),
             MargeCm = marge,

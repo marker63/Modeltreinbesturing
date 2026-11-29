@@ -9,7 +9,9 @@ namespace Baanverkenner.Kern;
 //  SNELHEIDSIJKING - de werkelijke snelheid van een loc per rijstap meten (Marco 29-11 09:19)
 //
 //  WAT: de loc rijdt heen en weer over een recht stuk baan (het ijktraject) waarvan de gebruiker per sectie de lengte heeft opgegeven.
-//  Per rijstap (standaard vanaf stap 14 steeds sneller) wordt gemeten hoe lang de loc over elke sectie doet; lengte / tijd = snelheid.
+//  Per rijstap wordt gemeten hoe lang de loc over elke sectie doet; lengte / tijd = snelheid. Standaard (Marco 29-11 10:43, zoals hij het in Koploper
+//  doet): beginnen bij stap 6, dan omlaag tot de loc op schaal 10 km/h of langzamer rijdt (stap 1 is vaak zo laag dat de loc niet rijdt), daarna omhoog
+//  tot de hoogste stap. Of zelf een lijst opgeven (bijv. 14-28).
 //  Het resultaat is per stap de snelheid in cm/s (vooruit en achteruit) en omgerekend naar km/h op schaal (standaard 1:87).
 //  WAAROM: Modeltreinbesturing moet later weten hoe snel een loc bij elke stap rijdt, om op tijd te kunnen afremmen en netjes voor
 //  een sein of stootjuk te stoppen.
@@ -47,6 +49,17 @@ public sealed class IjkInstellingen
     public int Schaal { get; set; } = 87;
     /// <summary>De te meten rijstappen in volgorde, bijv. "14-28" of "14-28,2-13".</summary>
     public string Stappen { get; set; } = "14-28";
+    /// <summary>Automatische volgorde (Marco 29-11 10:43, werkwijze uit Koploper): beginnen bij <see cref="BeginStap"/> (die rijdt zeker), dan stap voor stap
+    /// omlaag tot de loc op schaal <see cref="MinKmh"/> km/h of langzamer rijdt (of niet meer rijdt), daarna vanaf de beginstap omhoog tot de hoogste stap.
+    /// WAAROM: stap 1 is bij veel decoders zo laag dat de loc niet rijdt; omlaag meten tot een bruikbare kruipsnelheid geeft meteen de laagste bruikbare stap.
+    /// Uit = de stappen uit <see cref="Stappen"/> in die volgorde.</summary>
+    public bool Automatisch { get; set; } = true;
+    /// <summary>Automatisch: de stap waarmee begonnen wordt (standaard 6 bij 28 rijstappen).</summary>
+    public int BeginStap { get; set; } = 6;
+    /// <summary>Automatisch: omlaag meten tot deze schaalsnelheid (km/h).</summary>
+    public double MinKmh { get; set; } = 10;
+    /// <summary>Automatisch: grootte van de stappen (1 bij 14/28 rijstappen; bij 126 rijstappen standaard 4).</summary>
+    public int StapGrootte { get; set; } = 1;
     /// <summary>Ritten per stap; 2 = één keer vooruit en één keer achteruit.</summary>
     public int RittenPerStap { get; set; } = 2;
     /// <summary>Rijstap waarmee de loc naar het eind van het traject kruipt.</summary>
@@ -84,7 +97,13 @@ public sealed class IjkInstellingen
         if (Secties.Any(s => s.LengteCm <= 0)) return $"Vul van elke sectie de lengte in (cm). Ontbreekt bij melder {string.Join(", ", Secties.Where(s => s.LengteCm <= 0).Select(s => s.Melder))}.";
         if (Secties.Select(s => s.Melder).Distinct().Count() != Secties.Count) return "Elke melder mag maar één keer in het ijktraject staan.";
         if (Schaal < 1 || Schaal > 1000) return "De schaal moet tussen 1 en 1000 liggen (H0 = 87).";
-        if (StapLijst(maxStap).Count == 0) return $"Geef de te meten rijstappen op (1 t/m {maxStap}), bijv. 14-{maxStap}.";
+        if (Automatisch)
+        {
+            if (BeginStap < 1 || BeginStap > maxStap) return $"De beginstap moet tussen 1 en {maxStap} liggen.";
+            if (StapGrootte < 1 || StapGrootte > maxStap) return "De stapgrootte moet minstens 1 zijn.";
+            if (MinKmh < 0 || MinKmh > 300) return "De ondergrens moet tussen 0 en 300 km/h liggen.";
+        }
+        else if (StapLijst(maxStap).Count == 0) return $"Geef de te meten rijstappen op (1 t/m {maxStap}), bijv. 14-{maxStap}.";
         if (Kruipstap < 1 || Kruipstap > maxStap) return $"De kruipstap moet tussen 1 en {maxStap} liggen.";
         if (RittenPerStap < 1 || RittenPerStap > 10) return "Ritten per stap: 1 t/m 10.";
         return null;
@@ -258,15 +277,17 @@ public sealed class Snelheidsijking
         _hw.KortsluitingStatusGewijzigd += OpKortsluiting;
         try
         {
-            _log.Stap($"Snelheidsijking loc {_locAdres}: traject {string.Join(" - ", _s.Select(x => x.Melder))}, stappen {string.Join(",", _ins.StapLijst(_locStappen))}, schaal 1:{_ins.Schaal}.");
+            _log.Stap($"Snelheidsijking loc {_locAdres}: traject {string.Join(" - ", _s.Select(x => x.Melder))}, " +
+                (_ins.Automatisch ? $"vanaf stap {_ins.BeginStap} omlaag tot {_ins.MinKmh:0} km/h op schaal, daarna omhoog tot stap {_locStappen}" : $"stappen {string.Join(",", _ins.StapLijst(_locStappen))}") + $", schaal 1:{_ins.Schaal}.");
             await ZoekLoc(token);
             if (Plek() is null) throw new InvalidOperationException($"De loc is niet gevonden op het ijktraject: hij reed bij geen van de blokken {string.Join(", ", _s.Select(x => x.Blok).Where(b => b > 0).Distinct())} een van de melders {string.Join(", ", _s.Select(x => x.Melder))} in. Staat de loc op het ijktraject, en klopt het decoderadres?");
             // WAT: eerst naar het begin van het traject (achteruit), daar meten we ook de kruipsnelheid.
             await Parkeer(vooruit: false, token);
             bool vooruit = true;
-            bool klaar = false;
-            foreach (int stap in _ins.StapLijst(_locStappen))
+            // WAT: één rijstap meten (RittenPerStap ritten, afwisselend vooruit en achteruit). Geeft true als de ijking moet stoppen.
+            async Task<bool> Meet(int stap)
             {
+                bool klaar = false;
                 var ritten = new List<IjkRit>();
                 for (int i = 0; i < _ins.RittenPerStap && !klaar; i++)
                 {
@@ -292,7 +313,32 @@ public sealed class Snelheidsijking
                 }
                 Resultaat.Stappen.Add(Samenvatten(stap, ritten));
                 Bijgewerkt?.Invoke(Resultaat);
-                if (klaar) break;
+                return klaar;
+            }
+
+            if (!_ins.Automatisch)
+            {
+                foreach (int stap in _ins.StapLijst(_locStappen)) if (await Meet(stap)) break;
+            }
+            else
+            {
+                int d = Math.Max(1, _ins.StapGrootte), begin = Math.Clamp(_ins.BeginStap, 1, _locStappen);
+                bool gestopt = false;
+                // omlaag: tot de loc op schaal MinKmh of langzamer rijdt, of niet meer rijdt
+                for (int stap = begin; stap >= 1; stap -= d)
+                {
+                    if (await Meet(stap)) { gestopt = true; break; }
+                    var r = Resultaat.Stappen[^1];
+                    if (r.Gemiddeld is null) { Resultaat.Opmerkingen.Add($"Bij stap {stap} rijdt de loc niet meer: lager is niet gemeten."); break; }
+                    if (r.KmhOpSchaal(_ins.Schaal) <= _ins.MinKmh) { Resultaat.Opmerkingen.Add($"Stap {stap} = {r.KmhOpSchaal(_ins.Schaal):0} km/h op schaal (ondergrens {_ins.MinKmh:0} km/h): lager is niet gemeten."); break; }
+                }
+                // omhoog: vanaf de beginstap tot de hoogste stap (de hoogste altijd meten)
+                if (!gestopt)
+                {
+                    int laatste = begin;
+                    for (int stap = begin + d; stap <= _locStappen; stap += d) { laatste = stap; if (await Meet(stap)) { gestopt = true; break; } }
+                    if (!gestopt && laatste < _locStappen) await Meet(_locStappen);
+                }
             }
             _log.Vondst("Snelheidsijking klaar.");
         }

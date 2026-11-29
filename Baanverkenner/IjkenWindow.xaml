@@ -76,16 +76,28 @@
                             <RowDefinition/>
                             <RowDefinition/>
                             <RowDefinition/>
+                            <RowDefinition/>
+                            <RowDefinition/>
+                            <RowDefinition/>
+                            <RowDefinition/>
                         </Grid.RowDefinitions>
-                        <TextBlock Style="{StaticResource Label}" Text="Rijstappen"/>
-                        <TextBox x:Name="MeetStappenBox" Grid.Column="1" ToolTip="In deze volgorde, bijv. 14-28 (vanaf de middelste stap steeds sneller) of 14-28,13-1 (daarna ook langzamer)."/>
-                        <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Ritten per stap"/>
-                        <TextBox x:Name="RittenBox" Grid.Row="1" Grid.Column="1" ToolTip="2 = één keer vooruit en één keer achteruit"/>
-                        <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Kruipstap"/>
-                        <TextBox x:Name="KruipBox" Grid.Row="2" Grid.Column="1" ToolTip="Hiermee kruipt de loc tussen de metingen naar het eind van het traject."/>
-                        <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Afstand tot eind (cm)"/>
-                        <TextBox x:Name="MargeBox" Grid.Row="3" Grid.Column="1" ToolTip="Zo ver blijft de loc bij het parkeren van het eind (stootjuk) weg."/>
-                        <TextBlock Grid.Row="4" Grid.ColumnSpan="2" Style="{StaticResource Uitleg}"
+                        <CheckBox x:Name="AutomatischCheck" Grid.ColumnSpan="2" Margin="0,2,0,4" Checked="Automatisch_Gewijzigd" Unchecked="Automatisch_Gewijzigd"
+                                  Content="Automatisch: vanaf de beginstap omlaag tot de ondergrens, daarna omhoog tot de hoogste stap"/>
+                        <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Beginstap"/>
+                        <TextBox x:Name="BeginStapBox" Grid.Row="1" Grid.Column="1" ToolTip="Een stap waarbij de loc zeker rijdt (standaard 6)."/>
+                        <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Ondergrens (km/h schaal)"/>
+                        <TextBox x:Name="MinKmhBox" Grid.Row="2" Grid.Column="1" ToolTip="Omlaag meten tot de loc op schaal zo langzaam of langzamer rijdt (standaard 10 km/h)."/>
+                        <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Stapgrootte"/>
+                        <TextBox x:Name="StapGrootteBox" Grid.Row="3" Grid.Column="1" ToolTip="1 = elke stap; bij 126 rijstappen bijv. 4."/>
+                        <TextBlock Grid.Row="4" Style="{StaticResource Label}" Text="Of zelf: rijstappen"/>
+                        <TextBox x:Name="MeetStappenBox" Grid.Row="4" Grid.Column="1" ToolTip="Alleen als 'Automatisch' uit staat. In deze volgorde, bijv. 14-28 of 14-28,13-1."/>
+                        <TextBlock Grid.Row="5" Style="{StaticResource Label}" Text="Ritten per stap"/>
+                        <TextBox x:Name="RittenBox" Grid.Row="5" Grid.Column="1" ToolTip="2 = één keer vooruit en één keer achteruit"/>
+                        <TextBlock Grid.Row="6" Style="{StaticResource Label}" Text="Kruipstap"/>
+                        <TextBox x:Name="KruipBox" Grid.Row="6" Grid.Column="1" ToolTip="Hiermee kruipt de loc tussen de metingen naar het eind van het traject."/>
+                        <TextBlock Grid.Row="7" Style="{StaticResource Label}" Text="Afstand tot eind (cm)"/>
+                        <TextBox x:Name="MargeBox" Grid.Row="7" Grid.Column="1" ToolTip="Zo ver blijft de loc bij het parkeren van het eind (stootjuk) weg."/>
+                        <TextBlock Grid.Row="8" Grid.ColumnSpan="2" Style="{StaticResource Uitleg}"
                                    Text="De loc rijdt heen en weer. Per sectie wordt de tijd gemeten (lengte / tijd = snelheid). Het stopcommando gaat bij de voorlaatste sectie; rolt de loc toch de laatste sectie in, dan stopt hij bij de volgende stappen een sectie eerder. Wissels worden niet gezet: kies een traject zonder wissels."/>
                     </Grid>
                 </GroupBox>

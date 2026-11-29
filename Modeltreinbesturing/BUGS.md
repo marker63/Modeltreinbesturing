@@ -3889,3 +3889,10 @@ Simulatie module 2: gelijk aan #419.
 - Opgelost: elke melderwijziging komt in het logboek ("melder 143 bezet", met "(niet op het ijktraject)" voor andere melders).
 - Opvallend in de hardwarelog van 10:36: melder 144 meldde zich wel "vrij" (10:38:54) maar nooit "bezet", en 136 meldde zich bij het vertrek niet; de ijking
   vangt een overgeslagen melder op (die rit telt dan alleen de secties die wel gemeten zijn). Nog niet getest op de baan.
+
+## #439 Snelheidsijking: automatisch beginnen bij stap 6, omlaag tot 10 km/h, daarna omhoog (Marco 29-11 10:43)
+- Marco (ervaring met Koploper): stap 1 is soms zo laag dat de loc niet rijdt; beter bij bijv. stap 6 beginnen, omlaag tot 10 km/h schaalsnelheid en daarna door
+  tot de hoogste stap.
+- Gemaakt: IjkInstellingen.Automatisch (standaard aan) met BeginStap 6, MinKmh 10, StapGrootte 1 (bij 126 rijstappen 27 en 4). Omlaag stopt bij de eerste stap
+  op of onder de ondergrens, of als de loc niet meer rijdt; omhoog meet altijd ook de hoogste stap. Eigen lijst (bijv. 14-28) blijft mogelijk met Automatisch uit.
+- Test: curve met stap 1 = stilstand, stap 3 = 7,5 km/h -> volgorde 6, 5, 4, 3, daarna 7 t/m 28. Venster niet gecompileerd hier (WPF). Nog niet getest op de baan.
