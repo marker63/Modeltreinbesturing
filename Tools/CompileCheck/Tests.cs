@@ -3993,7 +3993,7 @@ public static class Tests
         public GekwantiseerdeHw(Baanverkenner.Kern.Simulatie.SimulatieBaan sim, IKlok klok)
         {
             _sim = sim;
-            sim.BezetmeldingGewijzigd += (m, b) => _buffer.Add((m, b));
+            sim.BezetmeldingGewijzigd += (m, b) => { if (!BeantwoordtStandvraagNiet || _gereden) _buffer.Add((m, b)); };
             sim.KortsluitingStatusGewijzigd += k => KortsluitingStatusGewijzigd?.Invoke(k);
             klok.Getikt += nu =>
             {
@@ -4008,12 +4008,15 @@ public static class Tests
         public string Naam => _sim.Naam;
         public bool LocCommandoVereistBlok => true;
         public bool KanMelderStatusOpvragen => true;
-        public void VraagMelderStatusOp(int m) => ((Modeltreinbesturing.Hardware.IHardwareInterface)_sim).VraagMelderStatusOp(m);
+        /// <summary>Zoals Dinamo op 27-11 10:14 (BUG #430): de standvraag wordt niet beantwoord.</summary>
+        public bool BeantwoordtStandvraagNiet { get; set; }
+        private bool _gereden;   // tot het eerste rijcommando is de beginstand niet gemeld (de loc stond al stil voordat er geluisterd werd)
+        public void VraagMelderStatusOp(int m) { if (!BeantwoordtStandvraagNiet) ((Modeltreinbesturing.Hardware.IHardwareInterface)_sim).VraagMelderStatusOp(m); }
         public Task VerbindenAsync(string comPoort) => _sim.VerbindenAsync(comPoort);
         public void Ontkoppelen() => _sim.Ontkoppelen();
         public void ZetWissel(int adres, bool afbuigend) => _sim.ZetWissel(adres, afbuigend);
         public void ZetSein(int adres, bool onveiligRood) { }
-        public void ZetLocSnelheid(int d, int stap, bool vooruit, int blok = 0, int stappen = 126) => _sim.ZetLocSnelheid(d, stap, vooruit, blok, stappen);
+        public void ZetLocSnelheid(int d, int stap, bool vooruit, int blok = 0, int stappen = 126) { if (stap > 0) _gereden = true; _sim.ZetLocSnelheid(d, stap, vooruit, blok, stappen); }
         public void ZetLocSnelheidUrgent(int d, int stap, bool vooruit, int blok = 0, int stappen = 126) => ((Modeltreinbesturing.Hardware.IHardwareInterface)_sim).ZetLocSnelheidUrgent(d, stap, vooruit, blok, stappen);
         public void ZetFunctie(int d, int f, bool aan, int blok = 0) { }
         public void Noodstop() => _sim.Noodstop();
@@ -4023,7 +4026,7 @@ public static class Tests
     }
 
     // Snelheidsijking (Marco 29-11 09:19): nagebouwd tweede traject, loc met een niet-lineaire snelheidscurve en optrek-/remvertraging.
-    internal static (IjkResultaat Res, int Stootjuk, VerkenLog Log) IjkRun(double traagheid, Func<int, double> curve, string stappen = "14-28", double[]? lengtes = null, bool cyclus = false)
+    internal static (IjkResultaat Res, int Stootjuk, VerkenLog Log) IjkRun(double traagheid, Func<int, double> curve, string stappen = "14-28", double[]? lengtes = null, bool cyclus = false, bool stil = false)
     {
         var sim = new Baanverkenner.Kern.Simulatie.SimulatieBaan { DinamoGedrag = true, StaatStilZonderBlokcommando = true, StilstaanRemtOpGrens = true, LocAdres = 5408, MeldBlokAlarm = true,
             SnelheidBijStap = curve, TraagheidCmPerS2 = traagheid };
@@ -4038,7 +4041,7 @@ public static class Tests
         var log = new VerkenLog(klok);
         var ins = new IjkInstellingen { Blokken = "10-12", Stappen = stappen, Kruipstap = 5,
             Secties = melders.Select((m, i) => new IjkSectie { Melder = m, Blok = blokken[i], LengteCm = l[i] }).ToList() };
-        Modeltreinbesturing.Hardware.IHardwareInterface hw = cyclus ? new GekwantiseerdeHw(sim, klok) : sim;
+        Modeltreinbesturing.Hardware.IHardwareInterface hw = cyclus || stil ? new GekwantiseerdeHw(sim, klok) { BeantwoordtStandvraagNiet = stil } : sim;
         var ij = new Snelheidsijking(hw, klok, log, 5408, 28, ins);
         IjkResultaat res;
         try { res = ij.VoerUit(CancellationToken.None).GetAwaiter().GetResult(); }
@@ -4072,6 +4075,10 @@ public static class Tests
         var (r5, sj5, _) = IjkRun(20, curve, cyclus: true);
         Eis(sj5 == 0 && r5.Stappen.Where(x => x.Gemiddeld is not null).All(x => Math.Abs(x.Gemiddeld!.Value - curve(x.Stap)) <= 0.06 * curve(x.Stap)) && r5.Stappen.Count(x => x.Gemiddeld is not null) >= 10,
             $"ijking met Dinamo-cyclus 0,2 s en traagheid: binnen 6%, stootjuk {sj5}x ({string.Join(" ", r5.Stappen.Select(x => $"{x.Stap}:{x.Gemiddeld:0.0}/{curve(x.Stap):0.0}"))}; {string.Join(" | ", r5.Opmerkingen)})");
+        // 3c. Marco 29-11 10:17: Dinamo beantwoordt de standvraag niet -> de loc wordt gezocht door via alle blokken heen en weer te kruipen
+        var (r6, sj6, log6) = IjkRun(0, curve, "14-15", stil: true);
+        Eis(r6.Stappen.Count == 2 && r6.Stappen.All(x => x.Gemiddeld is not null) && sj6 == 0 && log6.Regels.Any(x => x.Tekst.StartsWith("Loc gevonden")),
+            $"ijking: loc gevonden zonder antwoord op de standvraag ({string.Join(" | ", r6.Opmerkingen)})");
         // 4. voorstel uit de baankaart: tweede traject in volgorde
         var kaart = new Baankaart();
         foreach (var (m, b) in new[] { (139, 10), (132, 10), (133, 11), (136, 12), (144, 12), (143, 12), (5, 3) }) kaart.Melders.Add(new MelderInfo { Nummer = m, DinamoBlok = b });

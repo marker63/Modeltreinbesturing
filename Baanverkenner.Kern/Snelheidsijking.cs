@@ -251,12 +251,8 @@ public sealed class Snelheidsijking
         try
         {
             _log.Stap($"Snelheidsijking loc {_locAdres}: traject {string.Join(" - ", _s.Select(x => x.Melder))}, stappen {string.Join(",", _ins.StapLijst(_locStappen))}, schaal 1:{_ins.Schaal}.");
-            if (_hw.KanMelderStatusOpvragen)
-            {
-                foreach (var x in _s) _hw.VraagMelderStatusOp(x.Melder);
-                await _klok.Wacht(TimeSpan.FromSeconds(1.5 + 0.2 * _s.Count), token);
-            }
-            if (Plek() is null) throw new InvalidOperationException($"De loc staat niet op het ijktraject (geen van de melders {string.Join(", ", _s.Select(x => x.Melder))} is bezet). Zet de loc op een van deze secties.");
+            await ZoekLoc(token);
+            if (Plek() is null) throw new InvalidOperationException($"De loc is niet gevonden op het ijktraject: hij reed bij geen van de blokken {string.Join(", ", _s.Select(x => x.Blok).Where(b => b > 0).Distinct())} een van de melders {string.Join(", ", _s.Select(x => x.Melder))} in. Staat de loc op het ijktraject, en klopt het decoderadres?");
             // WAT: eerst naar het begin van het traject (achteruit), daar meten we ook de kruipsnelheid.
             await Parkeer(vooruit: false, token);
             bool vooruit = true;
@@ -301,6 +297,44 @@ public sealed class Snelheidsijking
             Bijgewerkt?.Invoke(Resultaat);
         }
         return Resultaat;
+    }
+
+    /// <summary>WAT: zoekt waar de loc staat. 1) De laatst bekende melderstanden opnieuw laten melden en de stand van de melders twee keer opvragen.
+    /// 2) Meldt zich nog steeds niets, dan op de kruipstap via ALLE blokken van het traject heen en weer rijden, steeds een stukje verder (4, 8, 16, 32 s),
+    /// tot er een melder van het traject bezet wordt.
+    /// WAAROM (Marco 29-11 10:17: "je zegt direct ik heb de loc niet gevonden, terwijl de loc echt op het ijktraject staat"): Dinamo meldt een melder alleen
+    /// als hij verandert, en beantwoordt de standvraag niet altijd (BUG #430). Een loc die al stilstond voordat de ijking begon, is dan onzichtbaar.
+    /// Een rijcommando komt alleen aan in het blok waar de loc staat; daarom gaat het naar alle blokken van het traject tegelijk.</summary>
+    private async Task ZoekLoc(CancellationToken token)
+    {
+        _hw.HerhaalBekendeMelderStanden();
+        await _klok.Wacht(TimeSpan.FromSeconds(0.5), token);
+        for (int poging = 0; poging < 2 && Plek() is null && _hw.KanMelderStatusOpvragen; poging++)
+        {
+            foreach (var x in _s) _hw.VraagMelderStatusOp(x.Melder);
+            await _klok.Wacht(TimeSpan.FromSeconds(1.5 + 0.2 * _s.Count), token);
+        }
+        if (Plek() is not null) return;
+        _log.Waarschuwing("Geen melder van het ijktraject meldt zich bezet: de loc wordt gezocht door hem op de kruipstap via alle blokken heen en weer te laten rijden.");
+        bool vooruit = true;
+        foreach (int sec in new[] { 4, 8, 16, 32 })
+        {
+            int n0 = Binnen();
+            _laatsteVooruit = vooruit;
+            Rij(_ins.Kruipstap, vooruit);
+            var b = await WachtOpBinnen(n0, TimeSpan.FromSeconds(sec), token);
+            Rij(0, vooruit, urgent: true);
+            await WachtTotStil(TimeSpan.FromSeconds(1.5), TimeSpan.FromSeconds(8), token);
+            if (_kortsluiting) throw new InvalidOperationException("Kortsluiting tijdens het zoeken van de loc.");
+            if (b is not null)
+            {
+                _log.Info($"Loc gevonden: melder {b.Value.Melder} werd bezet ({(vooruit ? "vooruit" : "achteruit")} gereden).");
+                // de melder waar hij vandaan kwam kan zich ook nog stil bezet houden: buren opvragen (zoals #430)
+                if (_hw.KanMelderStatusOpvragen) { foreach (var x in _s) _hw.VraagMelderStatusOp(x.Melder); await _klok.Wacht(TimeSpan.FromSeconds(1.5 + 0.2 * _s.Count), token); }
+                return;
+            }
+            vooruit = !vooruit;
+        }
     }
 
     private IjkStap Samenvatten(int stap, List<IjkRit> ritten)

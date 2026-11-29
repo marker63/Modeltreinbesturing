@@ -3867,3 +3867,10 @@ Simulatie module 2: gelijk aan #419.
 - Simulatie uitgebreid: SnelheidBijStap (snelheidscurve), TraagheidCmPerS2 (optrek-/remvertraging), StootjukGeraakt. Standaard uit (oude tests ongewijzigd).
 - Tests (nagebouwd tweede traject): zonder traagheid stap 14-28 binnen 5%; met remvertraging nooit tegen het stootjuk en lange remweg herkend; met Dinamo-cyclus
   0,2 s binnen 6%; stap die niet rijdt wordt overgeslagen; traject uit de baankaart. Het venster zelf kon hier niet gecompileerd worden (WPF). Nog niet getest op de baan.
+
+## #436 Snelheidsijking: "De loc staat niet op het ijktraject" terwijl hij er wel stond (Marco 29-11 10:17)
+- De ijking vroeg alleen één keer de stand van de melders op en stopte meteen als er niets bezet was. Dinamo meldt een melder alleen als hij verandert en
+  beantwoordt de standvraag niet altijd (#430), dus een loc die al stilstond was onzichtbaar.
+- Opgelost: eerst de laatst bekende melderstanden opnieuw laten melden en de standvraag twee keer stellen; meldt zich niets, dan op de kruipstap via alle blokken
+  van het traject heen en weer rijden (4, 8, 16, 32 s) tot er een melder van het traject bezet wordt. Pas daarna "niet gevonden".
+- Test: simulatie die de beginstand niet meldt en de standvraag niet beantwoordt -> loc gevonden, ijking gaat door. Nog niet getest op de baan.
