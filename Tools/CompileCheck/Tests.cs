@@ -4090,6 +4090,38 @@ public static class Tests
         var st8 = r8.Ritten.Select(x => x.Stap).Distinct().ToList();
         Eis(st8.Take(4).SequenceEqual(new[] { 6, 5, 4, 3 }) && st8.Skip(4).SequenceEqual(Enumerable.Range(7, 22)) && sj8 == 0 && r8.Stappen.All(x => x.Gemiddeld is not null),
             $"ijking automatisch: 6, 5, 4, 3 (onder 10 km/h), daarna 7 t/m 28 ({string.Join(",", st8)}; {string.Join(" | ", r8.Opmerkingen)})");
+        // 3f. Marco 29-11 10:46: controle per sectie. Sectie 133 is echt 170 cm maar ingevuld als 220 cm -> 'lengte klopt niet, eerder 170 cm'; de rest klopt.
+        {
+            var sim = new Baanverkenner.Kern.Simulatie.SimulatieBaan { DinamoGedrag = true, StaatStilZonderBlokcommando = true, StilstaanRemtOpGrens = true, LocAdres = 5408, SnelheidBijStap = curve };
+            var A = Baanverkenner.Kern.Simulatie.SimulatieBaan.Eind.A; var B = Baanverkenner.Kern.Simulatie.SimulatieBaan.Eind.B;
+            // zoals Marco's traject: 7 secties (met 140)
+            double[] echt = { 60, 266, 100, 170, 80, 280, 60 }; int[] mel = { 139, 140, 132, 133, 136, 144, 143 }; int[] blk = { 10, 10, 10, 11, 12, 12, 12 };
+            var sc = mel.Select((m, i) => sim.NieuweSectie(m, echt[i], blk[i])).ToList();
+            for (int i = 0; i + 1 < sc.Count; i++) sim.Verbind(sc[i], B, sc[i + 1], A);
+            sim.PlaatsLoc(sc[3], 65, +1);
+            sim.VerbindenAsync("SIM").GetAwaiter().GetResult();
+            var klok = new VirtueleKlok(); klok.Getikt += sim.Tik;
+            var ins = new IjkInstellingen { Stappen = "14-16", Automatisch = false, Secties = mel.Select((m, i) => new IjkSectie { Melder = m, Blok = blk[i], LengteCm = m == 133 ? 220 : echt[i] }).ToList() };
+            var r9 = new Snelheidsijking(sim, klok, new VerkenLog(klok), 5408, 28, ins).VoerUit(CancellationToken.None).GetAwaiter().GetResult();
+            var ctl = r9.SectieControle();
+            var o133 = ctl.First(x => x.Melder == 133);
+            Eis(o133.Oordeel.StartsWith("lengte klopt waarschijnlijk niet") && Math.Abs(o133.GeschatteLengteCm!.Value - 170) < 10 && ctl.Where(x => x.Melder is 132 or 136).All(x => x.Oordeel.StartsWith("klopt")),
+                $"ijking: sectiecontrole vindt de foute lengte van 133 ({string.Join(" | ", ctl.Select(x => $"{x.Melder}: {x.Oordeel}"))})");
+            Eis(r9.AlsTekst().Contains("GEMETEN SNELHEID PER SECTIE") && r9.AlsTekst().Contains("CONTROLE PER SECTIE"), "ijking: verslag toont snelheid per sectie en de sectiecontrole");
+            // melder 132 meldt zich nooit (bedradingsfout) -> sectiecontrole zegt dat, en de ijking meet toch door
+            var sim2 = new Baanverkenner.Kern.Simulatie.SimulatieBaan { DinamoGedrag = true, StaatStilZonderBlokcommando = true, StilstaanRemtOpGrens = true, LocAdres = 5408, SnelheidBijStap = curve };
+            sim2.GemisteMelders[132] = 1.0;
+            var sc2 = mel.Select((m, i) => sim2.NieuweSectie(m, echt[i], blk[i])).ToList();
+            for (int i = 0; i + 1 < sc2.Count; i++) sim2.Verbind(sc2[i], B, sc2[i + 1], A);
+            sim2.PlaatsLoc(sc2[3], 65, +1);
+            sim2.VerbindenAsync("SIM").GetAwaiter().GetResult();
+            var klok2 = new VirtueleKlok(); klok2.Getikt += sim2.Tik;
+            var ins2 = new IjkInstellingen { Stappen = "14-15", Automatisch = false, Secties = mel.Select((m, i) => new IjkSectie { Melder = m, Blok = blk[i], LengteCm = echt[i] }).ToList() };
+            var r10 = new Snelheidsijking(sim2, klok2, new VerkenLog(klok2), 5408, 28, ins2).VoerUit(CancellationToken.None).GetAwaiter().GetResult();
+            var o132 = r10.SectieControle().First(x => x.Melder == 132);
+            Eis((o132.Oordeel.Contains("meldt zich vaak niet") || o132.Oordeel.Contains("te laat")) && r10.Stappen.All(x => x.Gemiddeld is double g && Math.Abs(g - curve(x.Stap)) < 0.06 * curve(x.Stap)) && r10.AlsTekst().Contains("!"),
+                $"ijking: melder 132 meldt zich nooit -> 'bedrading of melder controleren', snelheid toch goed ({o132.Oordeel}; gemist {o132.Gemist}, metingen {o132.Metingen} {string.Join(" ", r10.Stappen.Select(x => $"{x.Stap}:{x.Gemiddeld:0.0}"))})");
+        }
         // 4. voorstel uit de baankaart: tweede traject in volgorde
         var kaart = new Baankaart();
         foreach (var (m, b) in new[] { (139, 10), (132, 10), (133, 11), (136, 12), (144, 12), (143, 12), (5, 3) }) kaart.Melders.Add(new MelderInfo { Nummer = m, DinamoBlok = b });

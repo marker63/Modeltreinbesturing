@@ -155,6 +155,8 @@ public sealed class IjkRit
     /// <summary>Melders die de loc na het stopcommando nog binnenreed (remweg langer dan de stopsectie).</summary>
     public List<int> NaStopIngereden { get; set; } = new();
     public string? Fout { get; set; }
+    /// <summary>Melders die de loc passeerde zonder dat ze zich bezet meldden (Marco 29-11 10:46: vermoeden van een bedradingsfout bij 132).</summary>
+    public List<int> Gemist { get; set; } = new();
 }
 
 public sealed class IjkSectieMeting
@@ -210,12 +212,117 @@ public sealed class IjkResultaat
         sb.AppendLine("Stap | vooruit cm/s | achteruit cm/s | gemiddeld cm/s | km/h op schaal | opmerking");
         foreach (var s in Stappen.OrderBy(x => x.Stap))
             sb.AppendLine($"{s.Stap,4} | {G(s.Vooruit),12} | {G(s.Achteruit),14} | {G(s.Gemiddeld),14} | {G(s.KmhOpSchaal(Schaal), "0"),14} | {s.Opmerking}");
+        // WAT: per sectie de gemeten snelheid per rit, en een controle per sectie (Marco 29-11 10:46: "geef ook de gemeten snelheid per sectie weer, dan
+        // kunnen we foutieve sectielengtes eruit filteren; ik denk dat er in sectie 132 een bedradingsfout zit").
+        var secties = Traject.Select(x => x.Melder).ToList();
+        if (Ritten.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine("GEMETEN SNELHEID PER SECTIE (cm/s; - = niet gemeten, ! = melder meldde zich niet)");
+            sb.AppendLine("Stap | richting  | " + string.Join(" | ", secties.Select(m => $"{m,6}")) + " | rit");
+            foreach (var r in Ritten)
+            {
+                string Cel(int m) => r.Gemist.Contains(m) ? "!" : r.Metingen.FirstOrDefault(x => x.Melder == m) is { } mt ? mt.CmPerSeconde.ToString("0.0", c) : "-";
+                sb.AppendLine($"{r.Stap,4} | {(r.Vooruit ? "vooruit" : "achteruit"),-9} | " + string.Join(" | ", secties.Select(m => $"{Cel(m),6}")) + $" | {G(r.CmPerSeconde)}");
+            }
+            var analyse = SectieControle();
+            if (analyse.Count > 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine("CONTROLE PER SECTIE (gemeten snelheid t.o.v. de andere secties van dezelfde rit; 100% = klopt)");
+                sb.AppendLine("Melder | lengte cm | metingen | gemiddeld | spreiding | geschatte lengte | niet gemeld | oordeel");
+                foreach (var a in analyse)
+                    sb.AppendLine($"{a.Melder,6} | {G(a.LengteCm, "0"),9} | {a.Metingen,8} | {(a.Verhouding is double v ? (v * 100).ToString("0", c) + "%" : "-"),9} | {(a.Spreiding is double sp ? (sp * 100).ToString("0", c) + "%" : "-"),9} | {G(a.GeschatteLengteCm, "0"),16} | {a.Gemist,11} | {a.Oordeel}");
+            }
+        }
         if (Opmerkingen.Count > 0)
         {
             sb.AppendLine();
             foreach (var o in Opmerkingen) sb.AppendLine("- " + o);
         }
         return sb.ToString();
+    }
+
+    /// <summary>Uitkomst van de controle per sectie.</summary>
+    public sealed record SectieOordeel(int Melder, double LengteCm, int Metingen, double? Verhouding, double? Spreiding, double? GeschatteLengteCm, int Gemist, string Oordeel);
+
+    /// <summary>WAT: vergelijkt per sectie de gemeten snelheid met de snelheid van dezelfde rit (alleen ritten die op snelheid waren). Wijkt een sectie steeds
+    /// dezelfde kant op af, dan klopt de opgegeven lengte waarschijnlijk niet (de geschatte lengte = opgegeven lengte / verhouding). Springt hij alle kanten op, of meldt
+    /// de melder zich vaak niet, dan ligt het eerder aan de melder of de bedrading.</summary>
+    public List<SectieOordeel> SectieControle()
+    {
+        // WAT: in rondes: eerst alle secties vergelijken; de sectie die het meest afwijkt (meer dan 7%) is verdacht en telt in de volgende ronde niet meer mee
+        // als vergelijking voor de andere. WAAROM: met maar een paar secties per rit trekt één foute lengte de vergelijking van de andere mee (in de test
+        // leken 132 en 136 dan ook fout, terwijl alleen 133 fout was).
+        var verdacht = new HashSet<int>();
+        Dictionary<int, List<double>> Verhoudingen()
+        {
+            var uit = Traject.ToDictionary(t => t.Melder, _ => new List<double>());
+            foreach (var r in Ritten.Where(r => r.Stabiel))
+            {
+                var venster = r.Metingen.Skip(r.Metingen.Count >= 3 ? 1 : 0).ToList();
+                foreach (var deze in venster)
+                {
+                    if (!uit.ContainsKey(deze.Melder)) continue;
+                    var andere = venster.Where(m => m.Melder != deze.Melder && !verdacht.Contains(m.Melder)).Select(m => m.CmPerSeconde).OrderBy(x => x).ToList();
+                    // minstens twee andere secties (één andere: niet te zeggen welke van de twee afwijkt); de mediaan. Is de afwijkende sectie al gevonden,
+                    // dan is één andere (betrouwbare) sectie genoeg.
+                    if (andere.Count < (verdacht.Count > 0 ? 1 : 2)) continue;
+                    double refV = andere.Count % 2 == 1 ? andere[andere.Count / 2] : (andere[andere.Count / 2 - 1] + andere[andere.Count / 2]) / 2;
+                    if (refV > 0) uit[deze.Melder].Add(deze.CmPerSeconde / refV);
+                }
+            }
+            return uit;
+        }
+        var verh = Verhoudingen();
+        for (int ronde = 0; ronde < Traject.Count; ronde++)
+        {
+            var slechtste = verh.Where(x => x.Value.Count > 0 && !verdacht.Contains(x.Key)).Select(x => (x.Key, Afw: Math.Abs(Math.Log(x.Value.Average())))).OrderByDescending(x => x.Afw).FirstOrDefault();
+            if (slechtste.Key == 0 || slechtste.Afw < Math.Log(1.07)) break;
+            verdacht.Add(slechtste.Key);
+            var nieuw = Verhoudingen();
+            foreach (var m in verh.Keys.ToList()) if (!verdacht.Contains(m) || nieuw[m].Count > 0) verh[m] = nieuw[m];
+        }
+        // WAT: 'melder meldt te laat': de sectie ervóór (in rijrichting) duurt langer en de sectie zelf even veel korter dan verwacht. Een foute lengte geeft
+        // alleen een afwijking in de sectie zelf. WAAROM (Marco 29-11 10:46: "ik denk dat er in sectie 132 een bedradingsfout zit"): zo is een melder die te
+        // laat (of te vroeg) meldt te onderscheiden van een verkeerd ingevulde lengte.
+        var laat = Traject.ToDictionary(t => t.Melder, _ => new List<double>());
+        var stemmen = Traject.ToDictionary(t => t.Melder, _ => 0);
+        double L(int m) => Traject.First(t => t.Melder == m).LengteCm;
+        foreach (var r in Ritten.Where(r => r.Stabiel && r.Metingen.Count >= 3))
+        {
+            var venster = r.Metingen.Skip(1).Select(m => m.CmPerSeconde).OrderBy(x => x).ToList();
+            double refV = venster.Count % 2 == 1 ? venster[venster.Count / 2] : (venster[venster.Count / 2 - 1] + venster[venster.Count / 2]) / 2;
+            if (refV <= 0) continue;
+            for (int k = 1; k < r.Metingen.Count; k++)
+            {
+                var vorige = r.Metingen[k - 1]; var deze = r.Metingen[k];
+                if (!laat.ContainsKey(deze.Melder)) continue;
+                double rVorige = vorige.Seconden - L(vorige.Melder) / refV, rDeze = deze.Seconden - L(deze.Melder) / refV;
+                stemmen[deze.Melder]++;
+                if (Math.Abs(rVorige) > 0.15 && Math.Abs(rDeze) > 0.15 && Math.Sign(rVorige) != Math.Sign(rDeze) && Math.Abs(rVorige + rDeze) < 0.6 * Math.Max(Math.Abs(rVorige), Math.Abs(rDeze)))
+                    laat[deze.Melder].Add((rVorige - rDeze) / 2);   // positief = te laat
+            }
+        }
+        var res = new List<SectieOordeel>();
+        foreach (var sec in Traject)
+        {
+            var v = verh[sec.Melder];
+            int gemist = Ritten.Count(r => r.Gemist.Contains(sec.Melder));
+            double? gem = v.Count > 0 ? v.Average() : null;
+            double? spr = v.Count > 1 ? Math.Sqrt(v.Select(x => (x - gem!.Value) * (x - gem.Value)).Average()) : null;
+            string oordeel;
+            var lt = laat[sec.Melder];
+            if (gemist > 0 && gemist * 2 >= Ritten.Count(r => r.Metingen.Count > 0)) oordeel = $"melder meldt zich vaak niet ({gemist}x): bedrading of melder controleren";
+            else if (lt.Count >= 2 && lt.Count * 2 >= stemmen[sec.Melder])
+                oordeel = $"melder meldt zich ongeveer {Math.Abs(lt.Average()):0.0} s te {(lt.Average() > 0 ? "laat" : "vroeg")} (de sectie ervoor lijkt even veel trager): bedrading of melder controleren, de lengte lijkt goed";
+            else if (v.Count == 0) oordeel = gemist > 0 ? $"{gemist}x niet gemeld" : "niet te beoordelen (aanloop, stopsectie, of te weinig andere secties om mee te vergelijken)";
+            else if (spr is > 0.12) oordeel = "springt erg (melder meldt soms te vroeg of te laat?)";
+            else if (gem is < 0.93 or > 1.07) oordeel = $"lengte klopt waarschijnlijk niet: eerder {sec.LengteCm / gem!.Value:0} cm" + (gemist > 0 ? $"; {gemist}x niet gemeld" : "");
+            else oordeel = "klopt" + (gemist > 0 ? $" ({gemist}x niet gemeld)" : "");
+            res.Add(new SectieOordeel(sec.Melder, sec.LengteCm, v.Count, gem, spr, gem is double g && g > 0 ? sec.LengteCm / g : null, gemist, oordeel));
+        }
+        return res;
     }
 }
 
@@ -520,7 +627,15 @@ public sealed class Snelheidsijking
             if (pos != verwacht)
             {
                 // WAT: een andere melder dan de volgende (ruis, of een gemiste melding). Melder die achter de loc ligt negeren; een overgeslagen melder = meting ongeldig.
-                if (pos > verwacht) { rit.Fout = $"melder {volg[verwacht]} meldde zich niet (wel {b.Value.Melder})"; tijden[b.Value.Melder] = b.Value.Tijd; verwacht = pos + 1; if (pos >= stopPos) { Rij(0, vooruit, urgent: true); rit.StopBijMelder = b.Value.Melder; break; } continue; }
+                if (pos > verwacht)
+                {
+                    rit.Fout = $"melder {volg[verwacht]} meldde zich niet (wel {b.Value.Melder})";
+                    for (int g = verwacht; g < pos; g++) rit.Gemist.Add(volg[g]);   // voor de sectiecontrole in het verslag
+                    tijden[b.Value.Melder] = b.Value.Tijd; verwacht = pos + 1;
+                    if (pos >= stopPos) { Rij(0, vooruit, urgent: true); rit.StopBijMelder = b.Value.Melder; break; }
+                    Rij(stap, vooruit, dichtbij: true);   // ook hier de rijstap naar het nieuwe blok
+                    continue;
+                }
                 tijden[-tijden.Count - 1] = b.Value.Tijd;   // telt mee voor de volgorde in _binnen, maar niet als meting
                 continue;
             }

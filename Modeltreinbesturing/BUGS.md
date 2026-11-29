@@ -3896,3 +3896,14 @@ Simulatie module 2: gelijk aan #419.
 - Gemaakt: IjkInstellingen.Automatisch (standaard aan) met BeginStap 6, MinKmh 10, StapGrootte 1 (bij 126 rijstappen 27 en 4). Omlaag stopt bij de eerste stap
   op of onder de ondergrens, of als de loc niet meer rijdt; omhoog meet altijd ook de hoogste stap. Eigen lijst (bijv. 14-28) blijft mogelijk met Automatisch uit.
 - Test: curve met stap 1 = stilstand, stap 3 = 7,5 km/h -> volgorde 6, 5, 4, 3, daarna 7 t/m 28. Venster niet gecompileerd hier (WPF). Nog niet getest op de baan.
+
+## #440 Snelheidsijking: gemeten snelheid per sectie in het resultaat, en een controle per sectie (Marco 29-11 10:46)
+- Gevraagd: de snelheid per sectie tonen, zodat foute sectielengtes eruit te filteren zijn; vermoeden van een bedradingsfout bij sectie 132.
+- Gemaakt: het verslag heeft nu een tabel "GEMETEN SNELHEID PER SECTIE" (per rit, per melder; ! = melder meldde zich niet) en "CONTROLE PER SECTIE": per sectie
+  de snelheid t.o.v. de andere secties van dezelfde rit (mediaan, in rondes zodat één foute sectie de andere niet meetrekt), met oordeel:
+  - "lengte klopt waarschijnlijk niet: eerder X cm" (alleen deze sectie wijkt af, steeds dezelfde kant op);
+  - "melder meldt zich ongeveer X s te laat/vroeg" (de sectie ervoor duurt even veel langer als deze korter: bedrading of melder, de lengte lijkt goed);
+  - "melder meldt zich vaak niet"; "springt erg"; "klopt"; "niet te beoordelen" (aanloop, stopsectie).
+- Ook: na een overgeslagen melder gaat de rijstap nu ook naar het nieuwe blok.
+- Tests: 133 ingevuld als 220 cm (echt 170) -> "eerder 170 cm", 132 en 136 "klopt"; melder 132 meldt te laat -> "ongeveer 0,5 s te laat", snelheid toch binnen 6%.
+  Nog niet getest op de baan.
