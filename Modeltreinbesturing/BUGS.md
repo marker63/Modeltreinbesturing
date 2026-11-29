@@ -3874,3 +3874,12 @@ Simulatie module 2: gelijk aan #419.
 - Opgelost: eerst de laatst bekende melderstanden opnieuw laten melden en de standvraag twee keer stellen; meldt zich niets, dan op de kruipstap via alle blokken
   van het traject heen en weer rijden (4, 8, 16, 32 s) tot er een melder van het traject bezet wordt. Pas daarna "niet gevonden".
 - Test: simulatie die de beginstand niet meldt en de standvraag niet beantwoordt -> loc gevonden, ijking gaat door. Nog niet getest op de baan.
+
+## #437 Snelheidsijking: loc nog steeds niet gevonden, "hij rijdt maar zeer korte tijd" (Marco 29-11 10:29)
+- Hardwarelog 10:25-10:27: de zoekritten op stap 5 duurden 4, 8, 16 en 32 s. Met secties tot 280 cm en een langzame kruipstap bleef de loc binnen zijn eigen
+  sectie, dus meldde er geen melder iets. Opvallend: in deze sessie kwam er van Dinamo geen enkele meldermelding binnen, ook geen antwoord op de 2x7 standvragen
+  (om 09:21 antwoordde Dinamo nog wel, bijv. "melder 144 vrij").
+- Opgelost: zoeken met 10, 20, 40, 80 en 160 s heen en weer; wordt onderweg een melder van het traject vrij, dan rijdt de loc in dezelfde richting door tot de
+  volgende melder bezet wordt. Komt er helemaal geen melding van de centrale, dan zegt de melding dat (melders/Dinamo controleren) in plaats van "loc niet gevonden".
+- Invoercontrole: een sectie korter dan 10 cm wordt als waarschijnlijke typefout gemeld (Marco's invoer had melder 132 = 1 cm).
+- Test: secties 60-266-170-40-280-60 cm, kruipstap 3 cm/s, loc midden in de sectie van 280 cm, standvraag niet beantwoord -> gevonden. Nog niet getest op de baan.

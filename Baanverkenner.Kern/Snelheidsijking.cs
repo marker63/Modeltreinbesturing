@@ -79,6 +79,8 @@ public sealed class IjkInstellingen
     public string? Controleer(int maxStap)
     {
         if (Secties.Count < 4) return "Het ijktraject moet minstens 4 secties hebben (aanloop, twee om te meten, en een om in te stoppen).";
+        if (Secties.FirstOrDefault(s => s.LengteCm > 0 && s.LengteCm < 10) is { } kort)
+            return $"Melder {kort.Melder} is maar {kort.LengteCm:0.#} cm lang volgens de invoer. Klopt dat? Een sectie moet minstens 10 cm zijn (de meting deelt de lengte door de tijd).";
         if (Secties.Any(s => s.LengteCm <= 0)) return $"Vul van elke sectie de lengte in (cm). Ontbreekt bij melder {string.Join(", ", Secties.Where(s => s.LengteCm <= 0).Select(s => s.Melder))}.";
         if (Secties.Select(s => s.Melder).Distinct().Count() != Secties.Count) return "Elke melder mag maar één keer in het ijktraject staan.";
         if (Schaal < 1 || Schaal > 1000) return "De schaal moet tussen 1 en 1000 liggen (H0 = 87).";
@@ -213,6 +215,8 @@ public sealed class Snelheidsijking
     private readonly List<(int Melder, DateTime Tijd)> _binnen = new();
     private readonly HashSet<int> _bezet = new();
     private bool _kortsluiting;
+    private int _meldingen;     // alle meldingen van de centrale (ook andere melders): 0 = er komt helemaal niets binnen
+    private int _vrijGezien;    // een melder van het traject werd vrij: de loc heeft een sectie verlaten
     private double? _kruipCmPerS;
     private int _stopPositie;   // index in rijvolgorde waarbij het stopcommando gaat (n-2 = voorlaatste)
 
@@ -234,8 +238,9 @@ public sealed class Snelheidsijking
     {
         lock (_slot)
         {
+            _meldingen++;
             if (bezet) { if (_bezet.Add(m) && _index.ContainsKey(m)) _binnen.Add((m, _klok.Nu)); }
-            else _bezet.Remove(m);
+            else { _bezet.Remove(m); if (_index.ContainsKey(m)) _vrijGezien++; }
         }
     }
 
@@ -300,7 +305,7 @@ public sealed class Snelheidsijking
     }
 
     /// <summary>WAT: zoekt waar de loc staat. 1) De laatst bekende melderstanden opnieuw laten melden en de stand van de melders twee keer opvragen.
-    /// 2) Meldt zich nog steeds niets, dan op de kruipstap via ALLE blokken van het traject heen en weer rijden, steeds een stukje verder (4, 8, 16, 32 s),
+    /// 2) Meldt zich nog steeds niets, dan op de kruipstap via ALLE blokken van het traject heen en weer rijden, steeds een stukje verder (10 t/m 160 s),
     /// tot er een melder van het traject bezet wordt.
     /// WAAROM (Marco 29-11 10:17: "je zegt direct ik heb de loc niet gevonden, terwijl de loc echt op het ijktraject staat"): Dinamo meldt een melder alleen
     /// als hij verandert, en beantwoordt de standvraag niet altijd (BUG #430). Een loc die al stilstond voordat de ijking begon, is dan onzichtbaar.
@@ -316,13 +321,21 @@ public sealed class Snelheidsijking
         }
         if (Plek() is not null) return;
         _log.Waarschuwing("Geen melder van het ijktraject meldt zich bezet: de loc wordt gezocht door hem op de kruipstap via alle blokken heen en weer te laten rijden.");
+        // WAT: steeds langer heen en weer (10, 20, 40, 80, 160 s): Marco 29-11 10:29 "hij rijdt maar zeer korte tijd" - op de kruipstap en met secties van
+        // bijna 3 m bleef de loc met 4-32 s binnen zijn eigen sectie, dus meldde er niets. Wordt onderweg een melder van het traject vrij, dan heeft de loc zijn
+        // sectie verlaten en rijdt hij in dezelfde richting door tot de volgende melder zich bezet meldt.
         bool vooruit = true;
-        foreach (int sec in new[] { 4, 8, 16, 32 })
+        foreach (int sec in new[] { 10, 20, 40, 80, 160 })
         {
-            int n0 = Binnen();
+            int n0 = Binnen(), v0 = _vrijGezien;
             _laatsteVooruit = vooruit;
             Rij(_ins.Kruipstap, vooruit);
             var b = await WachtOpBinnen(n0, TimeSpan.FromSeconds(sec), token);
+            if (b is null && _vrijGezien > v0 && !_kortsluiting)
+            {
+                _log.Info("Er werd een melder van het traject vrij: de loc rijdt; doorrijden tot de volgende melder zich meldt.");
+                b = await WachtOpBinnen(n0, TimeSpan.FromSeconds(_ins.MaxSecondenPerSectie * 2), token);
+            }
             Rij(0, vooruit, urgent: true);
             await WachtTotStil(TimeSpan.FromSeconds(1.5), TimeSpan.FromSeconds(8), token);
             if (_kortsluiting) throw new InvalidOperationException("Kortsluiting tijdens het zoeken van de loc.");
@@ -335,6 +348,10 @@ public sealed class Snelheidsijking
             }
             vooruit = !vooruit;
         }
+        // WAT: helemaal geen melding van de centrale (ook niet op de standvragen): dan ligt het waarschijnlijk niet aan de plek van de loc.
+        if (_meldingen == 0)
+            throw new InvalidOperationException("De centrale gaf tijdens het zoeken geen enkele meldermelding (ook geen antwoord op de standvraag van de melders). " +
+                "Kijk of de melders werken (bijv. in het hoofdscherm of de hardwarelog), zet eventueel de Dinamo even uit en aan, en probeer het opnieuw.");
     }
 
     private IjkStap Samenvatten(int stap, List<IjkRit> ritten)
