@@ -808,7 +808,12 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                 // BUG #388: zit de loc in een deel van de baan waar hij volgens de kennis niet uit kan (bijv. de binnenring met de keerlus, terwijl de buitenring wel bekend is),
                 // dan ook een uitweg zoeken bij kortsluitingen in dat deel, ook als er vanaf die melder al een andere doorgang bekend is.
                 var bereik388 = Dijkstra().Kosten.Keys.Select(x => x.M).ToHashSet();
-                bool afgesneden388 = _k.Melders.Any(m => !bereik388.Contains(m) && !_k.Spookmelders.Contains(m));
+                // BUG #445 (Marco 29-11 16:13, "als je 1 maal de oplossing gevonden hebt, waarom blijf je dan steeds tegen dit probleem oplopen"): alleen melders
+                // tellen die via bekende stappen met de plek van de loc verbonden zijn. Het tweede traject (132-144) ligt fysiek los van de hoofdbaan; het is
+                // nooit bereikbaar, en daardoor gold de hoofdbaan steeds als 'afgesneden'. Dan kwam bij elke kortsluiting (na 21 achteruit, na 8 vooruit) een
+                // uitweg-taak, ook al was de doorgang (wissel 13 rechtdoor -> 24) bekend; die reed opnieuw de bekende kortsluitstand en deed de kortsluitproef.
+                var samen445 = VerbondenMet445(_k.LocMelder);
+                bool afgesneden388 = _k.Melders.Any(m => !bereik388.Contains(m) && !_k.Spookmelders.Contains(m) && samen445.Contains(m));
                 foreach (var g in _k.Stappen.Where(s => !s.Afgeleid && !s.Terug && s.Via > 0 && s.Uitkomst == StapUitkomst.Kortsluiting).GroupBy(s => s.IngangSleutel))
                 {
                     var s0 = g.First();
@@ -1342,6 +1347,20 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     private bool _strengeUitgang434;
     /// <summary>BUG #421: mislukte pogingen per taak over de hele verkenning.</summary>
     private readonly Dictionary<string, int> _mislukTotaal421 = new();
+
+    /// <summary>WAT: alle melders die via bekende stappen (in welke richting of stand dan ook) met melder <paramref name="m"/> verbonden zijn.
+    /// WAAROM (BUG #445): een fysiek gescheiden traject is zo te herkennen: er is nooit een stap tussen de twee delen gereden.</summary>
+    private HashSet<int> VerbondenMet445(int m)
+    {
+        var buren = new Dictionary<int, HashSet<int>>();
+        void Voeg(int a, int b) { if (a <= 0 || b <= 0 || a == b) return; (buren.TryGetValue(a, out var x) ? x : buren[a] = new()).Add(b); (buren.TryGetValue(b, out var y) ? y : buren[b] = new()).Add(a); }
+        foreach (var s in _k.Stappen) { Voeg(s.Melder, s.Uitkomst); Voeg(s.Via, s.Melder); }
+        var gezien = new HashSet<int>();
+        if (m <= 0) return _k.Melders.ToHashSet();   // plek onbekend: niets uitsluiten (zoals vroeger)
+        var rij = new Queue<int>(); rij.Enqueue(m); gezien.Add(m);
+        while (rij.Count > 0) foreach (var n in buren.GetValueOrDefault(rij.Dequeue()) ?? new HashSet<int>()) if (gezien.Add(n)) rij.Enqueue(n);
+        return gezien;
+    }
 
     // ================================================================ taak: uitweg zoeken (fase 5)
 

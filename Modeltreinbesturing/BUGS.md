@@ -3948,3 +3948,14 @@ Simulatie module 2: gelijk aan #419.
   (stap 26: 49 in plaats van 58 cm/s). Nu: van twee secties telt een duidelijk langzamere eerste niet mee, en per stap tellen alleen ritten op snelheid.
 - Simulatie: afremsectie op stap 14 in 7,6 s in plaats van 10 s; nooit tegen het stootjuk (met en zonder remvertraging); alle ijktests OK.
   Venster niet gecompileerd hier (WPF). Nog niet getest op de baan.
+
+## #445 Steeds opnieuw dezelfde kortsluiting na 21 achteruit (wissel 13) en na 8 vooruit (wissel 14), terwijl de oplossing al bekend was (Marco 29-11 16:13)
+- Marco: "als je 1 maal de oplossing gevonden heb waarom blijf je dan toch steeds tegen dit probleem oplopen terwijl je de oplossing al weet" (o.a. 16:10:36),
+  "dit geldt voor meerdere wissels".
+- Oorzaak: de taak "uitweg zoeken" (BUG #388) wordt ook gemaakt bij een kortsluiting waar de doorgang al bekend is, als een deel van de baan 'afgesneden' is
+  (bekende melders die niet te bereiken zijn). Het tweede traject (132-144) ligt fysiek los van de hoofdbaan en is dus nooit bereikbaar: de hoofdbaan gold
+  daardoor steeds als afgesneden. Bij elke kortsluiting kwam een uitweg-taak; die reed opnieuw precies de bekende kortsluitstand (29 -> 21 met wissel 13
+  afbuigend: 4 keer), deed de kortsluitproef (3 kortsluitingen) en kwam na elk nieuwtje terug (de lijst met overgeslagen taken wordt dan leeggemaakt, #394).
+- Opgelost: als 'afgesneden' tellen alleen melders die via gereden stappen met de plek van de loc verbonden zijn. Een los traject telt niet mee.
+- Simulatie (nieuw: MARCO2_TRAJECT2=1 = eerst het tweede traject verkennen, daarna de hoofdbaan): start 13 voor de fix 117 kortsluitingen, 99 uitweg-taken,
+  niet voltooid; na de fix 15 kortsluitingen, 0 uitweg-taken, voltooid. Starts 8 en 25 (gewoon en realistisch) ook voltooid. Test toegevoegd. Nog niet getest op de baan.

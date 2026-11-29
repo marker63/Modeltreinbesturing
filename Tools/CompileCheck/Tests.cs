@@ -3412,6 +3412,21 @@ public static class Tests
         if (Environment.GetEnvironmentVariable("MARCO_LOG") is { Length: > 0 } lp) System.IO.File.WriteAllLines(lp + "_echt.txt", log.Regels.Select(x => x.Tijd.ToString("HH:mm:ss.f") + "  " + x.Tekst));
     }
 
+    /// <summary>BUG #445: MARCO2_TRAJECT2=1 = de verkenning begint met de kennis van het (fysiek gescheiden) tweede traject 132-144, zoals bij Marco op 29-11 15:07:
+    /// eerst daar verkend, daarna de loc met de hand op de hoofdbaan gezet. Anders een lege start.</summary>
+    private static string? _traject2Klaar445;
+    internal static VerkenStatus StartStatus445(VerkenInstellingen ins)
+    {
+        if (Environment.GetEnvironmentVariable("MARCO2_TRAJECT2") != "1") return new VerkenStatus { Instellingen = ins };
+        // het tweede traject eerst helemaal verkennen (zoals Marco deed), daarna met die kennis op de hoofdbaan verder
+        if (_traject2Klaar445 is null) TweedeTrajectRun();
+        var st = VerkenStatus.VanJson(_traject2Klaar445!)!;
+        st.Instellingen = ins;
+        st.Module = 2;
+        st.Module2!.LocMelder = 0; st.Module2.LocVia = 0;
+        return st;
+    }
+
     internal static List<string> Marco2Bench(string? starts = null, string? varianten = null)
     {
         var uit = new List<string>();
@@ -3450,7 +3465,7 @@ public static class Tests
                     var m = System.Text.RegularExpressions.Regex.Match(tekst, @"met de hand op melder (\d+)");
                     if (kop == "Loc terugzetten" && m.Success) sim.ZetLocOpMelder(int.Parse(m.Groups[1].Value));
                     return Task.FromResult(true);
-                }, new VerkenStatus { Instellingen = ins });
+                }, StartStatus445(ins));
                 using var cts = new CancellationTokenSource();
                 var t0 = klok.Nu;
                 klok.Getikt += nu => { if ((nu - t0).TotalHours > 12) cts.Cancel(); };
@@ -3975,6 +3990,7 @@ public static class Tests
         try { v.VoerUit(cts.Token).GetAwaiter().GetResult(); } catch (OperationCanceledException) { einde = "tijdslimiet"; } catch (Exception ex) { einde = "FOUT: " + ex.Message; }
         if (Environment.GetEnvironmentVariable("MARCO_LOG") is { Length: > 0 } lp) File.WriteAllLines(lp + "_traject2.txt", log.Regels.Select(x => x.Tijd.ToString("HH:mm:ss.f") + "  " + x.Tekst));
         var k = v.Kaart;
+        _traject2Klaar445 = v.Status.AlsJson();
         return (k.Voltooid, k.Melders.Count, k.Melders.FirstOrDefault(m => m.Nummer == 139)?.DinamoBlok == 10, einde);
     }
 
@@ -3982,6 +3998,15 @@ public static class Tests
     {
         var r = TweedeTrajectRun();
         Eis(r.Voltooid && r.Melders == 6 && r.Blok139, $"tweede traject (#434): verkenning af, 6 melders, blok van 139 bepaald (voltooid {r.Voltooid}, melders {r.Melders}, blok139 {r.Blok139}, {r.Einde})");
+        // BUG #445 (Marco 29-11 16:13): daarna op de hoofdbaan verder; het losse tweede traject mag niet elke kortsluiting een uitweg-taak geven
+        Environment.SetEnvironmentVariable("MARCO2_TRAJECT2", "1");
+        try
+        {
+            var u = Marco2Bench("13", "gewoon").Single();
+            var kort = int.Parse(System.Text.RegularExpressions.Regex.Match(u, @"kortsl\s+(\d+)").Groups[1].Value);
+            Eis(u.Contains(" voltooid") && kort <= 30, $"tweede traject + hoofdbaan (#445): voltooid en niet steeds dezelfde kortsluiting ({u[..Math.Min(200, u.Length)]})");
+        }
+        finally { Environment.SetEnvironmentVariable("MARCO2_TRAJECT2", null); }
     }
 
     // Snelheidsijking: Dinamo meldt een melder pas bij de volgende cyclus van 0,2 s; deze omhulling levert de meldingen van de simulatie zo af.
