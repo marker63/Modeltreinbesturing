@@ -84,3 +84,12 @@ Met de knop "Melderschema tonen" (en onder het blokkenschema in het rapport) zie
 
 ## Automatische tussenstand (vanaf 18-10)
 Tijdens een verkenning worden elke 10 minuten en aan het einde automatisch het baanrapport (txt en html), de baankaart, het logboek en de hardwarelog weggeschreven naar `C:\Marco`. In `LAATSTE.txt` staat welke set de nieuwste is. Instelbaar in de instellingen (`AutoTussenstandMinuten`, 0 = uit, en `AutoTussenstandMap`).
+
+## Rijregelaar (handbediening, nieuw 29-11, nog niet getest op de baan)
+Knop **Rijregelaar…** onder 1. Verbinding (eerst verbinden). Er opent een apart venster:
+- **Loc**: decoderadres en rijstappen (beginwaarde uit 2. Testloc). Een andere loc: vul het adres in en klik op *Overnemen*; de vorige loc wordt eerst stilgezet.
+- **Schuifregelaar**: omhoog = vooruit, omlaag = achteruit, in het midden = stilstand. Toetsen: pijltje omhoog/omlaag = één stap, PageUp/PageDown = grotere stap, spatie = stop.
+- **Stop (midden)** zet de loc stil met voorrang; **NOODSTOP** haalt via de centrale overal de rijspanning weg.
+- **Locfuncties**: *Licht (F0)* en F1 t/m F28 als aan/uit-knoppen.
+- Alle commando's gaan naar **alle Dinamo-blokken** uit 4. Dinamo → Blokken, zodat de loc overal rijdt, ook over blokgrenzen. Dinamo verstuurt één bericht per 0,2 s: met 8 blokken staat een nieuwe stand na ongeveer 1,6 s in het laatste blok. Bij doorschuiven worden oude, nog niet verstuurde standen weggegooid, zodat er geen achterstand ontstaat.
+- Tijdens een verkenning of controle is de regelaar geblokkeerd (de verkenner bestuurt dan de loc). Bij het sluiten van het venster stopt de loc.

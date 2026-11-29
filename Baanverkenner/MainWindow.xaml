@@ -38,6 +38,8 @@
                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                             <Button x:Name="VerbindenKnop" Content="Verbinden" Click="Verbinden_Click"/>
                             <Button x:Name="OntkoppelenKnop" Content="Ontkoppelen" Click="Ontkoppelen_Click" IsEnabled="False"/>
+                            <Button x:Name="RijregelaarKnop" Content="Rijregelaar…" Click="Rijregelaar_Click"
+                                    ToolTip="Loc met de hand laten rijden (schuifregelaar) en locfuncties schakelen, via alle Dinamo-blokken."/>
                         </StackPanel>
                         <TextBlock x:Name="VerbindingStatus" Style="{StaticResource Uitleg}" Text="Niet verbonden."/>
                     </StackPanel>

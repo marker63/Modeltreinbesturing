@@ -3889,6 +3889,61 @@ public static class Tests
 
     static Baankaart Laad(string f) => Baankaart.VanJson(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "testdata", f)))!;
 
+    // Rijregelaar (Marco 29-11): handbediening met schuifregelaar en locfuncties, elk commando naar alle Dinamo-blokken.
+    private sealed class OpnameHw : Modeltreinbesturing.Hardware.IHardwareInterface
+    {
+        public readonly List<string> Log = new();
+        public bool Verbonden { get; set; } = true;
+        public string Naam => "opname";
+        public bool LocCommandoVereistBlok { get; set; } = true;
+        public Task VerbindenAsync(string comPoort) => Task.CompletedTask;
+        public void Ontkoppelen() { }
+        public void ZetWissel(int adres, bool afbuigend) => Log.Add($"W{adres}");
+        public void ZetSein(int adres, bool onveiligRood) { }
+        public void ZetLocSnelheid(int decoderAdres, int stap, bool vooruit, int blokNummer = 0, int stappen = 126) => Log.Add($"S{decoderAdres}:{stap}{(vooruit ? "V" : "A")}@{blokNummer}/{stappen}");
+        public void ZetLocSnelheidUrgent(int decoderAdres, int stap, bool vooruit, int blokNummer = 0, int stappen = 126) => Log.Add($"U{decoderAdres}:{stap}{(vooruit ? "V" : "A")}@{blokNummer}");
+        public void ZetFunctie(int decoderAdres, int functieNummer, bool aan, int blokNummer = 0) => Log.Add($"F{functieNummer}{(aan ? "+" : "-")}@{blokNummer}");
+        public void Noodstop() => Log.Add("NOOD");
+        public void VerwijderWachtendeSnelheidscommandosVoor(int decoderAdres) { }
+        public event Action<int, bool>? BezetmeldingGewijzigd { add { } remove { } }
+        public event Action<string>? StatusBericht { add { } remove { } }
+        public event Action<bool>? KortsluitingStatusGewijzigd { add { } remove { } }
+    }
+
+    private static void RijregelaarTest()
+    {
+        var hw = new OpnameHw();
+        var r = new Baanverkenner.Kern.Rijregelaar(hw, 5408, 28, new[] { 3, 1, 2, 2 });
+        Eis(r.Blokken.SequenceEqual(new[] { 1, 2, 3 }), "rijregelaar: blokken gesorteerd en zonder dubbele");
+        Eis(!r.VerstuurIndienGewijzigd() || hw.Log.Count == 3, "rijregelaar: begin = stilstand naar alle blokken");
+        hw.Log.Clear();
+        r.ZetRegelaar(5); r.ZetRegelaar(10); r.ZetRegelaar(12);
+        Eis(r.VerstuurIndienGewijzigd() && hw.Log.SequenceEqual(new[] { "S5408:12V@1/28", "S5408:12V@2/28", "S5408:12V@3/28" }), "rijregelaar: alleen de laatste stand, vooruit, naar elk blok");
+        hw.Log.Clear();
+        Eis(!r.VerstuurIndienGewijzigd() && hw.Log.Count == 0, "rijregelaar: niets opnieuw versturen als de stand niet verandert");
+        r.ZetRegelaar(-50);
+        r.VerstuurIndienGewijzigd();
+        Eis(r.Gewenst == -28 && hw.Log.Count == 6 && hw.Log.Take(3).All(x => x.Contains(":0V@")) && hw.Log.Skip(3).All(x => x.Contains(":28A@")),
+            "rijregelaar: omlaag = achteruit, begrensd op 28, eerst stilstand in de oude richting");
+        hw.Log.Clear();
+        r.ZetRegelaar(0); r.VerstuurIndienGewijzigd();
+        Eis(hw.Log.All(x => x.Contains(":0A@")), "rijregelaar: midden = stilstand, richting blijft achteruit (licht springt niet om)");
+        hw.Log.Clear();
+        r.ZetRegelaar(7); r.Stop();
+        Eis(r.Gewenst == 0 && hw.Log.Count == 3 && hw.Log.All(x => x.StartsWith("U5408:0")), "rijregelaar: stop gaat met voorrang naar alle blokken");
+        hw.Log.Clear();
+        r.ZetFunctie(0, true);
+        Eis(r.Functie(0) && hw.Log.SequenceEqual(new[] { "F0+@1", "F0+@2", "F0+@3" }), "rijregelaar: licht aan via alle blokken");
+        hw.Log.Clear(); r.ZetFunctie(29, true);
+        Eis(hw.Log.Count == 0, "rijregelaar: functie buiten F0-F28 wordt genegeerd");
+        hw.Verbonden = false; r.ZetRegelaar(5);
+        Eis(!r.VerstuurIndienGewijzigd(), "rijregelaar: niet verbonden = niets versturen");
+        var hw2 = new OpnameHw { LocCommandoVereistBlok = false };
+        var r2 = new Baanverkenner.Kern.Rijregelaar(hw2, 3, 126, new[] { 1, 2 });
+        r2.ZetRegelaar(100); r2.VerstuurIndienGewijzigd();
+        Eis(hw2.Log.SequenceEqual(new[] { "S3:100V@0/126" }), "rijregelaar: centrale zonder blokken krijgt één commando");
+    }
+
     public static int Main()
     {
         if (Environment.GetEnvironmentVariable("ALLEEN_KEERLUS") == "1") { KeerlusTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
@@ -4079,6 +4134,7 @@ public static class Tests
         WisselEisenTest();
         WisselstratenTest();
 
+        RijregelaarTest();
         Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)");
         return _fouten == 0 ? 0 : 1;
     }

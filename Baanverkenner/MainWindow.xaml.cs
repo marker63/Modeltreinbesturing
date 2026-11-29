@@ -1201,6 +1201,21 @@ public partial class MainWindow : Window
         catch { return null; }
     }
 
+    private RijregelaarWindow? _rijregelaar;
+
+    /// <summary>WAT: opent de rijregelaar (handbediening van één loc via alle Dinamo-blokken). Er is er maar één tegelijk open.
+    /// WAAROM (Marco 29-11 08:33): een losse module om de loc zelf te laten rijden met een schuifregelaar en de locfuncties te schakelen.</summary>
+    private void Rijregelaar_Click(object sender, RoutedEventArgs e)
+    {
+        if (_rijregelaar is { IsLoaded: true }) { _rijregelaar.Activate(); return; }
+        int.TryParse(LocAdresBox.Text.Trim(), out int adres);
+        int stappen = LocStappenCombo.SelectedItem is int s ? s : 28;
+        var blokken = new VerkenInstellingen { DinamoBlokken = DinamoBlokkenBox.Text }.DinamoBlokLijst();
+        _rijregelaar = new RijregelaarWindow(() => _hw, adres, stappen, blokken, () => _bezig) { Owner = this };
+        _rijregelaar.Closed += (_, _) => _rijregelaar = null;
+        _rijregelaar.Show();
+    }
+
     private void Blokkenschema_Click(object sender, RoutedEventArgs e)
     {
         if (KaartOfMelding() is null) return;

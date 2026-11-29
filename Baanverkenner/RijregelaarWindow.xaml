@@ -1,0 +1,75 @@
+﻿<Window x:Class="Baanverkenner.RijregelaarWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Rijregelaar (handbediening)" Width="620" Height="640" MinWidth="520" MinHeight="560"
+        WindowStartupLocation="CenterOwner"
+        Closing="Window_Closing">
+    <!-- Rijregelaar (Marco 29-11): schuifregelaar omhoog = vooruit, omlaag = achteruit, midden = stilstand.
+         Elk commando gaat naar alle Dinamo-blokken uit het hoofdscherm (4. Dinamo -> Blokken). -->
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Bovenaan: welke loc en via welke blokken -->
+        <GroupBox Grid.Row="0" Header="Loc">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="90"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="80"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                </Grid.RowDefinitions>
+                <TextBlock Style="{StaticResource Label}" Text="Decoderadres"/>
+                <TextBox x:Name="AdresBox" Grid.Column="1"/>
+                <TextBlock Grid.Column="2" Style="{StaticResource Label}" Margin="12,2,8,2" Text="Rijstappen"/>
+                <ComboBox x:Name="StappenCombo" Grid.Column="3"/>
+                <Button x:Name="OvernemenKnop" Grid.Column="4" Content="Overnemen" Click="Overnemen_Click" Margin="12,0,0,0"
+                        ToolTip="Gebruik dit adres en deze rijstappen (de loc wordt eerst stilgezet)."/>
+                <TextBlock x:Name="BlokkenTekst" Grid.Row="1" Grid.ColumnSpan="5" Style="{StaticResource Uitleg}" Text="Blokken: -"/>
+            </Grid>
+        </GroupBox>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="170"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Links: de schuifregelaar -->
+            <GroupBox Grid.Column="0" Header="Rijden">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" HorizontalAlignment="Center" FontWeight="SemiBold" Text="▲ vooruit"/>
+                    <StackPanel DockPanel.Dock="Bottom">
+                        <TextBlock HorizontalAlignment="Center" FontWeight="SemiBold" Text="▼ achteruit"/>
+                        <TextBlock x:Name="StandTekst" HorizontalAlignment="Center" FontSize="16" FontWeight="Bold" Margin="0,6,0,6" Text="Stilstand"/>
+                        <Button x:Name="StopKnop" Content="Stop (midden)" Click="Stop_Click" Margin="0,0,0,6" HorizontalAlignment="Stretch"/>
+                        <Button x:Name="NoodstopKnop" Content="NOODSTOP" Click="Noodstop_Click" Margin="0" HorizontalAlignment="Stretch"
+                                Background="#E53935" Foreground="White" FontWeight="Bold"/>
+                    </StackPanel>
+                    <Slider x:Name="Regelaar" Orientation="Vertical" HorizontalAlignment="Center" Margin="0,6"
+                            Minimum="-28" Maximum="28" Value="0" SmallChange="1" LargeChange="4"
+                            IsSnapToTickEnabled="True" TickFrequency="1" TickPlacement="Both"
+                            ValueChanged="Regelaar_ValueChanged"/>
+                </DockPanel>
+            </GroupBox>
+
+            <!-- Rechts: de locfuncties -->
+            <GroupBox Grid.Column="1" Header="Locfuncties" Margin="10,0,0,10">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <WrapPanel x:Name="FunctiePaneel" Orientation="Horizontal"/>
+                </ScrollViewer>
+            </GroupBox>
+        </Grid>
+
+        <TextBlock x:Name="MeldingTekst" Grid.Row="2" Style="{StaticResource Uitleg}"
+                   Text="Schuif omhoog om vooruit te rijden, omlaag om achteruit te rijden. Pijltjestoetsen werken ook; spatie = stop. De loc stopt als je dit venster sluit."/>
+    </Grid>
+</Window>

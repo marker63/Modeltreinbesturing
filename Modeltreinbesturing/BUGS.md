@@ -3830,3 +3830,12 @@ Simulatie module 2: gelijk aan #419.
 - Met Marco's voortgang van 27-11 11:15 wordt precies deze waarneming gevonden (MARCO2_ECHT_TEGEN=1: "overstemd 14 -> 24 (vooruit) -> melder 29"). Nog niet getest op de baan.
 - Metingen #430 t/m #432 (MARCO2, ruis, sectiescheidingen, hervatten, controlebank): overal voltooid, 23/23, valse 0, gebruiker 0; gelijk aan #429
   (start 17 186 ritten, sectiescheidingen start 5 iets beter: 266 -> 261 ritten). Controlebank: alle overgangen, 0 kortsluitingen. Regressietests ALLES OK.
+
+## #433 Nieuwe module: rijregelaar (handbediening) in de Baanverkenner (Marco 29-11 08:33)
+- Gevraagd: een aparte module met een rijspanningsregelaar voor alle blokken, met een schuifregelaar (omhoog vooruit, omlaag achteruit) en alle locfuncties
+  (licht aan/uit enz.).
+- Gemaakt: knop "Rijregelaar…" (1. Verbinding) opent RijregelaarWindow; de logica zit in Baanverkenner.Kern/Rijregelaar.cs. Elk rij- en functiecommando gaat naar
+  alle Dinamo-blokken uit 4. Dinamo. De stand wordt elke 0,3 s verstuurd als hij veranderd is, en nog niet verstuurde oude standen worden weggegooid
+  (Dinamo: één bericht per 0,2 s, anders ontstaat bij doorschuiven een achterstand). Richting omkeren gaat via stilstand in de oude richting. Tijdens een
+  verkenning is de regelaar geblokkeerd; bij sluiten stopt de loc.
+- Regressietests "rijregelaar: ..." (11 stuks). Het venster zelf kon hier niet gecompileerd worden (WPF). Nog niet getest op de baan.
