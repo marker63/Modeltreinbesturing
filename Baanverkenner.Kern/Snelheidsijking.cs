@@ -242,6 +242,9 @@ public sealed class Snelheidsijking
             if (bezet) { if (_bezet.Add(m) && _index.ContainsKey(m)) _binnen.Add((m, _klok.Nu)); }
             else { _bezet.Remove(m); if (_index.ContainsKey(m)) _vrijGezien++; }
         }
+        // WAT: elke melderwijziging ook in het logboek van de ijking (Marco 29-11 10:40: "in de tussentijd vergeet je de bezetmelders te loggen").
+        // WAAROM: zo is achteraf te zien waar de loc reed en welke melder zich niet meldde (bijv. 144: wel 'vrij', maar nooit 'bezet').
+        _log.Rijden($"  melder {m} {(bezet ? "bezet" : "vrij")}{(_index.ContainsKey(m) ? "" : " (niet op het ijktraject)")}");
     }
 
     private void OpKortsluiting(bool aan) { if (aan) _kortsluiting = true; }

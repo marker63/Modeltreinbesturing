@@ -3883,3 +3883,9 @@ Simulatie module 2: gelijk aan #419.
   volgende melder bezet wordt. Komt er helemaal geen melding van de centrale, dan zegt de melding dat (melders/Dinamo controleren) in plaats van "loc niet gevonden".
 - Invoercontrole: een sectie korter dan 10 cm wordt als waarschijnlijke typefout gemeld (Marco's invoer had melder 132 = 1 cm).
 - Test: secties 60-266-170-40-280-60 cm, kruipstap 3 cm/s, loc midden in de sectie van 280 cm, standvraag niet beantwoord -> gevonden. Nog niet getest op de baan.
+
+## #438 Snelheidsijking: melderwijzigingen niet in het logboek (Marco 29-11 10:40)
+- Het logboek van de ijking toonde alleen de stappen, niet de melders die bezet en vrij werden (de hardwarelog had ze wel: 10:36-10:41).
+- Opgelost: elke melderwijziging komt in het logboek ("melder 143 bezet", met "(niet op het ijktraject)" voor andere melders).
+- Opvallend in de hardwarelog van 10:36: melder 144 meldde zich wel "vrij" (10:38:54) maar nooit "bezet", en 136 meldde zich bij het vertrek niet; de ijking
+  vangt een overgeslagen melder op (die rit telt dan alleen de secties die wel gemeten zijn). Nog niet getest op de baan.
