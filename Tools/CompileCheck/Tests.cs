@@ -4090,6 +4090,11 @@ public static class Tests
         var st8 = r8.Ritten.Select(x => x.Stap).Distinct().ToList();
         Eis(st8.Take(4).SequenceEqual(new[] { 6, 5, 4, 3 }) && st8.Skip(4).SequenceEqual(Enumerable.Range(7, 22)) && sj8 == 0 && r8.Stappen.All(x => x.Gemiddeld is not null),
             $"ijking automatisch: 6, 5, 4, 3 (onder 10 km/h), daarna 7 t/m 28 ({string.Join(",", st8)}; {string.Join(" | ", r8.Opmerkingen)})");
+        // 3g. Marco 29-11 11:03: stap 6 rijdt langzaam (3,6 cm/s) over een sectie van 266 cm -> niet 'rijdt niet' na 60 s, maar gewoon meten
+        var (r11, sj11, _) = IjkRun(0, x => x <= 1 ? 0 : 0.6 * x, "", new double[] { 60, 266, 170, 40, 280, 60 }, auto: true, startSectie: 2, startPos: 80, kruip: 14);
+        var st11 = r11.Ritten.Select(x => x.Stap).Distinct().ToList();
+        Eis(st11.Take(2).SequenceEqual(new[] { 6, 5 }) && r11.Stappen.First(x => x.Stap == 6).Gemiddeld is double g6 && Math.Abs(g6 - 3.6) < 0.25 && sj11 == 0,
+            $"ijking: langzame stap 6 over 266 cm wordt gemeten (niet 'rijdt niet') ({string.Join(" ", r11.Stappen.Select(x => $"{x.Stap}:{x.Gemiddeld:0.0}"))}; {string.Join(" | ", r11.Opmerkingen)})");
         // 3f. Marco 29-11 10:46: controle per sectie. Sectie 133 is echt 170 cm maar ingevuld als 220 cm -> 'lengte klopt niet, eerder 170 cm'; de rest klopt.
         {
             var sim = new Baanverkenner.Kern.Simulatie.SimulatieBaan { DinamoGedrag = true, StaatStilZonderBlokcommando = true, StilstaanRemtOpGrens = true, LocAdres = 5408, SnelheidBijStap = curve };

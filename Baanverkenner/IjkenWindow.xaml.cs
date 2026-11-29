@@ -200,11 +200,13 @@ public partial class IjkenWindow : Window
     /// <summary>WAT: het resultaat automatisch bewaren (JSON voor Modeltreinbesturing, tekst om te lezen) in de map Ijking.</summary>
     private void BewaarResultaat(IjkResultaat r)
     {
-        if (r.Stappen.Count == 0) return;
         try
         {
             Directory.CreateDirectory(ResultaatMap);
             string basis = Path.Combine(ResultaatMap, $"snelheidsijking_loc{r.LocAdres}");
+            // het logboek altijd bewaren (ook als er niets gemeten is), zodat een mislukte ijking achteraf te analyseren is
+            File.WriteAllText(basis + $"_{r.Datum:yyyy-MM-dd_HHmm}_logboek.txt", LogBox.Text);
+            if (r.Stappen.Count == 0) { BewaardTekst.Text = $"Logboek bewaard in {ResultaatMap}"; return; }
             File.WriteAllText(basis + ".json", r.AlsJson());
             File.WriteAllText(basis + $"_{r.Datum:yyyy-MM-dd_HHmm}.txt", r.AlsTekst());
             BewaardTekst.Text = $"Bewaard in {ResultaatMap}";

@@ -3907,3 +3907,12 @@ Simulatie module 2: gelijk aan #419.
 - Ook: na een overgeslagen melder gaat de rijstap nu ook naar het nieuwe blok.
 - Tests: 133 ingevuld als 220 cm (echt 170) -> "eerder 170 cm", 132 en 136 "klopt"; melder 132 meldt te laat -> "ongeveer 0,5 s te laat", snelheid toch binnen 6%.
   Nog niet getest op de baan.
+
+## #441 Snelheidsijking: "loc rijdt niet bij stap 6" terwijl alle melders wisselden (Marco 29-11 11:03)
+- Hardwarelog 11:00:23-11:01:36: stap 6 vooruit, 140 bezet na 13 s, daarna 60 s niets (sectie 140 is 266 cm, op stap 6 ruim een minuut) -> na de vaste 60 s
+  "melder 132 niet bereikt" -> automatisch omlaag stopte met "rijdt niet meer" en stap 6 bleef leeg.
+- Opgelost: de wachttijd per sectie hangt af van de lengte: lang genoeg om de sectie met de helft van de ondergrens (10 km/h -> 5 km/h op schaal) af te leggen
+  (bij 266 cm: 176 s), minstens 60 s; ook bij het kruipen. Haalt de loc het toch niet terwijl er wel melders veranderden, dan heet het "rijdt wel, maar
+  langzamer dan de ondergrens" in plaats van "rijdt niet".
+- Het logboek van de ijking wordt nu altijd bewaard in %AppData%\Modeltreinbesturing\Ijking (ook als er niets gemeten is).
+- Test: stap 6 = 3,6 cm/s over 266 cm -> gemeten (3,6), daarna 5, dan 7 t/m 28. Nog niet getest op de baan.

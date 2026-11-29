@@ -157,6 +157,8 @@ public sealed class IjkRit
     public string? Fout { get; set; }
     /// <summary>Melders die de loc passeerde zonder dat ze zich bezet meldden (Marco 29-11 10:46: vermoeden van een bedradingsfout bij 132).</summary>
     public List<int> Gemist { get; set; } = new();
+    /// <summary>De loc reed wel (melders veranderden), maar haalde de volgende melder niet op tijd: langzamer dan de ondergrens.</summary>
+    public bool TeLangzaam { get; set; }
 }
 
 public sealed class IjkSectieMeting
@@ -436,7 +438,13 @@ public sealed class Snelheidsijking
                 {
                     if (await Meet(stap)) { gestopt = true; break; }
                     var r = Resultaat.Stappen[^1];
-                    if (r.Gemiddeld is null) { Resultaat.Opmerkingen.Add($"Bij stap {stap} rijdt de loc niet meer: lager is niet gemeten."); break; }
+                    if (r.Gemiddeld is null)
+                    {
+                        bool reed = Resultaat.Ritten.Any(x => x.Stap == stap && x.TeLangzaam);
+                        Resultaat.Opmerkingen.Add(reed ? $"Bij stap {stap} rijdt de loc langzamer dan de helft van de ondergrens: lager is niet gemeten."
+                                                       : $"Bij stap {stap} rijdt de loc niet: lager is niet gemeten.");
+                        break;
+                    }
                     if (r.KmhOpSchaal(_ins.Schaal) <= _ins.MinKmh) { Resultaat.Opmerkingen.Add($"Stap {stap} = {r.KmhOpSchaal(_ins.Schaal):0} km/h op schaal (ondergrens {_ins.MinKmh:0} km/h): lager is niet gemeten."); break; }
                 }
                 // omhoog: vanaf de beginstap tot de hoogste stap (de hoogste altijd meten)
@@ -571,6 +579,17 @@ public sealed class Snelheidsijking
     private bool _laatsteVooruit = true;
     private void StopAlles(bool urgent) { try { if (_hw.Verbonden) Rij(0, _laatsteVooruit, urgent); } catch { } }
 
+    /// <summary>WAT: hoe lang de loc over sectie <paramref name="melder"/> mag doen voordat we zeggen dat hij niet (meer) rijdt: minstens
+    /// <see cref="IjkInstellingen.MaxSecondenPerSectie"/>, en lang genoeg om de sectie met de helft van de ondergrens (km/h op schaal) af te leggen.
+    /// WAAROM (Marco 29-11 11:03: "ik zie alle bezetmelders wijzigen en jij zegt dat de loc bij stap 6 niet rijdt"): op stap 6 deed de loc ruim een
+    /// minuut over sectie 140 (266 cm); na 60 s gaf de ijking op en noteerde 'rijdt niet', terwijl hij gewoon reed.</summary>
+    private TimeSpan MaxTijdOver(int melder)
+    {
+        double vMin = Math.Max(1.0, _ins.MinKmh / 2 / (_ins.Schaal * 0.036));   // cm/s
+        double lengte = _index.TryGetValue(melder, out var i) ? _s[i].LengteCm : 0;
+        return TimeSpan.FromSeconds(Math.Max(_ins.MaxSecondenPerSectie, lengte / vMin + 10));
+    }
+
     /// <summary>WAT: wacht tot de loc een nieuwe melder binnenrijdt; geeft die melder en de tijd, of null na <paramref name="max"/>.</summary>
     private async Task<(int Melder, DateTime Tijd)?> WachtOpBinnen(int vanaf, TimeSpan max, CancellationToken token)
     {
@@ -616,10 +635,15 @@ public sealed class Snelheidsijking
         int verwacht = start + 1;
         while (verwacht <= stopPos)
         {
-            var b = await WachtOpBinnen(n0 + tijden.Count, TimeSpan.FromSeconds(_ins.MaxSecondenPerSectie), token);
+            var maxTijd = MaxTijdOver(volg[verwacht - 1]);
+            int vrij0 = _vrijGezien;
+            var b = await WachtOpBinnen(n0 + tijden.Count, maxTijd, token);
             if (b is null)
             {
-                rit.Fout = _kortsluiting ? "kortsluiting" : $"melder {volg[verwacht]} niet bereikt binnen {_ins.MaxSecondenPerSectie} s (rijdt de loc met stap {stap}?)";
+                rit.Fout = _kortsluiting ? "kortsluiting" : _vrijGezien > vrij0 || tijden.Count > 0
+                    ? $"melder {volg[verwacht]} niet bereikt binnen {maxTijd.TotalSeconds:0} s: de loc rijdt wel, maar langzamer dan de ondergrens"
+                    : $"melder {volg[verwacht]} niet bereikt binnen {maxTijd.TotalSeconds:0} s (rijdt de loc met stap {stap}?)";
+                rit.TeLangzaam = _vrijGezien > vrij0 || tijden.Count > 0;
                 Rij(0, vooruit, urgent: true);
                 break;
             }
@@ -692,7 +716,7 @@ public sealed class Snelheidsijking
         DateTime? vorigeTijd = null; int vorigePos = -1;
         while (true)
         {
-            var b = await WachtOpBinnen(n0, TimeSpan.FromSeconds(_ins.MaxSecondenPerSectie * 2), token);
+            var b = await WachtOpBinnen(n0, MaxTijdOver(vorigePos >= 0 ? volg[vorigePos] : volg[Math.Max(0, pos)]) * 2, token);
             if (b is null) { Rij(0, vooruit, urgent: true); throw new InvalidOperationException(_kortsluiting ? "Kortsluiting tijdens het kruipen naar het eind van het ijktraject." : $"De loc bereikte melder {volg[eind]} niet op de kruipstap {_ins.Kruipstap}. Staat de loc goed, en rijdt hij op deze stap?"); }
             n0++;
             int bp = volg.IndexOf(b.Value.Melder);
