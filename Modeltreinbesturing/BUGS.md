@@ -3852,3 +3852,18 @@ Simulatie module 2: gelijk aan #419.
 - Metingen: MARCO2, ruis, sectiescheidingen, hervatten en controlebank gelijk aan #432. Regressietests ALLES OK.
 - Test: TweedeTrajectTest (nagebouwd traject 139-132-133-136-144-143 met Marco's voortgang van 29-11 08:45): oude versie "niet af", nieuwe versie af, 6 melders,
   blok van 139 = 10. Nog niet getest op de baan.
+
+## #435 Nieuwe module: snelheden ijken in de Baanverkenner (Marco 29-11 09:19)
+- Gevraagd: per loc de snelheden ijken. Invoer: de blokken van het ijktraject, de secties daarin, de lengte per sectie, de schaal (standaard 1:87). Beginnen bij de
+  middelste stap (14) en steeds sneller, en proberen voor de stootjukken te stoppen.
+- Gemaakt: knop "Snelheden ijken…" -> IjkenWindow; logica in Baanverkenner.Kern/Snelheidsijking.cs (IjkInstellingen, IjkResultaat). Secties worden voorgesteld
+  uit de baankaart (melders in de gekozen blokken, in rijvolgorde). Meting: tijd tussen het bezet worden van twee opeenvolgende secties = lengte van de eerste
+  (looplengte telt niet mee); snelheid = totale lengte / totale tijd over de secties op snelheid (vanaf 90% van de hoogste, eerste gemeten sectie niet bij 3+).
+  Stop bij de voorlaatste sectie; rolt de loc de laatste sectie in, dan een sectie eerder stoppen; te weinig ruimte = ijking van hogere stappen gestopt.
+  Bij elke nieuwe melder gaat de rijstap opnieuw naar het blok van de loc en het volgende (Dinamo: commando komt alleen aan in het blok van de loc).
+  Resultaat als JSON (voor Modeltreinbesturing later) en tekst in %AppData%\Modeltreinbesturing\Ijking.
+- Rijregelaar (#433) aangevuld: bij elke nieuwe bezette melder de stand opnieuw naar alle blokken (zelfde Dinamo-reden; in de simulatie bleef de loc anders op de
+  blokgrens staan).
+- Simulatie uitgebreid: SnelheidBijStap (snelheidscurve), TraagheidCmPerS2 (optrek-/remvertraging), StootjukGeraakt. Standaard uit (oude tests ongewijzigd).
+- Tests (nagebouwd tweede traject): zonder traagheid stap 14-28 binnen 5%; met remvertraging nooit tegen het stootjuk en lange remweg herkend; met Dinamo-cyclus
+  0,2 s binnen 6%; stap die niet rijdt wordt overgeslagen; traject uit de baankaart. Het venster zelf kon hier niet gecompileerd worden (WPF). Nog niet getest op de baan.

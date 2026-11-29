@@ -93,3 +93,13 @@ Knop **Rijregelaar…** onder 1. Verbinding (eerst verbinden). Er opent een apar
 - **Locfuncties**: *Licht (F0)* en F1 t/m F28 als aan/uit-knoppen.
 - Alle commando's gaan naar **alle Dinamo-blokken** uit 4. Dinamo → Blokken, zodat de loc overal rijdt, ook over blokgrenzen. Dinamo verstuurt één bericht per 0,2 s: met 8 blokken staat een nieuwe stand na ongeveer 1,6 s in het laatste blok. Bij doorschuiven worden oude, nog niet verstuurde standen weggegooid, zodat er geen achterstand ontstaat.
 - Tijdens een verkenning of controle is de regelaar geblokkeerd (de verkenner bestuurt dan de loc). Bij het sluiten van het venster stopt de loc.
+
+## Snelheden ijken (nieuw 29-11, nog niet getest op de baan)
+Knop **Snelheden ijken…** onder 1. Verbinding. Per rijstap wordt de werkelijke snelheid van de loc gemeten.
+1. **Loc**: decoderadres, rijstappen en de schaal (standaard 1:87, H0).
+2. **Ijktraject**: vul de blokken in (bijv. 10-12) en klik op *Secties ophalen uit de baankaart*. De melders van die blokken komen in rijvolgorde in de lijst ('vooruit' = van boven naar beneden). Vul per sectie de **lengte in cm** in (langs het spoor, van scheiding tot scheiding). Kies een recht stuk zonder wissels, met minstens 4 secties; stootjukken aan de einden mogen.
+3. **Meten**: de rijstappen in volgorde (standaard 14-28: vanaf de middelste stap steeds sneller; 14-28,13-1 meet daarna ook de lagere stappen), het aantal ritten per stap (2 = heen en terug), de kruipstap en hoe ver de loc bij het parkeren van het eind wegblijft.
+- De loc kruipt eerst naar het begin van het traject. Daarna rijdt hij per stap heen en weer; de tijd tussen het bezet worden van twee opeenvolgende secties is de tijd over die sectie (de lengte van de loc telt niet mee). De eerste sectie is aanloop.
+- Het stopcommando gaat bij de voorlaatste sectie. Rolt de loc daarna toch de laatste sectie in, dan stopt hij bij de volgende stappen een sectie eerder; kan dat niet meer, dan stopt de ijking (remweg te lang voor dit traject).
+- Het resultaat (cm/s vooruit en achteruit, gemiddeld en km/h op schaal) staat rechts en wordt automatisch bewaard in `%AppData%\Modeltreinbesturing\Ijking\snelheidsijking_loc<adres>.json` (voor Modeltreinbesturing, later) en als tekst.
+- Tijdens de ijking zijn de rijregelaar en het starten van een verkenning geblokkeerd.

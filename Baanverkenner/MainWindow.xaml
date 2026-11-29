@@ -40,6 +40,8 @@
                             <Button x:Name="OntkoppelenKnop" Content="Ontkoppelen" Click="Ontkoppelen_Click" IsEnabled="False"/>
                             <Button x:Name="RijregelaarKnop" Content="Rijregelaar…" Click="Rijregelaar_Click"
                                     ToolTip="Loc met de hand laten rijden (schuifregelaar) en locfuncties schakelen, via alle Dinamo-blokken."/>
+                            <Button x:Name="IjkenKnop" Content="Snelheden ijken…" Click="Ijken_Click"
+                                    ToolTip="Per rijstap de werkelijke snelheid van de loc meten op een recht stuk baan (lengtes van de secties invullen)."/>
                         </StackPanel>
                         <TextBlock x:Name="VerbindingStatus" Style="{StaticResource Uitleg}" Text="Niet verbonden."/>
                     </StackPanel>

@@ -183,6 +183,16 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
     /// <summary>cm/s per snelheidsstap.</summary>
     public double CmPerSecondePerStap { get; set; } = 2.0;
 
+    /// <summary>Snelheidsijking (Marco 29-11): optionele snelheidscurve (cm/s bij een rijstap). Null = lineair met <see cref="CmPerSecondePerStap"/>.</summary>
+    public Func<int, double>? SnelheidBijStap { get; set; }
+    /// <summary>Snelheidsijking: optrek- en remvertraging van de decoder in cm/s². 0 = de loc heeft meteen de nieuwe snelheid (zoals alle oudere tests).</summary>
+    public double TraagheidCmPerS2 { get; set; }
+    /// <summary>Snelheidsijking: hoe vaak de loc tegen een stootjuk reed (bewoog terwijl er geen spoor meer was).</summary>
+    public int StootjukGeraakt { get; private set; }
+    private double _vHuidig;
+    private bool _tegenStootjuk;
+    private double DoelSnelheid(int stap) => stap <= 0 ? 0 : SnelheidBijStap?.Invoke(stap) ?? stap * CmPerSecondePerStap;
+
     // ---------------- Toestand van de loc ----------------
 
     private object? _element;            // Sectie of Wissel
@@ -574,7 +584,14 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
                 }
             }
         }
-        if (fBit || _decoderStap == 0) { _bewegend = false; return; }
+        // Snelheidsijking: met traagheid rolt de loc na een stopcommando nog uit.
+        if (TraagheidCmPerS2 > 0 && !fBit && _decoderStap == 0 && _vHuidig > 1e-6)
+        {
+            _vHuidig = Math.Max(0, _vHuidig - TraagheidCmPerS2 * dt);
+            BeweegAfstand(_vHuidig * dt, _decoderVooruit ? 1 : -1, nu);
+            return;
+        }
+        if (fBit || _decoderStap == 0) { _bewegend = false; _vHuidig = 0; return; }
         // Echte Dinamo (gezien op de baan, BUG #34/#57): een rijcommando gaat via een blok. Zodra de loc
         // helemaal uit dat blok is, komt er geen commando meer aan en blijft hij stilstaan.
         if (DinamoGedrag && StaatStilZonderBlokcommando && _commandoBlok is not null && !(_aangestuurd.Count > 0 ? _aangestuurd.Any(b => BlokkenVanLoc().Contains(b)) : BlokkenVanLoc().Contains(_commandoBlok.Value))) { _decoderStap = 0; _bewegend = false; return; }
@@ -600,7 +617,14 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
             else return;
         }
 
-        double afstand = _decoderStap * CmPerSecondePerStap * dt;
+        double doelV = DoelSnelheid(_decoderStap);
+        if (TraagheidCmPerS2 > 0) _vHuidig = _vHuidig < doelV ? Math.Min(doelV, _vHuidig + TraagheidCmPerS2 * dt) : Math.Max(doelV, _vHuidig - TraagheidCmPerS2 * dt);
+        else _vHuidig = doelV;
+        BeweegAfstand(_vHuidig * dt, v, nu);
+    }
+
+    private void BeweegAfstand(double afstand, int v, DateTime nu)
+    {
         while (afstand > 1e-9 && !_kortsluiting)
         {
             int t = _orientatie * v;
@@ -633,7 +657,13 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
             var w = (Wissel)_element!;
             volgende = w.Poorten[(int)(t > 0 ? _wisselUit : _wisselIn)];
         }
-        if (volgende is null) return false; // stootjuk: loc blijft duwen
+        if (volgende is null)
+        {
+            // stootjuk: loc blijft duwen (snelheidsijking: telt één keer per aanrijding)
+            if (!_tegenStootjuk && _element is Sectie) { StootjukGeraakt++; _tegenStootjuk = true; }
+            return false;
+        }
+        _tegenStootjuk = false;
 
         if (volgende.Sectie is { } ns)
         {

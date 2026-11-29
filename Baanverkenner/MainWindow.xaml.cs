@@ -669,6 +669,11 @@ public partial class MainWindow : Window
     {
         if (_hw is null) return;
         var hw = _hw;
+        if (_ijkBezig)
+        {
+            MessageBox.Show(this, "Er loopt een snelheidsijking. Stop die eerst (venster 'Snelheden ijken').", "Ijking bezig", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
         // BUG #263 (21-10 07:50-07:57): na een nacht aan stond de poort dicht ("Access to the path is denied", "The port is closed"); hervatten en starten gingen toch door en zagen geen
         // enkele melder. Niet starten met een dode verbinding.
         if (_sim is null && (!hw.Verbonden || (hw is IVerbindingsBron vb && vb.SecondenSindsLaatsteOntvangst is double stil && stil > 10)))
@@ -1211,9 +1216,32 @@ public partial class MainWindow : Window
         int.TryParse(LocAdresBox.Text.Trim(), out int adres);
         int stappen = LocStappenCombo.SelectedItem is int s ? s : 28;
         var blokken = new VerkenInstellingen { DinamoBlokken = DinamoBlokkenBox.Text }.DinamoBlokLijst();
-        _rijregelaar = new RijregelaarWindow(() => _hw, adres, stappen, blokken, () => _bezig) { Owner = this };
+        _rijregelaar = new RijregelaarWindow(() => _hw, adres, stappen, blokken, () => _bezig || _ijkBezig) { Owner = this };
         _rijregelaar.Closed += (_, _) => _rijregelaar = null;
         _rijregelaar.Show();
+    }
+
+    private IjkenWindow? _ijken;
+    private bool _ijkBezig;
+
+    /// <summary>WAT: opent de snelheidsijking (Marco 29-11 09:19). Tijdens de ijking zijn de rijregelaar en het starten van een verkenning geblokkeerd.</summary>
+    private void Ijken_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ijken is { IsLoaded: true }) { _ijken.Activate(); return; }
+        int.TryParse(LocAdresBox.Text.Trim(), out int adres);
+        int stappen = LocStappenCombo.SelectedItem is int s ? s : 28;
+        _ijken = new IjkenWindow(() => _hw, MaakIjkKlok, HuidigeKaart, adres, stappen, "", () => _bezig, b => _ijkBezig = b) { Owner = this };
+        _ijken.Closed += (_, _) => { _ijken = null; _ijkBezig = false; };
+        _ijken.Show();
+    }
+
+    /// <summary>WAT: de klok voor de ijking: bij de simulatie de versnelde klok die de proefbaan laat bewegen, anders de gewone klok.</summary>
+    private IKlok MaakIjkKlok()
+    {
+        if (_sim is null) return new EchteKlok();
+        var vk = new VersneldeKlok(SimTempo());
+        vk.Getikt += _sim.Tik;
+        return vk;
     }
 
     private void Blokkenschema_Click(object sender, RoutedEventArgs e)

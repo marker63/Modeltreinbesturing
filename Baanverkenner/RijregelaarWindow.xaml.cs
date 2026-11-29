@@ -63,6 +63,7 @@ public partial class RijregelaarWindow : Window
     private void MaakRegelaar()
     {
         _regelaar?.Stop();
+        _regelaar?.Dispose();
         var hw = _hw();
         if (hw is null) { _regelaar = null; ToonMelding("Niet verbonden: verbind eerst in het hoofdscherm (1. Verbinding)."); WerkBij(); return; }
         if (!int.TryParse(AdresBox.Text.Trim(), out int adres) || adres < 1 || adres > 10239)
@@ -189,5 +190,6 @@ public partial class RijregelaarWindow : Window
     {
         _timer.Stop();
         if (_regelaar is not null && !_verkenningBezig() && _hw() is { Verbonden: true }) _regelaar.Stop();
+        _regelaar?.Dispose();
     }
 }

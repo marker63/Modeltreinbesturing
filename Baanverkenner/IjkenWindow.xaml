@@ -1,0 +1,122 @@
+﻿<Window x:Class="Baanverkenner.IjkenWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Snelheden ijken" Width="1000" Height="720" MinWidth="820" MinHeight="560"
+        WindowStartupLocation="CenterOwner"
+        Closing="Window_Closing">
+    <!-- Snelheidsijking (Marco 29-11 09:19): per rijstap de werkelijke snelheid van een loc meten op een recht stuk baan. -->
+    <Grid Margin="10">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="400"/>
+            <ColumnDefinition Width="12"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Links: invoer -->
+        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="InvoerPaneel">
+                <GroupBox Header="1. Loc">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="150"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition/>
+                            <RowDefinition/>
+                            <RowDefinition/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Style="{StaticResource Label}" Text="Decoderadres"/>
+                        <TextBox x:Name="AdresBox" Grid.Column="1"/>
+                        <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Rijstappen decoder"/>
+                        <ComboBox x:Name="StappenCombo" Grid.Row="1" Grid.Column="1" SelectionChanged="StappenCombo_SelectionChanged"/>
+                        <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Schaal 1:"/>
+                        <TextBox x:Name="SchaalBox" Grid.Row="2" Grid.Column="1" ToolTip="H0 = 87, N = 160, TT = 120, 0 = 45"/>
+                    </Grid>
+                </GroupBox>
+
+                <GroupBox Header="2. Ijktraject">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource Label}" Text="Blokken"/>
+                            <TextBox x:Name="BlokkenBox" Grid.Column="1" ToolTip="De Dinamo-blokken van het ijktraject, bijv. 10-12"/>
+                        </Grid>
+                        <Button x:Name="OphalenKnop" Content="Secties ophalen uit de baankaart" Click="Ophalen_Click" Margin="0,4,0,4" HorizontalAlignment="Left"/>
+                        <TextBlock Style="{StaticResource Uitleg}"
+                                   Text="De secties staan in rijvolgorde: 'vooruit' rijdt van de bovenste naar de onderste. Vul van elke sectie de lengte in centimeters in (meet langs het spoor, van scheiding tot scheiding). Rijen toevoegen of weghalen kan ook zelf."/>
+                        <DataGrid x:Name="SectieGrid" AutoGenerateColumns="False" CanUserAddRows="True" CanUserDeleteRows="True" CanUserSortColumns="False"
+                                  HeadersVisibility="Column" Height="210" Margin="0,4,0,0">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Melder" Binding="{Binding Melder}" Width="80"/>
+                                <DataGridTextColumn Header="Blok" Binding="{Binding Blok}" Width="70"/>
+                                <DataGridTextColumn Header="Lengte (cm)" Binding="{Binding LengteCm}" Width="*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                            <Button Content="▲ Omhoog" Click="Omhoog_Click" Padding="6,2"/>
+                            <Button Content="▼ Omlaag" Click="Omlaag_Click" Padding="6,2"/>
+                            <Button Content="Volgorde omdraaien" Click="Omdraaien_Click" Padding="6,2"/>
+                        </StackPanel>
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="3. Meten">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="150"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition/>
+                            <RowDefinition/>
+                            <RowDefinition/>
+                            <RowDefinition/>
+                            <RowDefinition/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Style="{StaticResource Label}" Text="Rijstappen"/>
+                        <TextBox x:Name="MeetStappenBox" Grid.Column="1" ToolTip="In deze volgorde, bijv. 14-28 (vanaf de middelste stap steeds sneller) of 14-28,13-1 (daarna ook langzamer)."/>
+                        <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Ritten per stap"/>
+                        <TextBox x:Name="RittenBox" Grid.Row="1" Grid.Column="1" ToolTip="2 = één keer vooruit en één keer achteruit"/>
+                        <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Kruipstap"/>
+                        <TextBox x:Name="KruipBox" Grid.Row="2" Grid.Column="1" ToolTip="Hiermee kruipt de loc tussen de metingen naar het eind van het traject."/>
+                        <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Afstand tot eind (cm)"/>
+                        <TextBox x:Name="MargeBox" Grid.Row="3" Grid.Column="1" ToolTip="Zo ver blijft de loc bij het parkeren van het eind (stootjuk) weg."/>
+                        <TextBlock Grid.Row="4" Grid.ColumnSpan="2" Style="{StaticResource Uitleg}"
+                                   Text="De loc rijdt heen en weer. Per sectie wordt de tijd gemeten (lengte / tijd = snelheid). Het stopcommando gaat bij de voorlaatste sectie; rolt de loc toch de laatste sectie in, dan stopt hij bij de volgende stappen een sectie eerder. Wissels worden niet gezet: kies een traject zonder wissels."/>
+                    </Grid>
+                </GroupBox>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                    <Button x:Name="StartKnop" Content="▶  Start ijking" Click="Start_Click" FontWeight="SemiBold" Background="#D9EFE7"/>
+                    <Button x:Name="StopKnop" Content="Stoppen" Click="Stop_Click" IsEnabled="False"/>
+                    <Button x:Name="NoodstopKnop" Content="NOODSTOP" Click="Noodstop_Click" Background="#E53935" Foreground="White" FontWeight="Bold"/>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Rechts: resultaat en logboek -->
+        <Grid Grid.Column="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="160"/>
+            </Grid.RowDefinitions>
+            <GroupBox Grid.Row="0" Header="Resultaat">
+                <TextBox x:Name="ResultaatBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12" TextWrapping="NoWrap"
+                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Text="Nog niet gemeten."/>
+            </GroupBox>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,6">
+                <Button x:Name="OpslaanKnop" Content="Resultaat opslaan…" Click="Opslaan_Click" IsEnabled="False"/>
+                <TextBlock x:Name="BewaardTekst" Style="{StaticResource Uitleg}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+            </StackPanel>
+            <GroupBox Grid.Row="2" Header="Logboek">
+                <TextBox x:Name="LogBox" IsReadOnly="True" FontFamily="Consolas" FontSize="11" TextWrapping="NoWrap"
+                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+            </GroupBox>
+        </Grid>
+    </Grid>
+</Window>

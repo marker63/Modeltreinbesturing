@@ -12,7 +12,7 @@ namespace Baanverkenner.Kern;
 //  Het venster (RijregelaarWindow) bevat alleen de knoppen; alle logica staat hier, zodat hij zonder baan getest kan worden.
 // =====================================================================================================================
 
-public sealed class Rijregelaar
+public sealed class Rijregelaar : IDisposable
 {
     private readonly IHardwareInterface _hw;
     private readonly object _slot = new();
@@ -44,7 +44,17 @@ public sealed class Rijregelaar
         Stappen = stappen is 14 or 28 or 126 ? stappen : 28;
         // WAT: alleen bij een centrale die een blok nodig heeft (Dinamo) worden de blokken gebruikt; anders één commando zonder blok.
         Blokken = hw.LocCommandoVereistBlok ? blokken.Where(b => b > 0).Distinct().OrderBy(b => b).ToList() : new List<int>();
+        if (Blokken.Count > 0) _hw.BezetmeldingGewijzigd += OpMelder;
     }
+
+    // WAT: wordt er ergens een melder bezet (de loc rijdt een nieuwe sectie in), dan bij de volgende keer versturen de stand opnieuw naar alle blokken sturen.
+    // WAAROM: bij Dinamo komt een rijcommando alleen aan in het blok waar de loc op dat moment staat (zo werkt ook de verkenner: "rijstroom ook naar het blok
+    // van de nieuwe melder"). Zonder herhaling zou de loc op een blokgrens stil kunnen blijven staan (gezien in de simulatie bij de snelheidsijking).
+    private volatile bool _herhaal;
+    private void OpMelder(int melder, bool bezet) { if (bezet) _herhaal = true; }
+
+    /// <summary>Meldt zich af bij de centrale (het venster roept dit aan bij sluiten of een andere loc).</summary>
+    public void Dispose() { if (Blokken.Count > 0) _hw.BezetmeldingGewijzigd -= OpMelder; }
 
     /// <summary>WAT: de schuifregelaar is verschoven. Alleen onthouden; het versturen gebeurt in <see cref="VerstuurIndienGewijzigd"/>.
     /// WAAROM: tijdens het schuiven komen er tientallen waarden per seconde; elk commando gaat naar alle blokken en Dinamo verstuurt
@@ -59,7 +69,8 @@ public sealed class Rijregelaar
     public bool VerstuurIndienGewijzigd()
     {
         int w;
-        lock (_slot) { w = Gewenst; if (Verstuurd == w) return false; }
+        lock (_slot) { w = Gewenst; if (Verstuurd == w && !(_herhaal && w != 0)) return false; }
+        _herhaal = false;
         if (!_hw.Verbonden) { Melding?.Invoke("Niet verbonden met de centrale: eerst verbinden."); return false; }
         bool vooruit = w > 0 || (w == 0 && Vooruit);
         // WAT: nog niet verstuurde snelheidscommando's voor deze loc weggooien; de nieuwe stand gaat toch naar alle blokken.

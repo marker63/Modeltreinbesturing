@@ -1,0 +1,500 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Modeltreinbesturing.Hardware;
+
+namespace Baanverkenner.Kern;
+
+// =====================================================================================================================
+//  SNELHEIDSIJKING - de werkelijke snelheid van een loc per rijstap meten (Marco 29-11 09:19)
+//
+//  WAT: de loc rijdt heen en weer over een recht stuk baan (het ijktraject) waarvan de gebruiker per sectie de lengte heeft opgegeven.
+//  Per rijstap (standaard vanaf stap 14 steeds sneller) wordt gemeten hoe lang de loc over elke sectie doet; lengte / tijd = snelheid.
+//  Het resultaat is per stap de snelheid in cm/s (vooruit en achteruit) en omgerekend naar km/h op schaal (standaard 1:87).
+//  WAAROM: Modeltreinbesturing moet later weten hoe snel een loc bij elke stap rijdt, om op tijd te kunnen afremmen en netjes voor
+//  een sein of stootjuk te stoppen.
+//
+//  HOE er gemeten wordt:
+//  - Een sectie is bezet zodra de eerste as erop komt. De tijd tussen 'sectie k bezet' en 'sectie k+1 bezet' is precies de tijd waarin
+//    de kop van de loc sectie k aflegt: de lengte van de loc telt dus niet mee.
+//  - De eerste sectie (waar de loc stilstaat) is aanloop en telt niet mee. Daarna tellen de secties waar de loc minstens 90% van zijn hoogste
+//    gemeten snelheid had (totale lengte / totale tijd); 'stabiel' = minstens twee zulke secties (een decoder met optrekvertraging is dan op snelheid).
+//  - Stoppen voor het stootjuk: het stopcommando gaat bij het binnenrijden van de voorlaatste sectie. Rijdt de loc daarna toch nog de
+//    laatste sectie in (lange remweg), dan stopt hij bij de volgende stappen een sectie eerder. Kan dat niet meer (te weinig secties
+//    over om te meten), dan stopt de ijking met de hogere stappen.
+//  - Tussen twee ritten kruipt de loc naar het eind van het traject (op de kruipstap), zodat elke rit weer de volle lengte heeft.
+//  Wissels worden niet gezet: kies een traject zonder wissels, of zet ze vooraf zelf goed.
+// =====================================================================================================================
+
+/// <summary>Eén sectie (melder) van het ijktraject, in rijvolgorde 'vooruit'.</summary>
+public sealed class IjkSectie
+{
+    public int Melder { get; set; }
+    /// <summary>Dinamo-blok dat deze sectie van rijspanning voorziet (0 = onbekend / niet nodig).</summary>
+    public int Blok { get; set; }
+    /// <summary>Lengte van de sectie in cm (door de gebruiker gemeten).</summary>
+    public double LengteCm { get; set; }
+}
+
+/// <summary>Wat de gebruiker voor de ijking opgeeft.</summary>
+public sealed class IjkInstellingen
+{
+    /// <summary>De blokken van het ijktraject, bijv. "10-12".</summary>
+    public string Blokken { get; set; } = "";
+    /// <summary>De secties in rijvolgorde: 'vooruit' rijdt van de eerste naar de laatste.</summary>
+    public List<IjkSectie> Secties { get; set; } = new();
+    /// <summary>Schaal van de modeltrein: 87 = H0 (1:87).</summary>
+    public int Schaal { get; set; } = 87;
+    /// <summary>De te meten rijstappen in volgorde, bijv. "14-28" of "14-28,2-13".</summary>
+    public string Stappen { get; set; } = "14-28";
+    /// <summary>Ritten per stap; 2 = één keer vooruit en één keer achteruit.</summary>
+    public int RittenPerStap { get; set; } = 2;
+    /// <summary>Rijstap waarmee de loc naar het eind van het traject kruipt.</summary>
+    public int Kruipstap { get; set; } = 5;
+    /// <summary>Hoeveel cm de loc bij het parkeren van het eind (het stootjuk) wegblijft.</summary>
+    public double MargeCm { get; set; } = 15;
+    /// <summary>Langer dan dit over één sectie = de loc rijdt niet (meer).</summary>
+    public int MaxSecondenPerSectie { get; set; } = 60;
+
+    /// <summary>Ontleedt <see cref="Stappen"/> ("14-28,2-13") tot een lijst in de opgegeven volgorde; een bereik van hoog naar laag ("13-2") telt af.</summary>
+    public List<int> StapLijst(int maxStap)
+    {
+        var res = new List<int>();
+        foreach (var deel in (Stappen ?? "").Split(',', ';', ' '))
+        {
+            var d = deel.Trim();
+            if (d.Length == 0) continue;
+            var streep = d.Split('-');
+            if (streep.Length == 2 && int.TryParse(streep[0], out int van) && int.TryParse(streep[1], out int tot))
+            {
+                int stap = tot >= van ? 1 : -1;
+                for (int i = van; stap > 0 ? i <= tot : i >= tot; i += stap) if (i >= 1 && i <= maxStap && !res.Contains(i)) res.Add(i);
+            }
+            else if (int.TryParse(d, out int enkel) && enkel >= 1 && enkel <= maxStap && !res.Contains(enkel)) res.Add(enkel);
+        }
+        return res;
+    }
+
+    /// <summary>WAT: controleert de invoer; geeft een Nederlandse foutmelding of null.</summary>
+    public string? Controleer(int maxStap)
+    {
+        if (Secties.Count < 4) return "Het ijktraject moet minstens 4 secties hebben (aanloop, twee om te meten, en een om in te stoppen).";
+        if (Secties.Any(s => s.LengteCm <= 0)) return $"Vul van elke sectie de lengte in (cm). Ontbreekt bij melder {string.Join(", ", Secties.Where(s => s.LengteCm <= 0).Select(s => s.Melder))}.";
+        if (Secties.Select(s => s.Melder).Distinct().Count() != Secties.Count) return "Elke melder mag maar één keer in het ijktraject staan.";
+        if (Schaal < 1 || Schaal > 1000) return "De schaal moet tussen 1 en 1000 liggen (H0 = 87).";
+        if (StapLijst(maxStap).Count == 0) return $"Geef de te meten rijstappen op (1 t/m {maxStap}), bijv. 14-{maxStap}.";
+        if (Kruipstap < 1 || Kruipstap > maxStap) return $"De kruipstap moet tussen 1 en {maxStap} liggen.";
+        if (RittenPerStap < 1 || RittenPerStap > 10) return "Ritten per stap: 1 t/m 10.";
+        return null;
+    }
+
+    /// <summary>WAT: stelt het ijktraject voor uit de baankaart: de melders in de gekozen blokken, in rijvolgorde 'vooruit'.
+    /// Geeft null + reden als die melders geen enkel recht spoor vormen (een splitsing of meer stukken). De lengtes blijven 0 (invullen).</summary>
+    public static (List<IjkSectie>? Secties, string? Reden) VoorstelUitKaart(Baankaart kaart, IEnumerable<int> blokken)
+    {
+        var bset = blokken.ToHashSet();
+        var melders = kaart.Melders.Where(m => m.DinamoBlok is int b && bset.Contains(b)).ToDictionary(m => m.Nummer, m => m.DinamoBlok ?? 0);
+        if (melders.Count == 0) return (null, "In de baankaart ligt geen enkele melder in deze blokken (is het Dinamo-blok van de melders al bepaald?).");
+        // vooruit-buren binnen het traject
+        var vooruit = kaart.Overgangen.Where(o => o.Richting == Richting.Vooruit && melders.ContainsKey(o.Van) && melders.ContainsKey(o.Naar) && o.Van != o.Naar)
+            .Select(o => (o.Van, o.Naar)).Concat(kaart.Overgangen.Where(o => o.Richting == Richting.Achteruit && melders.ContainsKey(o.Van) && melders.ContainsKey(o.Naar) && o.Van != o.Naar)
+            .Select(o => (Van: o.Naar, Naar: o.Van))).Distinct().ToList();
+        var volgende = vooruit.GroupBy(x => x.Van).ToDictionary(g => g.Key, g => g.Select(x => x.Naar).Distinct().ToList());
+        var vorige = vooruit.GroupBy(x => x.Naar).ToDictionary(g => g.Key, g => g.Select(x => x.Van).Distinct().ToList());
+        if (volgende.Values.Any(l => l.Count > 1) || vorige.Values.Any(l => l.Count > 1))
+            return (null, "De melders in deze blokken vormen geen recht spoor (er zit een splitsing in). Kies blokken zonder wissels, of vul de secties zelf in.");
+        var begin = melders.Keys.Where(m => !vorige.ContainsKey(m)).ToList();
+        if (begin.Count != 1) return (null, "De melders in deze blokken vormen niet één aaneengesloten stuk spoor (of een rondje). Vul de secties zelf in.");
+        var res = new List<IjkSectie>();
+        int cur = begin[0];
+        while (true)
+        {
+            res.Add(new IjkSectie { Melder = cur, Blok = melders[cur] });
+            if (!volgende.TryGetValue(cur, out var n) || res.Any(s => s.Melder == n[0])) break;
+            cur = n[0];
+        }
+        if (res.Count != melders.Count) return (null, $"Niet alle melders in deze blokken liggen op één spoor ({string.Join(", ", melders.Keys.Except(res.Select(s => s.Melder)))} vallen erbuiten). Vul de secties zelf in.");
+        return (res, null);
+    }
+}
+
+/// <summary>Eén meetrit met één rijstap in één richting.</summary>
+public sealed class IjkRit
+{
+    public int Stap { get; set; }
+    public bool Vooruit { get; set; }
+    /// <summary>Gemeten snelheid per sectie (cm/s), in rijvolgorde; de aanloopsectie ontbreekt.</summary>
+    public List<IjkSectieMeting> Metingen { get; set; } = new();
+    /// <summary>Snelheid van deze rit (cm/s): totale lengte / totale tijd over de secties waar de loc op snelheid was.</summary>
+    public double? CmPerSeconde { get; set; }
+    /// <summary>Minstens twee secties op snelheid gemeten.</summary>
+    public bool Stabiel { get; set; }
+    /// <summary>Melder waarbij het stopcommando gegeven werd.</summary>
+    public int StopBijMelder { get; set; }
+    /// <summary>Melders die de loc na het stopcommando nog binnenreed (remweg langer dan de stopsectie).</summary>
+    public List<int> NaStopIngereden { get; set; } = new();
+    public string? Fout { get; set; }
+}
+
+public sealed class IjkSectieMeting
+{
+    public int Melder { get; set; }
+    public double Seconden { get; set; }
+    public double CmPerSeconde { get; set; }
+}
+
+/// <summary>Uitkomst per rijstap.</summary>
+public sealed class IjkStap
+{
+    public int Stap { get; set; }
+    public double? Vooruit { get; set; }
+    public double? Achteruit { get; set; }
+    public bool Stabiel { get; set; }
+    /// <summary>Gemiddelde van vooruit en achteruit (cm/s), of de enige gemeten richting.</summary>
+    public double? Gemiddeld => Vooruit is double v && Achteruit is double a ? (v + a) / 2 : Vooruit ?? Achteruit;
+    /// <summary>Het meeste aantal secties dat de loc na het stopcommando nog binnenreed.</summary>
+    public int NaStopSecties { get; set; }
+    public string Opmerking { get; set; } = "";
+    /// <summary>km/h op schaal: cm/s x schaal x 0,036.</summary>
+    public double? KmhOpSchaal(int schaal) => Gemiddeld * schaal * 0.036;
+}
+
+/// <summary>Het volledige ijkresultaat van één loc; wordt bewaard als JSON zodat Modeltreinbesturing het later kan inlezen.</summary>
+public sealed class IjkResultaat
+{
+    public int LocAdres { get; set; }
+    public int LocStappen { get; set; }
+    public int Schaal { get; set; } = 87;
+    public DateTime Datum { get; set; }
+    public List<IjkSectie> Traject { get; set; } = new();
+    public List<IjkStap> Stappen { get; set; } = new();
+    public List<IjkRit> Ritten { get; set; } = new();
+    public List<string> Opmerkingen { get; set; } = new();
+    public bool Afgebroken { get; set; }
+
+    public static readonly JsonSerializerOptions JsonOpties = new() { WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
+    public string AlsJson() => JsonSerializer.Serialize(this, JsonOpties);
+    public static IjkResultaat? VanJson(string json) => JsonSerializer.Deserialize<IjkResultaat>(json, JsonOpties);
+
+    /// <summary>WAT: leesbaar verslag (tabel per stap) voor het scherm en om op te slaan.</summary>
+    public string AlsTekst()
+    {
+        var c = System.Globalization.CultureInfo.GetCultureInfo("nl-NL");
+        string G(double? x, string f = "0.0") => x is double d ? d.ToString(f, c) : "-";
+        var sb = new StringBuilder();
+        sb.AppendLine("SNELHEIDSIJKING");
+        sb.AppendLine($"Loc {LocAdres} ({LocStappen} rijstappen), schaal 1:{Schaal}, {Datum:dd-MM-yyyy HH:mm}{(Afgebroken ? " - AFGEBROKEN" : "")}");
+        sb.AppendLine($"Ijktraject: {string.Join(" - ", Traject.Select(s => $"{s.Melder} ({G(s.LengteCm, "0")} cm)"))}");
+        sb.AppendLine();
+        sb.AppendLine("Stap | vooruit cm/s | achteruit cm/s | gemiddeld cm/s | km/h op schaal | opmerking");
+        foreach (var s in Stappen.OrderBy(x => x.Stap))
+            sb.AppendLine($"{s.Stap,4} | {G(s.Vooruit),12} | {G(s.Achteruit),14} | {G(s.Gemiddeld),14} | {G(s.KmhOpSchaal(Schaal), "0"),14} | {s.Opmerking}");
+        if (Opmerkingen.Count > 0)
+        {
+            sb.AppendLine();
+            foreach (var o in Opmerkingen) sb.AppendLine("- " + o);
+        }
+        return sb.ToString();
+    }
+}
+
+/// <summary>Voert de ijking uit met de echte centrale of de simulatie.</summary>
+public sealed class Snelheidsijking
+{
+    private readonly IHardwareInterface _hw;
+    private readonly IKlok _klok;
+    private readonly VerkenLog _log;
+    private readonly IjkInstellingen _ins;
+    private readonly int _locAdres, _locStappen;
+    private readonly List<IjkSectie> _s;
+    private readonly Dictionary<int, int> _index;
+    private readonly object _slot = new();
+    // WAT: wanneer elke melder voor het laatst bezet werd (de 'kop' van de loc kwam erop), en welke nu bezet zijn.
+    private readonly List<(int Melder, DateTime Tijd)> _binnen = new();
+    private readonly HashSet<int> _bezet = new();
+    private bool _kortsluiting;
+    private double? _kruipCmPerS;
+    private int _stopPositie;   // index in rijvolgorde waarbij het stopcommando gaat (n-2 = voorlaatste)
+
+    /// <summary>Tussenstand voor het scherm (na elke rit).</summary>
+    public event Action<IjkResultaat>? Bijgewerkt;
+    public IjkResultaat Resultaat { get; }
+
+    public Snelheidsijking(IHardwareInterface hw, IKlok klok, VerkenLog log, int locAdres, int locStappen, IjkInstellingen ins)
+    {
+        _hw = hw; _klok = klok; _log = log; _ins = ins;
+        _locAdres = locAdres; _locStappen = locStappen is 14 or 28 or 126 ? locStappen : 28;
+        _s = ins.Secties.ToList();
+        _index = _s.Select((x, i) => (x.Melder, i)).ToDictionary(x => x.Melder, x => x.i);
+        _stopPositie = _s.Count - 2;
+        Resultaat = new IjkResultaat { LocAdres = locAdres, LocStappen = _locStappen, Schaal = ins.Schaal, Datum = klok.Nu, Traject = _s.Select(x => new IjkSectie { Melder = x.Melder, Blok = x.Blok, LengteCm = x.LengteCm }).ToList() };
+    }
+
+    private void OpMelder(int m, bool bezet)
+    {
+        lock (_slot)
+        {
+            if (bezet) { if (_bezet.Add(m) && _index.ContainsKey(m)) _binnen.Add((m, _klok.Nu)); }
+            else _bezet.Remove(m);
+        }
+    }
+
+    private void OpKortsluiting(bool aan) { if (aan) _kortsluiting = true; }
+
+    /// <summary>WAT: de hele ijking. Stopt de loc altijd aan het eind, ook bij een fout of afbreken.</summary>
+    public async Task<IjkResultaat> VoerUit(CancellationToken token)
+    {
+        var fout = _ins.Controleer(_locStappen);
+        if (fout is not null) throw new InvalidOperationException(fout);
+        _hw.BezetmeldingGewijzigd += OpMelder;
+        _hw.KortsluitingStatusGewijzigd += OpKortsluiting;
+        try
+        {
+            _log.Stap($"Snelheidsijking loc {_locAdres}: traject {string.Join(" - ", _s.Select(x => x.Melder))}, stappen {string.Join(",", _ins.StapLijst(_locStappen))}, schaal 1:{_ins.Schaal}.");
+            if (_hw.KanMelderStatusOpvragen)
+            {
+                foreach (var x in _s) _hw.VraagMelderStatusOp(x.Melder);
+                await _klok.Wacht(TimeSpan.FromSeconds(1.5 + 0.2 * _s.Count), token);
+            }
+            if (Plek() is null) throw new InvalidOperationException($"De loc staat niet op het ijktraject (geen van de melders {string.Join(", ", _s.Select(x => x.Melder))} is bezet). Zet de loc op een van deze secties.");
+            // WAT: eerst naar het begin van het traject (achteruit), daar meten we ook de kruipsnelheid.
+            await Parkeer(vooruit: false, token);
+            bool vooruit = true;
+            bool klaar = false;
+            foreach (int stap in _ins.StapLijst(_locStappen))
+            {
+                var ritten = new List<IjkRit>();
+                for (int i = 0; i < _ins.RittenPerStap && !klaar; i++)
+                {
+                    token.ThrowIfCancellationRequested();
+                    var rit = await Rit(stap, vooruit, token);
+                    ritten.Add(rit);
+                    Resultaat.Ritten.Add(rit);
+                    if (_kortsluiting) { Resultaat.Opmerkingen.Add($"Kortsluiting tijdens de rit met stap {stap}: ijking gestopt."); Resultaat.Afgebroken = true; klaar = true; break; }
+                    await Parkeer(vooruit, token);
+                    vooruit = !vooruit;
+                    if (rit.NaStopIngereden.Contains(LaatsteMelder(rit.Vooruit)))
+                    {
+                        // WAT: de loc reed na het stopcommando de laatste sectie in: voortaan een sectie eerder stoppen.
+                        _stopPositie--;
+                        if (_stopPositie < 3)
+                        {
+                            Resultaat.Opmerkingen.Add($"Bij stap {stap} is de remweg te lang voor dit traject (de loc reed na het stopcommando de laatste sectie in). Hogere stappen zijn niet gemeten; kies een langer traject of een kortere remvertraging (CV4).");
+                            klaar = true;
+                        }
+                        else Resultaat.Opmerkingen.Add($"Vanaf stap {stap}: de remweg is langer dan de voorlaatste sectie; het stopcommando gaat voortaan een sectie eerder.");
+                    }
+                    if (rit.Fout is not null && rit.Metingen.Count == 0 && rit.NaStopIngereden.Count == 0 && rit.StopBijMelder == 0) break;   // loc reed niet: volgende stap
+                }
+                Resultaat.Stappen.Add(Samenvatten(stap, ritten));
+                Bijgewerkt?.Invoke(Resultaat);
+                if (klaar) break;
+            }
+            _log.Vondst("Snelheidsijking klaar.");
+        }
+        catch (OperationCanceledException) { Resultaat.Afgebroken = true; Resultaat.Opmerkingen.Add("Ijking afgebroken door de gebruiker."); throw; }
+        finally
+        {
+            StopAlles(urgent: true);
+            _hw.BezetmeldingGewijzigd -= OpMelder;
+            _hw.KortsluitingStatusGewijzigd -= OpKortsluiting;
+            Bijgewerkt?.Invoke(Resultaat);
+        }
+        return Resultaat;
+    }
+
+    private IjkStap Samenvatten(int stap, List<IjkRit> ritten)
+    {
+        double? Gem(bool v) { var l = ritten.Where(r => r.Vooruit == v && r.CmPerSeconde is not null).Select(r => r.CmPerSeconde!.Value).ToList(); return l.Count == 0 ? null : l.Average(); }
+        var s = new IjkStap
+        {
+            Stap = stap, Vooruit = Gem(true), Achteruit = Gem(false),
+            Stabiel = ritten.Count > 0 && ritten.Where(r => r.CmPerSeconde is not null).All(r => r.Stabiel),
+            NaStopSecties = ritten.Select(r => r.NaStopIngereden.Count).DefaultIfEmpty(0).Max()
+        };
+        var op = new List<string>();
+        if (ritten.Any(r => r.Fout is not null)) op.Add(string.Join("; ", ritten.Where(r => r.Fout is not null).Select(r => r.Fout).Distinct()));
+        if (s.Gemiddeld is not null && !s.Stabiel) op.Add("nog niet op snelheid (optrekvertraging?)");
+        if (s.NaStopSecties > 0) op.Add($"na stop nog {s.NaStopSecties} sectie(s) doorgerold");
+        s.Opmerking = string.Join(", ", op);
+        _log.Info($"Stap {stap}: vooruit {s.Vooruit?.ToString("0.0") ?? "-"} cm/s, achteruit {s.Achteruit?.ToString("0.0") ?? "-"} cm/s = {s.KmhOpSchaal(_ins.Schaal)?.ToString("0") ?? "-"} km/h op schaal 1:{_ins.Schaal}{(s.Opmerking.Length > 0 ? " (" + s.Opmerking + ")" : "")}.");
+        return s;
+    }
+
+    private int LaatsteMelder(bool vooruit) => vooruit ? _s[^1].Melder : _s[0].Melder;
+    private List<int> Volgorde(bool vooruit) => vooruit ? _s.Select(x => x.Melder).ToList() : _s.Select(x => x.Melder).Reverse().ToList();
+    private IjkSectie Sectie(int m) => _s[_index[m]];
+
+    /// <summary>WAT: index (in de vaste volgorde) van de sectie waar de kop van de loc nu is: de laatst bezet geworden melder die nog bezet is.</summary>
+    private int? Plek()
+    {
+        lock (_slot)
+        {
+            for (int i = _binnen.Count - 1; i >= 0; i--) if (_bezet.Contains(_binnen[i].Melder)) return _index[_binnen[i].Melder];
+            var b = _s.Select((x, i) => (x.Melder, i)).Where(x => _bezet.Contains(x.Melder)).Select(x => (int?)x.i).ToList();
+            return b.Count == 0 ? null : b.Max();
+        }
+    }
+
+    private int Binnen() { lock (_slot) return _binnen.Count; }
+    private List<(int Melder, DateTime Tijd)> BinnenVanaf(int n) { lock (_slot) return _binnen.Skip(n).ToList(); }
+
+    /// <summary>WAT: de blokken van het traject, het blok van de huidige sectie eerst (dat commando komt dan het eerst aan).</summary>
+    private List<int> BlokkenVanafHier()
+    {
+        int plek = Plek() ?? 0;
+        return _s.Select((x, i) => (x.Blok, Afstand: Math.Abs(i - plek))).Where(x => x.Blok > 0).OrderBy(x => x.Afstand).Select(x => x.Blok).Distinct().ToList();
+    }
+
+    /// <summary>WAT: stuurt de rijstap naar de blokken van het traject. <paramref name="dichtbij"/> = alleen het blok van de huidige sectie en het eerstvolgende.
+    /// WAAROM: bij Dinamo komt een rijcommando alleen aan in het blok waar de loc op dat moment staat (net als bij de verkenner: "rijstroom ook naar het blok van
+    /// de nieuwe melder"). Daarom bij elke nieuwe melder opnieuw sturen; alleen de dichtstbijzijnde blokken, anders kost elk bericht 0,2 s extra.</summary>
+    private void Rij(int stap, bool vooruit, bool urgent = false, bool dichtbij = false)
+    {
+        if (!_hw.LocCommandoVereistBlok)
+        {
+            if (urgent) _hw.ZetLocSnelheidUrgent(_locAdres, stap, vooruit, 0, _locStappen); else _hw.ZetLocSnelheid(_locAdres, stap, vooruit, 0, _locStappen);
+            return;
+        }
+        if (urgent) _hw.VerwijderWachtendeSnelheidscommandosVoor(_locAdres);
+        foreach (var b in dichtbij ? BlokkenVanafHier().Take(2) : BlokkenVanafHier())
+            if (urgent) _hw.ZetLocSnelheidUrgent(_locAdres, stap, vooruit, b, _locStappen); else _hw.ZetLocSnelheid(_locAdres, stap, vooruit, b, _locStappen);
+    }
+
+    private bool _laatsteVooruit = true;
+    private void StopAlles(bool urgent) { try { if (_hw.Verbonden) Rij(0, _laatsteVooruit, urgent); } catch { } }
+
+    /// <summary>WAT: wacht tot de loc een nieuwe melder binnenrijdt; geeft die melder en de tijd, of null na <paramref name="max"/>.</summary>
+    private async Task<(int Melder, DateTime Tijd)?> WachtOpBinnen(int vanaf, TimeSpan max, CancellationToken token)
+    {
+        var eind = _klok.Nu + max;
+        while (_klok.Nu < eind)
+        {
+            if (_kortsluiting) return null;
+            var n = BinnenVanaf(vanaf);
+            if (n.Count > 0) return n[0];
+            await _klok.Wacht(TimeSpan.FromMilliseconds(50), token);
+        }
+        return null;
+    }
+
+    /// <summary>WAT: wacht tot er <paramref name="stil"/> lang geen nieuwe melder meer bezet wordt (de loc staat stil).</summary>
+    private async Task WachtTotStil(TimeSpan stil, TimeSpan max, CancellationToken token)
+    {
+        var begin = _klok.Nu;
+        int n = Binnen();
+        var laatste = _klok.Nu;
+        while (_klok.Nu - begin < max)
+        {
+            await _klok.Wacht(TimeSpan.FromMilliseconds(100), token);
+            int nu = Binnen();
+            if (nu != n) { n = nu; laatste = _klok.Nu; }
+            else if (_klok.Nu - laatste >= stil) return;
+        }
+    }
+
+    /// <summary>WAT: één meetrit met stap <paramref name="stap"/>. De loc staat aan het begin van het traject (in rijrichting gezien).</summary>
+    private async Task<IjkRit> Rit(int stap, bool vooruit, CancellationToken token)
+    {
+        var rit = new IjkRit { Stap = stap, Vooruit = vooruit };
+        var volg = Volgorde(vooruit);
+        int start = volg.IndexOf(_s[Plek() ?? 0].Melder);
+        if (start < 0) start = 0;
+        int stopPos = Math.Max(start + 2, _stopPositie);
+        _log.Rijden($"Meetrit stap {stap} {(vooruit ? "vooruit" : "achteruit")} vanaf melder {volg[start]}, stop bij melder {volg[Math.Min(stopPos, volg.Count - 1)]}.");
+        _laatsteVooruit = vooruit;
+        int n0 = Binnen();
+        Rij(stap, vooruit);
+        var tijden = new Dictionary<int, DateTime>();
+        int verwacht = start + 1;
+        while (verwacht <= stopPos)
+        {
+            var b = await WachtOpBinnen(n0 + tijden.Count, TimeSpan.FromSeconds(_ins.MaxSecondenPerSectie), token);
+            if (b is null)
+            {
+                rit.Fout = _kortsluiting ? "kortsluiting" : $"melder {volg[verwacht]} niet bereikt binnen {_ins.MaxSecondenPerSectie} s (rijdt de loc met stap {stap}?)";
+                Rij(0, vooruit, urgent: true);
+                break;
+            }
+            int pos = volg.IndexOf(b.Value.Melder);
+            if (pos != verwacht)
+            {
+                // WAT: een andere melder dan de volgende (ruis, of een gemiste melding). Melder die achter de loc ligt negeren; een overgeslagen melder = meting ongeldig.
+                if (pos > verwacht) { rit.Fout = $"melder {volg[verwacht]} meldde zich niet (wel {b.Value.Melder})"; tijden[b.Value.Melder] = b.Value.Tijd; verwacht = pos + 1; if (pos >= stopPos) { Rij(0, vooruit, urgent: true); rit.StopBijMelder = b.Value.Melder; break; } continue; }
+                tijden[-tijden.Count - 1] = b.Value.Tijd;   // telt mee voor de volgorde in _binnen, maar niet als meting
+                continue;
+            }
+            tijden[b.Value.Melder] = b.Value.Tijd;
+            if (pos == stopPos) { Rij(0, vooruit, urgent: true); rit.StopBijMelder = b.Value.Melder; }
+            else Rij(stap, vooruit, dichtbij: true);
+            verwacht++;
+        }
+        // WAT: snelheid per sectie: van 'sectie k bezet' tot 'sectie k+1 bezet' = lengte van sectie k.
+        for (int k = start + 1; k < stopPos; k++)
+        {
+            if (!tijden.TryGetValue(volg[k], out var t1) || !tijden.TryGetValue(volg[k + 1], out var t2)) continue;
+            double sec = (t2 - t1).TotalSeconds;
+            if (sec <= 0) continue;
+            rit.Metingen.Add(new IjkSectieMeting { Melder = volg[k], Seconden = Math.Round(sec, 2), CmPerSeconde = Math.Round(Sectie(volg[k]).LengteCm / sec, 2) });
+        }
+        // WAT: de snelheid van de rit = totale lengte / totale tijd over de secties waar de loc op snelheid was (vanaf de eerste sectie met minstens 90% van
+        // de hoogste gemeten snelheid). WAAROM: Dinamo meldt een melder pas bij de volgende cyclus (tot 0,2 s later); over meer secties samen middelt die fout
+        // uit. De optrekvertraging (eerste secties langzamer) valt er zo buiten.
+        if (rit.Metingen.Count > 0)
+        {
+            double max = rit.Metingen.Max(x => x.CmPerSeconde);
+            int van = rit.Metingen.FindIndex(x => x.CmPerSeconde >= 0.9 * max);
+            // De eerste gemeten sectie ligt direct na de aanloop; in de simulatie was die steeds een paar procent te langzaam. Bij 3 of meer secties niet meetellen.
+            if (rit.Metingen.Count >= 3) van = Math.Max(van, 1);
+            var venster = rit.Metingen.Skip(van).ToList();
+            double lengte = venster.Sum(x => Sectie(x.Melder).LengteCm), sec = venster.Sum(x => x.Seconden);
+            rit.CmPerSeconde = sec > 0 ? Math.Round(lengte / sec, 2) : null;
+            rit.Stabiel = venster.Count >= 2;
+        }
+        // WAT: wachten tot de loc stilstaat en kijken of hij na het stopcommando nog secties binnenreed (remweg).
+        int nNaStop = Binnen();
+        await WachtTotStil(TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(30), token);
+        rit.NaStopIngereden = BinnenVanaf(nNaStop).Select(x => x.Melder).Where(m => volg.IndexOf(m) > volg.IndexOf(rit.StopBijMelder) && rit.StopBijMelder != 0).Distinct().ToList();
+        if (rit.NaStopIngereden.Count > 0) _log.Waarschuwing($"Na het stopcommando bij melder {rit.StopBijMelder} reed de loc nog {string.Join(", ", rit.NaStopIngereden)} binnen (remweg).");
+        // kruipsnelheid onthouden als dit de kruipstap was
+        if (stap == _ins.Kruipstap && rit.CmPerSeconde is double kv) _kruipCmPerS = kv;
+        return rit;
+    }
+
+    /// <summary>WAT: laat de loc op de kruipstap naar het eind van het traject rijden (in <paramref name="vooruit"/>) en daar op <see cref="IjkInstellingen.MargeCm"/>
+    /// van het eind stoppen, zodat de volgende rit (andersom) de volle lengte heeft. Onderweg wordt de kruipsnelheid gemeten.</summary>
+    private async Task Parkeer(bool vooruit, CancellationToken token)
+    {
+        var volg = Volgorde(vooruit);
+        int eind = volg.Count - 1;
+        int? plek = Plek();
+        int pos = plek is int p ? volg.IndexOf(_s[p].Melder) : -1;
+        if (pos >= eind) return;   // staat al in de laatste sectie (bijv. na een lange remweg): niet verder kruipen
+        _log.Rijden($"Naar het {(vooruit ? "vooruit" : "achteruit")}-eind van het traject kruipen (melder {volg[eind]}).");
+        _laatsteVooruit = vooruit;
+        int n0 = Binnen();
+        Rij(_ins.Kruipstap, vooruit);
+        DateTime? vorigeTijd = null; int vorigePos = -1;
+        while (true)
+        {
+            var b = await WachtOpBinnen(n0, TimeSpan.FromSeconds(_ins.MaxSecondenPerSectie * 2), token);
+            if (b is null) { Rij(0, vooruit, urgent: true); throw new InvalidOperationException(_kortsluiting ? "Kortsluiting tijdens het kruipen naar het eind van het ijktraject." : $"De loc bereikte melder {volg[eind]} niet op de kruipstap {_ins.Kruipstap}. Staat de loc goed, en rijdt hij op deze stap?"); }
+            n0++;
+            int bp = volg.IndexOf(b.Value.Melder);
+            if (bp < 0) continue;
+            if (vorigeTijd is DateTime vt && bp == vorigePos + 1)
+            {
+                double sec = (b.Value.Tijd - vt).TotalSeconds;
+                if (sec > 0) _kruipCmPerS = Sectie(volg[vorigePos]).LengteCm / sec;
+            }
+            vorigeTijd = b.Value.Tijd; vorigePos = bp;
+            Rij(_ins.Kruipstap, vooruit, dichtbij: true);
+            if (bp >= eind) break;
+        }
+        // WAT: nog een stukje doorkruipen zodat de kop op 'marge' van het eind staat (alleen als de kruipsnelheid bekend is).
+        double rest = Sectie(volg[eind]).LengteCm - _ins.MargeCm;
+        if (_kruipCmPerS is double kv && kv > 0 && rest > 0) await _klok.Wacht(TimeSpan.FromSeconds(rest / kv), token);
+        Rij(0, vooruit, urgent: true);
+        await WachtTotStil(TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(10), token);
+    }
+}

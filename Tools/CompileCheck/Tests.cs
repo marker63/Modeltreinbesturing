@@ -3905,7 +3905,8 @@ public static class Tests
         public void ZetFunctie(int decoderAdres, int functieNummer, bool aan, int blokNummer = 0) => Log.Add($"F{functieNummer}{(aan ? "+" : "-")}@{blokNummer}");
         public void Noodstop() => Log.Add("NOOD");
         public void VerwijderWachtendeSnelheidscommandosVoor(int decoderAdres) { }
-        public event Action<int, bool>? BezetmeldingGewijzigd { add { } remove { } }
+        public event Action<int, bool>? BezetmeldingGewijzigd;
+        public void Meld(int m) => BezetmeldingGewijzigd?.Invoke(m, true);
         public event Action<string>? StatusBericht { add { } remove { } }
         public event Action<bool>? KortsluitingStatusGewijzigd { add { } remove { } }
     }
@@ -3931,6 +3932,14 @@ public static class Tests
         hw.Log.Clear();
         r.ZetRegelaar(7); r.Stop();
         Eis(r.Gewenst == 0 && hw.Log.Count == 3 && hw.Log.All(x => x.StartsWith("U5408:0")), "rijregelaar: stop gaat met voorrang naar alle blokken");
+        hw.Log.Clear();
+        r.ZetRegelaar(9); r.VerstuurIndienGewijzigd(); hw.Log.Clear();
+        hw.Meld(133);
+        Eis(r.VerstuurIndienGewijzigd() && hw.Log.Count == 3 && hw.Log.All(x => x.Contains(":9V@")), "rijregelaar: nieuwe melder bezet -> stand opnieuw naar alle blokken (Dinamo: commando komt alleen aan in het blok van de loc)");
+        hw.Log.Clear();
+        Eis(!r.VerstuurIndienGewijzigd(), "rijregelaar: daarna niet nog eens");
+        r.Stop(); hw.Log.Clear(); hw.Meld(134);
+        Eis(!r.VerstuurIndienGewijzigd() && hw.Log.Count == 0, "rijregelaar: bij stilstand geen herhaling");
         hw.Log.Clear();
         r.ZetFunctie(0, true);
         Eis(r.Functie(0) && hw.Log.SequenceEqual(new[] { "F0+@1", "F0+@2", "F0+@3" }), "rijregelaar: licht aan via alle blokken");
@@ -3975,6 +3984,104 @@ public static class Tests
         Eis(r.Voltooid && r.Melders == 6 && r.Blok139, $"tweede traject (#434): verkenning af, 6 melders, blok van 139 bepaald (voltooid {r.Voltooid}, melders {r.Melders}, blok139 {r.Blok139}, {r.Einde})");
     }
 
+    // Snelheidsijking: Dinamo meldt een melder pas bij de volgende cyclus van 0,2 s; deze omhulling levert de meldingen van de simulatie zo af.
+    private sealed class GekwantiseerdeHw : Modeltreinbesturing.Hardware.IHardwareInterface
+    {
+        private readonly Baanverkenner.Kern.Simulatie.SimulatieBaan _sim;
+        private readonly List<(int, bool)> _buffer = new();
+        private DateTime _volgende = DateTime.MinValue;
+        public GekwantiseerdeHw(Baanverkenner.Kern.Simulatie.SimulatieBaan sim, IKlok klok)
+        {
+            _sim = sim;
+            sim.BezetmeldingGewijzigd += (m, b) => _buffer.Add((m, b));
+            sim.KortsluitingStatusGewijzigd += k => KortsluitingStatusGewijzigd?.Invoke(k);
+            klok.Getikt += nu =>
+            {
+                if (_volgende == DateTime.MinValue) _volgende = nu;
+                if (nu < _volgende) return;
+                while (_volgende <= nu) _volgende += TimeSpan.FromMilliseconds(200);
+                var l = _buffer.ToList(); _buffer.Clear();
+                foreach (var (m, b) in l) BezetmeldingGewijzigd?.Invoke(m, b);
+            };
+        }
+        public bool Verbonden => _sim.Verbonden;
+        public string Naam => _sim.Naam;
+        public bool LocCommandoVereistBlok => true;
+        public bool KanMelderStatusOpvragen => true;
+        public void VraagMelderStatusOp(int m) => ((Modeltreinbesturing.Hardware.IHardwareInterface)_sim).VraagMelderStatusOp(m);
+        public Task VerbindenAsync(string comPoort) => _sim.VerbindenAsync(comPoort);
+        public void Ontkoppelen() => _sim.Ontkoppelen();
+        public void ZetWissel(int adres, bool afbuigend) => _sim.ZetWissel(adres, afbuigend);
+        public void ZetSein(int adres, bool onveiligRood) { }
+        public void ZetLocSnelheid(int d, int stap, bool vooruit, int blok = 0, int stappen = 126) => _sim.ZetLocSnelheid(d, stap, vooruit, blok, stappen);
+        public void ZetLocSnelheidUrgent(int d, int stap, bool vooruit, int blok = 0, int stappen = 126) => ((Modeltreinbesturing.Hardware.IHardwareInterface)_sim).ZetLocSnelheidUrgent(d, stap, vooruit, blok, stappen);
+        public void ZetFunctie(int d, int f, bool aan, int blok = 0) { }
+        public void Noodstop() => _sim.Noodstop();
+        public event Action<int, bool>? BezetmeldingGewijzigd;
+        public event Action<string>? StatusBericht { add { } remove { } }
+        public event Action<bool>? KortsluitingStatusGewijzigd;
+    }
+
+    // Snelheidsijking (Marco 29-11 09:19): nagebouwd tweede traject, loc met een niet-lineaire snelheidscurve en optrek-/remvertraging.
+    internal static (IjkResultaat Res, int Stootjuk, VerkenLog Log) IjkRun(double traagheid, Func<int, double> curve, string stappen = "14-28", double[]? lengtes = null, bool cyclus = false)
+    {
+        var sim = new Baanverkenner.Kern.Simulatie.SimulatieBaan { DinamoGedrag = true, StaatStilZonderBlokcommando = true, StilstaanRemtOpGrens = true, LocAdres = 5408, MeldBlokAlarm = true,
+            SnelheidBijStap = curve, TraagheidCmPerS2 = traagheid };
+        var A = Baanverkenner.Kern.Simulatie.SimulatieBaan.Eind.A; var B = Baanverkenner.Kern.Simulatie.SimulatieBaan.Eind.B;
+        var l = lengtes ?? new double[] { 110, 120, 100, 130, 90, 100 };
+        int[] melders = { 139, 132, 133, 136, 144, 143 }; int[] blokken = { 10, 10, 11, 12, 12, 12 };
+        var secties = melders.Select((m, i) => sim.NieuweSectie(m, l[i], blokken[i])).ToList();
+        for (int i = 0; i + 1 < secties.Count; i++) sim.Verbind(secties[i], B, secties[i + 1], A);
+        sim.PlaatsLoc(secties[3], 65, +1);
+        sim.VerbindenAsync("SIM").GetAwaiter().GetResult();
+        var klok = new VirtueleKlok(); klok.Getikt += sim.Tik;
+        var log = new VerkenLog(klok);
+        var ins = new IjkInstellingen { Blokken = "10-12", Stappen = stappen, Kruipstap = 5,
+            Secties = melders.Select((m, i) => new IjkSectie { Melder = m, Blok = blokken[i], LengteCm = l[i] }).ToList() };
+        Modeltreinbesturing.Hardware.IHardwareInterface hw = cyclus ? new GekwantiseerdeHw(sim, klok) : sim;
+        var ij = new Snelheidsijking(hw, klok, log, 5408, 28, ins);
+        IjkResultaat res;
+        try { res = ij.VoerUit(CancellationToken.None).GetAwaiter().GetResult(); }
+        catch (Exception ex) { res = ij.Resultaat; res.Opmerkingen.Add("FOUT: " + ex.Message + " | sim: " + sim.ToestandTest()); }
+        if (Environment.GetEnvironmentVariable("MARCO_LOG") is { Length: > 0 } lp) File.WriteAllLines(lp + $"_ijk_{traagheid}.txt", log.Regels.Select(x => x.Tijd.ToString("HH:mm:ss.f") + "  " + x.Tekst).Append(res.AlsTekst()));
+        return (res, sim.StootjukGeraakt, log);
+    }
+
+    private static void SnelheidsijkingTest()
+    {
+        Func<int, double> curve = s => 1.2 * s + 0.04 * s * s;
+        // 1. zonder traagheid: elke stap gemeten, binnen 5% van de echte snelheid
+        var (r1, sj1, _) = IjkRun(0, curve);
+        if (Environment.GetEnvironmentVariable("IJK_DEBUG") == "1") foreach (var rt in r1.Ritten.Take(6)) Console.WriteLine($"   rit {rt.Stap} {(rt.Vooruit ? "V" : "A")}: {string.Join(" ", rt.Metingen.Select(m => $"{m.Melder}={m.CmPerSeconde}"))} -> {rt.CmPerSeconde}");
+        Eis(r1.Stappen.Count == 15 && r1.Stappen.All(x => x.Gemiddeld is double g && Math.Abs(g - curve(x.Stap)) <= 0.05 * curve(x.Stap)),
+            $"ijking zonder traagheid: stap 14-28 binnen 5% ({string.Join(" ", r1.Stappen.Select(x => $"{x.Stap}:{x.Gemiddeld:0.0}/{curve(x.Stap):0.0}"))}; {string.Join(" | ", r1.Opmerkingen)})");
+        Eis(sj1 == 0, $"ijking zonder traagheid: nooit tegen het stootjuk ({sj1}x)");
+        Eis(r1.Stappen.All(x => x.Vooruit is not null && x.Achteruit is not null), "ijking: elke stap vooruit en achteruit gemeten");
+        Eis(Math.Abs(r1.Stappen.First(x => x.Stap == 14).KmhOpSchaal(87)!.Value - curve(14) * 87 * 0.036) < 0.05 * curve(14) * 87 * 0.036, "ijking: km/h op schaal 1:87 = cm/s x 87 x 0,036");
+        // 2. met remvertraging 20 cm/s2: bij hoge stappen is de remweg langer dan de voorlaatste sectie -> eerder stoppen, nooit tegen het stootjuk
+        var (r2, sj2, _) = IjkRun(20, curve);
+        Eis(sj2 == 0, $"ijking met traagheid: nooit tegen het stootjuk ({sj2}x; {string.Join(" | ", r2.Opmerkingen)})");
+        Eis(r2.Opmerkingen.Any(o => o.Contains("sectie eerder") || o.Contains("remweg te lang")), $"ijking met traagheid: lange remweg herkend ({string.Join(" | ", r2.Opmerkingen)})");
+        Eis(r2.Stappen.Where(x => x.Stabiel && x.Gemiddeld is not null).All(x => Math.Abs(x.Gemiddeld!.Value - curve(x.Stap)) <= 0.06 * curve(x.Stap)) && r2.Stappen.Count(x => x.Stabiel) >= 5,
+            $"ijking met traagheid: stabiele metingen binnen 6% ({string.Join(" ", r2.Stappen.Select(x => $"{x.Stap}:{x.Gemiddeld:0.0}/{curve(x.Stap):0.0}{(x.Stabiel ? "" : "?")}"))})");
+        // 3. lage stappen: stap 1 rijdt niet (te weinig spanning) -> overgeslagen, de rest wel
+        var (r3, sj3, _) = IjkRun(0, s => s <= 1 ? 0 : 1.2 * s + 0.04 * s * s, "3-1");
+        Eis(r3.Stappen.Count == 3 && r3.Stappen.First(x => x.Stap == 1).Gemiddeld is null && r3.Stappen.First(x => x.Stap == 3).Gemiddeld is not null && sj3 == 0,
+            $"ijking lage stappen: stap 1 (rijdt niet) overgeslagen, 3 en 2 gemeten ({string.Join(" ", r3.Stappen.Select(x => $"{x.Stap}:{x.Gemiddeld:0.0} {x.Opmerking}"))})");
+        // 3b. zoals Dinamo: meldingen pas bij de volgende cyclus van 0,2 s, met remvertraging -> nog steeds binnen 6% en nooit tegen het stootjuk
+        var (r5, sj5, _) = IjkRun(20, curve, cyclus: true);
+        Eis(sj5 == 0 && r5.Stappen.Where(x => x.Gemiddeld is not null).All(x => Math.Abs(x.Gemiddeld!.Value - curve(x.Stap)) <= 0.06 * curve(x.Stap)) && r5.Stappen.Count(x => x.Gemiddeld is not null) >= 10,
+            $"ijking met Dinamo-cyclus 0,2 s en traagheid: binnen 6%, stootjuk {sj5}x ({string.Join(" ", r5.Stappen.Select(x => $"{x.Stap}:{x.Gemiddeld:0.0}/{curve(x.Stap):0.0}"))}; {string.Join(" | ", r5.Opmerkingen)})");
+        // 4. voorstel uit de baankaart: tweede traject in volgorde
+        var kaart = new Baankaart();
+        foreach (var (m, b) in new[] { (139, 10), (132, 10), (133, 11), (136, 12), (144, 12), (143, 12), (5, 3) }) kaart.Melders.Add(new MelderInfo { Nummer = m, DinamoBlok = b });
+        foreach (var (a, b2) in new[] { (139, 132), (132, 133), (133, 136), (136, 144), (144, 143) }) kaart.Overgangen.Add(new Overgang { Van = a, Naar = b2, Richting = Richting.Vooruit });
+        kaart.Overgangen.Add(new Overgang { Van = 144, Naar = 136, Richting = Richting.Achteruit });
+        var (vs, reden) = IjkInstellingen.VoorstelUitKaart(kaart, new[] { 10, 11, 12 });
+        Eis(vs is not null && vs.Select(x => x.Melder).SequenceEqual(new[] { 139, 132, 133, 136, 144, 143 }) && vs[2].Blok == 11, $"ijking: traject uit de baankaart in rijvolgorde ({reden})");
+        Eis(new IjkInstellingen { Stappen = "14-28,13-12" }.StapLijst(28).SequenceEqual(Enumerable.Range(14, 15).Concat(new[] { 13, 12 })), "ijking: stappenlijst 14-28,13-12");
+    }
+
     public static int Main()
     {
         if (Environment.GetEnvironmentVariable("ALLEEN_KEERLUS") == "1") { KeerlusTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
@@ -3986,6 +4093,7 @@ public static class Tests
         if (Environment.GetEnvironmentVariable("MARCO2_ECHT") is { Length: > 0 } echtPad) { Marco2EchteControle(echtPad); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO2_HERVAT") == "1") { Marco2HervatBench(double.Parse(Environment.GetEnvironmentVariable("MARCO_MIN") ?? "40"), start: int.Parse(Environment.GetEnvironmentVariable("MARCO2_START") ?? "13"), realistisch: Environment.GetEnvironmentVariable("MARCO2_HERVAT_REALISTISCH") == "1"); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO_HERVAT") == "1") { foreach (var mn in (Environment.GetEnvironmentVariable("MARCO_MIN") ?? "40").Split(',')) MarcoHervatBench(double.Parse(mn)); return 0; }
+        if (Environment.GetEnvironmentVariable("ALLEEN_IJK") == "1") { SnelheidsijkingTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_434") == "1") { TweedeTrajectTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_382") == "1") { SpookmelderTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_MATRIX") == "1") { StapMatrixTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
@@ -4167,6 +4275,7 @@ public static class Tests
         WisselstratenTest();
 
         TweedeTrajectTest();
+        SnelheidsijkingTest();
         RijregelaarTest();
         Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)");
         return _fouten == 0 ? 0 : 1;
