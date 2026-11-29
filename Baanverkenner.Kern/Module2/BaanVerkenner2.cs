@@ -404,6 +404,42 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             await VraagStatusOp430(Enumerable.Range(1, Math.Max(1, _ins.HoogsteMelder)));
             bezet = _monitor.Bezet.ToList();
         }
+        // WAT: bij hervatten zonder enige melding: de loc staat waarschijnlijk nog op de bewaarde melder X (Dinamo meldt een melder alleen als hij verandert, en
+        // beantwoordt de standvraag niet altijd). Dat controleren door met rijstroom op alleen de blokken van X en de melder waar hij vandaan kwam (de weg terug is
+        // altijd berijdbaar) terug te kruipen tot die melder bezet wordt. Lukt dat, dan is bekend waar de loc staat en van welke kant hij komt.
+        // WAAROM (BUG #448, Marco 29-11 18:08/18:11, hardwarelog 18:03-18:10): na opnieuw starten stond de loc op 29; er kwam geen enkele melding. Het blinde kruipen
+        // (alle blokken) bleef binnen de lange melder 29, en daarna zocht hij zes minuten met blok 7 tegen elk ander blok.
+        if (bezet.Count == 0 && _hervat && _k.LocMelder > 0 && _k.LocVia > 0 && _hw.LocCommandoVereistBlok
+            && _k.Blokken.TryGetValue(_k.LocMelder, out var blokX448) && _k.Blokken.TryGetValue(_k.LocVia, out var blokV448))
+        {
+            var r448 = _k.LocRichting.Om();
+            _log.Info($"Geen enkele melder meldt zich. De loc stond bij het stoppen op melder {_k.LocMelder} (kwam van {_k.LocVia}); ik kruip met rijstroom op alleen blok {string.Join(" en ", new[] { blokX448, blokV448 }.Distinct())} terug naar melder {_k.LocVia} om dat te controleren (BUG #448, nog niet getest op de baan).");
+            _monitor.Bijwerken();
+            var t448 = _klok.Nu;
+            StuurSnelheid(Math.Max(1, _ins.Kruipsnelheid), r448, new[] { blokX448, blokV448 }.Distinct());
+            bool via448 = false;
+            while (_klok.Nu - t448 < TimeSpan.FromSeconds(Math.Max(30, _ins.MaxSecondenTussenMelders)) && !Kortsluiting())
+            {
+                await _klok.Wacht(Poll);
+                _monitor.Bijwerken();
+                if (_monitor.Bezet.Count > 0) { via448 = _monitor.Bezet.Contains(_k.LocVia); break; }
+            }
+            await Stop();
+            await Wacht(TimeSpan.FromSeconds(1));
+            _monitor.Bijwerken();
+            if (Kortsluiting()) { await HerstelKortsluiting(new Dictionary<int, bool>(), r448); _monitor.Bijwerken(); }
+            bezet = _monitor.Bezet.ToList();
+            if (via448 && bezet.Contains(_k.LocVia))
+            {
+                // de loc stond op X en rijdt nu X -> Via binnen (X zelf meldt Dinamo pas als hij vrij wordt): hij staat op Via, komend van X
+                _log.Vondst($"De loc stond inderdaad op melder {_k.LocMelder}: hij staat nu op melder {_k.LocVia} (BUG #448).");
+                int x448 = _k.LocMelder;
+                _k.LocMelder = _k.LocVia; _k.LocVia = x448; _k.LocRichting = r448;
+                if (_status.Kaart.StartMelder == 0) _status.Kaart.StartMelder = _k.LocMelder;
+                _log.Info($"De loc staat op melder {_k.LocMelder} (rijrichting {_k.LocRichting.Tekst()}, kwam van {_k.LocVia}).");
+                return;
+            }
+        }
         if (bezet.Count == 0)
         {
             _log.Waarschuwing("Geen enkele melder is bezet: de loc kruipt vooruit tot er een melder bezet wordt.");
@@ -548,6 +584,9 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     /// WAAROM (BUG #408, Marco 12-11 16:21: "daar zit ook een sectiescheiding waardoor hij vaak in 2 secties staat"): om 15:35 stond de loc op de grens van
     /// melder 12 (blok 2) en melder 1 (blok 1). Met hetzelfde rijcommando naar blok 1 en 2 werden melder 1 én 12 vrij en reed de loc niet meer, ook niet met
     /// rijstroom op alle blokken. Over de scheiding kan het commando in de twee blokken elkaar tegenwerken; één blok alleen (of tegengesteld) kan hem weer laten rijden.</summary>
+    /// <summary>BUG #448: de melders die tijdens de laatste poging van <see cref="ZoekPerBlok408"/> veranderden.</summary>
+    private readonly HashSet<int> _laatsteBuurBlink448 = new();
+
     private async Task<List<int>> ZoekPerBlok408(bool alleenBijVerandering = false)
     {
         if (!_hw.LocCommandoVereistBlok) return new List<int>();
@@ -595,15 +634,38 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             StuurSnelheid(v, r, new[] { b });
             if (tweede is int b2) StuurSnelheid(v, r.Om(), new[] { b2 });
             bool gezien = false;
+            _laatsteBuurBlink448.Clear();
             while (_klok.Nu - t0 < TimeSpan.FromSeconds(6))
             {
                 await _klok.Wacht(Poll);
                 if (Kortsluiting()) break;
-                if (_monitor.Bijwerken().Any(x => x.Tijd >= t0) || (!alleenBijVerandering && _monitor.Bezet.Count > 0)) { gezien = true; break; }
+                var w448 = _monitor.Bijwerken();
+                foreach (var x in w448.Where(x => x.Tijd >= t0)) _laatsteBuurBlink448.Add(x.Melder);
+                if (w448.Any(x => x.Tijd >= t0) || (!alleenBijVerandering && _monitor.Bezet.Count > 0)) { gezien = true; break; }
             }
             await Stop();
+            // BUG #448: na het stoppen nog even kijken: in het log van Marco werd 21 om 18:05:08 bezet en 4 s na het stoppen weer vrij (de loc stond op de grens 29/21)
+            if (gezien && _monitor.Bezet.Count > 0 && startMelder > 0 && !_monitor.Bezet.Contains(startMelder))
+            {
+                var tw = _klok.Nu;
+                while (_klok.Nu - tw < TimeSpan.FromSeconds(5) && _monitor.Bezet.Count > 0) { await _klok.Wacht(Poll); foreach (var x in _monitor.Bijwerken().Where(x => x.Tijd >= t0)) _laatsteBuurBlink448.Add(x.Melder); }
+            }
             _monitor.Bijwerken();
             if (Kortsluiting()) { await HerstelKortsluiting(new Dictionary<int, bool>(), r); _monitor.Bijwerken(); }
+            // WAT: werd tijdens deze poging alleen een buurmelder even bezet en weer vrij, en is nu geen enkele melder bezet, dan staat de loc nog op de melder waar
+            // hij stond: Dinamo meldt een melder alleen bij een verandering, en die melder is nooit veranderd. Die melder wordt dan als bezet genomen.
+            // WAAROM (BUG #448, Marco 29-11 18:08 "je zegt dat je naar 1 blok rijspanning stuurt maar de loc staat in een ander blok en rijdt steeds hele korte
+            // stukjes", 18:11 "om 18:10:00 lijk je eindelijk door te hebben dat de loc gevonden is"; hardwarelog 18:03-18:10): na opnieuw starten stond de loc op 29
+            // (sinds 18:01:56 bezet), de standvraag werd niet beantwoord. Bij "alleen blok 7" werd 21 even bezet en weer vrij; dat gold niet als gevonden, en daarna
+            // ging hij vijf minuten heen en weer met blok 7 tegen elk ander blok.
+            if (_monitor.Bezet.Count == 0 && startMelder > 0 && !Kortsluiting() && _laatsteBuurBlink448.Count > 0 && _laatsteBuurBlink448.All(x => melders.Contains(x) && x != startMelder))
+            {
+                _log.Info($"Melder {string.Join(", ", _laatsteBuurBlink448)} werd even bezet en weer vrij, en geen enkele melder is bezet: de loc staat nog op melder {startMelder}; Dinamo meldt die pas als hij verandert (BUG #448, nog niet getest op de baan).");
+                _monitor.Ontvang(startMelder, true);
+                await _klok.Wacht(TimeSpan.FromMilliseconds(Math.Max(400, _ins.OntdenderMs + 100)));
+                _monitor.Bijwerken();
+                gezien = true;
+            }
             if (gezien || (!alleenBijVerandering && _monitor.Bezet.Count > 0))
             {
                 _k.BlokTruc[startMelder] = tweede is int t3 ? $"{b},{r},{t3}" : $"{b},{r}";

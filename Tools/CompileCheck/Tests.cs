@@ -3565,6 +3565,8 @@ public static class Tests
                 if (klaar || (klok.Nu - t0).TotalHours > 12) break;
                 stops++;
                 status = VerkenStatus.VanJson(v.Status.AlsJson())!;   // zoals het bestand op schijf
+                // BUG #448: MARCO2_HERVAT_STIL=1 = na het opnieuw starten beantwoordt Dinamo de standvraag niet (Marco 29-11 18:03); de stilstaande loc wordt dan niet gemeld
+                if (Environment.GetEnvironmentVariable("MARCO2_HERVAT_STIL") == "1") { sim.BeantwoordtStandvraagNiet = true; sim.CmPerSecondePerStap = 1.0; }   // en een langzamere loc zoals bij Marco (stap 5 kruipt in 10 s maar een halve meter)
                 klok.Wacht(TimeSpan.FromSeconds(60)).GetAwaiter().GetResult();   // Marco start het programma opnieuw
             }
             var k = v!.Kaart;

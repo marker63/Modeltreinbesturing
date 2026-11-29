@@ -441,8 +441,12 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
         else _decoderStap = 0;
     }
 
+    /// <summary>BUG #448 (hardwarelog Marco 29-11 18:03): Dinamo beantwoordt de standvraag niet (128 vragen, geen antwoord), maar zegt wel dat het kan.</summary>
+    public bool BeantwoordtStandvraagNiet { get; set; }
+
     public void VraagMelderStatusOp(int meldernummer) => InWachtrij(() =>
     {
+        if (BeantwoordtStandvraagNiet) return;
         var bezet = BezetteMelders();
         BezetmeldingGewijzigd?.Invoke(meldernummer, bezet.Contains(meldernummer));
     });

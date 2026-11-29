@@ -3987,3 +3987,15 @@ Simulatie module 2: gelijk aan #419.
   en hervat (zoals 29-11 15:35): de verkenner vindt de loc en gaat daar verder.
 - Simulatie (MARCO2_TWEE=1: beide trajecten in één simulatie; MARCO2_TRAJECT2=onaf: traject 2 half verkend, loc op de hoofdbaan): verkenning voltooid met 29
   melders (na de vraag naar melder 139), controle 64 van 64 overgangen zonder kortsluiting (vraag naar melder 5 en terug). Test toegevoegd. Nog niet getest op de baan.
+
+## #448 Na opnieuw starten de loc niet gevonden terwijl hij gewoon op 29 stond; minutenlang korte stukjes met "blok 7 tegen elk ander blok" (Marco 29-11 18:08/18:11)
+- Marco: "je zegt dat je naar 1 blok rijspanning stuurt maar de loc staat in een ander blok en rijdt steeds hele korte stukjes", "om 18:10:00.933 lijk je eindelijk
+  door te hebben dat de loc gevonden is".
+- Hardwarelog 18:03-18:10: 29 was sinds 18:01:56 bezet; na het opnieuw starten beantwoordde Dinamo de standvraag niet (128 vragen) en meldt hij alleen wijzigingen.
+  Blind kruipen (alle blokken) bleef binnen de lange melder 29. Bij "alleen blok 7" werd 21 even bezet en 4 s later weer vrij; dat telde niet als gevonden en
+  daarna ging het zoeken met blok 7 tegen elk ander blok (BUG #410) vijf minuten door.
+- Opgelost: (1) bij hervatten zonder enige melding eerst controleren of de loc nog op de bewaarde melder staat: met rijstroom op alleen de blokken van die melder en
+  de melder waar hij vandaan kwam terugkruipen (de weg terug is altijd berijdbaar) tot die melder bezet wordt; dan is ook de rijrichting bekend. (2) Bij het zoeken
+  per blok: werd alleen een buurmelder even bezet en weer vrij (tot 5 s na het stoppen) en is daarna niets bezet, dan staat de loc op de oude melder.
+- Simulatie (nieuw: MARCO2_HERVAT_STIL=1 = Dinamo beantwoordt na hervatten de standvraag niet, langzamere loc; MARCO_MIN=15): start 13 zoeken per blok 17 -> 3 keer,
+  loc zoeken 30 -> 2 keer; start 25 nu voltooid (was niet af). Nog niet getest op de baan.
