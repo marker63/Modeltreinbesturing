@@ -53,7 +53,6 @@ public partial class IjkenWindow : Window
         Automatisch_Gewijzigd(this, new RoutedEventArgs());
         RittenBox.Text = ins.RittenPerStap.ToString();
         KruipBox.Text = ins.Kruipstap.ToString();
-        MargeBox.Text = ins.MargeCm.ToString(System.Globalization.CultureInfo.InvariantCulture);
         foreach (var s in ins.Secties) _secties.Add(s);
     }
 
@@ -102,8 +101,6 @@ public partial class IjkenWindow : Window
     private IjkInstellingen LeesInstellingen()
     {
         SectieGrid.CommitEdit(); SectieGrid.CommitEdit();
-        double marge = double.TryParse(MargeBox.Text.Trim().Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var m) ? m : -1;
-        if (marge < 0 || marge > 200) throw new FormatException("Afstand tot eind: vul een getal in van 0 t/m 200 cm.");
         double minKmh = double.TryParse(MinKmhBox.Text.Trim().Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var mk) ? mk : -1;
         if (minKmh < 0 || minKmh > 300) throw new FormatException("Ondergrens: vul een snelheid in van 0 t/m 300 km/u.");
         return new IjkInstellingen
@@ -117,7 +114,6 @@ public partial class IjkenWindow : Window
             StapGrootte = Geheel(StapGrootteBox.Text, "Stapgrootte", 1, 126),
             RittenPerStap = Geheel(RittenBox.Text, "Ritten per stap", 1, 10),
             Kruipstap = Geheel(KruipBox.Text, "Kruipstap", 1, 126),
-            MargeCm = marge,
             Secties = _secties.Where(s => s.Melder > 0).Select(s => new IjkSectie { Melder = s.Melder, Blok = s.Blok, LengteCm = s.LengteCm }).ToList()
         };
     }

@@ -3920,3 +3920,18 @@ Simulatie module 2: gelijk aan #419.
 ## #442 Snelheidsijking: snelheden in km/u in plaats van cm/s (Marco 29-11 11:07)
 - Het verslag, de tabel per sectie en het logboek tonen nu km/u op schaal (cm/s x schaal x 0,036). In de JSON voor Modeltreinbesturing blijft cm/s staan
   (de echte snelheid op de baan, nodig om af te remmen). Overal "km/u" in plaats van "km/h".
+
+## #443 Snelheidsijking: loc tegen het stootjuk in 139 (11:23:44) en 143 (11:24:43), en in de voorlaatste sectie al direct gestopt (Marco 29-11 11:25)
+- Afspraak (Marco): in de voorlaatste sectie langzaam afremmen, in de laatste sectie direct stoppen. Eerder ging bij de voorlaatste sectie meteen stilstand,
+  en rolde de loc door (traagheid) tot tegen het stootjuk.
+- Opgelost:
+  - Bij het inrijden van de voorlaatste sectie remt de loc in stapjes af (elke 0,6 s een derde van het verschil) naar de beginstap (standaard 6, nooit hoger
+    dan de kruipstap). Bij het inrijden van de laatste sectie gaat direct (met voorrang) stilstand. Zo ook bij het parkeren aan het eind.
+  - Rijdt de loc bij een hoge stap nauwelijks langzamer door de voorlaatste sectie (minder dan 1,5x de tijd op volle snelheid), dan begint het afremmen bij
+    de volgende stappen een sectie eerder.
+  - De meetrit begint bij de verste bezette sectie (de loc staat na het stoppen vaak op twee secties).
+  - De snelheid van een rit is nu gebaseerd op de secties binnen 7% van de mediaan van de rit; de eerste sectie telt alleen niet mee als hij duidelijk
+    langzamer is (optrekken). Zo trekt een foute sectielengte of een late melder de ritsnelheid niet scheef.
+  - "Afstand tot eind (cm)" is uit het scherm gehaald (werd niet meer gebruikt).
+- Tests: met en zonder remvertraging nooit tegen het stootjuk; afremmen begint steeds in de voorlaatste sectie (144 vooruit, 132 achteruit) en de loc rijdt
+  door tot in de laatste sectie; sectiecontrole 133 (220 i.p.v. 170 cm) nog steeds gevonden. Venster niet gecompileerd hier (WPF). Nog niet getest op de baan.

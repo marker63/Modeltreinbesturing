@@ -64,7 +64,8 @@ public sealed class IjkInstellingen
     public int RittenPerStap { get; set; } = 2;
     /// <summary>Rijstap waarmee de loc naar het eind van het traject kruipt.</summary>
     public int Kruipstap { get; set; } = 5;
-    /// <summary>Hoeveel cm de loc bij het parkeren van het eind (het stootjuk) wegblijft.</summary>
+    /// <summary>Vervallen (BUG #443): de loc remt af in de voorlaatste sectie en stopt direct bij het inrijden van de laatste. Blijft alleen staan
+    /// zodat een oud ijken.json nog gelezen kan worden.</summary>
     public double MargeCm { get; set; } = 15;
     /// <summary>Langer dan dit over één sectie = de loc rijdt niet (meer).</summary>
     public int MaxSecondenPerSectie { get; set; } = 60;
@@ -154,6 +155,10 @@ public sealed class IjkRit
     public int StopBijMelder { get; set; }
     /// <summary>Melders die de loc na het stopcommando nog binnenreed (remweg langer dan de stopsectie).</summary>
     public List<int> NaStopIngereden { get; set; } = new();
+    /// <summary>Tijd (s) tussen het binnenrijden van de afremsectie en de laatste sectie.</summary>
+    public double? SecondenAfremsectie { get; set; }
+    /// <summary>De loc remde in de afremsectie nauwelijks af (zie Snelheidsijking.Rit).</summary>
+    public bool AfremmenTeKort { get; set; }
     public string? Fout { get; set; }
     /// <summary>Melders die de loc passeerde zonder dat ze zich bezet meldden (Marco 29-11 10:46: vermoeden van een bedradingsfout bij 132).</summary>
     public List<int> Gemist { get; set; } = new();
@@ -248,6 +253,31 @@ public sealed class IjkResultaat
         return sb.ToString();
     }
 
+    /// <summary>WAT: de mediaan van de sectiesnelheden.</summary>
+    public static double Mediaan(IEnumerable<double> x)
+    {
+        var l = x.OrderBy(v => v).ToList();
+        if (l.Count == 0) return 0;
+        return l.Count % 2 == 1 ? l[l.Count / 2] : (l[l.Count / 2 - 1] + l[l.Count / 2]) / 2;
+    }
+
+    /// <summary>WAT: de secties van een rit waarop de snelheid gebaseerd wordt: binnen 7% van de mediaan van de rit.
+    /// WAAROM (Marco 29-11 10:46 en 11:25): een sectie met een verkeerd ingevulde lengte, een melder die te laat meldt of de aanloop (optrekken) trekt
+    /// de snelheid van de rit anders scheef; de mediaan van drie of meer secties wordt daar niet door beïnvloed.</summary>
+    public static List<IjkSectieMeting> OpSnelheid(List<IjkSectieMeting> m)
+    {
+        if (m.Count <= 2) return m;
+        double med = Mediaan(m.Select(x => x.CmPerSeconde));
+        var r = m.Where(x => Math.Abs(x.CmPerSeconde / med - 1) <= 0.07).ToList();
+        return r.Count == 0 ? m : r;
+    }
+
+    /// <summary>WAT: is dit de eerste gemeten sectie van de rit en duidelijk (7%) langzamer dan de mediaan van de hele rit (de loc was nog aan het optrekken)?
+    /// WAAROM de mediaan van de hele rit: met maar drie secties waarvan één een foute lengte heeft, zou de mediaan van 'de rest' juist door die foute sectie
+    /// omhoog getrokken worden en de goede eerste sectie ten onrechte als aanloop weggelaten.</summary>
+    private static bool Aanloop(IjkRit r, IjkSectieMeting m)
+        => r.Metingen.Count >= 3 && ReferenceEquals(r.Metingen[0], m) && m.CmPerSeconde < 0.93 * Mediaan(r.Metingen.Select(x => x.CmPerSeconde));
+
     /// <summary>Uitkomst van de controle per sectie.</summary>
     public sealed record SectieOordeel(int Melder, double LengteCm, int Metingen, double? Verhouding, double? Spreiding, double? GeschatteLengteCm, int Gemist, string Oordeel);
 
@@ -265,7 +295,7 @@ public sealed class IjkResultaat
             var uit = Traject.ToDictionary(t => t.Melder, _ => new List<double>());
             foreach (var r in Ritten.Where(r => r.Stabiel))
             {
-                var venster = r.Metingen.Skip(r.Metingen.Count >= 3 ? 1 : 0).ToList();
+                var venster = r.Metingen.Count >= 3 ? r.Metingen.Where(m => !Aanloop(r, m)).ToList() : r.Metingen;
                 foreach (var deze in venster)
                 {
                     if (!uit.ContainsKey(deze.Melder)) continue;
@@ -296,7 +326,8 @@ public sealed class IjkResultaat
         double L(int m) => Traject.First(t => t.Melder == m).LengteCm;
         foreach (var r in Ritten.Where(r => r.Stabiel && r.Metingen.Count >= 3))
         {
-            var venster = r.Metingen.Skip(1).Select(m => m.CmPerSeconde).OrderBy(x => x).ToList();
+            var venster = r.Metingen.Where(m => !Aanloop(r, m)).Select(m => m.CmPerSeconde).OrderBy(x => x).ToList();
+            if (venster.Count < 3) continue;
             double refV = venster.Count % 2 == 1 ? venster[venster.Count / 2] : (venster[venster.Count / 2 - 1] + venster[venster.Count / 2]) / 2;
             if (refV <= 0) continue;
             for (int k = 1; k < r.Metingen.Count; k++)
@@ -410,16 +441,16 @@ public sealed class Snelheidsijking
                     if (_kortsluiting) { Resultaat.Opmerkingen.Add($"Kortsluiting tijdens de rit met stap {stap}: ijking gestopt."); Resultaat.Afgebroken = true; klaar = true; break; }
                     await Parkeer(vooruit, token);
                     vooruit = !vooruit;
-                    if (rit.NaStopIngereden.Contains(LaatsteMelder(rit.Vooruit)))
+                    if (rit.AfremmenTeKort)
                     {
-                        // WAT: de loc reed na het stopcommando de laatste sectie in: voortaan een sectie eerder stoppen.
+                        // WAT: de loc remde in de voorlaatste sectie nauwelijks af: voortaan een sectie eerder beginnen met afremmen.
                         _stopPositie--;
                         if (_stopPositie < 3)
                         {
-                            Resultaat.Opmerkingen.Add($"Bij stap {stap} is de remweg te lang voor dit traject (de loc reed na het stopcommando de laatste sectie in). Hogere stappen zijn niet gemeten; kies een langer traject of een kortere remvertraging (CV4).");
+                            Resultaat.Opmerkingen.Add($"Bij stap {stap} remt de loc te traag af voor dit traject. Hogere stappen zijn niet gemeten; kies een langer traject of een kortere remvertraging (CV4).");
                             klaar = true;
                         }
-                        else Resultaat.Opmerkingen.Add($"Vanaf stap {stap}: de remweg is langer dan de voorlaatste sectie; het stopcommando gaat voortaan een sectie eerder.");
+                        else Resultaat.Opmerkingen.Add($"Vanaf stap {stap}: de loc remt traag af; het afremmen begint voortaan een sectie eerder.");
                     }
                     if (rit.Fout is not null && rit.Metingen.Count == 0 && rit.NaStopIngereden.Count == 0 && rit.StopBijMelder == 0) break;   // loc reed niet: volgende stap
                 }
@@ -570,6 +601,8 @@ public sealed class Snelheidsijking
     /// de nieuwe melder"). Daarom bij elke nieuwe melder opnieuw sturen; alleen de dichtstbijzijnde blokken, anders kost elk bericht 0,2 s extra.</summary>
     private void Rij(int stap, bool vooruit, bool urgent = false, bool dichtbij = false)
     {
+        _huidigeStap = stap; _huidigVooruit = vooruit;
+        if (stap == 0) _rampVolgende = null;
         if (!_hw.LocCommandoVereistBlok)
         {
             if (urgent) _hw.ZetLocSnelheidUrgent(_locAdres, stap, vooruit, 0, _locStappen); else _hw.ZetLocSnelheid(_locAdres, stap, vooruit, 0, _locStappen);
@@ -603,9 +636,41 @@ public sealed class Snelheidsijking
             if (_kortsluiting) return null;
             var n = BinnenVanaf(vanaf);
             if (n.Count > 0) return n[0];
+            RampTik();
             await _klok.Wacht(TimeSpan.FromMilliseconds(50), token);
         }
         return null;
+    }
+
+    // ---------------- Afremmen in de voorlaatste sectie (Marco 29-11 11:25) ----------------
+    // WAT: in de voorlaatste sectie de rijstap in een paar stappen (elke 0,6 s) terug naar de parkeerstap; in de laatste sectie meteen stoppen.
+    // WAAROM (Marco 29-11 11:25: "om 11:23:44 knalde de loc tegen het stootjuk in 139, en om 11:24:43 in 143; je zou langzaam afremmen in de voorlaatste
+    // sectie en in de laatste sectie direct stoppen"): de loc kroop op stap 14 (ongeveer 45 km/u op schaal) de laatste sectie in en reed daarna nog
+    // 'rest / kruipsnelheid' door; met de remvertraging van de decoder erbij was dat te ver.
+    private int _rampDoel;
+    private DateTime? _rampVolgende;
+    private int _huidigeStap;
+    private bool _huidigVooruit = true;
+
+    /// <summary>De stap waarmee de loc het laatste stuk naar het stootjuk rijdt: de beginstap (standaard 6), en nooit hoger dan de kruipstap.</summary>
+    private int ParkeerStap => Math.Max(1, Math.Min(_ins.Kruipstap, _ins.BeginStap));
+
+    private void StartAfremmen(int naarStap)
+    {
+        _rampDoel = Math.Min(naarStap, _huidigeStap);
+        if (_rampDoel >= _huidigeStap) return;
+        _rampVolgende = _klok.Nu;   // meteen de eerste stap terug
+        _log.Rijden($"Afremmen naar stap {_rampDoel} (voorlaatste sectie).");
+        RampTik();
+    }
+
+    private void RampTik()
+    {
+        if (_rampVolgende is not DateTime t || _klok.Nu < t) return;
+        int stapje = Math.Max(1, (int)Math.Ceiling((_huidigeStap - _rampDoel) / 3.0));
+        int nieuw = Math.Max(_rampDoel, _huidigeStap - stapje);
+        Rij(nieuw, _huidigVooruit, dichtbij: true);
+        _rampVolgende = nieuw <= _rampDoel ? null : _klok.Nu + TimeSpan.FromMilliseconds(600);
     }
 
     /// <summary>WAT: wacht tot er <paramref name="stil"/> lang geen nieuwe melder meer bezet wordt (de loc staat stil).</summary>
@@ -628,26 +693,33 @@ public sealed class Snelheidsijking
     {
         var rit = new IjkRit { Stap = stap, Vooruit = vooruit };
         var volg = Volgorde(vooruit);
-        int start = volg.IndexOf(_s[Plek() ?? 0].Melder);
-        if (start < 0) start = 0;
-        int stopPos = Math.Max(start + 2, _stopPositie);
-        _log.Rijden($"Meetrit stap {stap} {(vooruit ? "vooruit" : "achteruit")} vanaf melder {volg[start]}, stop bij melder {volg[Math.Min(stopPos, volg.Count - 1)]}.");
+        // WAT: de loc kan op twee secties tegelijk staan (na het stoppen net in de laatste sectie); de verste bezette sectie is het begin.
+        int start;
+        lock (_slot) start = volg.Select((m, i) => (m, i)).Where(x => _bezet.Contains(x.m)).Select(x => x.i).DefaultIfEmpty(-1).Max();
+        if (start < 0) start = Math.Max(0, volg.IndexOf(_s[Plek() ?? 0].Melder));
+        int eindPos = volg.Count - 1;
+        int stopPos = Math.Max(start + 2, Math.Min(_stopPositie, eindPos - 1));   // hier begint het afremmen
+        _log.Rijden($"Meetrit stap {stap} {(vooruit ? "vooruit" : "achteruit")} vanaf melder {volg[start]}, afremmen bij melder {volg[Math.Min(stopPos, eindPos)]}, stoppen bij melder {volg[eindPos]}.");
         _laatsteVooruit = vooruit;
         int n0 = Binnen();
         Rij(stap, vooruit);
         var tijden = new Dictionary<int, DateTime>();
         int verwacht = start + 1;
-        while (verwacht <= stopPos)
+        while (verwacht <= eindPos)
         {
             var maxTijd = MaxTijdOver(volg[verwacht - 1]);
             int vrij0 = _vrijGezien;
             var b = await WachtOpBinnen(n0 + tijden.Count, maxTijd, token);
             if (b is null)
             {
-                rit.Fout = _kortsluiting ? "kortsluiting" : _vrijGezien > vrij0 || tijden.Count > 0
-                    ? $"melder {volg[verwacht]} niet bereikt binnen {maxTijd.TotalSeconds:0} s: de loc rijdt wel, maar langzamer dan de ondergrens"
-                    : $"melder {volg[verwacht]} niet bereikt binnen {maxTijd.TotalSeconds:0} s (rijdt de loc met stap {stap}?)";
-                rit.TeLangzaam = _vrijGezien > vrij0 || tijden.Count > 0;
+                bool reed = _vrijGezien > vrij0 || tijden.Count > 0;
+                if (verwacht <= stopPos)
+                {
+                    rit.Fout = _kortsluiting ? "kortsluiting" : reed
+                        ? $"melder {volg[verwacht]} niet bereikt binnen {maxTijd.TotalSeconds:0} s: de loc rijdt wel, maar langzamer dan de ondergrens"
+                        : $"melder {volg[verwacht]} niet bereikt binnen {maxTijd.TotalSeconds:0} s (rijdt de loc met stap {stap}?)";
+                    rit.TeLangzaam = reed;
+                }
                 Rij(0, vooruit, urgent: true);
                 break;
             }
@@ -660,17 +732,25 @@ public sealed class Snelheidsijking
                     rit.Fout = $"melder {volg[verwacht]} meldde zich niet (wel {b.Value.Melder})";
                     for (int g = verwacht; g < pos; g++) rit.Gemist.Add(volg[g]);   // voor de sectiecontrole in het verslag
                     tijden[b.Value.Melder] = b.Value.Tijd; verwacht = pos + 1;
-                    if (pos >= stopPos) { Rij(0, vooruit, urgent: true); rit.StopBijMelder = b.Value.Melder; break; }
-                    Rij(stap, vooruit, dichtbij: true);   // ook hier de rijstap naar het nieuwe blok
+                    if (pos >= eindPos) { Rij(0, vooruit, urgent: true); break; }
+                    if (pos >= stopPos && rit.StopBijMelder == 0) { rit.StopBijMelder = b.Value.Melder; StartAfremmen(ParkeerStap); }
+                    else Rij(_huidigeStap, vooruit, dichtbij: true);   // ook hier de rijstap naar het nieuwe blok
                     continue;
                 }
                 tijden[-tijden.Count - 1] = b.Value.Tijd;   // telt mee voor de volgorde in _binnen, maar niet als meting
                 continue;
             }
             tijden[b.Value.Melder] = b.Value.Tijd;
-            if (pos == stopPos) { Rij(0, vooruit, urgent: true); rit.StopBijMelder = b.Value.Melder; }
-            else Rij(stap, vooruit, dichtbij: true);
+            if (pos == eindPos) { Rij(0, vooruit, urgent: true); verwacht++; break; }   // laatste sectie: direct stoppen
+            if (pos == stopPos) { rit.StopBijMelder = b.Value.Melder; Rij(_huidigeStap, vooruit, dichtbij: true); StartAfremmen(ParkeerStap); }
+            else Rij(_huidigeStap, vooruit, dichtbij: true);
             verwacht++;
+        }
+        // WAT: is de loc in de afremsectie nauwelijks langzamer gegaan (de decoder remt traag, of de sectie is kort), dan voortaan een sectie eerder afremmen.
+        if (stap >= 2 * ParkeerStap && rit.StopBijMelder != 0 && tijden.TryGetValue(rit.StopBijMelder, out var tAf) && tijden.TryGetValue(volg[eindPos], out var tEind))
+        {
+            rit.SecondenAfremsectie = Math.Round((tEind - tAf).TotalSeconds, 2);
+            rit.AfremmenTeKort = true;   // voorlopig; hieronder vergeleken met de gemeten snelheid
         }
         // WAT: snelheid per sectie: van 'sectie k bezet' tot 'sectie k+1 bezet' = lengte van sectie k.
         for (int k = start + 1; k < stopPos; k++)
@@ -685,27 +765,26 @@ public sealed class Snelheidsijking
         // uit. De optrekvertraging (eerste secties langzamer) valt er zo buiten.
         if (rit.Metingen.Count > 0)
         {
-            double max = rit.Metingen.Max(x => x.CmPerSeconde);
-            int van = rit.Metingen.FindIndex(x => x.CmPerSeconde >= 0.9 * max);
-            // De eerste gemeten sectie ligt direct na de aanloop; in de simulatie was die steeds een paar procent te langzaam. Bij 3 of meer secties niet meetellen.
-            if (rit.Metingen.Count >= 3) van = Math.Max(van, 1);
-            var venster = rit.Metingen.Skip(van).ToList();
+            var venster = IjkResultaat.OpSnelheid(rit.Metingen);
             double lengte = venster.Sum(x => Sectie(x.Melder).LengteCm), sec = venster.Sum(x => x.Seconden);
             rit.CmPerSeconde = sec > 0 ? Math.Round(lengte / sec, 2) : null;
             rit.Stabiel = venster.Count >= 2;
         }
-        // WAT: wachten tot de loc stilstaat en kijken of hij na het stopcommando nog secties binnenreed (remweg).
-        int nNaStop = Binnen();
+        if (rit.AfremmenTeKort)
+        {
+            // over de afremsectie op volle snelheid zou de loc L/v doen; minder dan 1,5x zo lang = nauwelijks afgeremd
+            double vol = rit.CmPerSeconde is double v && v > 0 ? Sectie(rit.StopBijMelder).LengteCm / v : double.MaxValue;
+            rit.AfremmenTeKort = rit.SecondenAfremsectie < 1.5 * vol;
+            if (rit.AfremmenTeKort) _log.Waarschuwing($"De loc remde in de afremsectie (melder {rit.StopBijMelder}) nauwelijks af voordat hij de laatste sectie inreed.");
+        }
         await WachtTotStil(TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(30), token);
-        rit.NaStopIngereden = BinnenVanaf(nNaStop).Select(x => x.Melder).Where(m => volg.IndexOf(m) > volg.IndexOf(rit.StopBijMelder) && rit.StopBijMelder != 0).Distinct().ToList();
-        if (rit.NaStopIngereden.Count > 0) _log.Waarschuwing($"Na het stopcommando bij melder {rit.StopBijMelder} reed de loc nog {string.Join(", ", rit.NaStopIngereden)} binnen (remweg).");
         // kruipsnelheid onthouden als dit de kruipstap was
         if (stap == _ins.Kruipstap && rit.CmPerSeconde is double kv) _kruipCmPerS = kv;
         return rit;
     }
 
-    /// <summary>WAT: laat de loc op de kruipstap naar het eind van het traject rijden (in <paramref name="vooruit"/>) en daar op <see cref="IjkInstellingen.MargeCm"/>
-    /// van het eind stoppen, zodat de volgende rit (andersom) de volle lengte heeft. Onderweg wordt de kruipsnelheid gemeten.</summary>
+    /// <summary>WAT: laat de loc op de kruipstap naar het eind van het traject rijden (in <paramref name="vooruit"/>) ; in de voorlaatste sectie
+    /// afremmen en bij het inrijden van de laatste sectie direct stoppen (BUG #443), zodat de volgende rit (andersom) de volle lengte heeft. Onderweg wordt de kruipsnelheid gemeten.</summary>
     private async Task Parkeer(bool vooruit, CancellationToken token)
     {
         var volg = Volgorde(vooruit);
@@ -731,12 +810,11 @@ public sealed class Snelheidsijking
                 if (sec > 0) _kruipCmPerS = Sectie(volg[vorigePos]).LengteCm / sec;
             }
             vorigeTijd = b.Value.Tijd; vorigePos = bp;
-            Rij(_ins.Kruipstap, vooruit, dichtbij: true);
+            // Marco 29-11 11:25: in de voorlaatste sectie langzaam afremmen, in de laatste sectie direct stoppen (niet meer doorkruipen naar het stootjuk).
             if (bp >= eind) break;
+            if (bp == eind - 1) { Rij(_huidigeStap, vooruit, dichtbij: true); StartAfremmen(ParkeerStap); }
+            else Rij(_huidigeStap, vooruit, dichtbij: true);
         }
-        // WAT: nog een stukje doorkruipen zodat de kop op 'marge' van het eind staat (alleen als de kruipsnelheid bekend is).
-        double rest = Sectie(volg[eind]).LengteCm - _ins.MargeCm;
-        if (_kruipCmPerS is double kv && kv > 0 && rest > 0) await _klok.Wacht(TimeSpan.FromSeconds(rest / kv), token);
         Rij(0, vooruit, urgent: true);
         await WachtTotStil(TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(10), token);
     }
