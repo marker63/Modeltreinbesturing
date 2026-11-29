@@ -3920,6 +3920,75 @@ public static class Tests
         Eis(k.AdressenZonderEffect is not null, "kaart geladen");
     }
 
+    /// <summary>BUG #449: een Modeltreinbesturing-project (JSON met $id/$ref) lezen voor zover de import het nodig heeft: blokken, melders,
+    /// meldervolgordes en relaties. Alleen voor de tests (het echte laden zit in ProjectOpslag, dat hier niet compileert).</summary>
+    internal static BlokBeheerder LaadProjectBlokken449(string pad)
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(pad));
+        var ids = new Dictionary<string, System.Text.Json.JsonElement>();
+        void Loop(System.Text.Json.JsonElement e)
+        {
+            if (e.ValueKind == System.Text.Json.JsonValueKind.Object) { if (e.TryGetProperty("$id", out var id)) ids[id.GetString()!] = e; foreach (var p in e.EnumerateObject()) Loop(p.Value); }
+            else if (e.ValueKind == System.Text.Json.JsonValueKind.Array) foreach (var x in e.EnumerateArray()) Loop(x);
+        }
+        Loop(doc.RootElement);
+        System.Text.Json.JsonElement R(System.Text.Json.JsonElement e) => e.ValueKind == System.Text.Json.JsonValueKind.Object && e.TryGetProperty("$ref", out var r) ? ids[r.GetString()!] : e;
+        IEnumerable<System.Text.Json.JsonElement> W(System.Text.Json.JsonElement e) { e = R(e); return e.ValueKind == System.Text.Json.JsonValueKind.Array ? e.EnumerateArray().Select(R) : e.TryGetProperty("$values", out var v) ? v.EnumerateArray().Select(R) : Enumerable.Empty<System.Text.Json.JsonElement>(); }
+        var bb = new BlokBeheerder();
+        var perId = new Dictionary<string, Blok>();
+        foreach (var be in W(doc.RootElement.GetProperty("Blokken")))
+        {
+            var b = new Blok { Nummer = be.GetProperty("Nummer").GetInt32(), Type = (BlokType)be.GetProperty("Type").GetInt32() };
+            foreach (var m in W(be.GetProperty("Bezetmeldpunten"))) b.Bezetmeldpunten.Add(new Bezetmeldpunt { MeldernNummer = m.GetProperty("MeldernNummer").GetInt32(), Rol = (BezetmeldpuntRol)m.GetProperty("Rol").GetInt32() });
+            bb.Blokken.Add(b); perId[be.GetProperty("$id").GetString()!] = b;
+        }
+        Blok BlokVan(System.Text.Json.JsonElement e) { e = R(e); return perId[e.GetProperty("$id").GetString()!]; }
+        foreach (var be in W(doc.RootElement.GetProperty("Blokken")))
+        {
+            var b = perId[be.GetProperty("$id").GetString()!];
+            if (be.TryGetProperty("RichtingsBezetmeldingen", out var rbs))
+                foreach (var rb in W(rbs))
+                    b.RichtingsBezetmeldingen.Add(new RichtingsBezetmelding { VanBlok = BlokVan(rb.GetProperty("VanBlok")), MeldernNummers = W(rb.GetProperty("MeldernNummers")).Select(x => x.GetInt32()).ToList(), AutomatischGeleerd = rb.TryGetProperty("AutomatischGeleerd", out var ag) && ag.GetBoolean() });
+        }
+        foreach (var re in W(doc.RootElement.GetProperty("Relaties")))
+        {
+            var r = bb.LegRelatieVast(BlokVan(re.GetProperty("Van")), BlokVan(re.GetProperty("Naar")));
+            if (r is null) continue;
+            if (re.TryGetProperty("RijrichtingVooruit", out var rv) && rv.ValueKind != System.Text.Json.JsonValueKind.Null) r.RijrichtingVooruit = rv.GetBoolean();
+            if (re.TryGetProperty("Keer", out var k)) r.Keer = k.GetBoolean();
+        }
+        return bb;
+    }
+
+    /// <summary>BUG #449: Marco's project van 11-11 met de baankaart van 29-11 18:43: de gedeelde melder 24 als aankomst, de onzinvolgorde van blok 4
+    /// naar zichzelf, de relaties 7 <-> 1 en 'keren' op het rondje worden gemeld; Marco's eigen volgordes blijven staan.</summary>
+    static void Import449Test()
+    {
+        var dir = Path.Combine(AppContext.BaseDirectory, "testdata");
+        var bb = LaadProjectBlokken449(Path.Combine(dir, "project_marco_2026-11-11_0852.json"));
+        var kaart = Laad("baankaart_2026-11-29_1843.json");
+        var b3 = bb.Blokken.First(b => b.Nummer == 3); var b4 = bb.Blokken.First(b => b.Nummer == 4);
+        var res = new BaankaartImporter { BeideRichtingen = true }.Importeer(kaart, bb);
+        string M(string s) => string.Join(" | ", res.Meldingen.Select(m => m.Omschrijving).Where(x => x.Contains(s)));
+        Eis(M("Blok 3, van blok 4: de volgorde 24 begint met melder 24").Contains("melder 5 of 14"), "import #449: 'van 4 naar 3' begint met de gedeelde melder 24, ingang 5 of 14 gemeld");
+        Eis(b3.RichtingsBezetmeldingen.First(r => r.VanBlok == b4).MeldernNummers.SequenceEqual(new[] { 24 }), "import #449: Marco's eigen volgorde [24] niet overschreven");
+        Eis(!b4.RichtingsBezetmeldingen.Any(r => r.VanBlok == b4), "import #449: geleerde volgorde van blok 4 naar zichzelf weggehaald");
+        Eis(M("Relatie 7 -> 1").Length > 0 && M("Relatie 5 -> 4 staat op 'keren'").Length > 0, "import #449: relatie 7->1 en 'keren' 5->4 gemeld");
+    }
+
+    /// <summary>BUG #449: IMPORT449=project.json,baankaart.json = de import naspelen zoals Marco hem deed en alles tonen.</summary>
+    internal static void Import449(string project, string kaartPad)
+    {
+        var bb = LaadProjectBlokken449(project);
+        var kaart = Baankaart.VanJson(File.ReadAllText(kaartPad))!;
+        var res = new BaankaartImporter { BeideRichtingen = true }.Importeer(kaart, bb);
+        Console.WriteLine($"nieuw {res.NieuweBlokken.Count} blokken, {res.ToegevoegdeMelders.Count} melders, {res.NieuweRelaties.Count} relaties, {res.IngevuldeRichtingen} richtingen, {res.GecorrigeerdeVolgordes} volgordes");
+        foreach (var m in res.Meldingen) Console.WriteLine($"  [{m.Ernst}] {m.Omschrijving}");
+        foreach (var b in bb.Blokken.OrderBy(x => x.Nummer))
+            Console.WriteLine($"  blok {b.Nummer} ({b.Type}): {string.Join(",", b.Bezetmeldpunten.Select(p => p.MeldernNummer))}  | {string.Join("; ", b.RichtingsBezetmeldingen.Select(r => $"van {r.VanBlok.Nummer}: {string.Join("-", r.MeldernNummers)}{(r.AutomatischGeleerd ? "*" : "")}"))}");
+        foreach (var r in bb.Relaties) Console.WriteLine($"  {r.Van.Nummer} -> {r.Naar.Nummer} {(r.RijrichtingVooruit is bool v ? (v ? "V" : "A") : "?")}{(r.Keer ? " keer" : "")}");
+    }
+
     static Baankaart Laad(string f) => Baankaart.VanJson(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "testdata", f)))!;
 
     // Rijregelaar (Marco 29-11): handbediening met schuifregelaar en locfuncties, elk commando naar alle Dinamo-blokken.
@@ -4207,6 +4276,7 @@ public static class Tests
         if (Environment.GetEnvironmentVariable("MARCO2_HERVAT") == "1") { Marco2HervatBench(double.Parse(Environment.GetEnvironmentVariable("MARCO_MIN") ?? "40"), start: int.Parse(Environment.GetEnvironmentVariable("MARCO2_START") ?? "13"), realistisch: Environment.GetEnvironmentVariable("MARCO2_HERVAT_REALISTISCH") == "1"); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO_HERVAT") == "1") { foreach (var mn in (Environment.GetEnvironmentVariable("MARCO_MIN") ?? "40").Split(',')) MarcoHervatBench(double.Parse(mn)); return 0; }
         if (Environment.GetEnvironmentVariable("ALLEEN_IJK") == "1") { SnelheidsijkingTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
+        if (Environment.GetEnvironmentVariable("IMPORT449") is { Length: > 0 } i449) { var d = i449.Split(','); Import449(d[0], d[1]); return 0; }
         if (Environment.GetEnvironmentVariable("ALLEEN_434") == "1") { TweedeTrajectTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_382") == "1") { SpookmelderTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_MATRIX") == "1") { StapMatrixTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
@@ -4388,6 +4458,7 @@ public static class Tests
         WisselstratenTest();
 
         TweedeTrajectTest();
+        Import449Test();
         SnelheidsijkingTest();
         RijregelaarTest();
         Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)");

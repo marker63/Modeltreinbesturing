@@ -3231,6 +3231,36 @@ public partial class TreinrouteWindow : Window
             }
 
             var trein = _actieveTreinen.FirstOrDefault(t => t.WachtOpMeldernNummer == meldernummer);
+            // WAT (BUG #449): een melder van het blok waar de trein heen rijdt, maar niet de melder waarop gewacht wordt, telt als aankomst
+            // (de trein kwam via een andere ingang binnen). Een melder van het blok waar de trein nog in staat, telt als voortgang: de wachttijd
+            // begint dan opnieuw. WAAROM (Marco 29-11 18:58, hardwarelog 18:50-18:54): (1) blok 4 -> 5: de loc reed 16 -> 15 -> 8, maar het programma
+            // wachtte alleen op melder 17 van blok 5 en gaf na 30 s "staat stil in blok 4" terwijl de loc gewoon reed (blok 4 is lang, het optrekken
+            // duurde 14 s); (2) blok 4 -> 3: het project had voor "van 4 naar 3" de volgorde [24] onthouden, de loc kwam via 16 -> 5 binnen; de aankomst
+            // werd niet herkend en de loc reed heel blok 3 door tot 21 (noodstop "spookmelding blok 7").
+            if (trein is null)
+            {
+                Blok? Bestemming449(RijdendeTrein t) => t.Route.Automatisch
+                    ? t.GereserveerdVolgendBlok
+                    : (t.GebeurtenisIndex < t.Gebeurtenissen.Count ? t.Gebeurtenissen[t.GebeurtenisIndex].Blok : null);
+                bool InBlok449(Blok? b) => b != null && b.Bezetmeldpunten.Any(m => m.MeldernNummer == meldernummer);
+                var andereIngang = _actieveTreinen.FirstOrDefault(t => t.WachtOpMeldernNummer != null && !t.Vastgelopen
+                    && InBlok449(Bestemming449(t)) && !InBlok449(t.HuidigBlok)
+                    && Bestemming449(t)!.Bezetmeldpunten.Any(m => m.MeldernNummer == t.WachtOpMeldernNummer));
+                if (andereIngang != null)
+                {
+                    Log($"[Route '{andereIngang.Route.Omschrijving}'] Melder {meldernummer} hoort bij blok {Bestemming449(andereIngang)!.Nummer} waar de trein heen rijdt (gewacht werd op melder {andereIngang.WachtOpMeldernNummer}): de trein kwam via een andere ingang binnen - geldt als aankomst (BUG #449, nog niet getest op de baan).");
+                    trein = andereIngang;
+                }
+                else
+                {
+                    foreach (var t in _actieveTreinen.Where(t => t.WachtOpMeldernNummer != null && !t.Vastgelopen && InBlok449(t.HuidigBlok)))
+                    {
+                        t.Timer?.Stop();
+                        t.Timer?.Start();
+                        Log($"[Route '{t.Route.Omschrijving}'] Melder {meldernummer} van het huidige blok {t.HuidigBlok!.Nummer} bezet: de trein rijdt nog, de wachttijd voor melder {t.WachtOpMeldernNummer} begint opnieuw (BUG #449, nog niet getest op de baan).");
+                    }
+                }
+            }
             if (trein is null)
             {
                 // GEVONDEN GAT (zie MeldTreinVastgelopen voor de volledige toelichting): een
@@ -4911,6 +4941,14 @@ public partial class TreinrouteWindow : Window
         var rit = _actieveTreinen.FirstOrDefault(t => t.Trein == trein);
         if (rit is null) return $"'{trein.Omschrijving}' rijdt op dit moment geen route.";
         rit.Timer?.Stop();
+        // BUG #449 (Marco 29-11 19:00 "ook blok 5 blijft als gereserveerd staan terwijl er niets is"): bij automatisch rijden staat het al
+        // gekozen volgende blok niet in rit.Pad (dat komt er pas bij aankomst in), dus het bleef gereserveerd. Hetzelfde gat was in StopTrein al
+        // gedicht; hier nog niet.
+        if (rit.GereserveerdVolgendBlok != null)
+        {
+            _blokBeheerder.ZetGereserveerd(rit.GereserveerdVolgendBlok, false);
+            rit.GereserveerdVolgendBlok = null;
+        }
         foreach (var blok in rit.Pad)
         {
             if (_blokBeheerder.IsGereserveerd(blok)) _blokBeheerder.ZetGereserveerd(blok, false);

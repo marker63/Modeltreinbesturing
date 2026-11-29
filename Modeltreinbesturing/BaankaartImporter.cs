@@ -25,7 +25,9 @@ public class BaankaartImporter
         public List<BlokRelatie> NieuweRelaties { get; } = new();
         public int IngevuldeRichtingen { get; set; }
         public List<BaanControleMelding> Meldingen { get; } = new();
-        public bool IsLeeg => NieuweBlokken.Count == 0 && ToegevoegdeMelders.Count == 0 && NieuweRelaties.Count == 0 && IngevuldeRichtingen == 0;
+        /// <summary>BUG #449: automatisch geleerde meldervolgordes die door de import gecorrigeerd zijn.</summary>
+        public int GecorrigeerdeVolgordes { get; set; }
+        public bool IsLeeg => NieuweBlokken.Count == 0 && ToegevoegdeMelders.Count == 0 && NieuweRelaties.Count == 0 && IngevuldeRichtingen == 0 && GecorrigeerdeVolgordes == 0;
     }
 
     /// <summary>true (standaard): voor elke gereden overgang ook de relatie in de gereden richting,
@@ -206,6 +208,65 @@ public class BaankaartImporter
                 if (volgorde.Count != meldersVanBlok.Count) continue; // onvolledig: laat de standaardvolgorde gelden
                 if (blok.RichtingsBezetmeldingen.Any(x => x.VanBlok == rel.Van)) continue;
                 blok.RichtingsBezetmeldingen.Add(new RichtingsBezetmelding { VanBlok = rel.Van, MeldernNummers = volgorde });
+            }
+        }
+
+        // ---- BUG #449: een automatisch geleerde volgorde "van een blok naar zichzelf" is onzin (in het project van Marco: blok 4 van blok 4: 15) ----
+        foreach (var blok in bb.Blokken)
+            foreach (var rb in blok.RichtingsBezetmeldingen.Where(r => r.VanBlok == blok && r.AutomatischGeleerd).ToList())
+            {
+                blok.RichtingsBezetmeldingen.Remove(rb);
+                res.GecorrigeerdeVolgordes++;
+                res.Meldingen.Add(new BaanControleMelding("Waarschuwing", $"Blok {blok.Nummer}: de automatisch geleerde volgorde 'van blok {blok.Nummer} (zichzelf)': {string.Join("-", rb.MeldernNummers)} is weggehaald (BUG #449)."));
+            }
+
+        // ---- BUG #449: relaties in het project die de verkenning nooit gereden heeft, en 'keren' op een relatie waar de loc gewoon doorreed ----
+        foreach (var rel in bb.Relaties)
+        {
+            var vanM = rel.Van.Bezetmeldpunten.Select(p => p.MeldernNummer).ToHashSet();
+            var naarM = rel.Naar.Bezetmeldpunten.Select(p => p.MeldernNummer).ToHashSet();
+            bool gezien = kaart.Overgangen.Any(o => (vanM.Contains(o.Van) && naarM.Contains(o.Naar) && !vanM.Contains(o.Naar)) || (vanM.Contains(o.Naar) && naarM.Contains(o.Van) && !vanM.Contains(o.Van)));
+            bool kaartDekt = vanM.Concat(naarM).All(m => kaart.Melders.Any(k => k.Nummer == m));
+            if (!gezien && kaartDekt && kaart.Voltooid)
+                res.Meldingen.Add(new BaanControleMelding("Waarschuwing", $"Relatie {rel.Van.Nummer} -> {rel.Naar.Nummer}: de (voltooide) verkenning heeft nooit een melder van blok {rel.Van.Nummer} direct gevolgd door een melder van blok {rel.Naar.Nummer} gezien. Bestaat deze verbinding wel? Een rit over deze relatie wacht anders op een aankomst die niet komt (BUG #449)."));
+        }
+        foreach (var rel in bb.Relaties.Where(r => r.Keer && r.Naar.Type != BlokType.Kopspoor))
+        {
+            var naar = rel.Naar.Bezetmeldpunten.Select(p => p.MeldernNummer).ToHashSet();
+            var verder = bb.Relaties.Where(r => r.Van == rel.Naar && r.Naar != rel.Van).Select(r => r.Naar.Nummer).ToList();
+            if (verder.Count > 0)
+                res.Meldingen.Add(new BaanControleMelding("Info", $"Relatie {rel.Van.Nummer} -> {rel.Naar.Nummer} staat op 'keren', maar vanuit blok {rel.Naar.Nummer} kan de trein verder naar blok {string.Join("/", verder)} (geen kopspoor). Klopt 'keren' hier? (BUG #449)"));
+        }
+
+        // ---- BUG #449: bestaande meldervolgordes die met een gedeelde melder beginnen ----
+        // WAT: een volgorde "van blok A naar blok B" waarvan de eerste melder (het aankomstsignaal) ook bij blok A hoort, kan de aankomst in B
+        // niet laten zien: die melder is al bezet als de trein nog in A staat. Volgens de baankaart komt de trein dan via een andere melder binnen.
+        // Een automatisch geleerde volgorde wordt vervangen door die van de kaart; een volgorde die de gebruiker zelf heeft ingevoerd blijft staan
+        // en wordt alleen gemeld. WAAROM (Marco 29-11 18:58, rit 18:53 blok 4 -> 3): de volgorde [24] (24 hoort ook bij blok 4) gaf geen aankomst;
+        // de loc reed via 16 -> 5 blok 3 binnen en heel blok 3 door tot 21 (noodstop).
+        foreach (var blok in bb.Blokken)
+        {
+            var meldersVanBlok = blok.Bezetmeldpunten.Select(p => p.MeldernNummer).ToList();
+            foreach (var rb in blok.RichtingsBezetmeldingen.ToList())
+            {
+                if (rb.VanBlok is null || rb.MeldernNummers.Count == 0) continue;
+                var vanMelders = rb.VanBlok.Bezetmeldpunten.Select(p => p.MeldernNummer).ToHashSet();
+                if (!vanMelders.Contains(rb.MeldernNummers[0])) continue;
+                var ingangen = kaart.Overgangen
+                    .SelectMany(o => new[] { (Van: o.Van, Naar: o.Naar), (Van: o.Naar, Naar: o.Van) })
+                    .Where(o => vanMelders.Contains(o.Van) && meldersVanBlok.Contains(o.Naar) && !vanMelders.Contains(o.Naar))
+                    .Select(o => o.Naar).Distinct().OrderBy(x => x).ToList();
+                string waar = ingangen.Count > 0 ? $"volgens de baankaart komt de trein binnen via melder {string.Join(" of ", ingangen)}" : "de baankaart kent geen andere ingang";
+                if (rb.AutomatischGeleerd && ingangen.Count == 1 && VanafIngang(meldersVanBlok, ingangen[0], kaart) is { } nieuw && nieuw.Count == meldersVanBlok.Count)
+                {
+                    res.Meldingen.Add(new BaanControleMelding("Waarschuwing", $"Blok {blok.Nummer}, van blok {rb.VanBlok.Nummer}: de automatisch geleerde volgorde {string.Join("-", rb.MeldernNummers)} begint met melder {rb.MeldernNummers[0]}, die ook bij blok {rb.VanBlok.Nummer} hoort; {waar}. Vervangen door {string.Join("-", nieuw)} (BUG #449, nog niet getest op de baan)."));
+                    // een nieuw object (niet het bestaande aanpassen), zodat 'terugdraaien' (Momentopname) de oude volgorde terugzet
+                    int i449 = blok.RichtingsBezetmeldingen.IndexOf(rb);
+                    blok.RichtingsBezetmeldingen[i449] = new RichtingsBezetmelding { VanBlok = rb.VanBlok, MeldernNummers = nieuw, AutomatischGeleerd = true, MagOmlopen = rb.MagOmlopen, AlternatieveStopplaats = rb.AlternatieveStopplaats };
+                    res.GecorrigeerdeVolgordes++;
+                }
+                else
+                    res.Meldingen.Add(new BaanControleMelding("Waarschuwing", $"Blok {blok.Nummer}, van blok {rb.VanBlok.Nummer}: de volgorde {string.Join("-", rb.MeldernNummers)} begint met melder {rb.MeldernNummers[0]}, die ook bij blok {rb.VanBlok.Nummer} hoort, dus de aankomst is daaraan niet te zien; {waar}. Pas dit aan in Onderhouden blokken (BUG #449). Tijdens een rit telt een melder van blok {blok.Nummer} nu ook als aankomst."));
             }
         }
 

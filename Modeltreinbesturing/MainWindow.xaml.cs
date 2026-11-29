@@ -1688,6 +1688,20 @@ public partial class MainWindow : Window
         }
 
         string samenvatting = $"{res.NieuweBlokken.Count} nieuw(e) blok(ken), {res.ToegevoegdeMelders.Count} melder(s) toegevoegd, {res.NieuweRelaties.Count} nieuwe relatie(s), {res.IngevuldeRichtingen} rijrichting(en) ingevuld.";
+        // BUG #449 (Marco 29-11 18:59 "hopelijk heb je ook een log gemaakt van het importeren"): alles van de import ook in een logbestand
+        // (Logs\importlog_...txt), zodat achteraf te zien is welk bestand in welk project geïmporteerd is en wat er veranderd is.
+        ImportLog449($"Baankaart: {bestand} (gemaakt {kaart.Datum:dd-MM-yyyy HH:mm}, {(kaart.Voltooid ? "voltooid" : "NIET voltooid")}, {kaart.Melders.Count} melders, {kaart.Wissels.Count} wissels){(uitOverdracht ? " - klaargezet door de Baanverkenner" : "")}");
+        ImportLog449($"Project: {HuidigProject.Pad ?? "(niet opgeslagen)"}; beide richtingen: {(beide == MessageBoxResult.Yes ? "ja" : "nee")}");
+        ImportLog449($"Resultaat: {samenvatting}");
+        foreach (var b in res.NieuweBlokken) ImportLog449($"  nieuw blok {b.Nummer}: melders {string.Join(", ", b.Bezetmeldpunten.Select(p => p.MeldernNummer))}");
+        // BUG #449: de vergelijking van kaart en project (anders een aparte knop) meteen meenemen, in het venster en in het log
+        try { res.Meldingen.AddRange(new BaankaartVergelijker().Vergelijk(kaart, _beheerder, _baanBeheerder).Select(m => m with { Omschrijving = "Vergelijking: " + m.Omschrijving })); }
+        catch (Exception ex) { ImportLog449("Vergelijking mislukt: " + ex.Message); }
+        foreach (var m in res.Meldingen) ImportLog449($"  [{m.Ernst}] {m.Omschrijving}");
+        ImportLog449("Blokken na de import:");
+        foreach (var b in _beheerder.Blokken.OrderBy(x => x.Nummer))
+            ImportLog449($"  blok {b.Nummer} ({b.Type}): melders {string.Join(", ", b.Bezetmeldpunten.Select(p => p.MeldernNummer))}; volgorde per ingang: {string.Join("; ", b.RichtingsBezetmeldingen.Select(r => $"van {r.VanBlok?.Nummer.ToString() ?? "?"}: {string.Join("-", r.MeldernNummers)}"))}");
+        foreach (var r in _beheerder.Relaties) ImportLog449($"  relatie {r.Van.Nummer} -> {r.Naar.Nummer}: {(r.RijrichtingVooruit is bool v ? (v ? "vooruit" : "achteruit") : "richting onbekend")}{(r.Keer ? ", keren" : "")}");
         var dialoog = new BaanControleDialog("Baankaart importeren",
             $"Resultaat voor '{System.IO.Path.GetFileName(bestand)}': {samenvatting} Hierna kun je kiezen of je dit wilt behouden.",
             res.Meldingen) { Owner = this };
@@ -1704,10 +1718,12 @@ public partial class MainWindow : Window
             "Baankaart importeren", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (antw != MessageBoxResult.Yes)
         {
+            ImportLog449("De gebruiker koos Nee: alles teruggedraaid.");
             momentopname.Herstel(_beheerder);
             Redraw();
             return;
         }
+        ImportLog449("De gebruiker koos Ja: de wijzigingen zijn behouden (nog niet opgeslagen; daarvoor Opslaan).");
 
         if (uitOverdracht) Baanverkenner.Kern.BaankaartOverdracht.MarkeerVerwerkt();
 
@@ -1747,6 +1763,24 @@ public partial class MainWindow : Window
         if (slot.Count > 0) MessageBox.Show(this, string.Join("\n\n", slot) + "\n\nNIET getest op de baan.", "Baankaart importeren", MessageBoxButton.OK, MessageBoxImage.Information);
         WisselstratenImporteren(kaart);
         WisselstratenCorrigeren(kaart);
+    }
+
+    private string? _importLogPad449;
+    /// <summary>WAT: schrijft een regel in het importlogboek (Logs\importlog_datum_tijd.txt, één bestand per import).
+    /// WAAROM (BUG #449): de import toonde alleen dialogen; achteraf was niet te zien wat er gebeurd was.</summary>
+    private void ImportLog449(string regel)
+    {
+        try
+        {
+            if (_importLogPad449 is null || !System.IO.File.Exists(_importLogPad449) || (DateTime.Now - System.IO.File.GetCreationTime(_importLogPad449)).TotalMinutes > 30)
+            {
+                string map = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Modeltreinbesturing", "Logs");
+                System.IO.Directory.CreateDirectory(map);
+                _importLogPad449 = System.IO.Path.Combine(map, $"importlog_{DateTime.Now:yyyy-MM-dd_HHmmss}.txt");
+            }
+            System.IO.File.AppendAllText(_importLogPad449, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {regel}{Environment.NewLine}");
+        }
+        catch { /* een log mag de import nooit laten mislukken */ }
     }
 
     /// <summary>BUG #163: bestaande wisselstraten naast de kaart leggen. Alleen bewezen kortsluitstanden worden omgezet en ontbrekende

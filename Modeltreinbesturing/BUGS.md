@@ -3999,3 +3999,21 @@ Simulatie module 2: gelijk aan #419.
   per blok: werd alleen een buurmelder even bezet en weer vrij (tot 5 s na het stoppen) en is daarna niets bezet, dan staat de loc op de oude melder.
 - Simulatie (nieuw: MARCO2_HERVAT_STIL=1 = Dinamo beantwoordt na hervatten de standvraag niet, langzamere loc; MARCO_MIN=15): start 13 zoeken per blok 17 -> 3 keer,
   loc zoeken 30 -> 2 keer; start 25 nu voltooid (was niet af). Nog niet getest op de baan.
+
+## #449 Modeltreinbesturing na import van de baankaart: loc "staat stil", rijdt door tot een noodstop, blok blijft gereserveerd (Marco 29-11 18:58-19:06)
+- Marco: "loc rijdt steeds een stukje maar in het volgende blok ben ik hem kwijt of hij rijdt ineens niet meer", "hopelijk heb je ook een log gemaakt van het
+  importeren", "ook blok 5 blijft als gereserveerd staan terwijl er niets is". Geïmporteerd in het project backup_2026-11-11_085244.json (de import veranderde daarin
+  alleen 5 rijrichtingen; het project houdt Marco's indeling met melder 24 in blok 3, 4 en 7).
+- Hardwarelog 18:50-18:55: (1) blok 4 -> 5: de loc reed 16 -> 15 -> 8, het programma wachtte alleen op melder 17 en gaf na 30 s "staat stil in blok 4";
+  (2) blok 4 -> 3: gewacht op melder 24 (volgorde "van 4 naar 3" = [24], ingevoerd), de loc kwam via 16 -> 5 binnen, reed heel blok 3 door tot 21: noodstop
+  "spookmelding blok 7"; (3) blok 7 -> 3: kortsluiting in blok 8 (kruiswissel) met de wisselstraat 7 -> 3 = kruiswissel (1,1), terwijl de verkenner (#445,
+  log 16:00:31) bewees dat 21 achteruit met motor 13 afbuigend kortsluiting geeft en met 13 rechtdoor naar 24 gaat (zie KRUISWISSEL.md: veldgetest op 10-10, vóór
+  de ontdekkingen over de aansluiting); (4) na "reservering opheffen" bleef het al gekozen volgende blok (5) gereserveerd.
+- Opgelost (rijden): een melder van het blok waar de trein heen rijdt (die niet ook bij het huidige blok hoort) telt als aankomst, ook als er op een andere melder
+  gewacht werd; een melder van het huidige blok telt als voortgang en laat de wachttijd opnieuw beginnen; "reservering opheffen" geeft ook het al gekozen
+  volgende blok vrij. Niet gecompileerd hier (WPF). Nog niet getest op de baan.
+- Opgelost (import): importlogboek in Logs\importlog_datum_tijd.txt (bestand, project, resultaat, meldingen, blokken en relaties na de import, Ja/Nee); de
+  vergelijking kaart/project gaat automatisch mee; nieuwe meldingen: een volgorde die begint met een melder die ook bij het vertrekblok hoort (met de ingang
+  volgens de kaart; automatisch geleerde worden vervangen, ingevoerde alleen gemeld), een geleerde volgorde van een blok naar zichzelf (weggehaald), relaties
+  die de voltooide verkenning nooit reed (7 <-> 1), en 'keren' op een relatie waar de trein verder kan (5->4, 6->5, 7->6). Test met Marco's project en de kaart
+  van 18:43 (testdata). Open: de kruiswisselstand van wisselstraat 7 -> 3 (en 3 -> 7) - zie punt (3).
