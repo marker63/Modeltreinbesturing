@@ -10,9 +10,9 @@ namespace Baanverkenner.Kern;
 //
 //  WAT: de loc rijdt heen en weer over een recht stuk baan (het ijktraject) waarvan de gebruiker per sectie de lengte heeft opgegeven.
 //  Per rijstap wordt gemeten hoe lang de loc over elke sectie doet; lengte / tijd = snelheid. Standaard (Marco 29-11 10:43, zoals hij het in Koploper
-//  doet): beginnen bij stap 6, dan omlaag tot de loc op schaal 10 km/h of langzamer rijdt (stap 1 is vaak zo laag dat de loc niet rijdt), daarna omhoog
+//  doet): beginnen bij stap 6, dan omlaag tot de loc op schaal 10 km/u of langzamer rijdt (stap 1 is vaak zo laag dat de loc niet rijdt), daarna omhoog
 //  tot de hoogste stap. Of zelf een lijst opgeven (bijv. 14-28).
-//  Het resultaat is per stap de snelheid in cm/s (vooruit en achteruit) en omgerekend naar km/h op schaal (standaard 1:87).
+//  Het resultaat is per stap de snelheid in cm/s (vooruit en achteruit) en omgerekend naar km/u op schaal (standaard 1:87).
 //  WAAROM: Modeltreinbesturing moet later weten hoe snel een loc bij elke stap rijdt, om op tijd te kunnen afremmen en netjes voor
 //  een sein of stootjuk te stoppen.
 //
@@ -50,13 +50,13 @@ public sealed class IjkInstellingen
     /// <summary>De te meten rijstappen in volgorde, bijv. "14-28" of "14-28,2-13".</summary>
     public string Stappen { get; set; } = "14-28";
     /// <summary>Automatische volgorde (Marco 29-11 10:43, werkwijze uit Koploper): beginnen bij <see cref="BeginStap"/> (die rijdt zeker), dan stap voor stap
-    /// omlaag tot de loc op schaal <see cref="MinKmh"/> km/h of langzamer rijdt (of niet meer rijdt), daarna vanaf de beginstap omhoog tot de hoogste stap.
+    /// omlaag tot de loc op schaal <see cref="MinKmh"/> km/u of langzamer rijdt (of niet meer rijdt), daarna vanaf de beginstap omhoog tot de hoogste stap.
     /// WAAROM: stap 1 is bij veel decoders zo laag dat de loc niet rijdt; omlaag meten tot een bruikbare kruipsnelheid geeft meteen de laagste bruikbare stap.
     /// Uit = de stappen uit <see cref="Stappen"/> in die volgorde.</summary>
     public bool Automatisch { get; set; } = true;
     /// <summary>Automatisch: de stap waarmee begonnen wordt (standaard 6 bij 28 rijstappen).</summary>
     public int BeginStap { get; set; } = 6;
-    /// <summary>Automatisch: omlaag meten tot deze schaalsnelheid (km/h).</summary>
+    /// <summary>Automatisch: omlaag meten tot deze schaalsnelheid (km/u).</summary>
     public double MinKmh { get; set; } = 10;
     /// <summary>Automatisch: grootte van de stappen (1 bij 14/28 rijstappen; bij 126 rijstappen standaard 4).</summary>
     public int StapGrootte { get; set; } = 1;
@@ -101,7 +101,7 @@ public sealed class IjkInstellingen
         {
             if (BeginStap < 1 || BeginStap > maxStap) return $"De beginstap moet tussen 1 en {maxStap} liggen.";
             if (StapGrootte < 1 || StapGrootte > maxStap) return "De stapgrootte moet minstens 1 zijn.";
-            if (MinKmh < 0 || MinKmh > 300) return "De ondergrens moet tussen 0 en 300 km/h liggen.";
+            if (MinKmh < 0 || MinKmh > 300) return "De ondergrens moet tussen 0 en 300 km/u liggen.";
         }
         else if (StapLijst(maxStap).Count == 0) return $"Geef de te meten rijstappen op (1 t/m {maxStap}), bijv. 14-{maxStap}.";
         if (Kruipstap < 1 || Kruipstap > maxStap) return $"De kruipstap moet tussen 1 en {maxStap} liggen.";
@@ -180,7 +180,7 @@ public sealed class IjkStap
     /// <summary>Het meeste aantal secties dat de loc na het stopcommando nog binnenreed.</summary>
     public int NaStopSecties { get; set; }
     public string Opmerking { get; set; } = "";
-    /// <summary>km/h op schaal: cm/s x schaal x 0,036.</summary>
+    /// <summary>km/u op schaal: cm/s x schaal x 0,036.</summary>
     public double? KmhOpSchaal(int schaal) => Gemiddeld * schaal * 0.036;
 }
 
@@ -206,26 +206,29 @@ public sealed class IjkResultaat
     {
         var c = System.Globalization.CultureInfo.GetCultureInfo("nl-NL");
         string G(double? x, string f = "0.0") => x is double d ? d.ToString(f, c) : "-";
+        // Marco 29-11 11:07: "graag de snelheid in km/u tonen en niet in cm/s, dat zegt mij niet zo veel". Alles in km/u op schaal; cm/s blijft in de JSON.
+        double? K(double? cmPerS) => cmPerS * Schaal * 0.036;
         var sb = new StringBuilder();
         sb.AppendLine("SNELHEIDSIJKING");
         sb.AppendLine($"Loc {LocAdres} ({LocStappen} rijstappen), schaal 1:{Schaal}, {Datum:dd-MM-yyyy HH:mm}{(Afgebroken ? " - AFGEBROKEN" : "")}");
         sb.AppendLine($"Ijktraject: {string.Join(" - ", Traject.Select(s => $"{s.Melder} ({G(s.LengteCm, "0")} cm)"))}");
         sb.AppendLine();
-        sb.AppendLine("Stap | vooruit cm/s | achteruit cm/s | gemiddeld cm/s | km/h op schaal | opmerking");
+        sb.AppendLine($"Snelheden in km/u op schaal 1:{Schaal}.");
+        sb.AppendLine("Stap | vooruit km/u | achteruit km/u | gemiddeld km/u | opmerking");
         foreach (var s in Stappen.OrderBy(x => x.Stap))
-            sb.AppendLine($"{s.Stap,4} | {G(s.Vooruit),12} | {G(s.Achteruit),14} | {G(s.Gemiddeld),14} | {G(s.KmhOpSchaal(Schaal), "0"),14} | {s.Opmerking}");
+            sb.AppendLine($"{s.Stap,4} | {G(K(s.Vooruit), "0"),12} | {G(K(s.Achteruit), "0"),14} | {G(s.KmhOpSchaal(Schaal), "0"),14} | {s.Opmerking}");
         // WAT: per sectie de gemeten snelheid per rit, en een controle per sectie (Marco 29-11 10:46: "geef ook de gemeten snelheid per sectie weer, dan
         // kunnen we foutieve sectielengtes eruit filteren; ik denk dat er in sectie 132 een bedradingsfout zit").
         var secties = Traject.Select(x => x.Melder).ToList();
         if (Ritten.Count > 0)
         {
             sb.AppendLine();
-            sb.AppendLine("GEMETEN SNELHEID PER SECTIE (cm/s; - = niet gemeten, ! = melder meldde zich niet)");
+            sb.AppendLine("GEMETEN SNELHEID PER SECTIE (km/u op schaal; - = niet gemeten, ! = melder meldde zich niet)");
             sb.AppendLine("Stap | richting  | " + string.Join(" | ", secties.Select(m => $"{m,6}")) + " | rit");
             foreach (var r in Ritten)
             {
-                string Cel(int m) => r.Gemist.Contains(m) ? "!" : r.Metingen.FirstOrDefault(x => x.Melder == m) is { } mt ? mt.CmPerSeconde.ToString("0.0", c) : "-";
-                sb.AppendLine($"{r.Stap,4} | {(r.Vooruit ? "vooruit" : "achteruit"),-9} | " + string.Join(" | ", secties.Select(m => $"{Cel(m),6}")) + $" | {G(r.CmPerSeconde)}");
+                string Cel(int m) => r.Gemist.Contains(m) ? "!" : r.Metingen.FirstOrDefault(x => x.Melder == m) is { } mt ? K(mt.CmPerSeconde)!.Value.ToString("0", c) : "-";
+                sb.AppendLine($"{r.Stap,4} | {(r.Vooruit ? "vooruit" : "achteruit"),-9} | " + string.Join(" | ", secties.Select(m => $"{Cel(m),6}")) + $" | {G(K(r.CmPerSeconde), "0")}");
             }
             var analyse = SectieControle();
             if (analyse.Count > 0)
@@ -387,7 +390,7 @@ public sealed class Snelheidsijking
         try
         {
             _log.Stap($"Snelheidsijking loc {_locAdres}: traject {string.Join(" - ", _s.Select(x => x.Melder))}, " +
-                (_ins.Automatisch ? $"vanaf stap {_ins.BeginStap} omlaag tot {_ins.MinKmh:0} km/h op schaal, daarna omhoog tot stap {_locStappen}" : $"stappen {string.Join(",", _ins.StapLijst(_locStappen))}") + $", schaal 1:{_ins.Schaal}.");
+                (_ins.Automatisch ? $"vanaf stap {_ins.BeginStap} omlaag tot {_ins.MinKmh:0} km/u op schaal, daarna omhoog tot stap {_locStappen}" : $"stappen {string.Join(",", _ins.StapLijst(_locStappen))}") + $", schaal 1:{_ins.Schaal}.");
             await ZoekLoc(token);
             if (Plek() is null) throw new InvalidOperationException($"De loc is niet gevonden op het ijktraject: hij reed bij geen van de blokken {string.Join(", ", _s.Select(x => x.Blok).Where(b => b > 0).Distinct())} een van de melders {string.Join(", ", _s.Select(x => x.Melder))} in. Staat de loc op het ijktraject, en klopt het decoderadres?");
             // WAT: eerst naar het begin van het traject (achteruit), daar meten we ook de kruipsnelheid.
@@ -445,7 +448,7 @@ public sealed class Snelheidsijking
                                                        : $"Bij stap {stap} rijdt de loc niet: lager is niet gemeten.");
                         break;
                     }
-                    if (r.KmhOpSchaal(_ins.Schaal) <= _ins.MinKmh) { Resultaat.Opmerkingen.Add($"Stap {stap} = {r.KmhOpSchaal(_ins.Schaal):0} km/h op schaal (ondergrens {_ins.MinKmh:0} km/h): lager is niet gemeten."); break; }
+                    if (r.KmhOpSchaal(_ins.Schaal) <= _ins.MinKmh) { Resultaat.Opmerkingen.Add($"Stap {stap} = {r.KmhOpSchaal(_ins.Schaal):0} km/u op schaal (ondergrens {_ins.MinKmh:0} km/u): lager is niet gemeten."); break; }
                 }
                 // omhoog: vanaf de beginstap tot de hoogste stap (de hoogste altijd meten)
                 if (!gestopt)
@@ -532,7 +535,8 @@ public sealed class Snelheidsijking
         if (s.Gemiddeld is not null && !s.Stabiel) op.Add("nog niet op snelheid (optrekvertraging?)");
         if (s.NaStopSecties > 0) op.Add($"na stop nog {s.NaStopSecties} sectie(s) doorgerold");
         s.Opmerking = string.Join(", ", op);
-        _log.Info($"Stap {stap}: vooruit {s.Vooruit?.ToString("0.0") ?? "-"} cm/s, achteruit {s.Achteruit?.ToString("0.0") ?? "-"} cm/s = {s.KmhOpSchaal(_ins.Schaal)?.ToString("0") ?? "-"} km/h op schaal 1:{_ins.Schaal}{(s.Opmerking.Length > 0 ? " (" + s.Opmerking + ")" : "")}.");
+        double? K(double? v) => v * _ins.Schaal * 0.036;
+        _log.Info($"Stap {stap}: vooruit {K(s.Vooruit)?.ToString("0") ?? "-"} km/u, achteruit {K(s.Achteruit)?.ToString("0") ?? "-"} km/u, gemiddeld {s.KmhOpSchaal(_ins.Schaal)?.ToString("0") ?? "-"} km/u op schaal 1:{_ins.Schaal}{(s.Opmerking.Length > 0 ? " (" + s.Opmerking + ")" : "")}.");
         return s;
     }
 
@@ -580,7 +584,7 @@ public sealed class Snelheidsijking
     private void StopAlles(bool urgent) { try { if (_hw.Verbonden) Rij(0, _laatsteVooruit, urgent); } catch { } }
 
     /// <summary>WAT: hoe lang de loc over sectie <paramref name="melder"/> mag doen voordat we zeggen dat hij niet (meer) rijdt: minstens
-    /// <see cref="IjkInstellingen.MaxSecondenPerSectie"/>, en lang genoeg om de sectie met de helft van de ondergrens (km/h op schaal) af te leggen.
+    /// <see cref="IjkInstellingen.MaxSecondenPerSectie"/>, en lang genoeg om de sectie met de helft van de ondergrens (km/u op schaal) af te leggen.
     /// WAAROM (Marco 29-11 11:03: "ik zie alle bezetmelders wijzigen en jij zegt dat de loc bij stap 6 niet rijdt"): op stap 6 deed de loc ruim een
     /// minuut over sectie 140 (266 cm); na 60 s gaf de ijking op en noteerde 'rijdt niet', terwijl hij gewoon reed.</summary>
     private TimeSpan MaxTijdOver(int melder)

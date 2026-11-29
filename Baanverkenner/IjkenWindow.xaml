@@ -85,8 +85,8 @@
                                   Content="Automatisch: vanaf de beginstap omlaag tot de ondergrens, daarna omhoog tot de hoogste stap"/>
                         <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Beginstap"/>
                         <TextBox x:Name="BeginStapBox" Grid.Row="1" Grid.Column="1" ToolTip="Een stap waarbij de loc zeker rijdt (standaard 6)."/>
-                        <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Ondergrens (km/h schaal)"/>
-                        <TextBox x:Name="MinKmhBox" Grid.Row="2" Grid.Column="1" ToolTip="Omlaag meten tot de loc op schaal zo langzaam of langzamer rijdt (standaard 10 km/h)."/>
+                        <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Ondergrens (km/u schaal)"/>
+                        <TextBox x:Name="MinKmhBox" Grid.Row="2" Grid.Column="1" ToolTip="Omlaag meten tot de loc op schaal zo langzaam of langzamer rijdt (standaard 10 km/u)."/>
                         <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Stapgrootte"/>
                         <TextBox x:Name="StapGrootteBox" Grid.Row="3" Grid.Column="1" ToolTip="1 = elke stap; bij 126 rijstappen bijv. 4."/>
                         <TextBlock Grid.Row="4" Style="{StaticResource Label}" Text="Of zelf: rijstappen"/>

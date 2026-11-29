@@ -105,7 +105,7 @@ public partial class IjkenWindow : Window
         double marge = double.TryParse(MargeBox.Text.Trim().Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var m) ? m : -1;
         if (marge < 0 || marge > 200) throw new FormatException("Afstand tot eind: vul een getal in van 0 t/m 200 cm.");
         double minKmh = double.TryParse(MinKmhBox.Text.Trim().Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var mk) ? mk : -1;
-        if (minKmh < 0 || minKmh > 300) throw new FormatException("Ondergrens: vul een snelheid in van 0 t/m 300 km/h.");
+        if (minKmh < 0 || minKmh > 300) throw new FormatException("Ondergrens: vul een snelheid in van 0 t/m 300 km/u.");
         return new IjkInstellingen
         {
             Blokken = BlokkenBox.Text.Trim(),

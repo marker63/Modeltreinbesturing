@@ -3916,3 +3916,7 @@ Simulatie module 2: gelijk aan #419.
   langzamer dan de ondergrens" in plaats van "rijdt niet".
 - Het logboek van de ijking wordt nu altijd bewaard in %AppData%\Modeltreinbesturing\Ijking (ook als er niets gemeten is).
 - Test: stap 6 = 3,6 cm/s over 266 cm -> gemeten (3,6), daarna 5, dan 7 t/m 28. Nog niet getest op de baan.
+
+## #442 Snelheidsijking: snelheden in km/u in plaats van cm/s (Marco 29-11 11:07)
+- Het verslag, de tabel per sectie en het logboek tonen nu km/u op schaal (cm/s x schaal x 0,036). In de JSON voor Modeltreinbesturing blijft cm/s staan
+  (de echte snelheid op de baan, nodig om af te remmen). Overal "km/u" in plaats van "km/h".
