@@ -3959,3 +3959,13 @@ Simulatie module 2: gelijk aan #419.
 - Opgelost: als 'afgesneden' tellen alleen melders die via gereden stappen met de plek van de loc verbonden zijn. Een los traject telt niet mee.
 - Simulatie (nieuw: MARCO2_TRAJECT2=1 = eerst het tweede traject verkennen, daarna de hoofdbaan): start 13 voor de fix 117 kortsluitingen, 99 uitweg-taken,
   niet voltooid; na de fix 15 kortsluitingen, 0 uitweg-taken, voltooid. Starts 8 en 25 (gewoon en realistisch) ook voltooid. Test toegevoegd. Nog niet getest op de baan.
+
+## #446 Bekende kortsluitingen werden steeds opnieuw gereden tijdens het halveren (Marco 29-11 17:20, "geen wonder dat de verkenningen zo lang duren")
+- Log 17:11-17:20: na 16 vooruit wees de kortsluitproef (3 keer bevestigd) wissel 2 aan, na 14 achteruit wissel 5. Daarna begon het halveren toch met alle
+  kandidaten en elke helft met dat adres erin gaf dezelfde kortsluiting opnieuw (+ kortsluitproef). #423 keek alleen naar een kortsluitproef tijdens het halveren.
+  Nu: wees een eerdere kortsluitproef bij deze melder/richting al een kandidaat aan, dan wordt dat adres direct vastgelegd. Niet voor de motoren van de
+  Engelse wissel (10/13 volgens de instelling): daar heft vaak elk van beide motoren de kortsluiting op (simulatie start 25: motor 10 anders bij 21 vastgelegd,
+  binnenring nooit verkend). Schakelaar voor metingen: ZONDER446A=1.
+- Log 16:49: "uitweg zoeken na melder 4 (achteruit)" terwijl wissel 9 afbuigend -> 129 al bekend was; "geen uitweg" werd niet onthouden omdat de kortsluitproef
+  een oplossing aanwees (#428). Nu wordt het wel onthouden als er vanuit die melder al een doorgang bekend is. Schakelaar: ZONDER446B=1.
+- Simulatie: start 13 (zonder tweede traject) 25 kortsluitingen i.p.v. 28. Nog niet getest op de baan.

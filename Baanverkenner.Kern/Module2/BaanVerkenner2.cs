@@ -1097,6 +1097,18 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             _tegenspraakPogingen421[ingang421] = 0;
             return true;
         }
+        // WAT: wees een eerdere kortsluitproef bij deze melder (3 keer bevestigd) al één van de kandidaten aan, dan is dat het adres: niet meer halveren.
+        // WAAROM (BUG #446, Marco 29-11 17:20 "bekende kortsluitingen die keer op keer weer opnieuw ontdekt worden"; log 17:11-17:20): na 16 vooruit wees de
+        // kortsluitproef wissel 2 aan, na 14 achteruit wissel 5. Toch begon daarna het halveren met alle kandidaten, en elke helft met dat adres erin reed
+        // opnieuw dezelfde kortsluiting (gevolgd door weer een kortsluitproef). Dit gold alleen voor een kortsluitproef tijdens het halveren zelf (#423).
+        // Niet voor de motoren van de Engelse wissel: bij de kruising heft vaak elk van beide motoren de kortsluiting op (simulatie start 25: motor 10 werd
+        // zo ten onrechte bij melder 21 vastgelegd en de binnenring werd nooit verkend).
+        if (Environment.GetEnvironmentVariable("ZONDER446A") != "1" && (a.Uitkomst == StapUitkomst.Kortsluiting || b.Uitkomst == StapUitkomst.Kortsluiting) && kandidaten.Count > 1
+            && KortsluitproefWijst423(new HashSet<string>(), kandidaten.Where(x => !kruis.Contains(x)).ToList()) is int vooraf446)
+        {
+            _log.Info($"De kortsluitproef bij melder {t.Melder} ({t.Richting.Tekst()}) wees adres {vooraf446} al aan; dat adres wordt zonder nieuwe proeven vastgelegd (BUG #446, nog niet getest op de baan).");
+            kandidaten = new() { vooraf446 }; bewezen423 = true; aGezien = true;
+        }
         while (kandidaten.Count > 1 && proeven < 8)
         {
             var helft = kandidaten.Take(kandidaten.Count / 2).ToList();
@@ -1386,7 +1398,10 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             // overgeslagen taken gewist (#394). Zo kwamen "uitweg na 10" en "uitweg na 4" steeds opnieuw, op de binnenring, terwijl daar echt geen uitweg is.
             // BUG #428: niet als de kortsluitproef hier een oplossing aanwees (log 25-11 08:59: "na melder 24 (achteruit) is met geen enkel ander adres een uitweg",
             // terwijl wissel 9 rechtdoor en motor 13 afbuigend de kortsluiting ophieven; daarna stopte de verkenning met 2 melders)
-            if (ProefOplossingen428(t.Melder, t.Richting).Count == 0) _k.GeenUitweg.Add(t.Sleutel);
+            // BUG #446: wel als er vanuit deze melder in deze richting al een doorgang bekend is (log 16:49: uitweg na 4 achteruit, terwijl wissel 9 afbuigend
+            // naar 129 al bekend was); anders kwam de taak na elk nieuwtje terug en reed hij steeds dezelfde kortsluiting.
+            bool doorgang446 = _k.Stappen.Any(s => s.Melder == t.Melder && s.Richting == t.Richting && s.Uitkomst > 0);
+            if (ProefOplossingen428(t.Melder, t.Richting).Count == 0 || (doorgang446 && Environment.GetEnvironmentVariable("ZONDER446B") != "1")) _k.GeenUitweg.Add(t.Sleutel);
         }
         return true;
     }
