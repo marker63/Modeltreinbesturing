@@ -3969,3 +3969,7 @@ Simulatie module 2: gelijk aan #419.
 - Log 16:49: "uitweg zoeken na melder 4 (achteruit)" terwijl wissel 9 afbuigend -> 129 al bekend was; "geen uitweg" werd niet onthouden omdat de kortsluitproef
   een oplossing aanwees (#428). Nu wordt het wel onthouden als er vanuit die melder al een doorgang bekend is. Schakelaar: ZONDER446B=1.
 - Simulatie: start 13 (zonder tweede traject) 25 kortsluitingen i.p.v. 28. Nog niet getest op de baan.
+- Meting #446: alle varianten even goed of beter (bijv. start 5 streng 36 -> 28 kortsluitingen, 292 -> 242 ritten; start 13 28 -> 25). Eén kerngetal werd
+  slechter: start 5 met sectiescheiding gaf 'adressen zonder effect' leeg in plaats van [3,4,7,8,11,12], omdat 24 -> 8 (door de kruiswissel) in die rit nooit
+  met de adressen omgezet gereden werd (8 -> 24 wel). Opgelost: een overgang telt als getest als hij in één van beide richtingen gereden is (regel van Marco #169:
+  een wissel in de verkeerde stand valt in beide richtingen op).
