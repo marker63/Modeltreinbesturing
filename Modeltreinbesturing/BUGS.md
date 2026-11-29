@@ -3935,3 +3935,16 @@ Simulatie module 2: gelijk aan #419.
   - "Afstand tot eind (cm)" is uit het scherm gehaald (werd niet meer gebruikt).
 - Tests: met en zonder remvertraging nooit tegen het stootjuk; afremmen begint steeds in de voorlaatste sectie (144 vooruit, 132 achteruit) en de loc rijdt
   door tot in de laatste sectie; sectiecontrole 133 (220 i.p.v. 170 cm) nog steeds gevonden. Venster niet gecompileerd hier (WPF). Nog niet getest op de baan.
+
+## #444 Snelheidsijking: geleidelijk afremmen, berekend uit de sectielengte (Marco 29-11 12:37)
+- Marco: "je remt nu direct van bijv. stap 10 naar stap 6 in de voorlaatste sectie. Dit kost extra tijd"; de remtijd uit de lengte van de sectie berekenen,
+  zodat de loc geleidelijk afremt en in de laatste sectie direct kan stoppen.
+- Gemaakt: bij het inrijden van de afremsectie een remplan. Uit de lengte van de afremsectie(s), de snelheid in deze rit en de snelheden die al gemeten zijn
+  (eerdere stappen, de kruipsnelheid; daartussen rechtlijnig) volgt een gelijkmatige vertraging over 75% van de lengte (de rest is reserve voor Dinamo, 0,2 s
+  per bericht, en de remvertraging van de decoder). De tussenstappen worden over die tijd verdeeld, hooguit één commando per 0,4 s. Het plan staat in het logboek,
+  bijv. "Afremmen over 90 cm: van stap 14 (77 km/u) naar stap 5 (22 km/u) in 4,3 s, via 13 > 12 > ... > 5".
+- 'Remt te traag af' (een sectie eerder afremmen) nu: de loc deed over de afremsectie(s) minder dan 1,3x de tijd op volle snelheid.
+- Ook gevonden: een rit die na het eerder afremmen maar twee secties had, waarvan de eerste nog optrekken was, trok het gemiddelde van de stap omlaag
+  (stap 26: 49 in plaats van 58 cm/s). Nu: van twee secties telt een duidelijk langzamere eerste niet mee, en per stap tellen alleen ritten op snelheid.
+- Simulatie: afremsectie op stap 14 in 7,6 s in plaats van 10 s; nooit tegen het stootjuk (met en zonder remvertraging); alle ijktests OK.
+  Venster niet gecompileerd hier (WPF). Nog niet getest op de baan.

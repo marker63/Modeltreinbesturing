@@ -96,7 +96,7 @@
                         <TextBox x:Name="KruipBox" Grid.Row="6" Grid.Column="1" ToolTip="Hiermee kruipt de loc tussen de metingen naar het eind van het traject."/>
                         <!-- BUG #443: 'Afstand tot eind (cm)' vervallen; de loc remt nu af in de voorlaatste sectie en stopt direct in de laatste. -->
                         <TextBlock Grid.Row="7" Grid.ColumnSpan="2" Style="{StaticResource Uitleg}"
-                                   Text="De loc rijdt heen en weer. Per sectie wordt de tijd gemeten (lengte / tijd = snelheid). In de voorlaatste sectie remt de loc rustig af naar de beginstap; zodra hij de laatste sectie inrijdt, stopt hij direct. Remt de loc te traag af, dan begint het afremmen bij de volgende stappen een sectie eerder. Wissels worden niet gezet: kies een traject zonder wissels."/>
+                                   Text="De loc rijdt heen en weer. Per sectie wordt de tijd gemeten (lengte / tijd = snelheid). In de voorlaatste sectie remt de loc geleidelijk af (de remtijd wordt berekend uit de lengte van de sectie en de gemeten snelheden); zodra hij de laatste sectie inrijdt, stopt hij direct. Remt de loc te traag af, dan begint het afremmen bij de volgende stappen een sectie eerder. Wissels worden niet gezet: kies een traject zonder wissels."/>
                     </Grid>
                 </GroupBox>
 

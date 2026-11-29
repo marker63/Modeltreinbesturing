@@ -4057,8 +4057,8 @@ public static class Tests
         var (r1, sj1, log1) = IjkRun(0, curve);
         // 1b. Marco 29-11 11:25 (BUG #443): afremmen in de voorlaatste sectie, pas in de laatste sectie stoppen (niet al in de voorlaatste)
         Eis(r1.Ritten.Where(x => x.Fout is null).All(x => x.StopBijMelder == (x.Vooruit ? 144 : 132) && x.SecondenAfremsectie > 0)
-            && log1.Regels.Any(x => x.Tekst.StartsWith("Afremmen naar stap")),
-            $"ijking: afremmen begint in de voorlaatste sectie en de loc rijdt door tot in de laatste ({string.Join(" ", r1.Ritten.Select(x => $"{x.Stap}{(x.Vooruit ? "V" : "A")}:{x.StopBijMelder}/{x.SecondenAfremsectie}"))})");
+            && log1.Regels.Count(x => x.Tekst.StartsWith("Afremmen over") && x.Tekst.Split('>').Length >= 4) >= 20,
+            $"ijking: geleidelijk afremmen (berekend uit de sectielengte, minstens 3 tussenstappen) in de voorlaatste sectie, de loc rijdt door tot in de laatste ({string.Join(" ", r1.Ritten.Select(x => $"{x.Stap}{(x.Vooruit ? "V" : "A")}:{x.StopBijMelder}/{x.SecondenAfremsectie}"))})");
         Eis(r1.Stappen.Count == 15 && r1.Stappen.All(x => x.Gemiddeld is double g && Math.Abs(g - curve(x.Stap)) <= 0.05 * curve(x.Stap)),
             $"ijking zonder traagheid: stap 14-28 binnen 5% ({string.Join(" ", r1.Stappen.Select(x => $"{x.Stap}:{x.Gemiddeld:0.0}/{curve(x.Stap):0.0}"))}; {string.Join(" | ", r1.Opmerkingen)})");
         Eis(sj1 == 0, $"ijking zonder traagheid: nooit tegen het stootjuk ({sj1}x)");
