@@ -3255,7 +3255,7 @@ public partial class TreinrouteWindow : Window
                 }
                 else
                 {
-                    foreach (var t in _actieveTreinen.Where(t => t.WachtOpMeldernNummer != null && !t.Vastgelopen && InBlok449(t.HuidigBlok)))
+                    foreach (var t in _actieveTreinen.Where(x => x.WachtOpMeldernNummer != null && !x.Vastgelopen && InBlok449(x.HuidigBlok)).ToList())
                     {
                         t.Timer?.Stop();
                         t.Timer?.Start();

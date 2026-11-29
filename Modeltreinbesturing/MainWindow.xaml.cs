@@ -1702,7 +1702,7 @@ public partial class MainWindow : Window
         string samenvatting = $"{res.NieuweBlokken.Count} nieuw(e) blok(ken), {res.ToegevoegdeMelders.Count} melder(s) toegevoegd, {res.NieuweRelaties.Count} nieuwe relatie(s), {res.IngevuldeRichtingen} rijrichting(en) ingevuld.";
         // BUG #449 (Marco 29-11 18:59 "hopelijk heb je ook een log gemaakt van het importeren"): alles van de import ook in een logbestand
         // (Logs\importlog_...txt), zodat achteraf te zien is welk bestand in welk project geïmporteerd is en wat er veranderd is.
-        ImportLog449($"Baankaart: {bestand} (gemaakt {kaart.Datum:dd-MM-yyyy HH:mm}, {(kaart.Voltooid ? "voltooid" : "NIET voltooid")}, {kaart.Melders.Count} melders, {kaart.Wissels.Count} wissels){(uitOverdracht ? " - klaargezet door de Baanverkenner" : "")}");
+        ImportLog449($"Baankaart: {bestand} (bijgewerkt {kaart.Bijgewerkt:dd-MM-yyyy HH:mm}, {(kaart.Voltooid ? "voltooid" : "NIET voltooid")}, {kaart.Melders.Count} melders, {kaart.Wissels.Count} wissels){(uitOverdracht ? " - klaargezet door de Baanverkenner" : "")}");
         ImportLog449($"Project: {HuidigProject.Pad ?? "(niet opgeslagen)"}; beide richtingen: {(beide == MessageBoxResult.Yes ? "ja" : "nee")}");
         ImportLog449($"Resultaat: {samenvatting}");
         foreach (var b in res.NieuweBlokken) ImportLog449($"  nieuw blok {b.Nummer}: melders {string.Join(", ", b.Bezetmeldpunten.Select(p => p.MeldernNummer))}");
@@ -1792,7 +1792,7 @@ public partial class MainWindow : Window
             return;
         }
         BackupBeheerder.MaakBackup(_beheerder, _baanBeheerder, _wisselstraatBeheerder, _routeBeheerder, _treintypeBeheerder, _richtingsverbodBeheerder, _stopverbodBeheerder, _stopverbodStilstandBeheerder, _treinBeheerder, _gebruikersBeheerder, _actieBeheerder, _snelheidsMetingBeheerder, _onderhoudsBeheerder, _snelleKlokBeheerder);
-        ImportLog449($"VERVANGEN: baankaart {bestand} (gemaakt {kaart.Datum:dd-MM-yyyy HH:mm}, {(kaart.Voltooid ? "voltooid" : "NIET voltooid")}, {kaart.Melders.Count} melders); project {HuidigProject.Pad ?? "(niet opgeslagen)"}; backup gemaakt in de map Backups.");
+        ImportLog449($"VERVANGEN: baankaart {bestand} (bijgewerkt {kaart.Bijgewerkt:dd-MM-yyyy HH:mm}, {(kaart.Voltooid ? "voltooid" : "NIET voltooid")}, {kaart.Melders.Count} melders); project {HuidigProject.Pad ?? "(niet opgeslagen)"}; backup gemaakt in de map Backups.");
         ImportLog449($"Weg: {_beheerder.Blokken.Count} blokken, {_beheerder.Relaties.Count} relaties, {_wisselstraatBeheerder.Wisselstraten.Count} wisselstraten, {_routeBeheerder.Treinroutes.Count} routes.");
 
         // wat de gebruiker per blok invulde en waar de locs staan, per bloknummer onthouden
