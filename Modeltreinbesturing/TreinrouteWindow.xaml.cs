@@ -2191,11 +2191,27 @@ public partial class TreinrouteWindow : Window
         // Vereist WEL dat de gebruiker Keer=true zet op de relatie(s) waar echt gekeerd
         // moet worden (bijv. blok7->3 en blok7->1) - blijft dat ongezet, dan behandelt de
         // software elke terugkeer naar het vorige blok voortaan als een lus (geen keren).
-        bool ditIsEenOmkering = !richtingVastgelegdBijStart && VereistKeren(huidig, volgendBlok);
-        if (ditIsEenOmkering)
+        // WAT (BUG #451): heeft de relatie huidig -> volgendBlok een vastgelegde rijrichting (BUG #49, uit de baankaart), dan geldt die, ook na de eerste
+        // stap. Alleen zonder vastgelegde richting beslist het Keer-vinkje van de relatie. Een kopspoor als VOLGEND blok is geen reden om nu al om te
+        // keren: keren doet de trein pas bij aankomst in het kopspoor (VerwerkEventueelKeren).
+        // WAAROM (Marco 29-11 19:24 "loc is stilgevallen op een blokscheiding", log 19:23:30): op 133 (blok 11) op weg naar kopspoor 10 werd de rijrichting
+        // omgedraaid "omdat blok 10 een kopspoor is"; de loc reed terug naar 136 (blok 12): noodstop "spookmelding blok 12".
+        bool ditIsEenOmkering;
+        if (!richtingVastgelegdBijStart && trein.VorigBlok != null && vertrekRelatie?.RijrichtingVooruit is bool vastgelegd451)
         {
-            trein.RijdtVooruit = !trein.RijdtVooruit;
-            Log($"[Route '{trein.Route.Omschrijving}'] Volgende stap ({volgendBlok.Nummer}) vereist keren (Keer-relatie of kopspoor) - rijrichting omgekeerd naar {(trein.RijdtVooruit ? "vooruit" : "achteruit")}.");
+            ditIsEenOmkering = vastgelegd451 != trein.RijdtVooruit;
+            trein.RijdtVooruit = vastgelegd451;
+            if (ditIsEenOmkering)
+                Log($"[Route '{trein.Route.Omschrijving}'] Volgende stap {huidig.Nummer} -> {volgendBlok.Nummer}: vastgelegde rijrichting {(vastgelegd451 ? "vooruit" : "achteruit")} - de loc keert hier (BUG #451).");
+        }
+        else
+        {
+            ditIsEenOmkering = !richtingVastgelegdBijStart && vertrekRelatie?.Keer == true;
+            if (ditIsEenOmkering)
+            {
+                trein.RijdtVooruit = !trein.RijdtVooruit;
+                Log($"[Route '{trein.Route.Omschrijving}'] Volgende stap ({volgendBlok.Nummer}) vereist keren (Keer-relatie) - rijrichting omgekeerd naar {(trein.RijdtVooruit ? "vooruit" : "achteruit")}.");
+            }
         }
         if (trein.VorigBlok != null && vertrekRelatie?.RijrichtingVooruit is bool verwacht && verwacht != trein.RijdtVooruit)
             Log($"[Route '{trein.Route.Omschrijving}'] WAARSCHUWING: relatie {huidig.Nummer} -> {volgendBlok.Nummer} heeft vastgelegde rijrichting {(verwacht ? "vooruit" : "achteruit")}, maar de rit rijdt nu {(trein.RijdtVooruit ? "vooruit" : "achteruit")} - Keer-vinkjes en vastgelegde richtingen spreken elkaar tegen, controleer de relaties.");

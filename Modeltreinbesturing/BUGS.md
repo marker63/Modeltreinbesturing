@@ -4029,3 +4029,11 @@ Simulatie module 2: gelijk aan #419.
 - Test: de kaart van 29-11 18:43 in een leeg schema geeft 12 blokken (1-12), geen gedeelde melders, 28 relaties met rijrichting.
 - Gevonden: in die kaart ontbreekt de verbinding 24 <-> 8 (wissel 14 afbuigend gaf vanaf 17 kortsluiting; de tak achter wissel 14 is nooit gereden, #426),
   dus ook de relatie 4 <-> 8. Dat is een gat in de verkenning (vannacht uitzoeken). Het WPF-deel is hier niet gecompileerd. Nog niet getest op de baan.
+
+## #451 Loc keert op weg naar een kopspoor al voordat hij erin is (Marco 29-11 19:24 "loc is stilgevallen op een blokscheiding")
+- Hardwarelog 19:22:58-19:23:37: blok 12 -> 11 -> 10 (tweede traject). Bij aankomst op 133 (blok 11) gaf het programma "volgende stap (10) vereist keren
+  (Keer-relatie of kopspoor)" en draaide de rijrichting om, alleen omdat blok 10 een kopspoor is. De loc reed terug naar 136: noodstop "spookmelding blok 12".
+- Oorzaak: VereistKeren(huidig, volgend) is waar als het VOLGENDE blok een kopspoor is (bedoeld voor "bij aankomst keren"), maar werd ook bij vertrek gebruikt.
+- Opgelost: bij elke stap (niet alleen de eerste) geldt de vastgelegde rijrichting van de relatie (BUG #49, uit de baankaart); zonder vastgelegde richting
+  keert de loc alleen bij een Keer-relatie, niet omdat het volgende blok een kopspoor is. Keren in het kopspoor zelf blijft bij aankomst. Niet gecompileerd
+  hier (WPF). Nog niet getest op de baan.
