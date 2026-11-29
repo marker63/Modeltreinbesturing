@@ -200,6 +200,8 @@ public partial class TreinrouteWindow : Window
     // Eigenschappen blok), anders valt hij terug op een vaste tijd - zo kan de logica
     // getest worden zonder dat er al hardware/echte melders aangesloten hoeven te zijn.
     private readonly List<RijdendeTrein> _actieveTreinen = new();
+    /// <summary>BUG #450: rijden er nog treinen? (het blokkenschema vervangen mag dan niet).</summary>
+    public bool HeeftActieveTreinen => _actieveTreinen.Count > 0;
 
     /// <summary>Meldernummer -> blok, voor blokken die momenteel in de staart-fase zitten
     /// (net verlaten, nog niet definitief vrij) EN bij echte hardware wachten op een ECHTE

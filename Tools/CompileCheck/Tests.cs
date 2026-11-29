@@ -3974,12 +3974,18 @@ public static class Tests
         Eis(b3.RichtingsBezetmeldingen.First(r => r.VanBlok == b4).MeldernNummers.SequenceEqual(new[] { 24 }), "import #449: Marco's eigen volgorde [24] niet overschreven");
         Eis(!b4.RichtingsBezetmeldingen.Any(r => r.VanBlok == b4), "import #449: geleerde volgorde van blok 4 naar zichzelf weggehaald");
         Eis(M("Relatie 7 -> 1").Length > 0 && M("Relatie 5 -> 4 staat op 'keren'").Length > 0, "import #449: relatie 7->1 en 'keren' 5->4 gemeld");
+        // BUG #450 (Marco 29-11 19:11): vervangen = importeren in een leeg blokkenschema: één blok per Dinamo-blok, geen gedeelde melders, geen 'keren' op het rondje
+        var leeg = new BlokBeheerder();
+        var r2 = new BaankaartImporter { BeideRichtingen = true }.Importeer(kaart, leeg);
+        var dubbel = leeg.Blokken.SelectMany(b => b.Bezetmeldpunten.Select(p => p.MeldernNummer)).GroupBy(x => x).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+        Eis(leeg.Blokken.Count == 12 && dubbel.Count == 0 && leeg.Relaties.Count > 0 && !leeg.Relaties.Any(r => r.Keer) && leeg.Relaties.All(r => r.RijrichtingVooruit != null),
+            $"import #450: vervangen geeft 12 blokken (1-12), geen gedeelde melders, alle relaties met rijrichting ({leeg.Blokken.Count} blokken, dubbel [{string.Join(",", dubbel)}], {leeg.Relaties.Count} relaties, zonder richting {leeg.Relaties.Count(r => r.RijrichtingVooruit == null)})");
     }
 
     /// <summary>BUG #449: IMPORT449=project.json,baankaart.json = de import naspelen zoals Marco hem deed en alles tonen.</summary>
     internal static void Import449(string project, string kaartPad)
     {
-        var bb = LaadProjectBlokken449(project);
+        var bb = project == "-" ? new BlokBeheerder() : LaadProjectBlokken449(project);   // "-" = leeg project (vervangen, BUG #450)
         var kaart = Baankaart.VanJson(File.ReadAllText(kaartPad))!;
         var res = new BaankaartImporter { BeideRichtingen = true }.Importeer(kaart, bb);
         Console.WriteLine($"nieuw {res.NieuweBlokken.Count} blokken, {res.ToegevoegdeMelders.Count} melders, {res.NieuweRelaties.Count} relaties, {res.IngevuldeRichtingen} richtingen, {res.GecorrigeerdeVolgordes} volgordes");

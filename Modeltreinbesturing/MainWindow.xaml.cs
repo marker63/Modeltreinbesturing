@@ -1666,12 +1666,24 @@ public partial class MainWindow : Window
             return;
         }
 
+        // WAT (BUG #450, Marco 29-11 19:11): "als ik importeer kies verwacht ik dat hij het hele blokkenschema vanuit de baanverkenner importeert en alle oude
+        // zooi verwijdert". Vervangen = de blokken, relaties, meldervolgordes, wisselstraten, routes en verboden van het project weg, en alles opnieuw uit de
+        // baankaart. De tekening van de baan (wissels, lijnen, seinen) en de locs/treintypes blijven; wat aan een blok hing gaat naar het nieuwe blok met hetzelfde
+        // nummer (Blok.Nummer = Dinamo-blok). Vooraf wordt automatisch een backup gemaakt. Aanvullen = de oude werkwijze.
+        var wijze = MessageBox.Show(this,
+            "Hoe importeren?\n\nJa = het blokkenschema VERVANGEN door dat van de baanverkenner (aanbevolen): alle blokken, relaties, meldervolgordes, wisselstraten, routes en verboden worden opnieuw gemaakt uit de baankaart. De tekening van de baan en je locs blijven. Vooraf komt er een backup in de map Backups.\n\nNee = aanvullen: het bestaande blokkenschema houden en alleen ontbrekende blokken/melders/relaties toevoegen (zoals tot nu toe).",
+            "Baankaart importeren", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Yes);
+        if (wijze == MessageBoxResult.Cancel) return;
+        bool vervangen = wijze == MessageBoxResult.Yes;
+
         var beide = MessageBox.Show(this,
             "Moeten voor elke gereden overgang relaties in BEIDE richtingen worden aangemaakt?\n\n" +
             "Ja = ook de weg terug (nodig voor een lijn met kopsporen waar treinen heen en weer rijden).\n" +
             "Nee = alleen de richting die de testloc 'vooruit' reed, plus de weg terug uit een kopspoor (bij een lus zonder terugrijden).",
             "Baankaart importeren", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Yes);
         if (beide == MessageBoxResult.Cancel) return;
+
+        if (vervangen) { VervangBlokkenschema450(kaart, bestand, uitOverdracht, beide == MessageBoxResult.Yes); return; }
 
         var momentopname = BaankaartImporter.Momentopname.Maak(_beheerder);
         BaankaartImporter.Resultaat res;
@@ -1763,6 +1775,91 @@ public partial class MainWindow : Window
         if (slot.Count > 0) MessageBox.Show(this, string.Join("\n\n", slot) + "\n\nNIET getest op de baan.", "Baankaart importeren", MessageBoxButton.OK, MessageBoxImage.Information);
         WisselstratenImporteren(kaart);
         WisselstratenCorrigeren(kaart);
+    }
+
+    /// <summary>WAT: vervangt het hele blokkenschema door dat van de baankaart (zie BaankaartImporteren_Click, BUG #450). Volgorde: backup, onthouden wat
+    /// bewaard blijft (blokgegevens die de gebruiker invulde, locs), alles wat aan blokken hangt leegmaken, importeren in een leeg schema, de tekening en de
+    /// locs overkoppelen, seinen/stootblokken/routes aanmaken, en daarna de wisselstraten uit de verkenning.</summary>
+    private void VervangBlokkenschema450(Baanverkenner.Kern.Baankaart kaart, string bestand, bool uitOverdracht, bool beide)
+    {
+        var bevestig = MessageBox.Show(this,
+            $"Het blokkenschema wordt vervangen door dat van '{System.IO.Path.GetFileName(bestand)}'.\n\nWeg: {_beheerder.Blokken.Count} blokken, {_beheerder.Relaties.Count} relaties, {_wisselstraatBeheerder.Wisselstraten.Count} wisselstraten, {_routeBeheerder.Treinroutes.Count} routes en alle rij- en stopverboden.\nBlijft: de tekening van de baan, locs, treintypes, gebruikers.\n\nEr wordt eerst een backup gemaakt (map Backups); daarmee kun je via Openen terug. Doorgaan?",
+            "Blokkenschema vervangen", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        if (bevestig != MessageBoxResult.Yes) { ImportLog449("Vervangen afgebroken door de gebruiker."); return; }
+        if (_treinrouteWindow is { IsLoaded: true } && _treinrouteWindow.HeeftActieveTreinen)
+        {
+            MessageBox.Show(this, "Er rijden nog treinen. Stop eerst alle ritten en importeer dan opnieuw.", "Blokkenschema vervangen", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        BackupBeheerder.MaakBackup(_beheerder, _baanBeheerder, _wisselstraatBeheerder, _routeBeheerder, _treintypeBeheerder, _richtingsverbodBeheerder, _stopverbodBeheerder, _stopverbodStilstandBeheerder, _treinBeheerder, _gebruikersBeheerder, _actieBeheerder, _snelheidsMetingBeheerder, _onderhoudsBeheerder, _snelleKlokBeheerder);
+        ImportLog449($"VERVANGEN: baankaart {bestand} (gemaakt {kaart.Datum:dd-MM-yyyy HH:mm}, {(kaart.Voltooid ? "voltooid" : "NIET voltooid")}, {kaart.Melders.Count} melders); project {HuidigProject.Pad ?? "(niet opgeslagen)"}; backup gemaakt in de map Backups.");
+        ImportLog449($"Weg: {_beheerder.Blokken.Count} blokken, {_beheerder.Relaties.Count} relaties, {_wisselstraatBeheerder.Wisselstraten.Count} wisselstraten, {_routeBeheerder.Treinroutes.Count} routes.");
+
+        // wat de gebruiker per blok invulde en waar de locs staan, per bloknummer onthouden
+        var oud = _beheerder.Blokken.GroupBy(b => b.Nummer).ToDictionary(g => g.Key, g => g.First());
+        var locs = _beheerder.AlleLocPosities().Select(x => (Nummer: x.Blok.Nummer, x.Trein)).ToList();
+        var oudeBlokken = _beheerder.Blokken.ToList();
+
+        _beheerder.Reset();
+        _wisselstraatBeheerder.Reset();
+        _routeBeheerder.Reset();
+        _richtingsverbodBeheerder.Reset();
+        _stopverbodBeheerder.Reset();
+        _stopverbodStilstandBeheerder.Reset();
+        _treinrouteWindow?.Close();
+        _treinrouteWindow = null;
+
+        BaankaartImporter.Resultaat res;
+        try { res = new BaankaartImporter { BeideRichtingen = beide }.Importeer(kaart, _beheerder); }
+        catch (Exception ex)
+        {
+            ImportLog449("Vervangen mislukt: " + ex);
+            MessageBox.Show(this, $"Het vervangen is mislukt:\n{ex.Message}\n\nOpen de laatste backup in de map Backups om terug te gaan.", "Blokkenschema vervangen", MessageBoxButton.OK, MessageBoxImage.Error);
+            Redraw();
+            return;
+        }
+        foreach (var b in _beheerder.Blokken)
+            if (oud.TryGetValue(b.Nummer, out var o))
+            {
+                b.Omschrijving = o.Omschrijving; b.SchemaX = o.SchemaX; b.SchemaY = o.SchemaY;
+                b.MaxSnelheid = o.MaxSnelheid; b.LengteCm = o.LengteCm; b.MaxTreinlengte = o.MaxTreinlengte;
+                if (b.Type == BlokType.Normaal && o.Type == BlokType.Station) b.Type = BlokType.Station;   // een station blijft een station (de kaart kent alleen kopsporen)
+            }
+        _baanBeheerder.KoppelOverNaarNieuweBlokken(o => _beheerder.Blokken.FirstOrDefault(n => n.Nummer == o.Nummer));
+        foreach (var (nummer, trein) in locs)
+            if (_beheerder.Blokken.FirstOrDefault(n => n.Nummer == nummer) is Blok nb) _beheerder.PlaatsLoc(nb, trein);
+
+        ImportLog449($"Nieuw: {_beheerder.Blokken.Count} blokken, {_beheerder.Relaties.Count} relaties, {res.IngevuldeRichtingen} rijrichtingen.");
+        foreach (var m in res.Meldingen) ImportLog449($"  [{m.Ernst}] {m.Omschrijving}");
+        foreach (var b in _beheerder.Blokken.OrderBy(x => x.Nummer))
+            ImportLog449($"  blok {b.Nummer} ({b.Type}): melders {string.Join(", ", b.Bezetmeldpunten.Select(p => p.MeldernNummer))}; volgorde per ingang: {string.Join("; ", b.RichtingsBezetmeldingen.Select(r => $"van {r.VanBlok.Nummer}: {string.Join("-", r.MeldernNummers)}"))}");
+        foreach (var r in _beheerder.Relaties) ImportLog449($"  relatie {r.Van.Nummer} -> {r.Naar.Nummer}: {(r.RijrichtingVooruit is bool v ? (v ? "vooruit" : "achteruit") : "richting onbekend")}");
+        if (uitOverdracht) Baanverkenner.Kern.BaankaartOverdracht.MarkeerVerwerkt();
+
+        // blokken zonder oude plek netjes onder elkaar; seinen, stootblokken en automatische routes zoals bij aanvullen
+        int i = 0;
+        double startY = _beheerder.Blokken.Where(b => oud.ContainsKey(b.Nummer)).Select(b => b.SchemaY + BlokGrootte * 2).DefaultIfEmpty(20).Max();
+        foreach (var blok in _beheerder.Blokken.Where(b => !oud.ContainsKey(b.Nummer)).OrderBy(b => b.Nummer))
+        {
+            blok.SchemaX = 20 + (i % 8) * (BlokGrootte + 30);
+            blok.SchemaY = startY + (i / 8) * (BlokGrootte + 30);
+            i++;
+        }
+        foreach (var blok in _beheerder.Blokken)
+            if (blok.Type == BlokType.Kopspoor) ZorgVoorStootblok(blok);
+        foreach (var van in _beheerder.Relaties.Select(r => r.Van).Distinct().ToList())
+            ZorgVoorUitgaandSein(van);
+        var dienst = new DienstAanvuller().Vul(_beheerder.Blokken.ToList(), _routeBeheerder, _beheerder);
+        ImportLog449($"{dienst.Toegevoegd.Count} automatische route(s) aangemaakt.");
+
+        Redraw();
+        new BaanControleDialog("Blokkenschema vervangen",
+            $"Nieuw blokkenschema uit '{System.IO.Path.GetFileName(bestand)}': {_beheerder.Blokken.Count} blokken, {_beheerder.Relaties.Count} relaties, {res.IngevuldeRichtingen} rijrichtingen, {dienst.Toegevoegd.Count} automatische routes. De wisselstraten komen hierna uit de verkenning.",
+            res.Meldingen) { Owner = this }.ShowDialog();
+        WisselstratenImporteren(kaart);
+        ImportLog449($"Wisselstraten na de import: {_wisselstraatBeheerder.Wisselstraten.Count}.");
+        MessageBox.Show(this, "Het blokkenschema is vervangen. Sla het project op (Bestand -> Opslaan) om het te bewaren. Het importlog staat in de map Logs.\n\nNIET getest op de baan.",
+            "Blokkenschema vervangen", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private string? _importLogPad449;

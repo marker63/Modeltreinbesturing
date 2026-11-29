@@ -4017,3 +4017,15 @@ Simulatie module 2: gelijk aan #419.
   volgens de kaart; automatisch geleerde worden vervangen, ingevoerde alleen gemeld), een geleerde volgorde van een blok naar zichzelf (weggehaald), relaties
   die de voltooide verkenning nooit reed (7 <-> 1), en 'keren' op een relatie waar de trein verder kan (5->4, 6->5, 7->6). Test met Marco's project en de kaart
   van 18:43 (testdata). Open: de kruiswisselstand van wisselstraat 7 -> 3 (en 3 -> 7) - zie punt (3).
+
+## #450 Importeren moet het hele blokkenschema vervangen (Marco 29-11 19:11)
+- Marco: "als ik importeer kies verwacht ik dat hij het hele blokkenschema vanuit de baanverkenner importeert en alle oude zooi verwijdert". De import vulde
+  alleen aan (#449: in Marco's project veranderden alleen 5 rijrichtingen).
+- Gemaakt: bij Baankaart importeren eerst de keuze Ja = vervangen (aanbevolen), Nee = aanvullen (oud gedrag). Vervangen: eerst een backup (map Backups), dan
+  weg: blokken, relaties, meldervolgordes, wisselstraten, routes, rij- en stopverboden; daarna alles uit de baankaart (één blok per Dinamo-blok, Blok.Nummer =
+  Dinamo-blok), seinen/stootblokken/automatische routes erbij, daarna de wisselstraten uit de verkenning. Blijft: de tekening van de baan (wissels, lijnen,
+  seinen: aan het nieuwe blok met hetzelfde nummer gekoppeld), locs (op het blok met hetzelfde nummer), treintypes, gebruikers; per blok ook omschrijving,
+  plaats in het schema, maximumsnelheid, lengte en 'station'. Niet als er nog treinen rijden. Alles in het importlog.
+- Test: de kaart van 29-11 18:43 in een leeg schema geeft 12 blokken (1-12), geen gedeelde melders, 28 relaties met rijrichting.
+- Gevonden: in die kaart ontbreekt de verbinding 24 <-> 8 (wissel 14 afbuigend gaf vanaf 17 kortsluiting; de tak achter wissel 14 is nooit gereden, #426),
+  dus ook de relatie 4 <-> 8. Dat is een gat in de verkenning (vannacht uitzoeken). Het WPF-deel is hier niet gecompileerd. Nog niet getest op de baan.

@@ -65,6 +65,25 @@ public class BaanOntwerpBeheerder
                 if (lijn.PuntBlokAnkers[i] == blok) lijn.PuntBlokAnkers[i] = null;
     }
 
+    /// <summary>WAT: koppelt alles van het baanontwerp dat aan een (oud) blok hing over naar het nieuwe blok met hetzelfde nummer (positie, tabblad,
+    /// seinen, stootblokken, bezetmelders, lijnankers); zonder nieuw blok wordt de koppeling leeggemaakt.
+    /// WAAROM (BUG #450, Marco 29-11 19:11): bij "blokkenschema vervangen" komen er nieuwe blokken uit de baankaart; de tekening van de baan blijft staan.</summary>
+    public void KoppelOverNaarNieuweBlokken(Func<Blok, Blok?> nieuwVoor)
+    {
+        foreach (var (oud, pos) in _blokPosities.ToList())
+        {
+            int tab = _blokTabbladen.TryGetValue(oud, out var t) ? t : 1;
+            _blokPosities.Remove(oud); _blokTabbladen.Remove(oud);
+            if (nieuwVoor(oud) is Blok n) { _blokPosities[n] = pos; _blokTabbladen[n] = tab; }
+        }
+        foreach (var symbool in Symbolen.OfType<IGekoppeldAanBlok>())
+            if (symbool.GekoppeldBlok is Blok b) symbool.GekoppeldBlok = nieuwVoor(b);
+        foreach (var sein in Symbolen.OfType<Sein>()) sein.GekoppeldeWisselstraat = null;   // de wisselstraten worden ook vervangen
+        foreach (var lijn in Symbolen.OfType<Lijn>())
+            for (int i = 0; i < lijn.PuntBlokAnkers.Count; i++)
+                if (lijn.PuntBlokAnkers[i] is Blok b) lijn.PuntBlokAnkers[i] = nieuwVoor(b);
+    }
+
     /// <summary>Ruimt lijnpunten op die aan een verwijderde wissel verankerd waren.</summary>
     public void VergeetWissel(Wissel wissel)
     {
