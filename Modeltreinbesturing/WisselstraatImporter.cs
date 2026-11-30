@@ -89,9 +89,65 @@ public class WisselstraatImporter
             }
         }
 
+        VoegKruisDoorgangenToe456(kaart, bb, blokVanMelder, KruisVan, bestaand, res);
+
         if (res.Nieuw.Count > 0)
             res.Meldingen.Add(new BaanControleMelding("Info", "Deze wisselstraten komen uit wat de verkenning gezien heeft en zijn NIET getest op de baan. Je eigen vastgestelde standen zijn niet aangeraakt."));
         return res;
+    }
+
+    /// <summary>
+    /// WAT (BUG #456): voor een blok dat alleen uit de Engelse wissel bestaat (alle melders in Baankaart.KruisMidden, bij Marco blok 8 = melder 24)
+    /// komt er per herkomst een eigen wisselstraat naar elk volgend blok (Wisselstraat.ViaBlok), met de motorstanden van de doorgangen die de
+    /// verkenning echt gereden heeft (Baankaart.Doorgangen: vorige melder, 24, volgende melder). Een motor staat afbuigend als hij bij elke gereden
+    /// keer van die doorgang afbuigend stond, anders rechtdoor. De gewone wissels komen uit de algemene wisselstraat van dat blokpaar.
+    /// WAAROM: de motorstand voor het verlaten van de kruiswissel hangt af van de kant waar de trein binnenkwam (KRUISWISSEL.md: 14 <-> 21 = 13 r, 10 r;
+    /// 129 <-> 21 = 13 r, 10 a). Met alleen een algemene wisselstraat 8 -> 7 zou bij 9 -> 8 -> 7 motor 10 onder de loc omgezet worden.
+    /// Niets wordt verzonnen: een doorgang die niet gereden is krijgt geen wisselstraat, en een blokpaar met al een wisselstraat in het project blijft
+    /// ongemoeid.
+    /// </summary>
+    private static void VoegKruisDoorgangenToe456(Baankaart kaart, BlokBeheerder bb, Dictionary<int, List<Blok>> blokVanMelder,
+        Func<int, Kruiswissel?> kruisVan, IReadOnlyList<Wisselstraat> bestaand, Resultaat res)
+    {
+        if (kaart.KruisMidden.Count == 0) return;
+        Blok? Uniek(int melder) => blokVanMelder.TryGetValue(melder, out var l) && l.Count == 1 ? l[0] : null;
+        var kruisBlokken = bb.Blokken.Where(b => b.Bezetmeldpunten.Count > 0 && b.Bezetmeldpunten.All(p => kaart.KruisMidden.Contains(p.MeldernNummer))).ToList();
+        foreach (var kb in kruisBlokken)
+        {
+            var groepen = kaart.Doorgangen
+                .Where(d => kb.Bezetmeldpunten.Any(p => p.MeldernNummer == d.Melder) && d.Configuraties.Count > 0)
+                // ruis eruit: de stap vorige -> kruiswissel en kruiswissel -> volgende moeten echte, bekende overgangen zijn
+                .Where(d => kaart.Overgangen.Any(o => o.Van == d.Via && o.Naar == d.Melder) && kaart.Overgangen.Any(o => o.Van == d.Melder && o.Naar == d.Volgende))
+                .Select(d => (D: d, Via: Uniek(d.Via), Naar: Uniek(d.Volgende)))
+                .Where(x => x.Via is not null && x.Naar is not null && x.Via != kb && x.Naar != kb && x.Via != x.Naar)
+                .GroupBy(x => (x.Via!, x.Naar!));
+            foreach (var g in groepen)
+            {
+                var (via, naar) = g.Key;
+                if (bestaand.Any(w => w.Van == kb && w.Naar == naar && w.ViaBlok == via) || res.Nieuw.Any(w => w.Van == kb && w.Naar == naar && w.ViaBlok == via)) continue;
+                if (bestaand.Any(w => w.Van == kb && w.Naar == naar)) continue;   // al eigen wisselstraten voor dit blokpaar: niets aanraken
+                var algemeen = res.Nieuw.FirstOrDefault(w => w.Van == kb && w.Naar == naar && w.ViaBlok is null);
+                if (algemeen is null) continue;   // geen relatie of geen voorstel voor dit blokpaar
+                // configuraties die maar één keer gezien zijn tellen niet als er ook vaker geziene zijn (ruis, BUG #165)
+                var configs = g.SelectMany(x => x.D.Configuraties.Select(c => (C: c, N: x.D.Tellers.TryGetValue(c, out var n) ? n : 1))).ToList();
+                if (configs.Any(c => c.N > 1)) configs = configs.Where(c => c.N > 1).ToList();
+                var sets = configs.Select(c => Configuratie.VanSleutel(c.C).Afbuigend.ToHashSet()).ToList();
+                bool AltijdAfbuigend(int adres) => adres > 0 && sets.Count > 0 && sets.All(x => x.Contains(adres));
+                var straat = new Wisselstraat { Van = kb, Naar = naar, ViaBlok = via, Volgnummer = algemeen.Volgnummer };
+                straat.Wissels.AddRange(algemeen.Wissels.Select(w => new WisselInWisselstraat { Wissel = w.Wissel, GewensteStand = w.GewensteStand }));
+                foreach (var k in algemeen.Kruiswisselstanden.Select(x => x.Kruiswissel).Distinct())
+                    straat.Kruiswisselstanden.Add(new KruiswisselInWisselstraat
+                    {
+                        Kruiswissel = k,
+                        StandAdres = AltijdAfbuigend(k.Adres) ? WisselStand.Afbuigend : WisselStand.Rechtdoor,
+                        StandAdres2 = AltijdAfbuigend(k.Adres2) ? WisselStand.Afbuigend : WisselStand.Rechtdoor
+                    });
+                res.Nieuw.Add(straat);
+                int keer = g.Sum(x => x.D.AantalKeer);
+                res.Meldingen.Add(new BaanControleMelding("Info",
+                    $"Wisselstraat {kb.Nummer} -> {naar.Nummer} komend uit blok {via.Nummer} (kruiswissel, {keer}x gereden): {string.Join(", ", straat.Kruiswisselstanden.Select(k => $"motor {k.Kruiswissel.Adres} {(k.StandAdres == WisselStand.Afbuigend ? "afbuigend" : "rechtdoor")}, motor {k.Kruiswissel.Adres2} {(k.StandAdres2 == WisselStand.Afbuigend ? "afbuigend" : "rechtdoor")}"))} (BUG #456)."));
+            }
+        }
     }
 
     private static Wisselstraat? Bouw(WisselstraatVoorstel v, Blok van, Blok naar, Dictionary<int, Wissel> wisselVanAdres,

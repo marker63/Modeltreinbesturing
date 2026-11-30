@@ -49,8 +49,15 @@ public class Wisselstraat
 
     public List<WisselInWisselstraat> Wissels { get; set; } = new();
     public List<KruiswisselInWisselstraat> Kruiswisselstanden { get; set; } = new();
+
+    /// <summary>BUG #456: geldt deze wisselstraat alleen als de trein uit dit blok komt? Null = altijd (zoals vroeger).
+    /// WAAROM: een blok dat alleen uit de Engelse wissel bestaat (blok 8 = melder 24) heeft per doorgang andere motorstanden nodig: van 21 (blok 7)
+    /// naar 129 (blok 9) motor 10 afbuigend, van 21 naar 14 (blok 3) motor 10 rechtdoor. De stand voor 8 -> 7 hangt dus af van waar de trein
+    /// vandaan kwam (via 9: 10 afbuigend, via 3: 10 rechtdoor). Zonder dit zou bij 9 -> 8 -> 7 motor 10 omgezet worden terwijl de loc op de
+    /// kruiswissel staat.</summary>
+    public Blok? ViaBlok { get; set; }
     public List<Lijn> Lijnen { get; set; } = new();
 
     public override string ToString() =>
-        $"Blok {Van.Nummer} -> {Naar.Nummer} (#{Volgnummer}) - {Wissels.Count} wissel(s), {Kruiswisselstanden.Count} kruiswissel(s), {Lijnen.Count} lijn(en)";
+        $"Blok {Van.Nummer} -> {Naar.Nummer}{(ViaBlok is null ? "" : $" (komend uit {ViaBlok.Nummer})")} (#{Volgnummer}) - {Wissels.Count} wissel(s), {Kruiswisselstanden.Count} kruiswissel(s), {Lijnen.Count} lijn(en)";
 }

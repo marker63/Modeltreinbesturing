@@ -48,6 +48,7 @@ public class WisselstraatBeheerder
             Van = bron.Van,
             Naar = bron.Naar,
             Volgnummer = volgendVolgnummer,
+            ViaBlok = bron.ViaBlok,   // BUG #456
             Wissels = bron.Wissels.Select(w => new WisselInWisselstraat { Wissel = w.Wissel, GewensteStand = w.GewensteStand }).ToList(),
             Kruiswisselstanden = bron.Kruiswisselstanden.Select(k => new KruiswisselInWisselstraat { Kruiswissel = k.Kruiswissel, StandAdres = k.StandAdres, StandAdres2 = k.StandAdres2 }).ToList(),
             Lijnen = bron.Lijnen.ToList()
@@ -57,7 +58,7 @@ public class WisselstraatBeheerder
     }
 
     /// <summary>Ruimt alle wisselstraten op die dit blok gebruiken (aangeroepen als het blok zelf verwijderd wordt).</summary>
-    public void VergeetBlok(Blok blok) => Wisselstraten.RemoveAll(w => w.Van == blok || w.Naar == blok);
+    public void VergeetBlok(Blok blok) => Wisselstraten.RemoveAll(w => w.Van == blok || w.Naar == blok || w.ViaBlok == blok);   // BUG #456: ook als herkomst
 
     /// <summary>Wissel aan/uit klikken in een wisselstraat - legt de stand vast zoals deze
     /// op dit moment in het baanontwerp getekend staat, precies zoals de handleiding beschrijft.</summary>
@@ -122,6 +123,16 @@ public class WisselstraatBeheerder
     /// zo probeert automatisch rijden ze straks in de juiste volgorde.</summary>
     public IEnumerable<Wisselstraat> WisselstratenTussen(Blok van, Blok naar) =>
         Wisselstraten.Where(w => w.Van == van && w.Naar == naar).OrderBy(w => w.Volgnummer);
+
+    /// <summary>BUG #456: de wisselstraat voor van -> naar als de trein uit <paramref name="via"/> komt: eerst een wisselstraat die precies voor
+    /// die herkomst geldt (ViaBlok), anders een algemene (ViaBlok leeg), anders de eerste. Zie Wisselstraat.ViaBlok.</summary>
+    public Wisselstraat? KiesWisselstraat(Blok van, Blok naar, Blok? via) => KiesUit(WisselstratenTussen(van, naar), via);
+
+    public static Wisselstraat? KiesUit(IEnumerable<Wisselstraat> straten, Blok? via)
+    {
+        var lijst = straten.ToList();
+        return (via is null ? null : lijst.FirstOrDefault(w => w.ViaBlok == via)) ?? lijst.FirstOrDefault(w => w.ViaBlok is null) ?? lijst.FirstOrDefault();
+    }
 
     /// <summary>Wist alle wisselstraten - gebruikt bij "Nieuw project".</summary>
     public void Reset() => Wisselstraten.Clear();

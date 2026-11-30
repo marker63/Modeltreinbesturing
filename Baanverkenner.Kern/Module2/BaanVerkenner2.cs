@@ -359,6 +359,23 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         BewaarNu();
     }
 
+    /// <summary>BUG #456: de melder(s) van de kruiswissel volgens de kennis (zelfde bepaling als in de kaart, BUG #425): waar de motoren aan beide kanten van
+    /// invloed zijn; anders de melders waar de uitkomst van de vorige melder afhangt.</summary>
+    private HashSet<int> KruisMidden456()
+    {
+        var motoren = KruisMotoren();
+        var midden = _k.Melders.Where(m => motoren.Count > 0 && _k.RelevantInKnoop(m, Richting.Vooruit).Overlaps(motoren) && _k.RelevantInKnoop(m, Richting.Achteruit).Overlaps(motoren)).ToHashSet();
+        if (midden.Count == 1) return midden;
+        // nog niet aan beide kanten bekend (simulatie start 25: alleen 21 -> 24 achteruit had motor 10): de melder(s) waar een motor kiest tussen twee
+        // verschillende melders (niet alleen tussen een melder en kortsluiting, zoals bij 129 -> 24)
+        return _k.Melders.Where(m => motoren.Any(km => new[] { Richting.Vooruit, Richting.Achteruit }.Any(r =>
+        {
+            var perUit = _k.Stappen.Where(x => x.Melder == m && x.Richting == r && x.Uitkomst > 0 && !x.Afgeleid).GroupBy(x => x.Uitkomst)
+                .Select(u => u.Select(x => x.Stand.Contains(km)).Distinct().ToList()).ToList();
+            return perUit.Count >= 2 && perUit.All(st => st.Count == 1) && perUit.Select(st => st[0]).Distinct().Count() == 2;
+        }))).ToHashSet();
+    }
+
     private List<int> KruisMotoren()
         => (_ins.KruisMotoren ?? "").Split(new[] { '+', ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries).Select(x => int.TryParse(x.Trim(), out var a) ? a : 0).Where(a => a > 0).ToList();
 
@@ -1029,6 +1046,34 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                         }
                 // (BUG #426: een taak 'wissel vanaf de andere kant rijden' voor wissels die alleen van achteren gevonden zijn is geprobeerd en weer uitgezet:
                 // in de simulatie gaf dat veel meer kortsluitingen en niet voltooide verkenningen.)
+                // WAT (BUG #456): elke ingang van de kruiswissel (vorige melder -> kruiswisselmelder, met een bekende uitkomst) ook eens rijden met elke motor
+                // van de Engelse wissel in de andere stand, zolang dat daar nog nooit gereden is en de motor daar niet al gevonden is. Een kortsluiting lost de
+                // kortsluitproef op (bijv. wissel 14 afbuigend erbij); een nieuwe uitkomst is een nieuwe poot.
+                // WAAROM (kaart Marco 29-11 18:43, 'voltooid'): de poot 24 <-> 8 (motor 13 afbuigend + wissel 14 afbuigend, KRUISWISSEL.md 16-10) was nooit gereden.
+                // Motor 13 was al gevonden (bij 21: afbuigend = kortsluiting) en werd daarna nergens meer omgezet, dus kwam de loc vanaf 14 nooit naar 8.
+                // In de simulatie gebeurde hetzelfde bij start 25.
+                // Gemeten (24 simulaties): geen winst (start 11 vond de poot daarna juist niet meer, start 25 nog steeds niet: daar gaf 14 -> 24 met motor 13 afbuigend
+                // kortsluiting en wees de kortsluitproef motor 13 rechtdoor als oplossing aan, terwijl wissel 14 afbuigend de andere oplossing was). Daarom
+                // standaard uit; aan met MET456=1 (alleen voor metingen).
+                if (Environment.GetEnvironmentVariable("MET456") == "1")
+                {
+                    var midden456 = KruisMidden456();
+                    foreach (var km in kruis426)
+                        foreach (var g in _k.Stappen.Where(x => !x.Afgeleid && !x.Terug && x.Via > 0 && midden456.Contains(x.Melder) && x.Uitkomst > 0).GroupBy(x => x.IngangSleutel))
+                        {
+                            var s0 = g.First();
+                            bool nu = s0.Stand.Contains(km);
+                            if (_k.Stappen.Any(x => x.IngangSleutel == g.Key && !x.Afgeleid && x.Stand.Contains(km) != nu)) continue;   // al met de andere stand gereden
+                            if (_k.Relevant.TryGetValue(g.Key, out var rel456) && rel456.Contains(km)) continue;                            // hier al gevonden
+                            if (_k.RelevantInKnoop(s0.Via, s0.Richting).Contains(km)) continue;   // de motor is al nodig om vanaf 'via' de kruiswissel in te rijden
+                            if (_k.ProefOplossingen.Contains($"{s0.Melder}|{s0.Richting}|{km}|{nu}")) continue;                             // kortsluitproef: moet zo blijven
+                            string sl = $"X|{km}|{g.Key}";
+                            if (_andersomMislukt421.GetValueOrDefault(sl) >= 3) continue;
+                            yield return new Taak { Soort = soort, Sleutel = sl, Via = s0.Via, Melder = s0.Melder, Richting = s0.Richting, A = s0,
+                                Vondst = new WisselVondst2 { Adres = km, Via = s0.Via, Melder = s0.Melder, Richting = s0.Richting, Stand = s0.Stand.ToList() },
+                                Omschrijving = $"kruiswissel: stap {s0.Via} -> {s0.Melder} ({s0.Richting.Tekst()}) met motor {km} {(nu ? "rechtdoor" : "afbuigend")} (andere poot?)" };
+                        }
+                }
                 break;
             case Soort.Dekking:
                 foreach (var d in DekkingRitten()) yield return new Taak { Soort = soort, Sleutel = d.Sleutel, Dekking = d, Omschrijving = d.Omschrijving };
@@ -1514,6 +1559,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                 "B" when d.Length >= 3 => $"wissel {d[1]} bij {Ingang(d[2])} ook in de andere stand rijden",
                 "A" when d.Length >= 3 => $"wissel {d[1]} andersom rijden bij {Ingang(d[2])}",
                 "P" when d.Length >= 3 => $"wissel {d[1]} vanaf de andere kant rijden bij {Ingang(d[2])} (onbekende tak)",
+                "X" when d.Length >= 3 => $"kruiswissel: motor {d[1]} in de andere stand rijden bij {Ingang(d[2])} (BUG #456)",
                 "N" when d.Length >= 4 => $"na de kortsluitproef: wissel {d[1]} {(d[2] == "True" ? "afbuigend" : "rechtdoor")} rijden bij {Ingang(d[3])}",
                 "U" when d.Length >= 2 => $"een uitweg zoeken bij {Ingang(d[1])}",
                 _ => sleutel
@@ -1652,6 +1698,18 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         k.Voltooid = zonderBlok.Count == 0 && _locKwijt402 is null && _onbereikbaar == 0 && overgeslagen424 <= 2 && onverkend421.Count == 0;
         // (een niet gereden onbekende tak houdt 'voltooid' niet tegen: in de simulatie bleek die vaak geen nieuwe tak te hebben; alleen een melding)
         if (onbekendeTak426.Count > 0) _log.Info($"Achter wissel {string.Join(", ", onbekendeTak426)} is de stand vanaf de andere kant nog niet gereden (BUG #426).");
+        // WAT (BUG #456): een Engelse wissel heeft aan elke kant twee poten. Is van de kruiswisselmelder aan de ene kant maar één buur bekend en aan de andere kant
+        // twee, dan is er een poot nooit gereden: dat komt als waarschuwing in de kaart en het rapport.
+        // WAAROM (kaart Marco 29-11 18:43, 'voltooid'): de poot 24 <-> 8 (motor 13 afbuigend + wissel 14 afbuigend) ontbrak; daardoor kwam er in Modeltreinbesturing ook
+        // geen relatie en wisselstraat 8 <-> 4. Het houdt 'voltooid' (nog) niet tegen: de verkenner kan die poot nog niet zelf vinden (zie Kandidaten, MET456).
+        foreach (var km in k.KruisMidden.Count == 1 ? k.KruisMidden : new List<int>())   // alleen als de kaart de kruiswissel eenduidig kent
+        {
+            int v456 = _k.KantBuren(km, Richting.Vooruit).Count, a456 = _k.KantBuren(km, Richting.Achteruit).Count;
+            if (Math.Max(v456, a456) < 2 || v456 == a456) continue;
+            var w456 = $"Kruiswissel bij melder {km}: aan de ene kant {Math.Max(v456, a456)} poten bekend, aan de andere kant maar {Math.Min(v456, a456)}. Een poot is waarschijnlijk nooit gereden (BUG #456); de wisselstraten door de kruiswissel zijn dan niet compleet.";
+            if (!k.Waarschuwingen.Contains(w456)) k.Waarschuwingen.Add(w456);
+            _log.Waarschuwing(w456);
+        }
         if (onverkend421.Count > 0) _log.Waarschuwing($"De verkenning is nog NIET af: achter melder {string.Join(", ", onverkend421.Select(x => x.Split('|')[1]))} is nog niet verkend (BUG #421).");
         if (overgeslagen424 > 2) _log.Waarschuwing($"De verkenning is nog NIET af: {overgeslagen424} taken zijn overgeslagen (BUG #404).");
         // BUG #402: niet voltooid als de loc kwijt is of als er nog taken zijn die niet te plannen waren

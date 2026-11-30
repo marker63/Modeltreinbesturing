@@ -58,7 +58,13 @@ public partial class MainWindow : Window
         // uitblijvend spontaan Switch-event van Dinamo zelf. Alleen zinvol (en alleen
         // verstuurd) als er daadwerkelijk met Dinamo verbonden is - VraagVolgendeMelderStatusOp
         // stuurt zelf al niets als dat niet zo is (zie HardwareBeheerder.VraagMelderStatusOp).
-        _melderHerbevestigingsTimer.Tick += (_, _) => { if (_hardwareBeheerder.Huidige is DinamoHardware) VraagVolgendeMelderStatusOp(); };
+        // BUG #457: een fout in de navraag mag de timer nooit stilzetten en moet in het hardwarelog komen (log 29-11 19:35: na het vervangen van het
+        // blokkenschema stopte de periodieke navraag zonder melding)
+        _melderHerbevestigingsTimer.Tick += (_, _) =>
+        {
+            try { if (_hardwareBeheerder.Huidige is DinamoHardware) VraagVolgendeMelderStatusOp(); }
+            catch (Exception ex) { if (!_navraagFoutGemeld457) { _navraagFoutGemeld457 = true; HardwareCommunicatieLog.Log("Fout", $"Periodieke melder-navraag mislukt (BUG #457): {ex.Message}"); } }
+        };
         _melderHerbevestigingsTimer.Start();
         Closing += (_, _) => VensterInstellingen.Bewaren(this, "MainWindow");
         // BUG #45: bij afsluiten eerst alle bekende locs stoppen en de verbinding netjes sluiten.
@@ -1119,6 +1125,8 @@ public partial class MainWindow : Window
     /// verstuurt in plaats van de hele lijst in één keer (zie _melderHerbevestigingsTimer
     /// hierboven voor de volledige toelichting).</summary>
     private int _melderHerbevestigingsIndex;
+    /// <summary>BUG #457: de fout van de periodieke navraag maar één keer in het log zetten.</summary>
+    private bool _navraagFoutGemeld457;
 
     /// <summary>Vervangt de oude "alle meldpunten in één klap elke 4 seconden"-aanpak (zie
     /// _melderHerbevestigingsTimer hierboven) - stuurt bij elke tik (nu elke 600ms) precies
@@ -1858,6 +1866,10 @@ public partial class MainWindow : Window
             res.Meldingen) { Owner = this }.ShowDialog();
         WisselstratenImporteren(kaart);
         ImportLog449($"Wisselstraten na de import: {_wisselstraatBeheerder.Wisselstraten.Count}.");
+        // BUG #457: de periodieke melder-navraag opnieuw beginnen met de nieuwe melderlijst (log 29-11: na het vervangen kwam er geen navraag meer)
+        _melderHerbevestigingsIndex = 0;
+        if (!_melderHerbevestigingsTimer.IsEnabled) _melderHerbevestigingsTimer.Start();
+        HardwareCommunicatieLog.Log("Info", $"Na het vervangen van het blokkenschema: periodieke navraag van {_beheerder.Blokken.SelectMany(b => b.Bezetmeldpunten).Select(m => m.MeldernNummer).Where(m => m > 0).Distinct().Count()} melders gaat verder (BUG #457).");
         MessageBox.Show(this, "Het blokkenschema is vervangen. Sla het project op (Bestand -> Opslaan) om het te bewaren. Het importlog staat in de map Logs.\n\nNIET getest op de baan.",
             "Blokkenschema vervangen", MessageBoxButton.OK, MessageBoxImage.Information);
     }

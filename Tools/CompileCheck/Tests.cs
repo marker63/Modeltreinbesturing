@@ -3484,7 +3484,7 @@ public static class Tests
                 var k = v.Kaart;
                 var regels = log.Regels.Select(x => x.Tekst).ToList();
                 var gevonden = k.Wissels.Where(w => w.Waarnemingen.Count > 0).Select(w => w.Adres).ToList();
-                string regel = $"MARCO2 start {start,3} {variant,-11}: {einde,-12} {(k.Voltooid ? "voltooid" : "NIET-voltooid"),-13} melders {k.Melders.Count,2}/23  met-blok {k.Melders.Count(m => m.DinamoBlok is not null),2}  wissels [{string.Join(",", gevonden.OrderBy(x => x))}]  valse {gevonden.Count(a => !echt.Contains(a))}  kortsl {v.Kennis.Kortsluitingen,2}  onder-loc {sim.OnderLocOmgezet,2}  gebruiker {regels.Count(x => x.Contains("Gebruiker heeft de loc"))}  zelf-ok {regels.Count(x => x.Contains("Zelf opgelost"))}  zelf-mis {regels.Count(x => x.Contains("Zelf oplossen lukte niet"))}  ritten {v.Kennis.Ritten}  proeven {v.Kennis.Experimenten}  zonder-effect [{string.Join(",", k.AdressenZonderEffect)}]  overgeslagen {v.Kennis.Overgeslagen.Count}  {(klok.Nu - t0).TotalMinutes:0} min{(sim.Sectiescheidingen.Count > 0 ? $"  vast-op-grens {sim.KeerVastOpGrens}" : "")}";
+                string regel = $"MARCO2 start {start,3} {variant,-11}: {einde,-12} {(k.Voltooid ? "voltooid" : "NIET-voltooid"),-13} melders {k.Melders.Count,2}/23  met-blok {k.Melders.Count(m => m.DinamoBlok is not null),2}  wissels [{string.Join(",", gevonden.OrderBy(x => x))}]  valse {gevonden.Count(a => !echt.Contains(a))}  kortsl {v.Kennis.Kortsluitingen,2}  onder-loc {sim.OnderLocOmgezet,2}  gebruiker {regels.Count(x => x.Contains("Gebruiker heeft de loc"))}  zelf-ok {regels.Count(x => x.Contains("Zelf opgelost"))}  zelf-mis {regels.Count(x => x.Contains("Zelf oplossen lukte niet"))}  ritten {v.Kennis.Ritten}  proeven {v.Kennis.Experimenten}  zonder-effect [{string.Join(",", k.AdressenZonderEffect)}]  overgeslagen {v.Kennis.Overgeslagen.Count}  {(klok.Nu - t0).TotalMinutes:0} min{(sim.Sectiescheidingen.Count > 0 ? $"  vast-op-grens {sim.KeerVastOpGrens}" : "")}  tak-8-24 {(k.Overgangen.Any(o => (o.Van == 8 && o.Naar == 24) || (o.Van == 24 && o.Naar == 8)) ? "ja" : "nee")}";   // BUG #456
                 if (uv is { VertraagdeUitvoering: true }) regel += $"  (langste achterstand Dinamo {uv.LangsteAchterstand.TotalSeconds:0} s)";
                 if (uv is { NegeerHelftBijKortsluiting: true } || uv is { UitvalVanafCommando: < 1000 }) regel += $"  (uitval: {uv!.GenegeerdeCommandos} genegeerd, bij kortsluiting {uv.GenegeerdBijKortsluiting})";
                 Console.WriteLine(regel);
@@ -4027,6 +4027,28 @@ public static class Tests
             $"import #450: vervangen geeft 12 blokken (1-12), geen gedeelde melders, alle relaties met rijrichting ({leeg.Blokken.Count} blokken, dubbel [{string.Join(",", dubbel)}], {leeg.Relaties.Count} relaties, zonder richting {leeg.Relaties.Count(r => r.RijrichtingVooruit == null)})");
     }
 
+    /// <summary>BUG #456: vervangen met de kaart van 29-11 18:43 in een leeg schema: de wisselstraten door de kruiswissel (blok 8 = melder 24) gebruiken
+    /// de bewezen motorstanden, per herkomst (KRUISWISSEL.md: 14 <-> 21 = 13 r/10 r, 129 <-> 21 = 13 r/10 a; 21 met motor 13 afbuigend = kortsluiting).</summary>
+    static void Kruis456Test()
+    {
+        var (bb, ws) = VervangNaspelen456(Laad("baankaart_2026-11-29_1843.json"));
+        Blok B(int n) => bb.Blokken.First(b => b.Nummer == n);
+        string K(Blok van, Blok naar, Blok? via)
+        {
+            var w = WisselstraatBeheerder.KiesUit(ws.Nieuw.Where(x => x.Van == van && x.Naar == naar).OrderBy(x => x.Volgnummer), via);
+            var k = w?.Kruiswisselstanden.FirstOrDefault();
+            return k is null ? "geen" : $"{(k.StandAdres == WisselStand.Afbuigend ? "a" : "r")}{(k.StandAdres2 == WisselStand.Afbuigend ? "a" : "r")}";
+        }
+        Eis(B(8).Bezetmeldpunten.Select(p => p.MeldernNummer).SequenceEqual(new[] { 24 }), "kruiswissel #456: blok 8 = alleen melder 24");
+        Eis(!ws.Nieuw.Any(w => (w.Van.Nummer == 7 || w.Naar.Nummer == 7) && w.Kruiswisselstanden.Any(k => k.StandAdres == WisselStand.Afbuigend)),
+            "kruiswissel #456: geen enkele wisselstraat van of naar blok 7 (melder 21) zet motor 13 afbuigend (bewezen kortsluiting, #445); de oude 7 -> 3 (1,1) bestaat niet meer");
+        Eis(K(B(8), B(3), B(7)) == "rr" && K(B(8), B(7), B(3)) == "rr", $"kruiswissel #456: 7 -> 8 -> 3 en 3 -> 8 -> 7 = motor 13 en 10 rechtdoor (nu {K(B(8), B(3), B(7))}, {K(B(8), B(7), B(3))})");
+        Eis(K(B(8), B(9), B(7)) == "ra" && K(B(8), B(7), B(9)) == "ra", $"kruiswissel #456: 7 -> 8 -> 9 en 9 -> 8 -> 7 = motor 13 rechtdoor, 10 afbuigend (nu {K(B(8), B(9), B(7))}, {K(B(8), B(7), B(9))})");
+        Eis(K(B(8), B(7), null) == "rr", "kruiswissel #456: zonder herkomst blijft de algemene wisselstraat (zoals vroeger)");
+        Eis(!ws.Nieuw.Any(w => w.Van.Nummer == 8 && w.Naar.Nummer == 4) && !ws.Nieuw.Any(w => w.Van.Nummer == 4 && w.Naar.Nummer == 8),
+            "kruiswissel #456: 24 <-> 8 (blok 4) is in deze kaart niet gereden, dus ook geen wisselstraat (niets verzonnen; zie het gat achter wissel 14)");
+    }
+
     /// <summary>BUG #449: IMPORT449=project.json,baankaart.json = de import naspelen zoals Marco hem deed en alles tonen.</summary>
     internal static void Import449(string project, string kaartPad)
     {
@@ -4038,6 +4060,17 @@ public static class Tests
         foreach (var b in bb.Blokken.OrderBy(x => x.Nummer))
             Console.WriteLine($"  blok {b.Nummer} ({b.Type}): {string.Join(",", b.Bezetmeldpunten.Select(p => p.MeldernNummer))}  | {string.Join("; ", b.RichtingsBezetmeldingen.Select(r => $"van {r.VanBlok.Nummer}: {string.Join("-", r.MeldernNummers)}{(r.AutomatischGeleerd ? "*" : "")}"))}");
         foreach (var r in bb.Relaties) Console.WriteLine($"  {r.Van.Nummer} -> {r.Naar.Nummer} {(r.RijrichtingVooruit is bool v ? (v ? "V" : "A") : "?")}{(r.Keer ? " keer" : "")}");
+    }
+
+    /// <summary>BUG #456: WS456=baankaart.json = vervangen in een leeg schema naspelen (blokken + wisselstraten) en de wisselstraten tonen.</summary>
+    internal static (BlokBeheerder Bb, WisselstraatImporter.Resultaat Ws) VervangNaspelen456(Baankaart kaart)
+    {
+        var bb = new BlokBeheerder();
+        new BaankaartImporter { BeideRichtingen = true }.Importeer(kaart, bb);
+        var wissels = new[] { 1, 2, 5, 6, 9, 14 }.Select(a => new Wissel { Adres = a }).ToList();
+        var kruis = new List<Kruiswissel> { new Kruiswissel { Adres = 13, Adres2 = 10, IsEngels = true } };
+        var ws = new WisselstraatImporter().Importeer(kaart, bb, wissels, kruis, new List<Wisselstraat>());
+        return (bb, ws);
     }
 
     static Baankaart Laad(string f) => Baankaart.VanJson(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "testdata", f)))!;
@@ -4397,6 +4430,20 @@ public static class Tests
         if (Environment.GetEnvironmentVariable("MARCO_HERVAT") == "1") { foreach (var mn in (Environment.GetEnvironmentVariable("MARCO_MIN") ?? "40").Split(',')) MarcoHervatBench(double.Parse(mn)); return 0; }
         if (Environment.GetEnvironmentVariable("ALLEEN_IJK") == "1") { SnelheidsijkingTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("IMPORT449") is { Length: > 0 } i449) { var d = i449.Split(','); Import449(d[0], d[1]); return 0; }
+        if (Environment.GetEnvironmentVariable("KB456") is { Length: > 0 } kb456)
+        {
+            var st = VerkenStatus.VanJson(File.ReadAllText(kb456))!;
+            Console.WriteLine($"24 vooruit: {string.Join(",", st.Module2!.KantBuren(24, Richting.Vooruit))}  achteruit: {string.Join(",", st.Module2.KantBuren(24, Richting.Achteruit))}  kaart KruisMidden [{string.Join(",", st.Kaart.KruisMidden)}]");
+            return 0;
+        }
+        if (Environment.GetEnvironmentVariable("WS456") is { Length: > 0 } ws456)
+        {
+            var (bb456, ws) = VervangNaspelen456(Baankaart.VanJson(File.ReadAllText(ws456))!);
+            foreach (var b in bb456.Blokken.OrderBy(x => x.Nummer)) Console.WriteLine($"blok {b.Nummer}: {string.Join(",", b.Bezetmeldpunten.Select(p => p.MeldernNummer))}");
+            foreach (var w in ws.Nieuw) Console.WriteLine($"{w.Van.Nummer} -> {w.Naar.Nummer}{(w.ViaBlok is null ? "" : $" (uit {w.ViaBlok.Nummer})")} #{w.Volgnummer}: {string.Join(" ", w.Wissels.Select(x => $"W{x.Wissel.Adres}={(x.GewensteStand == WisselStand.Afbuigend ? "A" : "R")}"))} {string.Join(" ", w.Kruiswisselstanden.Select(k => $"K13={(k.StandAdres == WisselStand.Afbuigend ? "A" : "R")} K10={(k.StandAdres2 == WisselStand.Afbuigend ? "A" : "R")}"))}");
+            foreach (var m in ws.Meldingen) Console.WriteLine("  " + m.Omschrijving);
+            return 0;
+        }
         // BUG #455: SECTIES_LOG=ijk.json,log1.txt[,log2.txt] = de schatting van de sectielengtes uit echte verkenningslogs tonen
         if (Environment.GetEnvironmentVariable("SECTIES_LOG") is { Length: > 0 } sl455)
         {
@@ -4590,6 +4637,7 @@ public static class Tests
         TweedeTrajectTest();
         SectieTest455();
         Import449Test();
+        Kruis456Test();
         SnelheidsijkingTest();
         RijregelaarTest();
         Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)");

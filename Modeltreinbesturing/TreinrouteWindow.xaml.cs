@@ -97,6 +97,9 @@ public partial class TreinrouteWindow : Window
         /// wissel/lijn-reservering-kleuring in het kijkscherm.</summary>
         public Blok? GereserveerdVolgendBlok;
 
+        /// <summary>BUG #456: bij het inrijden van een kruiswisselblok gekozen uitgang (de kruiswissel is daar al voor gezet). Null = geen.</summary>
+        public Blok? KruisUitgang456;
+
         /// <summary>ALLEEN relevant bij ECHTE hardware verbonden (niet Simulatie): het
         /// meldernummer waar deze rit OP DIT MOMENT op wacht voor de eerstvolgende stap -
         /// null als er niet op een echte melding gewacht wordt (Simulatie-modus, of dit
@@ -873,7 +876,7 @@ public partial class TreinrouteWindow : Window
         // configuratie-weigeringen hierboven.
         for (int i = 0; i < pad.Count - 1; i++)
         {
-            var wisselstraatVoorDefectCheck = _wisselstraatBeheerder.WisselstratenTussen(pad[i], pad[i + 1]).FirstOrDefault();
+            var wisselstraatVoorDefectCheck = _wisselstraatBeheerder.KiesWisselstraat(pad[i], pad[i + 1], i > 0 ? pad[i - 1] : null);   // BUG #456
             var defecteWissel = wisselstraatVoorDefectCheck?.Wissels.FirstOrDefault(w => w.Wissel.IsDefect && !route.UitgeslotenWissels.Contains(w.Wissel));
             if (defecteWissel != null)
             {
@@ -1132,13 +1135,17 @@ public partial class TreinrouteWindow : Window
     /// EERSTE stap van een rit vanuit stilstand (de loc staat dan nog vóór de wissels): de
     /// fysieke stand kan buiten de software om afwijken (log 10-10: beide kruiswisselmotoren
     /// stonden fout terwijl de software "goed" dacht, geen enkel commando, loc op de tongen).</summary>
-    private int ZetWisselsTussenBlokken(Blok van, Blok naar, bool forceer = false)
+    /// <param name="via">BUG #456: het blok waar de trein vandaan kwam (voor een kruiswisselblok hangt de motorstand daarvan af, zie Wisselstraat.ViaBlok).</param>
+    /// <param name="locOpVan">BUG #456: de loc staat nu (nog) op 'van'. Is 'van' een kruiswisselblok, dan worden de kruiswisselmotoren NIET omgezet
+    /// (dat zou onder de loc zijn); er komt een waarschuwing in het log. Ze horen al goed te staan (vooruit gezet bij het inrijden).</param>
+    private int ZetWisselsTussenBlokken(Blok van, Blok naar, bool forceer = false, Blok? via = null, bool locOpVan = false)
     {
         // Zie PadIsFysiekHaalbaar hierboven voor de volledige toelichting: een expliciet
         // gedefinieerde Wisselstraat voor dit blokpaar wordt ALTIJD verkozen boven de
         // automatische padzoekfunctie - dat geeft volledige controle bij meerdere fysiek
         // geldige paden tussen dezelfde twee blokken.
-        var wisselstraat = _wisselstraatBeheerder.WisselstratenTussen(van, naar).FirstOrDefault();
+        var wisselstraat = _wisselstraatBeheerder.KiesWisselstraat(van, naar, via);
+        bool kruisOnderLoc456 = locOpVan && IsKruisblok456(van);
         if (wisselstraat != null)
         {
             int viaWisselstraat = 0;
@@ -1182,6 +1189,12 @@ public partial class TreinrouteWindow : Window
             {
                 var kruis = ActueleKruiswissel(kruiswisselInfo.Kruiswissel);
                 if (!kruis.IsEngels) continue; // passief - geen adres, niets te sturen
+                if (kruisOnderLoc456)
+                {
+                    if (kruis.StandAdres != kruiswisselInfo.StandAdres || kruis.StandAdres2 != kruiswisselInfo.StandAdres2)
+                        Log($"WAARSCHUWING (BUG #456): de kruiswissel {kruis.Adres}/{kruis.Adres2} zou voor blok {van.Nummer} -> {naar.Nummer} omgezet moeten worden terwijl de loc op de kruiswissel (blok {van.Nummer}) staat - NIET omgezet. Nu {kruis.StandAdres}/{kruis.StandAdres2}, nodig {kruiswisselInfo.StandAdres}/{kruiswisselInfo.StandAdres2}. Nog niet getest op de baan.");
+                    continue;
+                }
                 if (kruis.Adres > 0 && (forceer || kruis.StandAdres != kruiswisselInfo.StandAdres))
                 {
                     kruis.StandAdres = kruiswisselInfo.StandAdres;
@@ -1246,6 +1259,44 @@ public partial class TreinrouteWindow : Window
     /// Model.KruiswisselInWisselstraat) - ontbreekt die, dan wordt dat hier duidelijk gelogd
     /// in plaats van er blind een mogelijk verkeerde stand overheen te sturen. Een PASSIEVE
     /// kruiswissel (IsEngels=false) heeft geen adres en blijft hier gewoon overgeslagen.</summary>
+    /// <summary>BUG #456: bestaat dit blok alleen uit de Engelse wissel (bij Marco blok 8 = melder 24)? Herkend aan wisselstraten die per herkomst
+    /// gelden (Wisselstraat.ViaBlok, uit de import) of aan een kruiswissel met dit blok als rijstroom-adres. Niets vast ingesteld.</summary>
+    private bool IsKruisblok456(Blok blok) =>
+        _wisselstraatBeheerder.Wisselstraten.Any(w => w.Van == blok && w.ViaBlok != null)
+        || (blok.Bezetmeldpunten.Count == 1 && _baanBeheerder.Symbolen.OfType<Kruiswissel>().Any(k => k.IsEngels && k.RijAdres > 0 && k.RijAdres == blok.Nummer));
+
+    /// <summary>
+    /// WAT (BUG #456): rijdt de trein van <paramref name="huidig"/> een kruiswisselblok in, dan nu al kiezen waar hij daarna heen gaat en de wissels
+    /// en kruiswisselmotoren daarvoor zetten (de wisselstraat voor kruisblok -> uitgang, komend uit 'huidig'). Het gekozen blok wordt onthouden
+    /// (KruisUitgang456) en straks, op de kruiswissel, als eerste gekozen.
+    /// WAAROM: met het nieuwe blokkenschema (Marco 29-11, #450) is blok 8 alleen de kruiswissel. Werd de uitgang pas gekozen als de loc op melder 24
+    /// stond, dan gingen de motoren onder de loc om (bijv. 7 -> 8 -> 9: motor 10 van rechtdoor naar afbuigend), met kortsluiting of ontsporing.
+    /// Niet gereserveerd: dat gebeurt gewoon bij de volgende stap (één loc per blok blijft zo bewaakt door de bestaande reservering).
+    /// </summary>
+    private int ZetKruisUitgangVooruit456(RijdendeTrein trein, Blok huidig, Blok kruisblok)
+    {
+        if (!IsKruisblok456(kruisblok)) return 0;
+        var kandidaten = _blokBeheerder.VolgendeBlokken(kruisblok)
+            .Where(b => b != huidig && b != kruisblok)
+            .Where(b => _routeBeheerder.IsOvergangToegestaan(huidig, kruisblok, b, trein.EffectiefTreintype))
+            .Where(b => !_blokBeheerder.IsGeblokkeerdVoorRit(b))
+            .Where(b => PadIsFysiekHaalbaar(kruisblok, b))
+            .ToList();
+        // alleen uitgangen die vanaf deze kant echt gereden zijn (een wisselstraat voor deze herkomst), als die er zijn
+        var gereden = kandidaten.Where(b => _wisselstraatBeheerder.WisselstratenTussen(kruisblok, b).Any(w => w.ViaBlok == huidig)).ToList();
+        if (gereden.Count > 0) kandidaten = gereden;
+        if (kandidaten.Count == 0)
+        {
+            Log($"[Route '{trein.Route.Omschrijving}'] WAARSCHUWING (BUG #456): trein rijdt kruiswisselblok {kruisblok.Nummer} in, maar er is nu geen vrij blok erna; de kruiswissel blijft zoals hij staat. Nog niet getest op de baan.");
+            return 0;
+        }
+        var uitgang = KiesOptimaleKandidaat(kruisblok, kandidaten, trein.Trein?.Lengte ?? 0);
+        trein.KruisUitgang456 = uitgang;
+        int n = ZetWisselsTussenBlokken(kruisblok, uitgang, via: huidig);
+        Log($"[Route '{trein.Route.Omschrijving}'] Kruiswisselblok {kruisblok.Nummer}: wissels en kruiswissel alvast gezet voor {huidig.Nummer} -> {kruisblok.Nummer} -> {uitgang.Nummer} ({n} commando('s)), zodat er niets omgaat terwijl de loc op de kruiswissel staat (BUG #456, nog niet getest op de baan).");
+        return n;
+    }
+
     private int ZetKruiswisselstanden(List<(Kruiswissel Kruiswissel, KruiswisselStand BenodigdeStand)> kruiswisselstanden)
     {
         foreach (var (kruiswissel, _) in kruiswisselstanden)
@@ -1423,7 +1474,8 @@ public partial class TreinrouteWindow : Window
         int totaalGezet = 0;
         for (int i = 0; i < pad.Count - 1; i++)
         {
-            var wisselstraat = _wisselstraatBeheerder.WisselstratenTussen(pad[i], pad[i + 1]).FirstOrDefault();
+            // BUG #456: de wisselstraat die past bij het blok waar de trein vandaan komt (kruiswisselblok)
+            var wisselstraat = _wisselstraatBeheerder.KiesWisselstraat(pad[i], pad[i + 1], i > 0 ? pad[i - 1] : null);
             if (wisselstraat is null || (wisselstraat.Wissels.Count == 0 && wisselstraat.Kruiswisselstanden.Count == 0)) continue;
             bool forceer = i == 0; // BUG #47: eerste stap vanuit stilstand altijd echt sturen
 
@@ -2099,10 +2151,16 @@ public partial class TreinrouteWindow : Window
             } // if (terugvalKandidaat is null)
         }
 
-        var volgendBlok = KiesOptimaleKandidaat(huidig, kandidaten, trein.Trein?.Lengte ?? 0);
+        // BUG #456: staat de trein op een kruiswisselblok, dan het blok kiezen waarvoor de kruiswissel bij het inrijden al gezet is (als dat kan)
+        var volgendBlok = trein.KruisUitgang456 is Blok voorspeld456 && kandidaten.Contains(voorspeld456)
+            ? voorspeld456 : KiesOptimaleKandidaat(huidig, kandidaten, trein.Trein?.Lengte ?? 0);
+        if (trein.KruisUitgang456 is Blok vs456 && vs456 != volgendBlok)
+            Log($"[Route '{trein.Route.Omschrijving}'] WAARSCHUWING (BUG #456): bij het inrijden van kruiswisselblok {huidig.Nummer} was blok {vs456.Nummer} voorspeld, nu wordt het blok {volgendBlok.Nummer} (blok {vs456.Nummer} is geen kandidaat meer).");
+        trein.KruisUitgang456 = null;
         _blokBeheerder.ZetGereserveerd(volgendBlok, true);
         trein.GereserveerdVolgendBlok = volgendBlok;
-        int aantalWisselsGezet = ZetWisselsTussenBlokken(huidig, volgendBlok, forceer: trein.VorigBlok is null); // BUG #47
+        int aantalWisselsGezet = ZetWisselsTussenBlokken(huidig, volgendBlok, forceer: trein.VorigBlok is null, via: trein.VorigBlok, locOpVan: true); // BUG #47, #456
+        aantalWisselsGezet += ZetKruisUitgangVooruit456(trein, huidig, volgendBlok);
 
         // GEVONDEN GAT (gebruikersmelding: "ik zag enkele keren dat de wissel verkeerd stond
         // waardoor de trein verkeerd reed"): er zat geen enkele wachttijd tussen het
@@ -2561,7 +2619,7 @@ public partial class TreinrouteWindow : Window
                 }
                 else
                 {
-                    ZetWisselsTussenBlokken(volgendBlok, vroegeKandidaten[0]);
+                    ZetWisselsTussenBlokken(volgendBlok, vroegeKandidaten[0], via: huidig);   // BUG #456
                     if (trein.Trein != null && trein.Trein.DecoderAdres > 0)
                     {
                         bool vooruitVoorVroegeWissel = trein.Trein.OmgekeerdeRijrichting ? !trein.RijdtVooruit : trein.RijdtVooruit;
@@ -4632,7 +4690,8 @@ public partial class TreinrouteWindow : Window
             var huidig = trein.HuidigBlok;
             _blokBeheerder.ZetGereserveerd(blok, true);
             trein.GereserveerdVolgendBlok = blok;
-            ZetWisselsTussenBlokken(huidig, blok);
+            ZetWisselsTussenBlokken(huidig, blok, via: trein.VorigBlok, locOpVan: true);   // BUG #456
+            ZetKruisUitgangVooruit456(trein, huidig, blok);
             // GEVONDEN, KRITIEK GAT (gebruikerswaarneming: loc bleef stilstaan PRECIES op
             // een kruiswissel-sectie met een eigen rijstroom-adres (Model.Kruiswissel.
             // RijAdres) - de trein was al fysiek voorbij blok7 EN over de kruiswissel heen,

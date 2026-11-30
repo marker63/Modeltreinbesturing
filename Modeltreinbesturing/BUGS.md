@@ -4083,3 +4083,25 @@ Simulatie module 2: gelijk aan #419.
   verkenningslog: hoogstens 1,1 % fout. Op Marco's echte logs van 29-11 met zijn ijking: melder 132 = 40 cm (in het ijktraject ook 40 cm).
 - Gevonden: met optrekvertraging in de simulatie gaf parkeren op een korte melder (4) of de kruiswissel en daarna omkeren soms kortsluiting, ook buiten de
   meetrit; de verkenningssimulaties draaien zonder vertraging. Om in de gaten te houden. Niet gecompileerd hier (WPF-deel). Nog niet getest op de baan.
+
+## #456 Nieuw blokkenschema: wisselstraten door de kruiswissel, de poot 24 <-> 8 en de treinroute door blok 8 (vervolg #449/#450)
+- Kruiswisselstanden: in een leeg schema (vervangen) met de kaart van 29-11 18:43 gebruiken de wisselstraten door blok 8 (alleen melder 24) de bewezen
+  standen: nergens motor 13 afbuigend van/naar blok 7 (21: kortsluiting, #445); de oude 7 -> 3 (1,1) verdwijnt bij vervangen. Test Kruis456Test.
+- Probleem gevonden: de motorstand voor het verlaten van blok 8 hangt af van waar de trein binnenkwam (21 -> 14 = 10 r, 21 -> 129 = 10 a), maar een wisselstraat
+  ging alleen over een blokpaar. Bij 9 -> 8 -> 7 zou motor 10 op de kruiswissel van afbuigend naar rechtdoor gaan, bij 7 -> 8 -> 9 andersom.
+  Opgelost: Wisselstraat.ViaBlok (geldt alleen als de trein uit dat blok komt); de import maakt die per gereden doorgang uit Baankaart.Doorgangen
+  (motor afbuigend als hij bij elke keer afbuigend stond). TreinrouteWindow kiest de wisselstraat bij de herkomst (vaste routes: het vorige blok in het pad),
+  kiest bij het inrijden van een kruiswisselblok al de uitgang en zet die wissels/motoren vooruit, en zet op de kruiswissel zelf geen motoren om (waarschuwing).
+- De poot 24 <-> 8: in de simulatie nagespeeld (start 25 en soms 11: geen 8 <-> 24, net als Marco's kaart). Oorzaak: 14 -> 24 met motor 13 afbuigend gaf
+  kortsluiting (wissel 14 rechtdoor) en de kortsluitproef wees motor 13 rechtdoor als oplossing aan; dat wissel 14 afbuigend ook een oplossing is (de poot naar 8)
+  wordt niet geprobeerd. Een extra taak (elke ingang van de kruiswissel met elke motor andersom) is gebouwd en gemeten maar gaf geen winst (start 11 vond de
+  poot daarna juist niet meer); staat uit (MET456=1). Nu: waarschuwing in de kaart/het rapport als de kruiswissel aan één kant maar één poot heeft (bij Marco's
+  kaart van 18:43: 24 vooruit alleen 21, achteruit 14 en 129). Dat houdt 'voltooid' nog niet tegen. Volgende stap: de kortsluitproef bij een kruiswisselmotor
+  ook de andere adressen laten proberen.
+- Logs Modeltreinbesturing 29-11 (19:22 en 19:33, importlogs 19:29 en 19:35): na het vervangen is er niet meer gereden; geen rijfouten om te analyseren.
+- Niet gecompileerd hier: TreinrouteWindow en MainWindow (WPF). Nog niet getest op de baan.
+
+## #457 Periodieke melder-navraag stopte na het vervangen van het blokkenschema
+- Hardwarelog 29-11 19:33: de navraag (elke 600 ms één melder) liep tot 19:35:08 en kwam daarna niet meer terug tot het afsluiten om 19:38:33. Oorzaak niet
+  zeker te achterhalen uit het log. Opgelost als vangnet: een fout in de navraag zet de timer niet meer stil en komt één keer in het hardwarelog; na het
+  vervangen begint de navraag opnieuw met de nieuwe melderlijst (met een regel in het log). Niet gecompileerd hier (WPF). Nog niet getest op de baan.

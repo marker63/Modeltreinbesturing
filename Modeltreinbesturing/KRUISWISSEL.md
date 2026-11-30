@@ -100,3 +100,19 @@ De standen in de Modeltreinbesturing-wisselstraten (tabel hierboven, "veldgetest
 - Er zit geen keerlus in de baan. Melder 129 bestaat uit de twee wissels 6 en 9.
 - Vanuit 14 de kruiswissel bereiken: wissel 5 rechtdoor = de ene poot (direct); wissel 5 (+6) afbuigend en wissel 9 afbuigend (op de baan) = de andere poot, via 129.
 - Hardwarelogs 4-14 nov: 10 -> 129 met wissel 9 naar de kruiswissel en motor 10 rechtdoor gaf 61 keer kortsluiting, met motor 10 afbuigend 1 keer. Dus vanaf 129 moet motor 10 afbuigend.
+
+## Nieuw blokkenschema na 'vervangen' (BUG #450/#456, 30-11-2026; NIET getest op de baan)
+- Na het vervangen van het blokkenschema (Marco 29-11 19:35) is **blok 8 alleen melder 24** (de kruiswissel, Dinamo-blok 8). Melder 24 zit niet meer in
+  blok 3, 4 en 7. De oude wisselstraten (o.a. 7 -> 3 met (1,1)) zijn daarbij vervangen door de wisselstraten uit de verkenning.
+- Bewijs uit de verkenning van 29-11 (kaart 18:43, doorgangen door 24):
+  - 21 -> 24 -> 14 en 14 -> 24 -> 21: 10x gereden met motor 13 en 10 rechtdoor.
+  - 21 -> 24 -> 129 en 129 -> 24 -> 21: 12x gereden, altijd met motor 10 afbuigend, motor 13 rechtdoor.
+  - 21 achteruit met motor 13 afbuigend: kortsluiting (kortsluitproef: "21|Achteruit|13|False", #445). Ook de rit in Modeltreinbesturing van 29-11 18:54:22
+    (oude wisselstraat 7 -> 3 met (1,1)) gaf kortsluiting in blok 8. De oude regel "7 -> 3 = (1,1) veldgetest 10-10" klopt dus niet met de huidige aansluiting.
+  - 24 <-> 8 (blok 4) is in deze verkenning NIET gereden (wissel 14 afbuigend werd alleen vanaf 17 geprobeerd: kortsluiting). Volgens 16-10 vraagt die poot
+    motor 13 afbuigend en wissel 14 afbuigend. Er komt daarom (nog) geen relatie/wisselstraat 8 <-> 4; de verkenner meldt nu "Kruiswissel bij melder 24: aan de
+    ene kant 2 poten bekend, aan de andere kant maar 1".
+- De import maakt de wisselstraten vanuit blok 8 per herkomst (Wisselstraat.ViaBlok): 8 -> 3 komend uit 7 = (13 r, 10 r); 8 -> 9 komend uit 7 = (13 r, 10 a);
+  8 -> 7 komend uit 3 = (13 r, 10 r); 8 -> 7 komend uit 9 = (13 r, 10 a). Getest in Tools/CompileCheck (Kruis456Test) met de kaart van 18:43 in een leeg schema.
+- Treinroute: rijdt een trein blok 8 in, dan wordt de uitgang al gekozen en worden wissels en motoren daarvoor gezet vóór de loc op de kruiswissel staat; op
+  de kruiswissel zelf worden de motoren nooit omgezet (alleen een waarschuwing in het log).
