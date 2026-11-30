@@ -4119,6 +4119,25 @@ public static class Tests
         Eis(K(B(8), B(7), null) == "rr", "kruiswissel #456: zonder herkomst blijft de algemene wisselstraat (zoals vroeger)");
         Eis(!ws.Nieuw.Any(w => w.Van.Nummer == 8 && w.Naar.Nummer == 4) && !ws.Nieuw.Any(w => w.Van.Nummer == 4 && w.Naar.Nummer == 8),
             "kruiswissel #456: 24 <-> 8 (blok 4) is in deze kaart niet gereden, dus ook geen wisselstraat (niets verzonnen; zie het gat achter wissel 14)");
+        // BUG #462: een overloopset staat altijd helemaal in de wisselstraat (5+6 met tegengesteld Dinamo-commando, want 6 is omgekeerd; 2+1 gelijk)
+        bool Set462(Wisselstraat w, int a, int b, bool tegengesteld)
+        {
+            var x = w.Wissels.FirstOrDefault(q => q.Wissel.Adres == a); var y = w.Wissels.FirstOrDefault(q => q.Wissel.Adres == b);
+            return (x is null && y is null) || (x is not null && y is not null && (x.GewensteStand != y.GewensteStand) == tegengesteld);
+        }
+        Eis(ws.Nieuw.All(w => Set462(w, 5, 6, true) && Set462(w, 1, 2, false)),
+            "overloopset #462: elke wisselstraat met wissel 5 of 6 heeft ze allebei (zelfde stand op de baan), en zo ook 1 en 2 (kaart 18:43: 8 -> 9 had alleen 5 of alleen 6) (" +
+            string.Join("; ", ws.Nieuw.Where(w => !Set462(w, 5, 6, true) || !Set462(w, 1, 2, false)).Select(w => $"{w.Van.Nummer}->{w.Naar.Nummer}: {string.Join(" ", w.Wissels.Select(q => $"{q.Wissel.Adres}{q.GewensteStand}"))}")) + ")");
+        {
+            var kaart462 = Laad("baankaart_2026-11-29_1843.json");
+            kaart462.GekoppeldeWissels = GekoppeldWisselpaar.Uit(new VerkenInstellingen { GekoppeldeWissels = "5+6, 2+1", OmgekeerdAangesloten = "6, 9" });
+            var (_, ws462) = VervangNaspelen456(kaart462);
+            Eis(kaart462.GekoppeldeWissels.Count == 2 && kaart462.GekoppeldeWissels.First(x => x.Meester == 5).TegengesteldCommando && !kaart462.GekoppeldeWissels.First(x => x.Meester == 2).TegengesteldCommando
+                && ws462.Nieuw.All(w => Set462(w, 5, 6, true) && Set462(w, 1, 2, false)), "overloopset #462: met de overloopsets uit de instellingen in de kaart ook goed");
+        }
+        if (Environment.GetEnvironmentVariable("TOON456") == "1")
+            foreach (var w in ws.Nieuw.OrderBy(x => x.Van.Nummer).ThenBy(x => x.Naar.Nummer))
+                Console.WriteLine($"  {w.Van.Nummer}->{w.Naar.Nummer} via {w.ViaBlok?.Nummer}: {string.Join(" ", w.Wissels.Select(x => $"{x.Wissel.Adres}{(x.GewensteStand == WisselStand.Afbuigend ? "a" : "r")}"))} | kruis {string.Join(" ", w.Kruiswisselstanden.Select(k => $"{k.StandAdres}/{k.StandAdres2}"))}");
     }
 
     /// <summary>BUG #449: IMPORT449=project.json,baankaart.json = de import naspelen zoals Marco hem deed en alles tonen.</summary>
@@ -4445,6 +4464,24 @@ public static class Tests
             "analoog ijken: zonder blok per sectie wordt geweigerd");
     }
 
+    // BUG #463: ijking overnemen in de locinstellingen (stappentabel, geijkt aan, analoog/digitaal mee)
+    private static void IjkingOvernameTest()
+    {
+        var r = new IjkResultaat { LocAdres = 900, Analoog = true, LocStappen = 63, Schaal = 87, Datum = new DateTime(2026, 11, 30, 10, 0, 0),
+            Stappen = { new IjkStap { Stap = 12 }, new IjkStap { Stap = 16, Vooruit = 6, Achteruit = 6.4 }, new IjkStap { Stap = 20, Vooruit = 10 } } };
+        var t = new Modeltreinbesturing.Model.Trein { DecoderAdres = 900, DecoderStappen = 28 };
+        Eis(Modeltreinbesturing.IjkingOvername.PasToe(t, r) && t.IsAnaloog && t.DecoderStappen == 63 && t.GebruikGeijkteSnelheid
+            && t.Stappentabel.Select(x => x.Stap).SequenceEqual(new[] { 0, 16, 20 }) && Math.Abs(t.Stappentabel[1].KmPerUur - 6.2 * 87 * 0.036) < 0.1,
+            $"ijking overnemen (#463): analoge ijking -> loc analoog, 63 stappen, tabel 0/16/20 in km/u ({string.Join(" ", t.Stappentabel.Select(x => $"{x.Stap}:{x.KmPerUur}"))})");
+        var d = new IjkResultaat { LocAdres = 5408, Analoog = false, LocStappen = 126, Schaal = 87, Stappen = { new IjkStap { Stap = 27, Vooruit = 20, Achteruit = 20 } } };
+        var t2 = new Modeltreinbesturing.Model.Trein { DecoderAdres = 5408, DecoderStappen = 28, IsAnaloog = true };
+        Eis(Modeltreinbesturing.IjkingOvername.PasToe(t2, d) && !t2.IsAnaloog && t2.DecoderStappen == 126 && Modeltreinbesturing.IjkingOvername.Beschrijving(new Modeltreinbesturing.Model.Trein { IsAnaloog = true }, d).Contains("DIGITAAL"),
+            "ijking overnemen (#463): DCC-ijking -> loc digitaal met de rijstappen van de ijking");
+        var leeg = new Modeltreinbesturing.Model.Trein { DecoderStappen = 28 };
+        Eis(!Modeltreinbesturing.IjkingOvername.PasToe(leeg, new IjkResultaat { Analoog = true, Stappen = { new IjkStap { Stap = 5 } } }) && !leeg.IsAnaloog && leeg.Stappentabel.Count == 0,
+            "ijking overnemen (#463): zonder gemeten stap verandert er niets");
+    }
+
     private static void SnelheidsijkingTest()
     {
         Func<int, double> curve = s => 1.2 * s + 0.04 * s * s;
@@ -4546,7 +4583,7 @@ public static class Tests
         if (Environment.GetEnvironmentVariable("MARCO2_ECHT") is { Length: > 0 } echtPad) { Marco2EchteControle(echtPad); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO2_HERVAT") == "1") { Marco2HervatBench(double.Parse(Environment.GetEnvironmentVariable("MARCO_MIN") ?? "40"), start: int.Parse(Environment.GetEnvironmentVariable("MARCO2_START") ?? "13"), realistisch: Environment.GetEnvironmentVariable("MARCO2_HERVAT_REALISTISCH") == "1"); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO_HERVAT") == "1") { foreach (var mn in (Environment.GetEnvironmentVariable("MARCO_MIN") ?? "40").Split(',')) MarcoHervatBench(double.Parse(mn)); return 0; }
-        if (Environment.GetEnvironmentVariable("ALLEEN_IJK") == "1") { SnelheidsijkingTest(); AnaloogIjkTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
+        if (Environment.GetEnvironmentVariable("ALLEEN_IJK") == "1") { SnelheidsijkingTest(); AnaloogIjkTest(); IjkingOvernameTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("IMPORT449") is { Length: > 0 } i449) { var d = i449.Split(','); Import449(d[0], d[1]); return 0; }
         if (Environment.GetEnvironmentVariable("KB456") is { Length: > 0 } kb456)
         {
@@ -4571,6 +4608,7 @@ public static class Tests
             Console.WriteLine(Sectielengtes.Bereken(dg, ijk, "schatting uit log", DateTime.Now).AlsTekst());
             return 0;
         }
+        if (Environment.GetEnvironmentVariable("ALLEEN_456") == "1") { Kruis456Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_455") == "1") { SectieTest455(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_434") == "1") { TweedeTrajectTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_382") == "1") { SpookmelderTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
@@ -4759,6 +4797,7 @@ public static class Tests
         Analoog458Test();
         SnelheidsijkingTest();
         AnaloogIjkTest();
+        IjkingOvernameTest();
         RijregelaarTest();
         Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)");
         return _fouten == 0 ? 0 : 1;

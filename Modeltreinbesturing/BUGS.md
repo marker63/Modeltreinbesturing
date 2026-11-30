@@ -4150,3 +4150,21 @@ Simulatie module 2: gelijk aan #419.
 ## #461 Analoog ijken: standaard elke stap (Marco 30-11 10:53 "IJken van analoge locomotief werkt prima, maar waarom doe je steeds maar 1 van de 4 stappen")
 - Bij #460 zette het ijkvenster bij 'Analoog' de stapgrootte op 4. Nu standaard 1 (elke stap van de beginstap omlaag tot de ondergrens en omhoog tot 63);
   een bewaarde 24/4 wordt bij het openen 24/1. Het blijft in te stellen (veld Stapgrootte). Niet gecompileerd hier (WPF). Nog niet getest op de baan.
+
+## #462 Import: overloopset maar half in een wisselstraat (gevonden 30-11 bij het nalopen van de import, vraag Marco 13:31 "is de baanimport helemaal klaar?")
+- Met de kaart van 29-11 18:43 kreeg de wisselstraat 8 -> 9 twee alternatieven: "wissel 5 afbuigend, 9 rechtdoor" (zonder wissel 6) en "wissel 6 afbuigend,
+  9 rechtdoor" (zonder wissel 5). In de Baanverkenner schakelt de partner van een overloopset vanzelf mee (Gekoppelde wissels 5+6, 2+1); Modeltreinbesturing
+  weet dat niet en zou de helft van de overloop laten staan (kortsluiting of een verkeerde route).
+- Opgelost: de baankaart neemt de overloopsets mee (Baankaart.GekoppeldeWissels, uit de instellingen, met 'tegengesteld commando' als precies één van de twee
+  omgekeerd aangesloten is: 5+6 ja, 2+1 nee). De import vult een wisselstraat met maar één wissel van een set aan met de ander (zelfde stand op de baan), met een
+  regel in het importlog. Oudere kaarten zonder die gegevens: de sets worden afgeleid uit de voorstellen (twee gewone wissels die minstens 4 keer samen
+  voorkomen, altijd in dezelfde of altijd in de tegengestelde stand). Test in Kruis456Test (beide manieren). Niet gecompileerd hier: het WPF-deel; de
+  importer zelf wel. Nog niet getest op de baan.
+
+## #463 Ijking overnemen in de locinstellingen, met analoog/digitaal (Marco 30-11 13:31 suggesties; 13:33 "Neem je ook mee dat als ik bij ijken de loc analoog of digitaal zet naar de Modeltreinbesturingsmodule")
+- Treinen beheren: knop "Ijking uit de Baanverkenner overnemen...". Leest snelheidsijking_loc<nummer>.json uit %AppData%\Modeltreinbesturing\Ijking (of een
+  gekozen bestand), toont wat er verandert en neemt na bevestiging over (IjkingOvername.cs): stappentabel = per gemeten stap de gemiddelde snelheid in km/u
+  op schaal (stap 0 = 0, stappen zonder snelheid niet), "geijkte snelheid" aan, en de soort loc zoals bij de ijking (analoog -> analoog, 63 stappen;
+  DCC -> digitaal met de rijstappen van de ijking). Daarna kiest het rijden (BepaalDecoderStapVoorSnelheid) de stap uit de gemeten tabel.
+- Gecontroleerd met Marco's ijkingen van 30-11: loc 101 (analoog, 32 stappen) en 1136 (analoog). Test IjkingOvernameTest. Het knopje (WPF) is hier niet
+  gecompileerd. Nog niet getest op de baan.

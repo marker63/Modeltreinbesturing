@@ -79,6 +79,11 @@
             <CheckBox x:Name="GeijktBox" Content="Geijkte snelheid (i.p.v. de snelheid van het treintype) - stappentabel:" Margin="90,0,0,4"
                       ToolTip="Het echte Koploper meet dit automatisch door de loc heen en weer te laten rijden tussen twee terugmeldsecties op een bekende afstand, van de hoogste decoderstap naar beneden totdat de loc kennelijk stilstaat. Wij hebben geen fysieke hardware om dat te meten, dus vul de tabel hieronder zelf in (of gebruik 'Genereer' als startpunt)."/>
             <ListBox x:Name="StappentabelLijst" Margin="90,0,0,4" Height="90" HorizontalAlignment="Left" Width="200"/>
+            <!-- BUG #463: de ijking uit de Baanverkenner overnemen (stappentabel, geijkt aan, analoog/digitaal) -->
+            <StackPanel Orientation="Horizontal" Margin="90,0,0,4">
+                <Button Content="Ijking uit de Baanverkenner overnemen..." Padding="6,2" Click="IjkingOvernemen_Click"
+                        ToolTip="Neemt de laatste snelheidsijking van deze loc (Baanverkenner, Snelheden ijken) over: de stappentabel in km/u, 'geijkte snelheid' aan, en analoog of digitaal zoals bij de ijking."/>
+            </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="90,0,0,4">
                 <TextBlock Text="Stap:" VerticalAlignment="Center" Margin="0,0,4,0"/>
                 <TextBox x:Name="NieuweStapBox" Width="40" Margin="0,0,10,0"/>

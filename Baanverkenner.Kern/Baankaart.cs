@@ -530,6 +530,9 @@ public class Baankaart
     public List<VoorgesteldBlok> VoorgesteldeBlokken { get; set; } = new();
     /// <summary>BUG #78: voorstel voor wisselstraten per gereden overgang (zie <see cref="WisselstraatVoorstel"/>). Oudere kaarten: leeg.</summary>
     public List<WisselstraatVoorstel> Wisselstraatvoorstellen { get; set; } = new();
+    /// <summary>BUG #462: de overloopsets uit de instellingen (bijv. 5+6 en 2+1): op de baan altijd dezelfde stand. Met <see cref="GekoppeldWisselpaar.TegengesteldCommando"/>
+    /// als precies één van de twee omgekeerd aangesloten is (dezelfde stand op de baan = het andere Dinamo-commando). Oudere kaarten: leeg.</summary>
+    public List<GekoppeldWisselpaar> GekoppeldeWissels { get; set; } = new();
     public List<string> Waarschuwingen { get; set; } = new();
     /// <summary>BUG #181: lijst van overschreven vastgestelde feiten (blok van een melder, kruismelder, rijrichting, wissel omgezet onder de loc).</summary>
     public List<string> Overschrijvingen { get; set; } = new();
@@ -1291,5 +1294,21 @@ public class Baankaart
         var k = JsonSerializer.Deserialize<Baankaart>(json, JsonOpties);
         k?.VulOntbrekendeVia();   // BUG #160
         return k;
+    }
+}
+
+/// <summary>BUG #462: een overloopset (twee wissels die op de baan altijd dezelfde stand hebben), voor de import in Modeltreinbesturing.</summary>
+public sealed class GekoppeldWisselpaar
+{
+    public int Meester { get; set; }
+    public int Volger { get; set; }
+    /// <summary>Waar: dezelfde stand op de baan = het tegenovergestelde Dinamo-commando (precies één van de twee is omgekeerd aangesloten).</summary>
+    public bool TegengesteldCommando { get; set; }
+
+    /// <summary>WAT: de paren uit de instellingen van de verkenning (Gekoppelde wissels + Omgekeerd aangesloten).</summary>
+    public static List<GekoppeldWisselpaar> Uit(VerkenInstellingen ins)
+    {
+        var omg = ins.OmgekeerdeWissels();
+        return ins.GekoppeldeParen().Select(p => new GekoppeldWisselpaar { Meester = p.Meester, Volger = p.Volger, TegengesteldCommando = omg.Contains(p.Meester) != omg.Contains(p.Volger) }).ToList();
     }
 }

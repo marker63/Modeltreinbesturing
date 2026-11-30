@@ -41,6 +41,8 @@ public class WisselstraatImporter
         var wisselVanAdres = wissels.Where(w => w.Adres > 0).GroupBy(w => w.Adres).ToDictionary(g => g.Key, g => g.First());
         Kruiswissel? KruisVan(int adres) => kruiswissels.FirstOrDefault(k => k.Adres == adres || (k.Adres2 > 0 && k.Adres2 == adres));
 
+        var paren462 = Overloopsets462(kaart, wisselVanAdres.ContainsKey, res);
+
         // per blokpaar de alternatieven, beste (meest gezien) eerst
         var perPaar = new Dictionary<(Blok, Blok), List<WisselstraatVoorstel>>();
         var overgeslagenOnbekend = new HashSet<string>();
@@ -77,6 +79,7 @@ public class WisselstraatImporter
             {
                 var straat = Bouw(v, van, naar, wisselVanAdres, KruisVan, res);
                 if (straat is null) continue;
+                VulOverloopAan462(straat, paren462, wisselVanAdres, res);
                 string inhoud = string.Join("|", straat.Wissels.OrderBy(w => w.Wissel.Adres).Select(w => $"{w.Wissel.Adres}{w.GewensteStand}"))
                     + "#" + string.Join("|", straat.Kruiswisselstanden.OrderBy(k => k.Kruiswissel.Adres).Select(k => $"{k.Kruiswissel.Adres}{k.StandAdres}{k.StandAdres2}"));
                 if (!gezien.Add(inhoud)) continue;
@@ -147,6 +150,67 @@ public class WisselstraatImporter
                 res.Meldingen.Add(new BaanControleMelding("Info",
                     $"Wisselstraat {kb.Nummer} -> {naar.Nummer} komend uit blok {via.Nummer} (kruiswissel, {keer}x gereden): {string.Join(", ", straat.Kruiswisselstanden.Select(k => $"motor {k.Kruiswissel.Adres} {(k.StandAdres == WisselStand.Afbuigend ? "afbuigend" : "rechtdoor")}, motor {k.Kruiswissel.Adres2} {(k.StandAdres2 == WisselStand.Afbuigend ? "afbuigend" : "rechtdoor")}"))} (BUG #456)."));
             }
+        }
+    }
+
+    /// <summary>
+    /// WAT (BUG #462): de overloopsets (twee wissels die op de baan altijd samen dezelfde stand hebben, bij Marco 5+6 en 2+1). Uit de kaart als die ze
+    /// meegeeft (instellingen van de verkenning); anders afgeleid uit de voorstellen: twee gewone wissels (geen kruiswisselmotor) die minstens vier keer samen
+    /// in een voorstel staan en dan altijd in dezelfde (of altijd in de tegengestelde) Dinamo-stand; per adres het paar dat het vaakst samen voorkwam.
+    /// WAAROM (kaart 29-11 18:43): de wisselstraat 8 -> 9 had "wissel 5 afbuigend" zonder wissel 6, en een tweede met "wissel 6 afbuigend" zonder wissel 5.
+    /// In de Baanverkenner schakelt de partner vanzelf mee; Modeltreinbesturing weet dat niet en zou de helft van de overloop laten staan (kortsluiting).
+    /// </summary>
+    private static List<GekoppeldWisselpaar> Overloopsets462(Baankaart kaart, Func<int, bool> gewoneWissel, Resultaat res)
+    {
+        if (kaart.GekoppeldeWissels.Count > 0) return kaart.GekoppeldeWissels;
+        var samen = new Dictionary<(int, int), (int Zelfde, int Anders)>();
+        foreach (var v in kaart.Wisselstraatvoorstellen)
+        {
+            var e = v.Eisen.GroupBy(x => x.Adres).Select(g => g.First()).OrderBy(x => x.Adres).ToList();
+            for (int i = 0; i < e.Count; i++)
+                for (int j = i + 1; j < e.Count; j++)
+                {
+                    var k = (e[i].Adres, e[j].Adres);
+                    var t = samen.TryGetValue(k, out var o) ? o : (0, 0);
+                    samen[k] = e[i].Afbuigend == e[j].Afbuigend ? (t.Item1 + 1, t.Item2) : (t.Item1, t.Item2 + 1);
+                }
+        }
+        var lijst = new List<GekoppeldWisselpaar>();
+        var gebruikt = new HashSet<int>();
+        foreach (var kv in samen.Where(kv => kv.Value.Zelfde + kv.Value.Anders >= 4 && (kv.Value.Zelfde == 0 || kv.Value.Anders == 0) && gewoneWissel(kv.Key.Item1) && gewoneWissel(kv.Key.Item2))
+                     .OrderByDescending(kv => kv.Value.Zelfde + kv.Value.Anders))
+        {
+            // een adres zit in hoogstens één overloopset
+            if (gebruikt.Contains(kv.Key.Item1) || gebruikt.Contains(kv.Key.Item2)) continue;
+            gebruikt.Add(kv.Key.Item1); gebruikt.Add(kv.Key.Item2);
+            lijst.Add(new GekoppeldWisselpaar { Meester = kv.Key.Item1, Volger = kv.Key.Item2, TegengesteldCommando = kv.Value.Anders > 0 });
+        }
+        if (lijst.Count > 0)
+            res.Meldingen.Add(new BaanControleMelding("Info", $"Overloopsets afgeleid uit de verkenning (deze kaart noemt ze nog niet): {string.Join(", ", lijst.Select(p => $"{p.Meester}+{p.Volger}{(p.TegengesteldCommando ? " (tegengesteld commando)" : "")}"))}. " +
+                "Een wisselstraat met maar één van de twee krijgt de ander erbij (BUG #462)."));
+        return lijst;
+    }
+
+    /// <summary>WAT (BUG #462): staat maar één wissel van een overloopset in de wisselstraat, dan komt de ander erbij in dezelfde stand op de baan.</summary>
+    private static void VulOverloopAan462(Wisselstraat straat, List<GekoppeldWisselpaar> paren, Dictionary<int, Wissel> wisselVanAdres, Resultaat res)
+    {
+        foreach (var p in paren)
+        {
+            var a = straat.Wissels.FirstOrDefault(x => x.Wissel.Adres == p.Meester);
+            var b = straat.Wissels.FirstOrDefault(x => x.Wissel.Adres == p.Volger);
+            if ((a is null) == (b is null)) continue;   // geen van beide of allebei: niets te doen
+            var aanwezig = a ?? b!;
+            int ander = a is null ? p.Meester : p.Volger;
+            if (!wisselVanAdres.TryGetValue(ander, out var w))
+            {
+                res.Meldingen.Add(new BaanControleMelding("Waarschuwing", $"Wisselstraat {straat.Van.Nummer} -> {straat.Naar.Nummer}: wissel {aanwezig.Wissel.Adres} hoort bij een overloopset met wissel {ander}, maar die staat niet op het baanontwerp."));
+                continue;
+            }
+            var stand = p.TegengesteldCommando
+                ? (aanwezig.GewensteStand == WisselStand.Afbuigend ? WisselStand.Rechtdoor : WisselStand.Afbuigend)
+                : aanwezig.GewensteStand;
+            straat.Wissels.Add(new WisselInWisselstraat { Wissel = w, GewensteStand = stand });
+            res.Meldingen.Add(new BaanControleMelding("Info", $"Wisselstraat {straat.Van.Nummer} -> {straat.Naar.Nummer}: wissel {ander} erbij ({(stand == WisselStand.Afbuigend ? "afbuigend" : "rechtdoor")}), omdat hij met wissel {aanwezig.Wissel.Adres} een overloopset vormt (BUG #462)."));
         }
     }
 

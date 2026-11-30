@@ -140,6 +140,46 @@ public partial class TreinDialog : Window
         VulStappentabelLijst(trein);
     }
 
+    /// <summary>
+    /// WAT (BUG #463): de laatste ijking van deze loc uit de Baanverkenner overnemen (zie IjkingOvername): stappentabel, "geijkte snelheid" aan, en analoog of
+    /// digitaal zoals bij de ijking. Eerst het bestand van het nummer in het adresveld; is dat er niet, dan kies je zelf een bestand. Pas na bevestiging.
+    /// </summary>
+    private void IjkingOvernemen_Click(object sender, RoutedEventArgs e)
+    {
+        if (TreinenLijst.SelectedItem is not Trein trein)
+        {
+            MessageBox.Show(this, "Selecteer eerst een trein.", "Modeltreinbesturing", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        int nummer = int.TryParse(DecoderAdresBox.Text.Trim(), out var n) ? n : trein.DecoderAdres;
+        string? pad = IjkingOvername.BestandVoor(nummer);
+        if (pad is null)
+        {
+            var d = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = $"Geen ijking voor nummer {nummer} gevonden - kies een ijking",
+                Filter = "Snelheidsijking (snelheidsijking_loc*.json)|snelheidsijking_loc*.json|JSON (*.json)|*.json",
+                InitialDirectory = System.IO.Directory.Exists(IjkingOvername.IjkMap) ? IjkingOvername.IjkMap : ""
+            };
+            if (d.ShowDialog(this) != true) return;
+            pad = d.FileName;
+        }
+        Baanverkenner.Kern.IjkResultaat? r;
+        try { r = Baanverkenner.Kern.IjkResultaat.VanJson(System.IO.File.ReadAllText(pad)); }
+        catch (Exception ex) { MessageBox.Show(this, $"{pad} is niet te lezen: {ex.Message}", "Ijking overnemen", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+        if (r is null || IjkingOvername.Tabel(r).Count <= 1)
+        {
+            MessageBox.Show(this, "In deze ijking staat geen enkele gemeten stap.", "Ijking overnemen", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (MessageBox.Show(this, IjkingOvername.Beschrijving(trein, r) + Environment.NewLine + Environment.NewLine + "Overnemen?", "Ijking overnemen",
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        IjkingOvername.PasToe(trein, r);
+        // het scherm bijwerken (soort loc, rijstappen, geijkt, tabel), zodat Opslaan het ook bewaart
+        TreinenLijst_SelectionChanged(this, null!);
+        MetingStatusTekst.Text = $"Ijking van {r.Datum:dd-MM-yyyy HH:mm} overgenomen ({trein.Stappentabel.Count - 1} stappen, {(trein.IsAnaloog ? "analoog" : "digitaal")}). Nog niet getest op de baan.";
+    }
+
     private void StartMeting_Click(object sender, RoutedEventArgs e) => _snelheidsMetingBeheerder.StartMeting();
 
     private void MetingNoodstop_Click(object sender, RoutedEventArgs e) => _snelheidsMetingBeheerder.Noodstop();

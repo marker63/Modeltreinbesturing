@@ -90,6 +90,7 @@ public partial class BaanVerkenner2
         {
             k.VoorgesteldeBlokken = BlokVoorstel.Bereken(k);
             k.Wisselstraatvoorstellen = WisselstraatVoorstel.Bereken(k);
+            k.GekoppeldeWissels = GekoppeldWisselpaar.Uit(_ins);   // BUG #462: voor de import
         }
         catch (Exception ex) { _log.Waarschuwing($"Blokvoorstel/wisselstraten konden niet berekend worden: {ex.Message}"); }
     }

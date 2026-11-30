@@ -1,0 +1,66 @@
+using System.IO;
+using Baanverkenner.Kern;
+using Modeltreinbesturing.Model;
+
+namespace Modeltreinbesturing;
+
+// =====================================================================================================================
+//  IJKING OVERNEMEN IN DE LOCINSTELLINGEN (BUG #463, Marco 30-11 13:31/13:33)
+//
+//  WAT: het resultaat van "Snelheden ijken" uit de Baanverkenner (map %AppData%\Modeltreinbesturing\Ijking, snelheidsijking_loc<nummer>.json)
+//  wordt de stappentabel van de loc: per gemeten stap de snelheid in km/u op schaal (gemiddelde van vooruit en achteruit). "Geijkte snelheid" gaat aan,
+//  en de soort loc gaat mee: een analoge ijking maakt de loc analoog (stappen 63), een DCC-ijking maakt hem digitaal met de rijstappen van de ijking.
+//  WAAROM: met de gemeten snelheden kiest Modeltreinbesturing bij elke gewenste snelheid de juiste stap (BepaalDecoderStapVoorSnelheid), in plaats van
+//  een lineaire schatting. Marco 13:33: "Neem je ook mee dat als ik bij ijken de loc analoog of digitaal zet naar de Modeltreinbesturingsmodule".
+//  Stappen die niet gereden hebben (geen snelheid) komen er niet in; stap 0 = 0 km/u.
+// =====================================================================================================================
+public static class IjkingOvername
+{
+    /// <summary>De map waar de Baanverkenner de ijkingen bewaart.</summary>
+    public static string IjkMap => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Modeltreinbesturing", "Ijking");
+
+    /// <summary>Het bestand met de laatste ijking van deze loc (nummer = decoderadres of, bij een analoge loc, het locnummer), of null.</summary>
+    public static string? BestandVoor(int nummer)
+    {
+        var pad = Path.Combine(IjkMap, $"snelheidsijking_loc{nummer}.json");
+        return File.Exists(pad) ? pad : null;
+    }
+
+    /// <summary>WAT: een korte beschrijving van wat er zal veranderen (voor de vraag "overnemen?").</summary>
+    public static string Beschrijving(Trein t, IjkResultaat r)
+    {
+        var regels = Tabel(r);
+        var tekst = new List<string>
+        {
+            $"Ijking van {r.Datum:dd-MM-yyyy HH:mm}: {(r.Analoog ? "analoge loc" : $"DCC-loc met {r.LocStappen} rijstappen")} {r.LocAdres}, schaal 1:{r.Schaal}.",
+            $"{regels.Count(x => x.Stap > 0)} gemeten stappen" + (regels.Count > 1 ? $" (stap {regels.Where(x => x.Stap > 0).Min(x => x.Stap)}: {regels.Where(x => x.Stap > 0).First().KmPerUur:0} km/u ... stap {regels.Max(x => x.Stap)}: {regels.Last().KmPerUur:0} km/u)." : ".")
+        };
+        if (t.IsAnaloog != r.Analoog) tekst.Add($"De loc wordt {(r.Analoog ? "ANALOOG (geen decoder)" : "DIGITAAL (DCC-decoder)")}, zoals bij de ijking.");
+        if (!r.Analoog && t.DecoderStappen != r.LocStappen) tekst.Add($"Rijstappen decoder: {t.DecoderStappen} -> {r.LocStappen}.");
+        if (t.DecoderAdres != r.LocAdres) tekst.Add($"Let op: de ijking is van nummer {r.LocAdres}, deze loc heeft {t.DecoderAdres}.");
+        if (t.Stappentabel.Count > 0) tekst.Add($"De huidige stappentabel ({t.Stappentabel.Count} regels) wordt vervangen.");
+        if (r.Afgebroken) tekst.Add("De ijking is afgebroken: alleen de stappen die gemeten zijn komen erin.");
+        return string.Join(Environment.NewLine, tekst);
+    }
+
+    /// <summary>WAT: de stappentabel uit de ijking: stap 0 = 0 km/u, daarna elke stap met een gemeten snelheid (km/u op de schaal van de ijking).</summary>
+    public static List<DecoderStapSnelheid> Tabel(IjkResultaat r)
+    {
+        var res = new List<DecoderStapSnelheid> { new() { Stap = 0, KmPerUur = 0 } };
+        foreach (var s in r.Stappen.Where(x => x.Stap > 0 && x.KmhOpSchaal(r.Schaal) is double k && k > 0).OrderBy(x => x.Stap))
+            res.Add(new DecoderStapSnelheid { Stap = s.Stap, KmPerUur = Math.Round(s.KmhOpSchaal(r.Schaal)!.Value, 1) });
+        return res;
+    }
+
+    /// <summary>WAT: neemt de ijking over in de loc. Geeft false (en verandert niets) als er geen enkele gemeten stap is.</summary>
+    public static bool PasToe(Trein t, IjkResultaat r)
+    {
+        var tabel = Tabel(r);
+        if (tabel.Count <= 1) return false;
+        t.Stappentabel = tabel;
+        t.GebruikGeijkteSnelheid = true;
+        t.IsAnaloog = r.Analoog;
+        t.DecoderStappen = r.Analoog ? 63 : r.LocStappen is 14 or 28 or 126 ? r.LocStappen : t.DecoderStappen;
+        return true;
+    }
+}

@@ -3495,6 +3495,7 @@ public partial class BaanVerkenner : IBaanVerkenner
         _kaart.VulVolgerWaarnemingen(_ins.GekoppeldeParen(), _ins.OmgekeerdeWissels());   // BUG #362
         _kaart.VoorgesteldeBlokken = BlokVoorstel.Bereken(_kaart);
         _kaart.Wisselstraatvoorstellen = WisselstraatVoorstel.Bereken(_kaart);
+        _kaart.GekoppeldeWissels = GekoppeldWisselpaar.Uit(_ins);   // BUG #462: voor de import
         // BUG #188 (meting: 7 van 16 simulatieruns meldden 'voltooid' met 2-4 van de 21 melders, steeds met een melder zonder Dinamo-blok): een verkenning waarin nog een melder
         // zijn blok niet kent is niet af. Het rapport blijft een tussenstand en noemt de melders, zodat Marco niet denkt dat de baan klaar is.
         var zonderBlok = BlokVereist ? _kaart.Melders.Where(m => m.DinamoBlok is null).Select(m => m.Nummer).OrderBy(x => x).ToList() : new List<int>();
