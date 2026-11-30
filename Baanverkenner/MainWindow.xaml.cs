@@ -1230,7 +1230,9 @@ public partial class MainWindow : Window
         if (_ijken is { IsLoaded: true }) { _ijken.Activate(); return; }
         int.TryParse(LocAdresBox.Text.Trim(), out int adres);
         int stappen = LocStappenCombo.SelectedItem is int s ? s : 28;
-        _ijken = new IjkenWindow(() => _hw, MaakIjkKlok, HuidigeKaart, adres, stappen, "", () => _bezig, b => _ijkBezig = b) { Owner = this };
+        // BUG #455: voor de meetrit van de sectielengtes de instellingen uit het scherm en de bewaarde verkenning (voortgang.json)
+        _ijken = new IjkenWindow(() => _hw, MaakIjkKlok, HuidigeKaart, adres, stappen, "", () => _bezig, b => _ijkBezig = b,
+            () => { try { return LaadVoortgang() is { } st ? (LeesInstellingen(), st) : null; } catch { return null; } }, VraagGebruiker) { Owner = this };
         _ijken.Closed += (_, _) => { _ijken = null; _ijkBezig = false; };
         _ijken.Show();
     }

@@ -104,6 +104,21 @@ Knop **Snelheden ijken…** onder 1. Verbinding. Per rijstap wordt de werkelijke
 - Het resultaat (km/u op schaal, vooruit, achteruit en gemiddeld; per sectie en met een controle per sectie) staat rechts en wordt automatisch bewaard in `%AppData%\Modeltreinbesturing\Ijking\snelheidsijking_loc<adres>.json` (voor Modeltreinbesturing, later) en als tekst.
 - Tijdens de ijking zijn de rijregelaar en het starten van een verkenning geblokkeerd.
 
+### Sectielengtes meten met de geijkte loc (BUG #455, nieuw 30-11, nog niet getest op de baan)
+Onderaan het ijkvenster. Nodig: een ijkresultaat van de loc in het adresveld (map Ijking) en, voor de meetrit, een bewaarde verkenning met module 2.
+- **Meetrit sectielengtes**: de loc rijdt alle bekende overgangen van de verkenning op één vaste lage stap (standaard 8; de stap moet in de ijking gemeten
+  zijn), standaard 3 keer en in beide richtingen. De wissels worden gezet zoals de verkenning ze kent. Lengte = snelheid uit de ijking x de tijd tussen
+  'melder bezet' en 'volgende melder bezet'. Een sectie telt alleen als de loc er al een hele sectie op die stap reed en de stap tot de volgende melder
+  niet veranderde (geen optrekken of afremmen). Omkeren op een wissel, de kruiswissel of een korte melder doet de meetrit niet; zo'n overgang wordt
+  overgeslagen. De verkenning zelf wordt niet veranderd of opgeslagen.
+- **Schatting uit een verkenningslog**: zonder te rijden; kies een of meer `baanverkenner-log_*.txt`. Alleen stukken waarop de loc al een hele sectie op
+  dezelfde stap reed tellen mee. De rijrichting van de decoder staat niet in het log, daarom het gemiddelde van vooruit en achteruit uit de ijking.
+- Het **resultaat** is een tabel per sectie en per weg door de sectie (de twee buren; in een sectie met een wissel is rechtdoor anders dan afbuigend):
+  lengte (mediaan), aantal metingen, spreiding, heen/terug en een opmerking (weinig metingen, grote spreiding, mogelijk een helling, of een melder die
+  steeds te laat of te vroeg meldt). Kopsporen en secties tegen een stootjuk worden niet gemeten (er komt geen volgende melder). Het resultaat wordt
+  bewaard in de map Ijking (`sectielengtes_datum_tijd.txt` en `.json`).
+- **Lengtes overnemen in het ijktraject…** zet de gemeten lengtes pas in de sectielijst nadat je het overzicht hebt bevestigd.
+
 
 ## Meerdere losse trajecten (BUG #447)
 Ligt een deel van de baan fysiek los van de rest (zoals het tweede traject 132-144), dan kan de loc daar niet zelf naartoe rijden. Is de verkenning of de

@@ -54,6 +54,10 @@ public partial class BaanVerkenner2
         public bool EersteStapOnzeker;
         /// <summary>BUG #422: vanaf deze index in Reeks paste de rit niet bij de kaartrichting; die stappen niet vastleggen.</summary>
         public int? NietVastleggenVanaf;
+        /// <summary>BUG #455 (sectielengtes): per melder in Reeks het moment dat hij bezet werd en de rijstap die direct daarna gold. Index 0 = de start.</summary>
+        public List<(DateTime Tijd, int Stap)> Binnen455 = new();
+        /// <summary>BUG #455: de rit werd gepauzeerd (de loc stond even stil): niet gebruiken voor sectielengtes.</summary>
+        public bool Gepauzeerd455;
     }
 
     private bool _kortStatus;
@@ -196,7 +200,8 @@ public partial class BaanVerkenner2
         while (verwacht.Count > 0 && verwacht[0] == start) verwacht.RemoveAt(0);   // daar staat de loc al
         bool parkeren = op.ParkeerMeteen || (op.Verwacht.Count > 0 && verwacht.Count == 0 && !op.Verkennen && op.ExtraStappen == 0);
         DateTime? soloSinds = parkeren && bezet.Count == 1 ? _klok.Nu : null;
-        int verken = Math.Max(1, _ins.Verkensnelheid), kruip = Math.Max(1, Math.Min(_ins.Kruipsnelheid, _ins.Verkensnelheid));
+        // BUG #455: bij de sectiemeting rijdt de loc op de vaste meetstap in plaats van de verkensnelheid
+        int verken = Math.Max(1, _meetStap455 ?? _ins.Verkensnelheid), kruip = Math.Max(1, Math.Min(_ins.Kruipsnelheid, verken));
         int snelheid = parkeren ? kruip : verken;
         var laatsteWijziging = _klok.Nu;
         var binnenTijd = _klok.Nu;
@@ -296,12 +301,14 @@ public partial class BaanVerkenner2
             if (parkeren) snelheid = kruip;
             // rijstroom ook naar het blok van de nieuwe melder (anders blijft de loc op de blokgrens staan)
             StuurSnelheid(snelheid, h, BlokkenVoor(new[] { n }.Concat(bezet)));
+            res.Binnen455.Add((tijd, snelheid));   // BUG #455
         }
 
         _log.Rijden($"Rit {(op.Reden.Length > 0 ? "(" + op.Reden + ") " : "")}{h.Tekst()} vanaf melder {start}" + (verwacht.Count > 0 ? $", verwacht: {string.Join(", ", verwacht)}" : "") +
                     (op.Verkennen ? ", daarna verkennen" : "") + (op.ExtraStappen > 0 ? $", daarna {op.ExtraStappen} onbekende stap(pen)" : "") + $" (wissels afbuigend: {(stand.Count == 0 ? "geen" : string.Join(",", stand))}).");
         if (!op.NietVastleggen) _k.Ritten++;
         StuurSnelheid(snelheid, h, BlokkenVoor(bezet, op.AlleBlokken));
+        res.Binnen455.Add((_klok.Nu, snelheid));   // BUG #455: de start (index 0 in Reeks)
         // staat de loc al op de grens met de eerste verwachte melder, dan telt die als binnengekomen
         if (verwacht.Count > 0 && bezet.Contains(verwacht[0])) Binnen(verwacht[0], _klok.Nu);
 
@@ -312,6 +319,7 @@ public partial class BaanVerkenner2
             if (_token.IsCancellationRequested) { NoodstopZonderWachten(); _token.ThrowIfCancellationRequested(); }
             if (_gepauzeerd)
             {
+                res.Gepauzeerd455 = true;
                 await Stop();
                 while (_gepauzeerd) { _token.ThrowIfCancellationRequested(); await _klok.Wacht(TimeSpan.FromMilliseconds(200)); }
                 StuurSnelheid(snelheid, h, BlokkenVoor(_monitor.Bezet, op.AlleBlokken));
@@ -371,6 +379,7 @@ public partial class BaanVerkenner2
         }
         if (res.Einde == RitEinde2.Geparkeerd && res.Reeks.Count > op.Max) res.Einde = RitEinde2.Maximum;
         _log.Rijden($"Rit klaar ({res.Einde}): {string.Join(", ", res.Reeks)}.");
+        if (_doorgangen455 is not null) VerzamelDoorgangen455(res, h);
         // BUG #384 (Marco 08-11 09:29: "het melderschema wordt niet gevuld in de eerste rit"): de kaart (waar het melderschema en het blokkenschema uit tekenen) werd alleen bij
         // het bewaren na een hele taak opgebouwd, en de eerste ronde is één lange taak. Nu na elke rit bewaren (zoals module 1 na elke opdracht).
         BewaarNu();

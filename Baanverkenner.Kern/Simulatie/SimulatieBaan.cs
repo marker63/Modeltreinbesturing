@@ -276,6 +276,14 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
 
     public IReadOnlyList<Wissel> Wissels => _wissels;
 
+    /// <summary>BUG #455 (alleen voor tests): de lengte van een melder die uit precies één gewone sectie bestaat (geen wissel); anders null.</summary>
+    public double? EnkeleSectieLengte(int melder)
+    {
+        var s = _secties.Where(x => x.Melder == melder).ToList();
+        if (s.Count != 1 || _wissels.Any(w => w.Melder == melder)) return null;
+        return s[0].Lengte;
+    }
+
     /// <summary>De tijd van de simulatie (laatste tik).</summary>
     protected DateTime SimTijd => _vorigeTik ?? DateTime.Now;
     public DateTime HuidigeSimTijd => SimTijd;

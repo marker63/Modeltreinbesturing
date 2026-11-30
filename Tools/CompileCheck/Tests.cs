@@ -3519,6 +3519,46 @@ public static class Tests
                     if (Environment.GetEnvironmentVariable("MARCO_LOG") is { } pad412 && pad412.Length > 0)
                         System.IO.File.WriteAllLines($"{pad412}_m2_{start}_{variant}_controle.txt", log412.Regels.Select(x => x.Tijd.ToString("HH:mm:ss.f") + "  " + x.Tekst));
                 }
+                // BUG #455: MARCO2_SECTIES=1 (of =laat: melder 16 meldt 0,4 s te laat) = na de verkenning de sectiemeting op stap 8 met optrekvertraging en
+                // de Dinamo-cyclus van 0,2 s; de gemeten lengtes worden vergeleken met de echte lengtes uit de simulatie. Ook de schatting uit het verkenningslog.
+                if (Environment.GetEnvironmentVariable("MARCO2_SECTIES") is { Length: > 0 } sv455 && k.Voltooid)
+                {
+                    var ijk455 = new IjkResultaat { LocAdres = 5408, LocStappen = 28,
+                        Stappen = { new IjkStap { Stap = 6, Vooruit = 12, Achteruit = 12 }, new IjkStap { Stap = 10, Vooruit = 20, Achteruit = 20 }, new IjkStap { Stap = 12, Vooruit = 24, Achteruit = 24 } } };
+                    // eerst de schatting uit het log van de verkenning (stap 12, geen optrekvertraging in die simulatie)
+                    var uitLog455 = Sectielengtes.Bereken(Sectielengtes.UitLog(log.Regels.Select(VerkenLog.Opmaak)), ijk455, "verkenningslog", klok.Nu);
+                    string Fout455(SectieMetingResultaat r)
+                    {
+                        var f = r.Secties.Where(x => sim.EnkeleSectieLengte(x.Melder) is double).Select(x => (x.Melder, F: 100 * Math.Abs(x.LengteCm - sim.EnkeleSectieLengte(x.Melder)!.Value) / sim.EnkeleSectieLengte(x.Melder)!.Value)).ToList();
+                        return f.Count == 0 ? "geen vergelijking" : $"vergeleken {f.Count}, max fout {f.Max(x => x.F):0.0} % (melder {f.MaxBy(x => x.F).Melder}), gemiddeld {f.Average(x => x.F):0.0} %";
+                    }
+                    sim.TraagheidCmPerS2 = double.TryParse(Environment.GetEnvironmentVariable("MARCO2_SECTIES_TRAAG"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var tr455) ? tr455 : 6;
+                    var hw455 = new GekwantiseerdeHw(sim, klok);
+                    if (sv455 == "laat") hw455.LaatBezet[16] = 0.4;
+                    var st455 = VerkenStatus.VanJson(v.Status.AlsJson())!;
+                    var log455 = new VerkenLog(klok);
+                    var v455 = new BaanVerkenner2(hw455, ins, klok, log455, (kop, tekst) =>
+                    {
+                        var m = System.Text.RegularExpressions.Regex.Match(tekst, @"met de hand op melder (\d+)");
+                        if (m.Success) sim.ZetLocOpMelder(int.Parse(m.Groups[1].Value));
+                        return Task.FromResult(true);
+                    }, st455);
+                    var t455 = klok.Nu; int onder455 = sim.OnderLocOmgezet; SectieMetingResultaat? r455 = null; string e455 = "klaar";
+                    using var cts455 = new CancellationTokenSource();
+                    klok.Getikt += nu => { if ((nu - t455).TotalHours > 4) cts455.Cancel(); };
+                    try { r455 = v455.MeetSectielengtes455(ijk455, 8, 3, cts455.Token).GetAwaiter().GetResult(); }
+                    catch (OperationCanceledException) { e455 = "tijdslimiet"; } catch (Exception ex) { e455 = "FOUT: " + ex.Message; Console.WriteLine(ex); }
+                    sim.TraagheidCmPerS2 = 0;
+                    string regel455 = $"MARCO2-SECTIES start {start,3} {variant,-11}: {e455}  meetrit: {(r455 is null ? "-" : $"{r455.Secties.Count} secties, {Fout455(r455)}, weinig {r455.Secties.Count(x => x.Aantal < 3)}, kortsl {v455.Kennis.Kortsluitingen - v.Kennis.Kortsluitingen}, onder-loc {sim.OnderLocOmgezet - onder455}, {(klok.Nu - t455).TotalMinutes:0} min | {string.Join(" | ", r455.Opmerkingen)}")}"
+                        + $"  || uit log: {uitLog455.Secties.Count} secties, {Fout455(uitLog455)}";
+                    Console.WriteLine(regel455);
+                    uit.Add(regel455);
+                    if (Environment.GetEnvironmentVariable("MARCO_LOG") is { Length: > 0 } p455)
+                    {
+                        System.IO.File.WriteAllText($"{p455}_m2_{start}_{variant}_secties.txt", (r455?.AlsTekst() ?? "") + "\n\nUIT LOG\n" + uitLog455.AlsTekst());
+                        System.IO.File.WriteAllLines($"{p455}_m2_{start}_{variant}_secties_log.txt", log455.Regels.Select(VerkenLog.Opmaak));
+                    }
+                }
                 if (Environment.GetEnvironmentVariable("MARCO_LOG") is { } pad && pad.Length > 0)
                 {
                     var alle = log.Regels.Select(x => (T: x.Tijd, S: x.Tekst)).Concat(simMeld).OrderBy(x => x.T).ToList();
@@ -4134,6 +4174,50 @@ public static class Tests
         finally { Environment.SetEnvironmentVariable("MARCO2_CONTROLE", null); }
     }
 
+    /// <summary>BUG #455: sectielengtes meten met een geijkte loc (rekenregels, het lezen van een log en de meetrit in de simulatie).</summary>
+    private static void SectieTest455()
+    {
+        var ijk = new IjkResultaat { LocAdres = 5408, Stappen = { new IjkStap { Stap = 6, Vooruit = 12, Achteruit = 11 }, new IjkStap { Stap = 10, Vooruit = 20, Achteruit = 19 } } };
+        Eis(Sectielengtes.Snelheid(ijk, 8, true) is double v8 && Math.Abs(v8 - 16) < 1e-9 && Sectielengtes.Snelheid(ijk, 12, true) is null && Sectielengtes.Snelheid(ijk, 6, null) is double g6 && Math.Abs(g6 - 11.5) < 1e-9,
+            "sectielengtes (#455): snelheid uit de ijking (tussen twee gemeten stappen lineair, daarbuiten niets)");
+        var t0 = new DateTime(2026, 11, 30, 2, 0, 0);
+        var reeks = new List<int> { 1, 2, 3, 4, 5 };
+        var binnen = new List<(DateTime, int)> { (t0, 8), (t0.AddSeconds(3), 8), (t0.AddSeconds(8), 8), (t0.AddSeconds(14), 8), (t0.AddSeconds(18), 5) };
+        var d = Sectielengtes.UitRit(reeks, binnen, true);
+        Eis(d.Count == 2 && d[0].Melder == 3 && Math.Abs(d[0].Seconden - 6) < 1e-9 && d[1].Melder == 4 && d[1].Naar == 5,
+            $"sectielengtes (#455): eerste sectie (optrekken) en laatste (geen volgende melder) tellen niet ({string.Join(",", d.Select(x => x.Melder))})");
+        binnen[3] = (t0.AddSeconds(14), 5);
+        Eis(Sectielengtes.UitRit(reeks, binnen, true).Select(x => x.Melder).SequenceEqual(new[] { 3 }), "sectielengtes (#455): na een stapwijziging (afremmen) telt de sectie niet");
+        var log = new[]
+        {
+            "2026-11-29 16:59:40.131  rijden  Rit (naar 24) vooruit vanaf melder 10, verwacht: 129, 24 (wissels afbuigend: 6,10).",
+            "2026-11-29 16:59:40.131  rijden    Rijstroom: snelheid 8 vooruit naar blok 1.",
+            "2026-11-29 16:59:42.000  rijden    melder 129 (blok 9) bezet (na 1,8 s)",
+            "2026-11-29 16:59:42.010  rijden    Rijstroom: snelheid 8 vooruit naar blok 1, 9.",
+            "2026-11-29 16:59:46,000  rijden    melder 24 (blok 8) bezet (na 4,0 s)",
+            "2026-11-29 16:59:51.000  rijden    melder 21 (blok 7) bezet (na 5,0 s)",
+            "2026-11-29 16:59:51.010  rijden    Rijstroom: snelheid 5 vooruit naar blok 7, 8.",
+            "2026-11-29 16:59:55.000  rijden    melder 29 (blok 7) bezet (na 4,0 s)",
+            "2026-11-29 16:59:56.000  rijden  Rit klaar (Geparkeerd): 10, 129, 24, 21, 29.",
+        };
+        var dl = Sectielengtes.UitLog(log);
+        Eis(dl.Count == 1 && dl[0].Melder == 24 && dl[0].Van == 129 && dl[0].Naar == 21 && Math.Abs(dl[0].Seconden - 5) < 0.01,
+            $"sectielengtes (#455): uit een log alleen de secties op constante snelheid (24: 5 s), ook met komma's ({string.Join(",", dl.Select(x => $"{x.Melder}:{x.Seconden:0.00}"))})");
+        // de meetrit in de simulatie van Marco's baan: stap 8, optrekvertraging, Dinamo-cyclus 0,2 s en melder 16 meldt 0,4 s te laat
+        Environment.SetEnvironmentVariable("MARCO2_SECTIES", "laat");
+        try
+        {
+            var r = Marco2Bench("13", "gewoon").FirstOrDefault(x => x.StartsWith("MARCO2-SECTIES")) ?? "geen meting";
+            var m = System.Text.RegularExpressions.Regex.Match(r, @"meetrit: (\d+) secties, vergeleken (\d+), max fout ([\d.]+) %.*?gemiddeld ([\d.]+) %.*?kortsl (\d+), onder-loc (\d+)");
+            var ml = System.Text.RegularExpressions.Regex.Match(r, @"uit log: (\d+) secties, vergeleken (\d+), max fout ([\d.]+) %");
+            double D(System.Text.RegularExpressions.Match x, int i) => double.Parse(x.Groups[i].Value, System.Globalization.CultureInfo.InvariantCulture);
+            Eis(m.Success && D(m, 2) >= 15 && D(m, 3) <= 8 && D(m, 4) <= 2 && D(m, 5) == 0 && D(m, 6) == 0 && r.Contains("Melder 16 meldt mogelijk steeds te laat")
+                && ml.Success && D(ml, 2) >= 15 && D(ml, 3) <= 3,
+                $"sectielengtes (#455): meetrit en schatting uit het log komen overeen met de echte lengtes, geen kortsluiting, te late melder 16 gevonden ({r[..Math.Min(400, r.Length)]})");
+        }
+        finally { Environment.SetEnvironmentVariable("MARCO2_SECTIES", null); }
+    }
+
     // Snelheidsijking: Dinamo meldt een melder pas bij de volgende cyclus van 0,2 s; deze omhulling levert de meldingen van de simulatie zo af.
     private sealed class GekwantiseerdeHw : Modeltreinbesturing.Hardware.IHardwareInterface
     {
@@ -4143,10 +4227,17 @@ public static class Tests
         public GekwantiseerdeHw(Baanverkenner.Kern.Simulatie.SimulatieBaan sim, IKlok klok)
         {
             _sim = sim;
-            sim.BezetmeldingGewijzigd += (m, b) => { if (!BeantwoordtStandvraagNiet || _gereden) _buffer.Add((m, b)); };
+            sim.BezetmeldingGewijzigd += (m, b) =>
+            {
+                if (BeantwoordtStandvraagNiet && !_gereden) return;
+                // BUG #455: een melder die 'bezet' te laat meldt (bijv. een slecht contact of een loc waarvan alleen een achterste as stroom afneemt)
+                if (b && LaatBezet.TryGetValue(m, out var laat)) _laat.Add((klok.Nu + TimeSpan.FromSeconds(laat), m));
+                else _buffer.Add((m, b));
+            };
             sim.KortsluitingStatusGewijzigd += k => KortsluitingStatusGewijzigd?.Invoke(k);
             klok.Getikt += nu =>
             {
+                foreach (var x in _laat.Where(x => x.Tijd <= nu).ToList()) { _laat.Remove(x); _buffer.Add((x.Melder, true)); }
                 if (_volgende == DateTime.MinValue) _volgende = nu;
                 if (nu < _volgende) return;
                 while (_volgende <= nu) _volgende += TimeSpan.FromMilliseconds(200);
@@ -4154,6 +4245,9 @@ public static class Tests
                 foreach (var (m, b) in l) BezetmeldingGewijzigd?.Invoke(m, b);
             };
         }
+        /// <summary>BUG #455 (test): per melder zoveel seconden vertraging op 'bezet'.</summary>
+        public Dictionary<int, double> LaatBezet { get; } = new();
+        private readonly List<(DateTime Tijd, int Melder)> _laat = new();
         public bool Verbonden => _sim.Verbonden;
         public string Naam => _sim.Naam;
         public bool LocCommandoVereistBlok => true;
@@ -4303,6 +4397,16 @@ public static class Tests
         if (Environment.GetEnvironmentVariable("MARCO_HERVAT") == "1") { foreach (var mn in (Environment.GetEnvironmentVariable("MARCO_MIN") ?? "40").Split(',')) MarcoHervatBench(double.Parse(mn)); return 0; }
         if (Environment.GetEnvironmentVariable("ALLEEN_IJK") == "1") { SnelheidsijkingTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("IMPORT449") is { Length: > 0 } i449) { var d = i449.Split(','); Import449(d[0], d[1]); return 0; }
+        // BUG #455: SECTIES_LOG=ijk.json,log1.txt[,log2.txt] = de schatting van de sectielengtes uit echte verkenningslogs tonen
+        if (Environment.GetEnvironmentVariable("SECTIES_LOG") is { Length: > 0 } sl455)
+        {
+            var d = sl455.Split(',');
+            var ijk = IjkResultaat.VanJson(File.ReadAllText(d[0]))!;
+            var dg = d.Skip(1).SelectMany(f => Sectielengtes.UitLog(File.ReadAllLines(f))).ToList();
+            Console.WriteLine(Sectielengtes.Bereken(dg, ijk, "schatting uit log", DateTime.Now).AlsTekst());
+            return 0;
+        }
+        if (Environment.GetEnvironmentVariable("ALLEEN_455") == "1") { SectieTest455(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_434") == "1") { TweedeTrajectTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_382") == "1") { SpookmelderTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_MATRIX") == "1") { StapMatrixTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
@@ -4484,6 +4588,7 @@ public static class Tests
         WisselstratenTest();
 
         TweedeTrajectTest();
+        SectieTest455();
         Import449Test();
         SnelheidsijkingTest();
         RijregelaarTest();

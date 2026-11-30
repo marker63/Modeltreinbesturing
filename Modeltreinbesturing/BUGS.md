@@ -4066,3 +4066,20 @@ Simulatie module 2: gelijk aan #419.
   sinds #447. ProefPlek was niet genoeg: in de kennis had 24 aan één kant maar één buur.
 - Opgelost: eerst een melder met aan beide kanten hoogstens één buur (gewoon spoor), daarna pas de oude voorkeur. Test #447 draait nu ook met start 25: 58 van 58.
   Nog niet getest op de baan.
+
+## #455 Sectielengtes meten met een geijkte loc (Marco 29-11 13:07 "Kan je van alle secties nu de lengte berekenen als er een geijkte trein door rijdt?")
+- Gemaakt (Baanverkenner, ijkvenster, onderdeel "Sectielengtes meten met de geijkte loc"):
+  - Meetrit (BaanVerkenner2.MeetSectielengtes455): alle bekende overgangen van de module 2-verkenning op een vaste lage stap (standaard 8), standaard 3 keer,
+    beide richtingen; eerst naar een aanloopplek twee melders vóór de sectie; omkeren alleen op gewoon spoor (niet op een wissel, de kruiswissel of een
+    korte melder: dat gaf in de simulatie met optrekvertraging kortsluiting); de verkenning wordt niet veranderd of opgeslagen.
+  - Schatting uit verkenningslogs (Sectielengtes.UitLog), zonder te rijden.
+  - Rekenregels (Sectielengtes.cs): alleen secties waarop de loc al een hele sectie op dezelfde stap reed en waarbij de stap tot de volgende melder gelijk
+    bleef; kopsporen/stootjuk vanzelf niet; per weg door de sectie (de twee buren) apart; mediaan, spreiding, heen/terug; opmerkingen: weinig metingen, grote
+    spreiding, mogelijk helling, melder die steeds te laat/vroeg meldt (te zien aan de buursecties). Niets hard gecodeerd.
+  - Overnemen in het ijktraject alleen na bevestiging. De baankaart heeft nog geen veld voor sectielengtes; overnemen in de kaart/Modeltreinbesturing is een
+    volgende stap.
+- Test (simulatie van Marco's baan, stap 8, optrekvertraging, Dinamo-cyclus 0,2 s, melder 16 meldt 0,4 s te laat): 31 secties, 17 vergeleken met de echte
+  lengte, gemiddeld 1,5 % en hoogstens 7 % fout (melder 16, juist die is gemarkeerd als "meldt te laat"), geen kortsluiting. Schatting uit het
+  verkenningslog: hoogstens 1,1 % fout. Op Marco's echte logs van 29-11 met zijn ijking: melder 132 = 40 cm (in het ijktraject ook 40 cm).
+- Gevonden: met optrekvertraging in de simulatie gaf parkeren op een korte melder (4) of de kruiswissel en daarna omkeren soms kortsluiting, ook buiten de
+  meetrit; de verkenningssimulaties draaien zonder vertraging. Om in de gaten te houden. Niet gecompileerd hier (WPF-deel). Nog niet getest op de baan.

@@ -105,6 +105,25 @@
                     <Button x:Name="StopKnop" Content="Stoppen" Click="Stop_Click" IsEnabled="False"/>
                     <Button x:Name="NoodstopKnop" Content="NOODSTOP" Click="Noodstop_Click" Background="#E53935" Foreground="White" FontWeight="Bold"/>
                 </StackPanel>
+
+                <!-- BUG #455: sectielengtes meten met de geijkte loc -->
+                <GroupBox Header="Sectielengtes meten met de geijkte loc">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Uitleg}" TextWrapping="Wrap"
+                                   Text="Gebruikt het laatste ijkresultaat van deze loc (map Ijking). Meetrit: de loc rijdt alle bekende overgangen van de voltooide verkenning (module 2) op één vaste lage stap, 3 keer en in beide richtingen; de wissels worden gezet zoals de verkenning ze kent. Schatting: zonder te rijden, uit een baanverkenner-log. Kopsporen en secties tegen een stootjuk worden niet gemeten. Niets wordt automatisch overgenomen."/>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,4">
+                            <TextBlock Text="Meetstap" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBox x:Name="MeetStapBox" Width="40" Text="8"/>
+                            <TextBlock Text="Herhalingen" VerticalAlignment="Center" Margin="12,0,6,0"/>
+                            <TextBox x:Name="HerhalingenBox" Width="40" Text="3"/>
+                        </StackPanel>
+                        <WrapPanel>
+                            <Button x:Name="MeetritKnop" Content="▶  Meetrit sectielengtes" Click="Meetrit_Click"/>
+                            <Button x:Name="SchattingKnop" Content="Schatting uit een verkenningslog…" Click="Schatting_Click"/>
+                            <Button x:Name="OvernemenKnop" Content="Lengtes overnemen in het ijktraject…" Click="Overnemen_Click" IsEnabled="False"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </GroupBox>
             </StackPanel>
         </ScrollViewer>
 
