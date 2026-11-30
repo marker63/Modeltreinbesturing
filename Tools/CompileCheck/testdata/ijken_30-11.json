@@ -1,0 +1,54 @@
+{
+  "Blokken": "10-12",
+  "Secties": [
+    {
+      "Melder": 139,
+      "Blok": 10,
+      "LengteCm": 60
+    },
+    {
+      "Melder": 140,
+      "Blok": 10,
+      "LengteCm": 266
+    },
+    {
+      "Melder": 132,
+      "Blok": 10,
+      "LengteCm": 40
+    },
+    {
+      "Melder": 133,
+      "Blok": 11,
+      "LengteCm": 170
+    },
+    {
+      "Melder": 136,
+      "Blok": 12,
+      "LengteCm": 40
+    },
+    {
+      "Melder": 144,
+      "Blok": 12,
+      "LengteCm": 280
+    },
+    {
+      "Melder": 143,
+      "Blok": 12,
+      "LengteCm": 60
+    }
+  ],
+  "Schaal": 87,
+  "Stappen": "1-28",
+  "Automatisch": true,
+  "BeginStap": 24,
+  "MinKmh": 10,
+  "StapGrootte": 1,
+  "RittenPerStap": 2,
+  "Kruipstap": 14,
+  "MargeCm": 15,
+  "MaxSecondenPerSectie": 60,
+  "Analoog": true,
+  "AnaloogOmgekeerdeBlokken": "",
+  "AnaloogLicht": true,
+  "AanloopZoeken": true
+}

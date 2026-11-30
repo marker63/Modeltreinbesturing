@@ -4510,6 +4510,16 @@ public static class Tests
         var gezet = Modeltreinbesturing.IjkingOvername.PasSectielengtesToe(new[] { b12 }, ijk);
         Eis(b12.Bezetmeldpunten.Select(m => m.LengteCm).SequenceEqual(new double[] { 40, 280, 60 }) && gezet.Count == 3,
             $"remplan #464: sectielengtes van het ijktraject in blok 12 ({string.Join("; ", gezet)})");
+        // BUG #467: ontbrekende lengtes zelf ophalen uit Baanverkenner\ijken.json (zoals bij Marco 30-11 15:54: 'sectielengte onbekend')
+        var map467 = Path.Combine(Path.GetTempPath(), "mtb467_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(map467, "Baanverkenner"));
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "testdata", "ijken_30-11.json"), Path.Combine(map467, "Baanverkenner", "ijken.json"));
+        var b10 = new Modeltreinbesturing.Model.Blok { Nummer = 10, Bezetmeldpunten = { new() { MeldernNummer = 132 }, new() { MeldernNummer = 140, LengteCm = 250 }, new() { MeldernNummer = 139 }, new() { MeldernNummer = 7 } } };
+        var gevuld = Modeltreinbesturing.IjkingOvername.VulOntbrekendeSectielengtes(new[] { b10 }, map467);
+        Eis(b10.Bezetmeldpunten.Select(m => m.LengteCm).SequenceEqual(new double[] { 40, 250, 60, 0 }) && gevuld.Count == 2,
+            $"sectielengtes #467: ontbrekende lengtes uit ijken.json, bestaande blijven staan ({string.Join("; ", gevuld)})");
+        Eis(Modeltreinbesturing.IjkingOvername.VulOntbrekendeSectielengtes(new[] { b10 }, Path.Combine(map467, "bestaat-niet")).Count == 0, "sectielengtes #467: geen map = niets");
+        Directory.Delete(map467, true);
     }
 
     private static void SnelheidsijkingTest()

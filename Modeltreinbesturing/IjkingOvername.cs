@@ -69,6 +69,37 @@ public static class IjkingOvername
         return res;
     }
 
+    /// <summary>
+    /// WAT (BUG #467): vult ontbrekende sectielengtes (0) in de blokken zelf in uit wat de Baanverkenner al weet: het ijktraject (Baanverkenner\ijken.json)
+    /// en de trajecten in de opgeslagen ijkingen (map Ijking, nieuwste eerst). Bestaande lengtes blijven staan.
+    /// WAAROM (Marco 30-11 15:59, log 15:54: "geen vroeg remmen: de sectielengte is onbekend"): de lengtes staan al op de pc; Marco hoeft daar niet
+    /// zelf nog een knop voor in te drukken. <paramref name="appDataMap"/> = %AppData%\Modeltreinbesturing (voor de test anders).
+    /// </summary>
+    public static List<string> VulOntbrekendeSectielengtes(IEnumerable<Blok> blokken, string? appDataMap = null)
+    {
+        appDataMap ??= Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Modeltreinbesturing");
+        var bekend = new Dictionary<int, double>();
+        void Neem(IEnumerable<IjkSectie> secties) { foreach (var s in secties) if (s.Melder > 0 && s.LengteCm > 0 && !bekend.ContainsKey(s.Melder)) bekend[s.Melder] = s.LengteCm; }
+        try
+        {
+            var invoer = Path.Combine(appDataMap, "Baanverkenner", "ijken.json");
+            if (File.Exists(invoer) && System.Text.Json.JsonSerializer.Deserialize<IjkInstellingen>(File.ReadAllText(invoer)) is { } ins) Neem(ins.Secties);
+        }
+        catch { /* onleesbaar: dan alleen de ijkingen */ }
+        var ijkMap = Path.Combine(appDataMap, "Ijking");
+        if (Directory.Exists(ijkMap))
+            foreach (var f in new DirectoryInfo(ijkMap).GetFiles("snelheidsijking_loc*.json").OrderByDescending(f => f.LastWriteTimeUtc))
+                try { if (IjkResultaat.VanJson(File.ReadAllText(f.FullName)) is { } r) Neem(r.Traject); } catch { }
+        var res = new List<string>();
+        foreach (var b in blokken)
+            foreach (var m in b.Bezetmeldpunten.Where(m => m.LengteCm <= 0 && bekend.ContainsKey(m.MeldernNummer)))
+            {
+                m.LengteCm = bekend[m.MeldernNummer];
+                res.Add($"melder {m.MeldernNummer} (blok {b.Nummer}): {m.LengteCm:0} cm");
+            }
+        return res;
+    }
+
     /// <summary>WAT: neemt de ijking over in de loc. Geeft false (en verandert niets) als er geen enkele gemeten stap is.</summary>
     public static bool PasToe(Trein t, IjkResultaat r)
     {

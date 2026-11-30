@@ -2927,12 +2927,19 @@ public partial class TreinrouteWindow : Window
         // BUG #464: het remplan (vroeg remmen) geeft zelf het interval per stap op; nooit korter dan wat Dinamo aankan
         double intervalSeconden = Math.Max(minimumIntervalSeconden, stapIntervalSeconden ?? totaleDuurSeconden / aantalStappen) * SimulatieInstellingen.VertragingsFactor;
 
+        // WAT (BUG #467): bij AFREMMEN zonder eigen remplan mag de ramp niet langer duren dan bedoeld (bloklengte/50 s). Past dat niet met één stap per
+        // interval (Dinamo aan zijn grens: ~0,45 s per commando), dan worden er stappen overgeslagen (bijv. 15 -> 9 -> 3 -> 0).
+        // WAAROM (hardwarelog 30-11 15:55:04): blok 12 (bloklengte 60 cm): van stap 15 naar 0 in 15 commando's duurde 7,6 s -> tegen het stootjuk.
+        int stapPerTik = 1;
+        if (richting < 0 && stapIntervalSeconden is null && totaleDuurSeconden / aantalStappen < minimumIntervalSeconden)
+            stapPerTik = (int)Math.Ceiling(aantalStappen * minimumIntervalSeconden / totaleDuurSeconden);
+
         int huidigeStap = vanStap;
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(intervalSeconden) };
         timer.Tick += (_, _) =>
         {
             if (_venstergesloten) { timer.Stop(); return; }
-            huidigeStap += richting;
+            huidigeStap = richting > 0 ? huidigeStap + 1 : Math.Max(doelStap, huidigeStap - stapPerTik);
             trein.HuidigeSnelheidStap = huidigeStap;
             StuurNaarBeideBlokken(huidigeStap);
             if (huidigeStap == doelStap)
@@ -2944,6 +2951,9 @@ public partial class TreinrouteWindow : Window
         trein.ActieveSnelheidsRampTimer = timer;
         timer.Start();
     }
+
+    /// <summary>BUG #467: zijn de ontbrekende sectielengtes al eens opgehaald uit de Baanverkenner (niet bij elke melder opnieuw de schijf lezen)?</summary>
+    private bool _lengtesGezocht467;
 
     /// <summary>BUG #464: een geplande vroege afremming annuleren (de trein stopt, keert, of krijgt een nieuw snelheidscommando).</summary>
     private static void StopVroegRemmen464(RijdendeTrein trein)
@@ -2971,6 +2981,18 @@ public partial class TreinrouteWindow : Window
         var volgorde = richting is { MeldernNummers.Count: > 0 } ? richting.MeldernNummers.ToList() : blok.Bezetmeldpunten.Select(m => m.MeldernNummer).ToList();
         var lengtes = blok.Bezetmeldpunten.GroupBy(m => m.MeldernNummer).ToDictionary(g => g.Key, g => g.First().LengteCm);
         var afstand = Remplanner.AfstandTotStopmelder(volgorde, lengtes, melderNu, stopMelder);
+        if (afstand is null && !_lengtesGezocht467)
+        {
+            // BUG #467: de lengtes ontbreken nog; eerst zelf ophalen uit het ijktraject van de Baanverkenner (één keer per rijvenster)
+            _lengtesGezocht467 = true;
+            var gevuld = IjkingOvername.VulOntbrekendeSectielengtes(_blokBeheerder.Blokken);
+            if (gevuld.Count > 0)
+            {
+                Log($"Sectielengtes overgenomen uit het ijktraject van de Baanverkenner (voor vroeg remmen, BUG #467): {string.Join("; ", gevuld)}.");
+                lengtes = blok.Bezetmeldpunten.GroupBy(m => m.MeldernNummer).ToDictionary(g => g.Key, g => g.First().LengteCm);
+                afstand = Remplanner.AfstandTotStopmelder(volgorde, lengtes, melderNu, stopMelder);
+            }
+        }
         if (afstand is null)
         {
             Log($"[Route '{trein.Route.Omschrijving}'] Geen vroeg remmen in blok {blok.Nummer}: de sectielengte van een melder tussen {melderNu} en {stopMelder} is onbekend (volgorde {string.Join("-", volgorde)}; lengtes in Blokeigenschappen of via Ijking overnemen) - er wordt pas bij melder {stopMelder} afgeremd (BUG #464).");

@@ -4195,3 +4195,12 @@ Simulatie module 2: gelijk aan #419.
 - De 4 waarschuwingen CS0067 (event nooit gebruikt: KortsluitingStatusGewijzigd bij DCC-EX/Intellibox/Simulatie, BezetmeldingGewijzigd bij Simulatie)
   zijn weg: lege add/remove (die hardware vuurt dat nooit).
 - Niet gecontroleerd: bindingen, stijlen en resources in de XAML (die geven pas bij het openen van een scherm een fout).
+
+## #467 Vroeg remmen werkte niet: sectielengtes ontbraken; afremmen duurde langer dan bedoeld (Marco 30-11 15:59 "ik zie geen enkel verschil, hij begint pas met remmen in de allerlaatste sectie")
+- Hardwarelog 15:54: elke keer "Geen vroeg remmen in blok 12/10: de sectielengte ... is onbekend". De lengtes stonden nog niet in het project (ze komen
+  pas bij "Ijking overnemen"). Nu haalt het rijvenster ontbrekende lengtes zelf op uit het ijktraject van de Baanverkenner (Baanverkenner\ijken.json en de
+  trajecten in de map Ijking; IjkingOvername.VulOntbrekendeSectielengtes), één keer per rijvenster; bestaande lengtes blijven staan. Test in RemplannerTest.
+- Ook gevonden: het afremmen bij de stopmelder (zonder remplan) ging altijd per 1 stap per ~0,45-0,6 s (Dinamo-budget), dus van stap 15 naar 0 in 7,6 s,
+  ook al hoort het bij bloklengte 60 cm 1,2 s te duren. Nu worden bij afremmen stappen overgeslagen zodat de bedoelde duur klopt (15 -> 9 -> 3 -> 0).
+- Projectinstellingen nagekeken (backup 30-11 15:40): zie het antwoord aan Marco; niets van Marco overschreven.
+- WPF OK, regressietests OK. Nog niet getest op de baan.
