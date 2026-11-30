@@ -45,7 +45,8 @@ public class IntelliboxHardware : IHardwareInterface
 
     public event Action<int, bool>? BezetmeldingGewijzigd;
     public event Action<string>? StatusBericht;
-    public event Action<bool>? KortsluitingStatusGewijzigd; // nooit gevuurd - alleen Dinamo kan dit daadwerkelijk detecteren
+    // (BUG #466: lege add/remove - deze hardware vuurt dit nooit; zo geen waarschuwing CS0067 "event is never used" in Visual Studio)
+    public event Action<bool>? KortsluitingStatusGewijzigd { add { } remove { } }
 
     public Task VerbindenAsync(string comPoort)
     {

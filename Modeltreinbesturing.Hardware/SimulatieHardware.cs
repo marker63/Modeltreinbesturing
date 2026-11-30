@@ -9,9 +9,11 @@ public class SimulatieHardware : IHardwareInterface
     public bool Verbonden { get; private set; }
     public string Naam => "Simulatie (geen hardware)";
 
-    public event Action<int, bool>? BezetmeldingGewijzigd;
+    // (BUG #466: lege add/remove - deze hardware vuurt dit nooit; zo geen waarschuwing CS0067 "event is never used" in Visual Studio)
+    public event Action<int, bool>? BezetmeldingGewijzigd { add { } remove { } }
     public event Action<string>? StatusBericht;
-    public event Action<bool>? KortsluitingStatusGewijzigd; // nooit gevuurd - alleen Dinamo kan dit daadwerkelijk detecteren
+    // (BUG #466: lege add/remove - deze hardware vuurt dit nooit; zo geen waarschuwing CS0067 "event is never used" in Visual Studio)
+    public event Action<bool>? KortsluitingStatusGewijzigd { add { } remove { } }
 
     public Task VerbindenAsync(string comPoort)
     {

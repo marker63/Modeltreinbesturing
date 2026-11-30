@@ -4187,3 +4187,11 @@ Simulatie module 2: gelijk aan #419.
 ## #465 Buildfout CS0103 '_blokBeheerder' in MainWindow.xaml.cs regel 1480 (Marco 30-11 15:42, schermafdruk Visual Studio)
 - Bij #464 schreef ik in MainWindow `_blokBeheerder`; daar heet de blokbeheerder `_beheerder`. Hersteld. Oorzaak: de WPF-projecten worden hier niet
   gecompileerd (alleen Kern/Hardware/importers via Tools/CompileCheck). Zie #466 voor een compile-controle van de WPF-code.
+
+## #466 WPF-code hier compileren vóór elke levering (n.a.v. #465)
+- Tools/WpfCheck/controleer.sh: zet elke .xaml om naar een partial class met de x:Name-velden en InitializeComponent (genereer_xaml.py, zoals de WPF-build),
+  controleert dat elke event-handler uit de XAML bestaat, en compileert Modeltreinbesturing en Baanverkenner (aparte assemblies, zoals echt; Hardware+Kern
+  als bibliotheek) tegen de WPF-referentiebestanden van Marco's pc. Getest: vindt de fout van #465 en een verkeerde handlernaam. Nu: "WPF OK".
+- De 4 waarschuwingen CS0067 (event nooit gebruikt: KortsluitingStatusGewijzigd bij DCC-EX/Intellibox/Simulatie, BezetmeldingGewijzigd bij Simulatie)
+  zijn weg: lege add/remove (die hardware vuurt dat nooit).
+- Niet gecontroleerd: bindingen, stijlen en resources in de XAML (die geven pas bij het openen van een scherm een fout).

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- BUG #466: Modeltreinbesturing.Hardware + Baanverkenner.Kern als gewone bibliotheek (zoals in de echte build), voor de WPF-controle. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NuGetAudit>false</NuGetAudit>
+    <AssemblyName>Basis.WpfCheck</AssemblyName>
+    <BaseIntermediateOutputPath>obj_Basis/</BaseIntermediateOutputPath>
+    <NoWarn>$(NoWarn);CS0067;CS0169;CS0649;CS0414</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Modeltreinbesturing.Hardware/*.cs" />
+    <Compile Include="../../Baanverkenner.Kern/**/*.cs" Exclude="../../Baanverkenner.Kern/bin/**;../../Baanverkenner.Kern/obj/**" />
+    <Compile Include="../CompileCheck/stub/SerialStub.cs" />
+  </ItemGroup>
+</Project>

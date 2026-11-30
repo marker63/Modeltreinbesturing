@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- BUG #466: compile-controle van de WPF-code van Baanverkenner zonder Windows (zie controleer.sh). Niet om uit te voeren. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NuGetAudit>false</NuGetAudit>
+    <AssemblyName>Baanverkenner.WpfCheck</AssemblyName>
+    <BaseIntermediateOutputPath>obj_Baanverkenner/</BaseIntermediateOutputPath>
+    <NoWarn>$(NoWarn);CS0067;CS0169;CS0649;CS0414</NoWarn>
+    <WpfRef Condition="'$(WpfRef)' == ''">/home/claude/wpfref</WpfRef>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- zoals de WPF-SDK: geen System.IO en System.Net.Http als impliciete using -->
+    <Using Remove="System.IO" />
+    <Using Remove="System.Net.Http" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../Baanverkenner/**/*.cs" Exclude="../../Baanverkenner/bin/**;../../Baanverkenner/obj/**" />
+    <Compile Include="gen/Baanverkenner/*.g.cs" />
+    <Reference Include="$(WpfRef)/*.dll" />
+    <ProjectReference Include="Basis.WpfCheck.csproj" />
+  </ItemGroup>
+</Project>
