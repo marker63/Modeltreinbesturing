@@ -86,6 +86,8 @@ public class Trein
     /// het treintype, zoals voorheen - de tabel wordt dan genegeerd.</summary>
     public bool GebruikGeijkteSnelheid { get; set; }
     public List<DecoderStapSnelheid> Stappentabel { get; set; } = new();
+    /// <summary>BUG #464: de modelschaal waarop de km/u van de stappentabel gelden (uit de ijking; 87 = H0). Nodig om terug te rekenen naar cm/s voor het remplan.</summary>
+    public int StappentabelSchaal { get; set; } = 87;
 
     /// <summary>Cumulatieve rij-statistieken per loc - net als iTrain's "travelled time and
     /// distance indicators per loc": handig om bijvoorbeeld onderhoud aan de fysieke loc te

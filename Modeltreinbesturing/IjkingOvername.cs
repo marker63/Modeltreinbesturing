@@ -52,12 +52,30 @@ public static class IjkingOvername
         return res;
     }
 
+    /// <summary>
+    /// WAT (BUG #464): de sectielengtes van het ijktraject (die Marco bij de ijking invulde) in de bezetmeldpunten van de blokken zetten.
+    /// WAAROM: met lengte en geijkte snelheid rekent het rijden uit waar het moet beginnen met afremmen (Remplanner). Geeft de aangepaste melders.
+    /// </summary>
+    public static List<string> PasSectielengtesToe(IEnumerable<Blok> blokken, IjkResultaat r)
+    {
+        var res = new List<string>();
+        foreach (var s in r.Traject.Where(x => x.Melder > 0 && x.LengteCm > 0))
+            foreach (var b in blokken)
+                foreach (var m in b.Bezetmeldpunten.Where(m => m.MeldernNummer == s.Melder && Math.Abs(m.LengteCm - s.LengteCm) > 0.5))
+                {
+                    res.Add($"melder {s.Melder} (blok {b.Nummer}): {(m.LengteCm > 0 ? $"{m.LengteCm:0} -> " : "")}{s.LengteCm:0} cm");
+                    m.LengteCm = s.LengteCm;
+                }
+        return res;
+    }
+
     /// <summary>WAT: neemt de ijking over in de loc. Geeft false (en verandert niets) als er geen enkele gemeten stap is.</summary>
     public static bool PasToe(Trein t, IjkResultaat r)
     {
         var tabel = Tabel(r);
         if (tabel.Count <= 1) return false;
         t.Stappentabel = tabel;
+        t.StappentabelSchaal = r.Schaal > 0 ? r.Schaal : 87;   // BUG #464
         t.GebruikGeijkteSnelheid = true;
         t.IsAnaloog = r.Analoog;
         t.DecoderStappen = r.Analoog ? 63 : r.LocStappen is 14 or 28 or 126 ? r.LocStappen : t.DecoderStappen;

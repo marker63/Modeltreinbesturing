@@ -13,9 +13,13 @@ public partial class TreinDialog : Window
     private readonly SnelheidsMetingBeheerder _snelheidsMetingBeheerder;
     private string? _huidigeFotoPad;
 
-    public TreinDialog(TreinBeheerder treinBeheerder, TreintypeBeheerder treintypeBeheerder, SnelheidsMetingBeheerder snelheidsMetingBeheerder)
+    /// <summary>BUG #464: de blokken van het project, om bij "Ijking overnemen" ook de sectielengtes van het ijktraject in te vullen (null = niet).</summary>
+    private readonly Func<IEnumerable<Blok>>? _blokken464;
+
+    public TreinDialog(TreinBeheerder treinBeheerder, TreintypeBeheerder treintypeBeheerder, SnelheidsMetingBeheerder snelheidsMetingBeheerder, Func<IEnumerable<Blok>>? blokken = null)
     {
         InitializeComponent();
+        _blokken464 = blokken;
         _treinBeheerder = treinBeheerder;
         _treintypeBeheerder = treintypeBeheerder;
         _snelheidsMetingBeheerder = snelheidsMetingBeheerder;
@@ -175,6 +179,11 @@ public partial class TreinDialog : Window
         if (MessageBox.Show(this, IjkingOvername.Beschrijving(trein, r) + Environment.NewLine + Environment.NewLine + "Overnemen?", "Ijking overnemen",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         IjkingOvername.PasToe(trein, r);
+        // BUG #464: ook de sectielengtes van het ijktraject in de blokken zetten (voor vroeg remmen)
+        var lengtes464 = _blokken464 is null ? new List<string>() : IjkingOvername.PasSectielengtesToe(_blokken464(), r);
+        if (lengtes464.Count > 0)
+            MessageBox.Show(this, "Sectielengtes uit het ijktraject overgenomen (voor het op tijd afremmen):" + Environment.NewLine + string.Join(Environment.NewLine, lengtes464),
+                "Ijking overnemen", MessageBoxButton.OK, MessageBoxImage.Information);
         // het scherm bijwerken (soort loc, rijstappen, geijkt, tabel), zodat Opslaan het ook bewaart
         TreinenLijst_SelectionChanged(this, null!);
         MetingStatusTekst.Text = $"Ijking van {r.Datum:dd-MM-yyyy HH:mm} overgenomen ({trein.Stappentabel.Count - 1} stappen, {(trein.IsAnaloog ? "analoog" : "digitaal")}). Nog niet getest op de baan.";

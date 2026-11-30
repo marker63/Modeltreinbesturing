@@ -4482,6 +4482,36 @@ public static class Tests
             "ijking overnemen (#463): zonder gemeten stap verandert er niets");
     }
 
+    // BUG #464: vroeg remmen met de geijkte stappen (Marco 30-11 15:29: in blok 10 en 12 tegen het stootjuk)
+    private static void RemplannerTest()
+    {
+        var ijk = IjkResultaat.VanJson(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "testdata", "snelheidsijking_loc5408_30-11.json")))!;
+        var tabel = Modeltreinbesturing.IjkingOvername.Tabel(ijk);
+        double V(int st) => Modeltreinbesturing.Remplanner.CmPerSeconde(tabel, 87, st);
+        Eis(Math.Abs(V(15) - 59.3 / 3.132) < 0.3 && V(1) == 0, $"remplan #464: snelheid per stap uit de ijking (stap 15 = {V(15):0.0} cm/s)");
+        // blok 12 vanaf melder 136: 136 (40) + 144 (280) tot de stopmelder 143
+        double? afstand = Modeltreinbesturing.Remplanner.AfstandTotStopmelder(new[] { 136, 144, 143 }, new Dictionary<int, double> { [136] = 40, [144] = 280, [143] = 60 }, 136, 143);
+        Eis(afstand == 320 && Modeltreinbesturing.Remplanner.AfstandTotStopmelder(new[] { 136, 144, 143 }, new Dictionary<int, double> { [136] = 40, [144] = 0, [143] = 60 }, 136, 143) is null,
+            "remplan #464: afstand tot de stopmelder uit de sectielengtes (en onbekend als een lengte ontbreekt)");
+        // nagerekend met een simulatie die het anders doet dan aangenomen: reactie 0,8 s i.p.v. 0,5 s
+        foreach (var (stap, d, reactie) in new[] { (15, 320.0, 0.8), (15, 320.0, 0.5), (20, 320.0, 0.8), (15, 60.0, 0.5), (11, 600.0, 0.8) })
+        {
+            var plan = Modeltreinbesturing.Remplanner.Bereken(tabel, 87, stap, d, 0.45)!;
+            // simulatie: eerst wachten, dan reactietijd, dan per interval één stap lager tot de kruipstap
+            double pos = V(stap) * (plan.WachtSeconden + reactie + plan.IntervalSeconden);
+            for (int s2 = stap - 1; s2 > plan.KruipStap; s2--) pos += V(s2) * plan.IntervalSeconden;
+            bool ok = plan.PastNiet ? pos > d - 5 : pos <= d - 3 && pos >= d - 40;
+            Eis(plan.KruipStap == 5 && ok, $"remplan #464: stap {stap}, {d} cm, reactie {reactie} s: wacht {plan.WachtSeconden:0.0} s, {plan.IntervalSeconden:0.00} s/stap, op kruipstap {plan.KruipStap} na {pos:0} cm{(plan.PastNiet ? " (past niet, zo snel mogelijk)" : "")}");
+        }
+        Eis(Modeltreinbesturing.Remplanner.Bereken(tabel, 87, 5, 300, 0.45) is null && Modeltreinbesturing.Remplanner.Bereken(new List<Modeltreinbesturing.Model.DecoderStapSnelheid>(), 87, 15, 300, 0.45) is null,
+            "remplan #464: niets te plannen op kruipsnelheid of zonder ijking");
+        // sectielengtes uit het ijktraject naar de bezetmeldpunten
+        var b12 = new Modeltreinbesturing.Model.Blok { Nummer = 12, Bezetmeldpunten = { new() { MeldernNummer = 136 }, new() { MeldernNummer = 144 }, new() { MeldernNummer = 143, LengteCm = 55 } } };
+        var gezet = Modeltreinbesturing.IjkingOvername.PasSectielengtesToe(new[] { b12 }, ijk);
+        Eis(b12.Bezetmeldpunten.Select(m => m.LengteCm).SequenceEqual(new double[] { 40, 280, 60 }) && gezet.Count == 3,
+            $"remplan #464: sectielengtes van het ijktraject in blok 12 ({string.Join("; ", gezet)})");
+    }
+
     private static void SnelheidsijkingTest()
     {
         Func<int, double> curve = s => 1.2 * s + 0.04 * s * s;
@@ -4583,7 +4613,7 @@ public static class Tests
         if (Environment.GetEnvironmentVariable("MARCO2_ECHT") is { Length: > 0 } echtPad) { Marco2EchteControle(echtPad); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO2_HERVAT") == "1") { Marco2HervatBench(double.Parse(Environment.GetEnvironmentVariable("MARCO_MIN") ?? "40"), start: int.Parse(Environment.GetEnvironmentVariable("MARCO2_START") ?? "13"), realistisch: Environment.GetEnvironmentVariable("MARCO2_HERVAT_REALISTISCH") == "1"); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO_HERVAT") == "1") { foreach (var mn in (Environment.GetEnvironmentVariable("MARCO_MIN") ?? "40").Split(',')) MarcoHervatBench(double.Parse(mn)); return 0; }
-        if (Environment.GetEnvironmentVariable("ALLEEN_IJK") == "1") { SnelheidsijkingTest(); AnaloogIjkTest(); IjkingOvernameTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
+        if (Environment.GetEnvironmentVariable("ALLEEN_IJK") == "1") { SnelheidsijkingTest(); AnaloogIjkTest(); IjkingOvernameTest(); RemplannerTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("IMPORT449") is { Length: > 0 } i449) { var d = i449.Split(','); Import449(d[0], d[1]); return 0; }
         if (Environment.GetEnvironmentVariable("KB456") is { Length: > 0 } kb456)
         {
@@ -4798,6 +4828,7 @@ public static class Tests
         SnelheidsijkingTest();
         AnaloogIjkTest();
         IjkingOvernameTest();
+        RemplannerTest();
         RijregelaarTest();
         Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)");
         return _fouten == 0 ? 0 : 1;

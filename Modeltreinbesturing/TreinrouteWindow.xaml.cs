@@ -127,6 +127,12 @@ public partial class TreinrouteWindow : Window
         /// hier de wachttijd die daarna alsnog moet volgen (zie VerwerkAutomatischeAankomst/
         /// VerwerkStopmelderVoorKeren) - null in alle andere gevallen.</summary>
         public double? WachtOpStopmelderVoorKerenWachttijd;
+        /// <summary>BUG #464 (vroeg remmen): moet de trein in het blok waar hij nu doorrolt naar de stopmelder ook echt stoppen (kopspoor/keren/station)?
+        /// Alleen dan wordt er vooraf afgeremd; bij een gewone doorrit niet.</summary>
+        public bool VroegRemDoel464;
+        /// <summary>BUG #464: de timer die het afremmen op het berekende moment start, en of dat afremmen al bezig/gedaan is.</summary>
+        public DispatcherTimer? VroegRemTimer464;
+        public bool VroegGeremd464;
 
         /// <summary>GEVONDEN GAT (gebruikerswaarneming: de veiligheidstimer voor
         /// WachtOpMeldernNummer bleef gewoon doortellen vanaf het (verkeerd gerichte)
@@ -2655,6 +2661,11 @@ public partial class TreinrouteWindow : Window
             // die er niets mee te maken had.
             trein.GeobserveerdeMeldersTijdensWachten.Clear();
             trein.WachtOpStopmelderVoorKerenWachttijd = wachttijdNaAankomst;
+            // BUG #464: moet de trein hier stoppen (kopspoor/keren/station), dan al vooraf afremmen zodat hij bij de stopmelder op kruipsnelheid is
+            trein.VroegRemDoel464 = moetKerenBijAankomst || volgendBlok.Type == BlokType.Station;
+            trein.VroegGeremd464 = false;
+            if (trein.VroegRemDoel464 && aankomstMelderVoorVergelijking != null)
+                PlanVroegRemmen464(trein, aankomstMelderVoorVergelijking.MeldernNummer);
             if (_hardwareBeheerder.Huidige is DinamoHardware)
                 _hardwareBeheerder.VraagMelderStatusOp(stopMelderVoorKeren.MeldernNummer);
 
@@ -2825,7 +2836,7 @@ public partial class TreinrouteWindow : Window
     /// volgende blok "voorbezet" - net als hoe echte DCC-blokbesturingssystemen de
     /// eerstvolgende sectie al vooraf met dezelfde snelheid aansturen, zodat er nooit een
     /// gat in de aansturing zit tijdens de overgang zelf. Optioneel (null = geen).</summary>
-    private void StuurSnelheidNaarHardware(RijdendeTrein trein, int doelStap, double bloklengteCm, Blok? voorbezetBlok = null)
+    private void StuurSnelheidNaarHardware(RijdendeTrein trein, int doelStap, double bloklengteCm, Blok? voorbezetBlok = null, double? stapIntervalSeconden = null)
     {
         trein.ActieveSnelheidsRampTimer?.Stop();
         trein.ActieveSnelheidsRampTimer = null;
@@ -2913,7 +2924,8 @@ public partial class TreinrouteWindow : Window
         int aantalDoelenPerTik = 1 + (voorbezetBlokNummer.HasValue ? 1 : 0) + kruiswisselAdressen.Count;
         int aantalActieveTreinen = Math.Max(1, _actieveTreinen.Count(t => t.ActieveSnelheidsRampTimer != null) + 1); // +1: deze ramp zelf telt nog niet mee in _actieveTreinen totdat hij hieronder gestart wordt
         double minimumIntervalSeconden = aantalDoelenPerTik / (2.2 / aantalActieveTreinen);
-        double intervalSeconden = Math.Max(minimumIntervalSeconden, totaleDuurSeconden / aantalStappen) * SimulatieInstellingen.VertragingsFactor;
+        // BUG #464: het remplan (vroeg remmen) geeft zelf het interval per stap op; nooit korter dan wat Dinamo aankan
+        double intervalSeconden = Math.Max(minimumIntervalSeconden, stapIntervalSeconden ?? totaleDuurSeconden / aantalStappen) * SimulatieInstellingen.VertragingsFactor;
 
         int huidigeStap = vanStap;
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(intervalSeconden) };
@@ -2933,6 +2945,59 @@ public partial class TreinrouteWindow : Window
         timer.Start();
     }
 
+    /// <summary>BUG #464: een geplande vroege afremming annuleren (de trein stopt, keert, of krijgt een nieuw snelheidscommando).</summary>
+    private static void StopVroegRemmen464(RijdendeTrein trein)
+    {
+        trein.VroegRemTimer464?.Stop();
+        trein.VroegRemTimer464 = null;
+    }
+
+    /// <summary>
+    /// WAT (BUG #464, Marco 30-11 15:29): rekent met de geijkte stappentabel en de sectielengtes uit wanneer de trein moet beginnen met afremmen,
+    /// zodat hij aan het begin van de stopsectie op kruipsnelheid is (zie Remplanner); daar zet de stopmelder hem stil (binnen 1 s), net voor het
+    /// stootjuk. Wordt aangeroepen bij de aankomst in het blok en bij elke volgende melder van het blok (dan preciezer). Ontbreekt de ijking of een
+    /// sectielengte, dan gebeurt er niets (oude gedrag: afremmen bij de stopmelder) en staat dat één keer in het log.
+    /// WAAROM: tot nu toe werd pas bij de stopmelder afgeremd, over de hele bloklengte (blok 12: 7,6 s vanaf 44 km/u in een sectie van 60 cm).
+    /// </summary>
+    private void PlanVroegRemmen464(RijdendeTrein trein, int melderNu)
+    {
+        if (trein.Trein is not { } loc || trein.HuidigBlok is not { } blok || trein.WachtOpMeldernNummer is not int stopMelder) return;
+        if (!loc.GebruikGeijkteSnelheid || loc.Stappentabel.Count(x => x.KmPerUur > 0) < 2)
+        {
+            Log($"[Route '{trein.Route.Omschrijving}'] Geen vroeg remmen in blok {blok.Nummer}: '{loc.Omschrijving}' heeft geen geijkte stappentabel (Treinen beheren -> Ijking overnemen) - er wordt pas bij melder {stopMelder} afgeremd (BUG #464).");
+            return;
+        }
+        var richting = trein.VorigBlok != null ? blok.RichtingsBezetmeldingen.FirstOrDefault(r => r.VanBlok == trein.VorigBlok) : null;
+        var volgorde = richting is { MeldernNummers.Count: > 0 } ? richting.MeldernNummers.ToList() : blok.Bezetmeldpunten.Select(m => m.MeldernNummer).ToList();
+        var lengtes = blok.Bezetmeldpunten.GroupBy(m => m.MeldernNummer).ToDictionary(g => g.Key, g => g.First().LengteCm);
+        var afstand = Remplanner.AfstandTotStopmelder(volgorde, lengtes, melderNu, stopMelder);
+        if (afstand is null)
+        {
+            Log($"[Route '{trein.Route.Omschrijving}'] Geen vroeg remmen in blok {blok.Nummer}: de sectielengte van een melder tussen {melderNu} en {stopMelder} is onbekend (volgorde {string.Join("-", volgorde)}; lengtes in Blokeigenschappen of via Ijking overnemen) - er wordt pas bij melder {stopMelder} afgeremd (BUG #464).");
+            return;
+        }
+        int actieveRamps = _actieveTreinen.Count(t => t.ActieveSnelheidsRampTimer != null) + 1;
+        double minInterval = 1.0 / (2.2 / Math.Max(1, actieveRamps));
+        var plan = Remplanner.Bereken(loc.Stappentabel, loc.StappentabelSchaal, trein.HuidigeSnelheidStap, afstand.Value, minInterval);
+        if (plan is null) return;   // al op kruipsnelheid
+        StopVroegRemmen464(trein);
+        void Rem()
+        {
+            StopVroegRemmen464(trein);
+            if (_venstergesloten || !_actieveTreinen.Contains(trein) || trein.WachtOpStopmelderVoorKerenWachttijd is null) return;
+            trein.VroegGeremd464 = true;
+            Log($"[Route '{trein.Route.Omschrijving}'] Vroeg remmen in blok {blok.Nummer}: van stap {trein.HuidigeSnelheidStap} naar kruipstap {plan.KruipStap}, {plan.IntervalSeconden:0.00} s per stap, verwachte remweg {plan.RemwegCm:0} cm (BUG #464, nog niet getest op de baan).");
+            StuurSnelheidNaarHardware(trein, plan.KruipStap, 0, null, plan.IntervalSeconden);
+        }
+        Log($"[Route '{trein.Route.Omschrijving}'] Remplan blok {blok.Nummer} vanaf melder {melderNu}: nog {plan.AfstandCm:0} cm tot melder {stopMelder}, stap {trein.HuidigeSnelheidStap} = {Remplanner.CmPerSeconde(loc.Stappentabel, loc.StappentabelSchaal, trein.HuidigeSnelheidStap):0.0} cm/s, remweg {plan.RemwegCm:0} cm -> " +
+            (plan.WachtSeconden > 0.2 ? $"afremmen over {plan.WachtSeconden:0.0} s" : plan.PastNiet ? "meteen afremmen (past niet helemaal: zo snel mogelijk)" : "meteen afremmen") + " (BUG #464).");
+        if (plan.WachtSeconden <= 0.2) { Rem(); return; }
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(plan.WachtSeconden * SimulatieInstellingen.VertragingsFactor) };
+        timer.Tick += (_, _) => Rem();
+        trein.VroegRemTimer464 = timer;
+        timer.Start();
+    }
+
     private void LogSnelheidsopbouw(RijdendeTrein trein, bool optrekken, Blok? relevantBlok, Blok? voorbezetBlok = null)
     {
         // Live snelheid bijhouden voor het "Overzicht locomotieven"-venster - los van de
@@ -2940,6 +3005,8 @@ public partial class TreinrouteWindow : Window
         // vóór de vroege returns.
         if (trein.Trein != null)
             _treinBeheerder.ZetSnelheid(trein.Trein, optrekken ? (trein.EffectiefTreintype?.GemiddeldeSnelheid ?? 0) : 0);
+        bool vroegGeremd464 = trein.VroegGeremd464;
+        if (optrekken) { trein.VroegGeremd464 = false; trein.VroegRemDoel464 = false; }   // BUG #464: nieuwe rit-etappe
 
         // Het daadwerkelijke hardware-commando (nu via een geleidelijke ramp, zie
         // StuurSnelheidNaarHardware) - ALTIJD versturen zolang er een decoderadres bekend
@@ -2951,7 +3018,11 @@ public partial class TreinrouteWindow : Window
             if (trein.Trein.DecoderAdres > 0)
             {
                 int doelStap = optrekken ? BepaalDecoderStapVoorSnelheid(trein.Trein, trein.EffectiefTreintype?.GemiddeldeSnelheid ?? 50) : 0;
-                StuurSnelheidNaarHardware(trein, doelStap, relevantBlok?.LengteCm ?? 0, voorbezetBlok);
+                // BUG #464: na vroeg remmen rijdt de trein al op kruipsnelheid; dan het laatste stukje snel (1 s) naar stilstand, niet nog eens over de
+                // hele bloklengte (dat was 7,6 s in blok 12 en daarmee tegen het stootjuk)
+                double lengte464 = !optrekken && vroegGeremd464 ? 50 : relevantBlok?.LengteCm ?? 0;
+                StopVroegRemmen464(trein);
+                StuurSnelheidNaarHardware(trein, doelStap, lengte464, voorbezetBlok);
             }
             else
             {
@@ -3334,6 +3405,8 @@ public partial class TreinrouteWindow : Window
                         t.Timer?.Stop();
                         t.Timer?.Start();
                         Log($"[Route '{t.Route.Omschrijving}'] Melder {meldernummer} van het huidige blok {t.HuidigBlok!.Nummer} bezet: de trein rijdt nog, de wachttijd voor melder {t.WachtOpMeldernNummer} begint opnieuw (BUG #449, nog niet getest op de baan).");
+                        // BUG #464: met deze nieuwe plek het remmoment opnieuw berekenen (preciezer dan vanaf de aankomstmelder)
+                        if (t.VroegRemDoel464 && t.WachtOpStopmelderVoorKerenWachttijd != null && !t.VroegGeremd464) PlanVroegRemmen464(t, meldernummer);
                     }
                 }
             }
@@ -3932,6 +4005,7 @@ public partial class TreinrouteWindow : Window
     /// overbodige, trage ramp toevoegen.</summary>
     private void StopTrein(RijdendeTrein trein, string? bericht, bool magHerhalen = true, bool langzaamAfremmen = true)
     {
+        StopVroegRemmen464(trein);
         bool wasBezig = trein.Timer != null;
         trein.Timer?.Stop();
         trein.Timer = null;

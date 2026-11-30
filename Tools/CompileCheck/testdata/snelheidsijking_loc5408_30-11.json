@@ -1,0 +1,1621 @@
+{
+  "LocAdres": 5408,
+  "LocStappen": 28,
+  "Schaal": 87,
+  "Datum": "2026-11-30T09:14:00.7603169+01:00",
+  "Traject": [
+    {
+      "Melder": 139,
+      "Blok": 10,
+      "LengteCm": 60
+    },
+    {
+      "Melder": 140,
+      "Blok": 10,
+      "LengteCm": 266
+    },
+    {
+      "Melder": 132,
+      "Blok": 10,
+      "LengteCm": 40
+    },
+    {
+      "Melder": 133,
+      "Blok": 11,
+      "LengteCm": 170
+    },
+    {
+      "Melder": 136,
+      "Blok": 12,
+      "LengteCm": 40
+    },
+    {
+      "Melder": 144,
+      "Blok": 12,
+      "LengteCm": 280
+    },
+    {
+      "Melder": 143,
+      "Blok": 12,
+      "LengteCm": 60
+    }
+  ],
+  "Stappen": [
+    {
+      "Stap": 6,
+      "Vooruit": 3.4,
+      "Achteruit": 3.44,
+      "Stabiel": true,
+      "Gemiddeld": 3.42,
+      "NaStopSecties": 0,
+      "Opmerking": ""
+    },
+    {
+      "Stap": 5,
+      "Vooruit": 3.4,
+      "Achteruit": 3.42,
+      "Stabiel": true,
+      "Gemiddeld": 3.41,
+      "NaStopSecties": 0,
+      "Opmerking": ""
+    },
+    {
+      "Stap": 4,
+      "Vooruit": 1.87,
+      "Achteruit": 1.88,
+      "Stabiel": true,
+      "Gemiddeld": 1.875,
+      "NaStopSecties": 0,
+      "Opmerking": ""
+    },
+    {
+      "Stap": 7,
+      "Vooruit": 5.41,
+      "Achteruit": 5.41,
+      "Stabiel": true,
+      "Gemiddeld": 5.41,
+      "NaStopSecties": 0,
+      "Opmerking": ""
+    },
+    {
+      "Stap": 8,
+      "Vooruit": 5.41,
+      "Achteruit": 5.43,
+      "Stabiel": true,
+      "Gemiddeld": 5.42,
+      "NaStopSecties": 0,
+      "Opmerking": ""
+    },
+    {
+      "Stap": 9,
+      "Vooruit": 8.12,
+      "Achteruit": 8.17,
+      "Stabiel": true,
+      "Gemiddeld": 8.145,
+      "NaStopSecties": 0,
+      "Opmerking": ""
+    },
+    {
+      "Stap": 10,
+      "Vooruit": 8.17,
+      "Achteruit": 8.17,
+      "Stabiel": true,
+      "Gemiddeld": 8.17,
+      "NaStopSecties": 0,
+      "Opmerking": ""
+    },
+    {
+      "Stap": 11,
+      "Vooruit": 11.16,
+      "Achteruit": 11.16,
+      "Stabiel": true,
+      "Gemiddeld": 11.16,
+      "NaStopSecties": 0,
+      "Opmerking": ""
+    },
+    {
+      "Stap": 12,
+      "Vooruit": 11.16,
+      "Achteruit": 11.26,
+      "Stabiel": true,
+      "Gemiddeld": 11.21,
+      "NaStopSecties": 0,
+      "Opmerking": ""
+    },
+    {
+      "Stap": 13,
+      "Vooruit": 14.71,
+      "Achteruit": 14.71,
+      "Stabiel": true,
+      "Gemiddeld": 14.71,
+      "NaStopSecties": 0,
+      "Opmerking": ""
+    },
+    {
+      "Stap": 14,
+      "Vooruit": 14.71,
+      "Achteruit": 14.88,
+      "Stabiel": true,
+      "Gemiddeld": 14.795000000000002,
+      "NaStopSecties": 0,
+      "Opmerking": ""
+    },
+    {
+      "Stap": 15,
+      "Vooruit": 18.94,
+      "Achteruit": 18.94,
+      "Stabiel": true,
+      "Gemiddeld": 18.94,
+      "NaStopSecties": 0,
+      "Opmerking": ""
+    },
+    {
+      "Stap": 16,
+      "Vooruit": 18.94,
+      "Achteruit": 18.94,
+      "Stabiel": true,
+      "Gemiddeld": 18.94,
+      "NaStopSecties": 0,
+      "Opmerking": ""
+    },
+    {
+      "Stap": 17,
+      "Vooruit": 23.15,
+      "Achteruit": 23.58,
+      "Stabiel": true,
+      "Gemiddeld": 23.365,
+      "NaStopSecties": 0,
+      "Opmerking": ""
+    },
+    {
+      "Stap": 18,
+      "Vooruit": 23.58,
+      "Achteruit": 23.58,
+      "Stabiel": true,
+      "Gemiddeld": 23.58,
+      "NaStopSecties": 0,
+      "Opmerking": ""
+    },
+    {
+      "Stap": 19,
+      "Vooruit": 28.41,
+      "Achteruit": 28.38,
+      "Stabiel": true,
+      "Gemiddeld": 28.395,
+      "NaStopSecties": 0,
+      "Opmerking": ""
+    },
+    {
+      "Stap": 20,
+      "Vooruit": 28.41,
+      "Achteruit": 28.41,
+      "Stabiel": true,
+      "Gemiddeld": 28.41,
+      "NaStopSecties": 0,
+      "Opmerking": ""
+    },
+    {
+      "Stap": 21,
+      "Vooruit": 40,
+      "Achteruit": 40,
+      "Stabiel": true,
+      "Gemiddeld": 40,
+      "NaStopSecties": 0,
+      "Opmerking": ""
+    },
+    {
+      "Stap": 22,
+      "Vooruit": 33.87,
+      "Achteruit": 35,
+      "Stabiel": true,
+      "Gemiddeld": 34.435,
+      "NaStopSecties": 0,
+      "Opmerking": ""
+    },
+    {
+      "Stap": 23,
+      "Vooruit": 43.75,
+      "Achteruit": 40.38,
+      "Stabiel": true,
+      "Gemiddeld": 42.065,
+      "NaStopSecties": 0,
+      "Opmerking": ""
+    },
+    {
+      "Stap": 24,
+      "Vooruit": 42,
+      "Achteruit": 40.38,
+      "Stabiel": true,
+      "Gemiddeld": 41.19,
+      "NaStopSecties": 0,
+      "Opmerking": ""
+    },
+    {
+      "Stap": 25,
+      "Vooruit": 50,
+      "Achteruit": 42,
+      "Stabiel": true,
+      "Gemiddeld": 46,
+      "NaStopSecties": 0,
+      "Opmerking": ""
+    },
+    {
+      "Stap": 26,
+      "Vooruit": 50,
+      "Stabiel": true,
+      "Gemiddeld": 50,
+      "NaStopSecties": 0,
+      "Opmerking": ""
+    },
+    {
+      "Stap": 27,
+      "Vooruit": 50,
+      "Achteruit": 40,
+      "Stabiel": false,
+      "Gemiddeld": 45,
+      "NaStopSecties": 0,
+      "Opmerking": "nog niet op snelheid (optrekvertraging?)"
+    },
+    {
+      "Stap": 28,
+      "Vooruit": 50,
+      "Achteruit": 40,
+      "Stabiel": false,
+      "Gemiddeld": 45,
+      "NaStopSecties": 0,
+      "Opmerking": "nog niet op snelheid (optrekvertraging?)"
+    }
+  ],
+  "Ritten": [
+    {
+      "Stap": 6,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 11.8,
+          "CmPerSeconde": 3.39
+        },
+        {
+          "Melder": 133,
+          "Seconden": 49.8,
+          "CmPerSeconde": 3.41
+        },
+        {
+          "Melder": 136,
+          "Seconden": 12,
+          "CmPerSeconde": 3.33
+        }
+      ],
+      "CmPerSeconde": 3.4,
+      "Stabiel": true,
+      "StopBijMelder": 144,
+      "NaStopIngereden": [],
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 6,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 11.8,
+          "CmPerSeconde": 3.39
+        },
+        {
+          "Melder": 133,
+          "Seconden": 49.4,
+          "CmPerSeconde": 3.44
+        },
+        {
+          "Melder": 132,
+          "Seconden": 11.4,
+          "CmPerSeconde": 3.51
+        }
+      ],
+      "CmPerSeconde": 3.44,
+      "Stabiel": true,
+      "StopBijMelder": 140,
+      "NaStopIngereden": [],
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 5,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 12,
+          "CmPerSeconde": 3.33
+        },
+        {
+          "Melder": 133,
+          "Seconden": 49.8,
+          "CmPerSeconde": 3.41
+        },
+        {
+          "Melder": 136,
+          "Seconden": 11.8,
+          "CmPerSeconde": 3.39
+        }
+      ],
+      "CmPerSeconde": 3.4,
+      "Stabiel": true,
+      "StopBijMelder": 144,
+      "NaStopIngereden": [],
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 5,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 11.8,
+          "CmPerSeconde": 3.39
+        },
+        {
+          "Melder": 133,
+          "Seconden": 49.6,
+          "CmPerSeconde": 3.43
+        },
+        {
+          "Melder": 132,
+          "Seconden": 11.6,
+          "CmPerSeconde": 3.45
+        }
+      ],
+      "CmPerSeconde": 3.42,
+      "Stabiel": true,
+      "StopBijMelder": 140,
+      "NaStopIngereden": [],
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 4,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 21.8,
+          "CmPerSeconde": 1.83
+        },
+        {
+          "Melder": 133,
+          "Seconden": 90.6,
+          "CmPerSeconde": 1.88
+        },
+        {
+          "Melder": 136,
+          "Seconden": 21.6,
+          "CmPerSeconde": 1.85
+        }
+      ],
+      "CmPerSeconde": 1.87,
+      "Stabiel": true,
+      "StopBijMelder": 144,
+      "NaStopIngereden": [],
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 4,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 21.4,
+          "CmPerSeconde": 1.87
+        },
+        {
+          "Melder": 133,
+          "Seconden": 90.6,
+          "CmPerSeconde": 1.88
+        },
+        {
+          "Melder": 132,
+          "Seconden": 21.2,
+          "CmPerSeconde": 1.89
+        }
+      ],
+      "CmPerSeconde": 1.88,
+      "Stabiel": true,
+      "StopBijMelder": 140,
+      "NaStopIngereden": [],
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 7,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 7.4,
+          "CmPerSeconde": 5.41
+        },
+        {
+          "Melder": 133,
+          "Seconden": 31.2,
+          "CmPerSeconde": 5.45
+        },
+        {
+          "Melder": 136,
+          "Seconden": 7.6,
+          "CmPerSeconde": 5.26
+        }
+      ],
+      "CmPerSeconde": 5.41,
+      "Stabiel": true,
+      "StopBijMelder": 144,
+      "NaStopIngereden": [],
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 7,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 7.4,
+          "CmPerSeconde": 5.41
+        },
+        {
+          "Melder": 133,
+          "Seconden": 31.4,
+          "CmPerSeconde": 5.41
+        },
+        {
+          "Melder": 132,
+          "Seconden": 7.4,
+          "CmPerSeconde": 5.41
+        }
+      ],
+      "CmPerSeconde": 5.41,
+      "Stabiel": true,
+      "StopBijMelder": 140,
+      "NaStopIngereden": [],
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 8,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 7.4,
+          "CmPerSeconde": 5.41
+        },
+        {
+          "Melder": 133,
+          "Seconden": 31.2,
+          "CmPerSeconde": 5.45
+        },
+        {
+          "Melder": 136,
+          "Seconden": 7.6,
+          "CmPerSeconde": 5.26
+        }
+      ],
+      "CmPerSeconde": 5.41,
+      "Stabiel": true,
+      "StopBijMelder": 144,
+      "NaStopIngereden": [],
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 8,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 7.6,
+          "CmPerSeconde": 5.26
+        },
+        {
+          "Melder": 133,
+          "Seconden": 31.02,
+          "CmPerSeconde": 5.48
+        },
+        {
+          "Melder": 132,
+          "Seconden": 7.38,
+          "CmPerSeconde": 5.42
+        }
+      ],
+      "CmPerSeconde": 5.43,
+      "Stabiel": true,
+      "StopBijMelder": 140,
+      "NaStopIngereden": [],
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 9,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 5,
+          "CmPerSeconde": 8
+        },
+        {
+          "Melder": 133,
+          "Seconden": 20.8,
+          "CmPerSeconde": 8.17
+        },
+        {
+          "Melder": 136,
+          "Seconden": 5,
+          "CmPerSeconde": 8
+        }
+      ],
+      "CmPerSeconde": 8.12,
+      "Stabiel": true,
+      "StopBijMelder": 144,
+      "NaStopIngereden": [],
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 9,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 5,
+          "CmPerSeconde": 8
+        },
+        {
+          "Melder": 133,
+          "Seconden": 20.6,
+          "CmPerSeconde": 8.25
+        },
+        {
+          "Melder": 132,
+          "Seconden": 5,
+          "CmPerSeconde": 8
+        }
+      ],
+      "CmPerSeconde": 8.17,
+      "Stabiel": true,
+      "StopBijMelder": 140,
+      "NaStopIngereden": [],
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 10,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 4.8,
+          "CmPerSeconde": 8.33
+        },
+        {
+          "Melder": 133,
+          "Seconden": 21,
+          "CmPerSeconde": 8.1
+        },
+        {
+          "Melder": 136,
+          "Seconden": 4.8,
+          "CmPerSeconde": 8.33
+        }
+      ],
+      "CmPerSeconde": 8.17,
+      "Stabiel": true,
+      "StopBijMelder": 144,
+      "NaStopIngereden": [],
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 10,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 5,
+          "CmPerSeconde": 8
+        },
+        {
+          "Melder": 133,
+          "Seconden": 20.6,
+          "CmPerSeconde": 8.25
+        },
+        {
+          "Melder": 132,
+          "Seconden": 5,
+          "CmPerSeconde": 8
+        }
+      ],
+      "CmPerSeconde": 8.17,
+      "Stabiel": true,
+      "StopBijMelder": 140,
+      "NaStopIngereden": [],
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 11,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 3.6,
+          "CmPerSeconde": 11.11
+        },
+        {
+          "Melder": 133,
+          "Seconden": 15.2,
+          "CmPerSeconde": 11.18
+        },
+        {
+          "Melder": 136,
+          "Seconden": 3.6,
+          "CmPerSeconde": 11.12
+        }
+      ],
+      "CmPerSeconde": 11.16,
+      "Stabiel": true,
+      "StopBijMelder": 144,
+      "NaStopIngereden": [],
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 11,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 3.6,
+          "CmPerSeconde": 11.11
+        },
+        {
+          "Melder": 133,
+          "Seconden": 15.2,
+          "CmPerSeconde": 11.18
+        },
+        {
+          "Melder": 132,
+          "Seconden": 3.6,
+          "CmPerSeconde": 11.11
+        }
+      ],
+      "CmPerSeconde": 11.16,
+      "Stabiel": true,
+      "StopBijMelder": 140,
+      "NaStopIngereden": [],
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 12,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 3.6,
+          "CmPerSeconde": 11.12
+        },
+        {
+          "Melder": 133,
+          "Seconden": 15.2,
+          "CmPerSeconde": 11.18
+        },
+        {
+          "Melder": 136,
+          "Seconden": 3.6,
+          "CmPerSeconde": 11.11
+        }
+      ],
+      "CmPerSeconde": 11.16,
+      "Stabiel": true,
+      "StopBijMelder": 144,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 34,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 12,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 3.4,
+          "CmPerSeconde": 11.77
+        },
+        {
+          "Melder": 133,
+          "Seconden": 15.4,
+          "CmPerSeconde": 11.04
+        },
+        {
+          "Melder": 132,
+          "Seconden": 3.4,
+          "CmPerSeconde": 11.77
+        }
+      ],
+      "CmPerSeconde": 11.26,
+      "Stabiel": true,
+      "StopBijMelder": 140,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 37.6,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 13,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 2.8,
+          "CmPerSeconde": 14.3
+        },
+        {
+          "Melder": 133,
+          "Seconden": 11.4,
+          "CmPerSeconde": 14.91
+        },
+        {
+          "Melder": 136,
+          "Seconden": 2.8,
+          "CmPerSeconde": 14.28
+        }
+      ],
+      "CmPerSeconde": 14.71,
+      "Stabiel": true,
+      "StopBijMelder": 144,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 33.8,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 13,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 2.8,
+          "CmPerSeconde": 14.28
+        },
+        {
+          "Melder": 133,
+          "Seconden": 11.4,
+          "CmPerSeconde": 14.91
+        },
+        {
+          "Melder": 132,
+          "Seconden": 2.8,
+          "CmPerSeconde": 14.29
+        }
+      ],
+      "CmPerSeconde": 14.71,
+      "Stabiel": true,
+      "StopBijMelder": 140,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 35.8,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 14,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 2.8,
+          "CmPerSeconde": 14.29
+        },
+        {
+          "Melder": 133,
+          "Seconden": 11.4,
+          "CmPerSeconde": 14.91
+        },
+        {
+          "Melder": 136,
+          "Seconden": 2.8,
+          "CmPerSeconde": 14.28
+        }
+      ],
+      "CmPerSeconde": 14.71,
+      "Stabiel": true,
+      "StopBijMelder": 144,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 28.2,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 14,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 2.6,
+          "CmPerSeconde": 15.4
+        },
+        {
+          "Melder": 133,
+          "Seconden": 11.6,
+          "CmPerSeconde": 14.66
+        },
+        {
+          "Melder": 132,
+          "Seconden": 2.6,
+          "CmPerSeconde": 15.38
+        }
+      ],
+      "CmPerSeconde": 14.88,
+      "Stabiel": true,
+      "StopBijMelder": 140,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 32.4,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 15,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 2,
+          "CmPerSeconde": 19.99
+        },
+        {
+          "Melder": 133,
+          "Seconden": 9,
+          "CmPerSeconde": 18.89
+        },
+        {
+          "Melder": 136,
+          "Seconden": 2.2,
+          "CmPerSeconde": 18.19
+        }
+      ],
+      "CmPerSeconde": 18.94,
+      "Stabiel": true,
+      "StopBijMelder": 144,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 24.8,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 15,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 2.2,
+          "CmPerSeconde": 18.18
+        },
+        {
+          "Melder": 133,
+          "Seconden": 9,
+          "CmPerSeconde": 18.89
+        },
+        {
+          "Melder": 132,
+          "Seconden": 2,
+          "CmPerSeconde": 20
+        }
+      ],
+      "CmPerSeconde": 18.94,
+      "Stabiel": true,
+      "StopBijMelder": 140,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 27.2,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 16,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 2,
+          "CmPerSeconde": 19.98
+        },
+        {
+          "Melder": 133,
+          "Seconden": 9,
+          "CmPerSeconde": 18.89
+        },
+        {
+          "Melder": 136,
+          "Seconden": 2.2,
+          "CmPerSeconde": 18.18
+        }
+      ],
+      "CmPerSeconde": 18.94,
+      "Stabiel": true,
+      "StopBijMelder": 144,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 25,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 16,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 2.2,
+          "CmPerSeconde": 18.18
+        },
+        {
+          "Melder": 133,
+          "Seconden": 9,
+          "CmPerSeconde": 18.89
+        },
+        {
+          "Melder": 132,
+          "Seconden": 2,
+          "CmPerSeconde": 20.01
+        }
+      ],
+      "CmPerSeconde": 18.94,
+      "Stabiel": true,
+      "StopBijMelder": 140,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 27.4,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 17,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 1.8,
+          "CmPerSeconde": 22.21
+        },
+        {
+          "Melder": 133,
+          "Seconden": 7.2,
+          "CmPerSeconde": 23.61
+        },
+        {
+          "Melder": 136,
+          "Seconden": 1.8,
+          "CmPerSeconde": 22.21
+        }
+      ],
+      "CmPerSeconde": 23.15,
+      "Stabiel": true,
+      "StopBijMelder": 144,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 18.2,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 17,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 1.6,
+          "CmPerSeconde": 25.01
+        },
+        {
+          "Melder": 133,
+          "Seconden": 7.2,
+          "CmPerSeconde": 23.61
+        },
+        {
+          "Melder": 132,
+          "Seconden": 1.8,
+          "CmPerSeconde": 22.18
+        }
+      ],
+      "CmPerSeconde": 23.58,
+      "Stabiel": true,
+      "StopBijMelder": 140,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 22.8,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 18,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 1.6,
+          "CmPerSeconde": 25.02
+        },
+        {
+          "Melder": 133,
+          "Seconden": 7.2,
+          "CmPerSeconde": 23.61
+        },
+        {
+          "Melder": 136,
+          "Seconden": 1.8,
+          "CmPerSeconde": 22.21
+        }
+      ],
+      "CmPerSeconde": 23.58,
+      "Stabiel": true,
+      "StopBijMelder": 144,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 16.8,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 18,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 1.8,
+          "CmPerSeconde": 22.22
+        },
+        {
+          "Melder": 133,
+          "Seconden": 7.2,
+          "CmPerSeconde": 23.61
+        },
+        {
+          "Melder": 132,
+          "Seconden": 1.6,
+          "CmPerSeconde": 25
+        }
+      ],
+      "CmPerSeconde": 23.58,
+      "Stabiel": true,
+      "StopBijMelder": 140,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 19.8,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 19,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 1.4,
+          "CmPerSeconde": 28.57
+        },
+        {
+          "Melder": 133,
+          "Seconden": 6,
+          "CmPerSeconde": 28.34
+        },
+        {
+          "Melder": 136,
+          "Seconden": 1.4,
+          "CmPerSeconde": 28.58
+        }
+      ],
+      "CmPerSeconde": 28.41,
+      "Stabiel": true,
+      "StopBijMelder": 144,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 14.2,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 19,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 1.4,
+          "CmPerSeconde": 28.56
+        },
+        {
+          "Melder": 133,
+          "Seconden": 6,
+          "CmPerSeconde": 28.33
+        },
+        {
+          "Melder": 132,
+          "Seconden": 1.2,
+          "CmPerSeconde": 33.32
+        }
+      ],
+      "CmPerSeconde": 28.38,
+      "Stabiel": true,
+      "StopBijMelder": 140,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 18.2,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 20,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 1.4,
+          "CmPerSeconde": 28.56
+        },
+        {
+          "Melder": 133,
+          "Seconden": 6,
+          "CmPerSeconde": 28.33
+        },
+        {
+          "Melder": 136,
+          "Seconden": 1.4,
+          "CmPerSeconde": 28.6
+        }
+      ],
+      "CmPerSeconde": 28.41,
+      "Stabiel": true,
+      "StopBijMelder": 144,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 14.8,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 20,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 1.4,
+          "CmPerSeconde": 28.56
+        },
+        {
+          "Melder": 133,
+          "Seconden": 6,
+          "CmPerSeconde": 28.33
+        },
+        {
+          "Melder": 132,
+          "Seconden": 1.4,
+          "CmPerSeconde": 28.57
+        }
+      ],
+      "CmPerSeconde": 28.41,
+      "Stabiel": true,
+      "StopBijMelder": 140,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 16.4,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 21,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 1,
+          "CmPerSeconde": 39.97
+        },
+        {
+          "Melder": 133,
+          "Seconden": 5,
+          "CmPerSeconde": 34.01
+        },
+        {
+          "Melder": 136,
+          "Seconden": 1,
+          "CmPerSeconde": 39.96
+        }
+      ],
+      "CmPerSeconde": 40,
+      "Stabiel": true,
+      "StopBijMelder": 144,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 14,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 21,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 1,
+          "CmPerSeconde": 39.97
+        },
+        {
+          "Melder": 133,
+          "Seconden": 5,
+          "CmPerSeconde": 33.99
+        },
+        {
+          "Melder": 132,
+          "Seconden": 1,
+          "CmPerSeconde": 40.07
+        }
+      ],
+      "CmPerSeconde": 40,
+      "Stabiel": true,
+      "StopBijMelder": 140,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 15.6,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 22,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 1,
+          "CmPerSeconde": 39.99
+        },
+        {
+          "Melder": 133,
+          "Seconden": 5,
+          "CmPerSeconde": 34
+        },
+        {
+          "Melder": 136,
+          "Seconden": 1.2,
+          "CmPerSeconde": 33.34
+        }
+      ],
+      "CmPerSeconde": 33.87,
+      "Stabiel": true,
+      "StopBijMelder": 144,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 10.2,
+      "AfremmenTeKort": true,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 22,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 1,
+          "CmPerSeconde": 39.97
+        },
+        {
+          "Melder": 133,
+          "Seconden": 5,
+          "CmPerSeconde": 34.01
+        }
+      ],
+      "CmPerSeconde": 35,
+      "Stabiel": true,
+      "StopBijMelder": 132,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 15.2,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 23,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 0.8,
+          "CmPerSeconde": 49.98
+        },
+        {
+          "Melder": 133,
+          "Seconden": 4,
+          "CmPerSeconde": 42.5
+        }
+      ],
+      "CmPerSeconde": 43.75,
+      "Stabiel": true,
+      "StopBijMelder": 136,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 13.8,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 23,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 1,
+          "CmPerSeconde": 39.98
+        },
+        {
+          "Melder": 133,
+          "Seconden": 4.2,
+          "CmPerSeconde": 40.48
+        }
+      ],
+      "CmPerSeconde": 40.38,
+      "Stabiel": true,
+      "StopBijMelder": 132,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 15.4,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 24,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 1,
+          "CmPerSeconde": 39.97
+        },
+        {
+          "Melder": 133,
+          "Seconden": 4,
+          "CmPerSeconde": 42.51
+        }
+      ],
+      "CmPerSeconde": 42,
+      "Stabiel": true,
+      "StopBijMelder": 136,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 11.2,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 24,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 1,
+          "CmPerSeconde": 39.97
+        },
+        {
+          "Melder": 133,
+          "Seconden": 4.2,
+          "CmPerSeconde": 40.49
+        }
+      ],
+      "CmPerSeconde": 40.38,
+      "Stabiel": true,
+      "StopBijMelder": 132,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 15,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 25,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 0.8,
+          "CmPerSeconde": 50.01
+        },
+        {
+          "Melder": 133,
+          "Seconden": 3.4,
+          "CmPerSeconde": 49.98
+        }
+      ],
+      "CmPerSeconde": 50,
+      "Stabiel": true,
+      "StopBijMelder": 136,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 9,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 25,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 1,
+          "CmPerSeconde": 40
+        },
+        {
+          "Melder": 133,
+          "Seconden": 4,
+          "CmPerSeconde": 42.5
+        }
+      ],
+      "CmPerSeconde": 42,
+      "Stabiel": true,
+      "StopBijMelder": 132,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 13,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 26,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 0.8,
+          "CmPerSeconde": 50.06
+        },
+        {
+          "Melder": 133,
+          "Seconden": 3.4,
+          "CmPerSeconde": 49.98
+        }
+      ],
+      "CmPerSeconde": 50,
+      "Stabiel": true,
+      "StopBijMelder": 136,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 8.2,
+      "AfremmenTeKort": true,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 26,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 1,
+          "CmPerSeconde": 40
+        }
+      ],
+      "CmPerSeconde": 40,
+      "Stabiel": false,
+      "StopBijMelder": 133,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 31.2,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 27,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 0.8,
+          "CmPerSeconde": 49.97
+        }
+      ],
+      "CmPerSeconde": 50,
+      "Stabiel": false,
+      "StopBijMelder": 133,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 22.4,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 27,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 1,
+          "CmPerSeconde": 40.03
+        }
+      ],
+      "CmPerSeconde": 40,
+      "Stabiel": false,
+      "StopBijMelder": 133,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 32.8,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 28,
+      "Vooruit": true,
+      "Metingen": [
+        {
+          "Melder": 132,
+          "Seconden": 0.8,
+          "CmPerSeconde": 50.03
+        }
+      ],
+      "CmPerSeconde": 50,
+      "Stabiel": false,
+      "StopBijMelder": 133,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 21.8,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    },
+    {
+      "Stap": 28,
+      "Vooruit": false,
+      "Metingen": [
+        {
+          "Melder": 136,
+          "Seconden": 1,
+          "CmPerSeconde": 40.02
+        }
+      ],
+      "CmPerSeconde": 40,
+      "Stabiel": false,
+      "StopBijMelder": 133,
+      "NaStopIngereden": [],
+      "SecondenAfremsectie": 29.8,
+      "AfremmenTeKort": false,
+      "Gemist": [],
+      "TeLangzaam": false
+    }
+  ],
+  "Opmerkingen": [
+    "Stap 4 = 6 km/u op schaal (ondergrens 10 km/u): lager is niet gemeten.",
+    "Vanaf stap 22: de loc remt traag af; het afremmen begint voortaan een sectie eerder.",
+    "Vanaf stap 26: de loc remt traag af; het afremmen begint voortaan een sectie eerder."
+  ],
+  "Afgebroken": false
+}

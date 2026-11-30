@@ -57,6 +57,9 @@
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                     <TextBlock Text="Max. treinlengte (cm):" VerticalAlignment="Center" Margin="0,0,6,0" TextWrapping="Wrap" Width="120"/>
                     <TextBox x:Name="MaxTreinlengteMelderBox" Width="60"/>
+                    <TextBlock Text="Lengte sectie (cm):" VerticalAlignment="Center" Margin="10,0,6,0"/>
+                    <TextBox x:Name="LengteMelderBox" Width="50"
+                             ToolTip="Lengte van de sectie van deze melder (cm). Met de lengtes en de geijkte snelheid begint de trein op tijd met afremmen, zodat hij net voor het stootjuk stilstaat (BUG #464). 0 of leeg = onbekend. Hetzelfde meldernummer nog eens toevoegen = de gegevens bijwerken."/>
                     <TextBlock Text="(alleen bij Stopsectie; 0 = geen limiet, meerdere stopsecties = 'dynamische lengte')" Margin="6,0,0,0" VerticalAlignment="Center" Foreground="DimGray" FontSize="10" TextWrapping="Wrap" Width="180"/>
                 </StackPanel>
                 <CheckBox x:Name="MagVorigBlokVrijgevenBox" Content="Mag vorig blok vrijgeven" Margin="0,0,0,8" IsChecked="True"

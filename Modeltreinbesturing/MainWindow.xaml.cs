@@ -1477,7 +1477,7 @@ public partial class MainWindow : Window
 
     private void TreinenBeheren_Click(object sender, RoutedEventArgs e)
     {
-        var dialoog = new TreinDialog(_treinBeheerder, _treintypeBeheerder, _snelheidsMetingBeheerder) { Owner = this };
+        var dialoog = new TreinDialog(_treinBeheerder, _treintypeBeheerder, _snelheidsMetingBeheerder, () => _blokBeheerder.Blokken) { Owner = this };
         dialoog.ShowDialog();
     }
 
@@ -1839,6 +1839,10 @@ public partial class MainWindow : Window
                 b.MaxSnelheid = o.MaxSnelheid; b.LengteCm = o.LengteCm; b.MaxTreinlengte = o.MaxTreinlengte;
                 if (b.Type == BlokType.Normaal && o.Type == BlokType.Station) b.Type = BlokType.Station;   // een station blijft een station (de kaart kent alleen kopsporen)
             }
+        // BUG #464: de sectielengtes (per meldernummer) blijven bij het vervangen bewaard, net als de bloklengte
+        var oudeLengtes464 = oud.Values.SelectMany(o => o.Bezetmeldpunten).Where(m => m.LengteCm > 0).GroupBy(m => m.MeldernNummer).ToDictionary(g => g.Key, g => g.First().LengteCm);
+        foreach (var m in _beheerder.Blokken.SelectMany(x => x.Bezetmeldpunten))
+            if (m.LengteCm <= 0 && oudeLengtes464.TryGetValue(m.MeldernNummer, out var l464)) m.LengteCm = l464;
         _baanBeheerder.KoppelOverNaarNieuweBlokken(o => _beheerder.Blokken.FirstOrDefault(n => n.Nummer == o.Nummer));
         foreach (var (nummer, trein) in locs)
             if (_beheerder.Blokken.FirstOrDefault(n => n.Nummer == nummer) is Blok nb) _beheerder.PlaatsLoc(nb, trein);

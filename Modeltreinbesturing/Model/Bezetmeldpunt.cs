@@ -38,11 +38,17 @@ public class Bezetmeldpunt
     /// (geschikt voor elke lengte, bijv. de enige/standaard stopsectie in een gewoon blok).</summary>
     public double MaxTreinlengte { get; set; }
 
+    /// <summary>Lengte van de sectie van deze melder in cm (0 = onbekend). WAAROM (BUG #464, Marco 30-11 15:29): met de lengtes en de geijkte snelheden
+    /// rekent het programma uit waar het moet beginnen met afremmen, zodat de trein net voor het stootjuk stilstaat. Komt uit het ijktraject van de
+    /// Baanverkenner (bij "Ijking overnemen") of met de hand (Blokeigenschappen).</summary>
+    public double LengteCm { get; set; }
+
     public override string ToString()
     {
         string basis = Rol == BezetmeldpuntRol.Stopsectie && MaxTreinlengte > 0
             ? $"Melder {MeldernNummer} (Stopsectie, tot {MaxTreinlengte:0} cm)"
             : $"Melder {MeldernNummer} ({Rol})";
+        if (LengteCm > 0) basis += $", {LengteCm:0} cm";
         return MagVorigBlokVrijgeven ? basis : $"{basis} — vorig blok blijft bezet";
     }
 }

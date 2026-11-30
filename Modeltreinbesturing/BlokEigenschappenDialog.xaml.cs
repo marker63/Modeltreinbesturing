@@ -57,9 +57,14 @@ public partial class BlokEigenschappenDialog : Window
 
         var rol = (BezetmeldpuntRol)(RolCombo.SelectedItem ?? BezetmeldpuntRol.Voorblok);
         double.TryParse(MaxTreinlengteMelderBox.Text, out double maxTreinlengte);
-        _meldpunten.Add(new Bezetmeldpunt { MeldernNummer = meldernummer, Rol = rol, MaxTreinlengte = maxTreinlengte, MagVorigBlokVrijgeven = MagVorigBlokVrijgevenBox.IsChecked != false });
+        double.TryParse(LengteMelderBox.Text.Replace(',', '.'), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double lengte);
+        var nieuw = new Bezetmeldpunt { MeldernNummer = meldernummer, Rol = rol, MaxTreinlengte = maxTreinlengte, MagVorigBlokVrijgeven = MagVorigBlokVrijgevenBox.IsChecked != false, LengteCm = Math.Max(0, lengte) };
+        // BUG #464: bestaat dit meldernummer al, dan wordt het bijgewerkt (op dezelfde plek, zodat de volgorde blijft)
+        int bestaand = _meldpunten.ToList().FindIndex(m => m.MeldernNummer == meldernummer);
+        if (bestaand >= 0) _meldpunten[bestaand] = nieuw; else _meldpunten.Add(nieuw);
         MeldernummerBox.Clear();
         MaxTreinlengteMelderBox.Clear();
+        LengteMelderBox.Clear();
         MagVorigBlokVrijgevenBox.IsChecked = true;
         MeldernummerBox.Focus();
     }

@@ -4168,3 +4168,18 @@ Simulatie module 2: gelijk aan #419.
   DCC -> digitaal met de rijstappen van de ijking). Daarna kiest het rijden (BepaalDecoderStapVoorSnelheid) de stap uit de gemeten tabel.
 - Gecontroleerd met Marco's ijkingen van 30-11: loc 101 (analoog, 32 stappen) en 1136 (analoog). Test IjkingOvernameTest. Het knopje (WPF) is hier niet
   gecompileerd. Nog niet getest op de baan.
+
+## #464 Vroeg remmen met de geijkte stappen (Marco 30-11 15:29 "in de blokken 10 en 12 rij je tegen het stootjuk aan, doordat je pas in de laatste sectie begint te remmen ... (tijd berekenen en afgelegde weg met de geijkte stappen)")
+- Hardwarelog 30-11 14:59: blok 12 (kopspoor, melders 136-144-143) op stap 15; pas bij melder 143 (laatste sectie, 60 cm) werd afgeremd, en dat over
+  7,6 s (de ramp duurde bloklengte/50 s) -> tegen het stootjuk.
+- Opgelost: Remplanner.cs rekent met de stappentabel (geijkt, km/u -> cm/s) en de sectielengtes uit wanneer het afremmen moet beginnen, zodat de trein
+  aan het begin van de stopsectie op kruipsnelheid is (laagste gemeten stap met >= 3 cm/s; marge 10% van de afstand, 10-25 cm; reactietijd 0,5 s).
+  Past het niet, dan meteen en sneller (niet sneller dan Dinamo aankan). TreinrouteWindow: bij aankomst in een blok waar de trein moet stoppen
+  (kopspoor/keren/station) en bij elke volgende melder van dat blok wordt het plan (opnieuw) gemaakt; bij de stopmelder gaat hij vanaf kruipsnelheid in 1 s
+  naar stilstand. Bij een gewone doorrit wordt niet vooraf afgeremd. Zonder ijking of sectielengte: oude gedrag, met een regel in het log.
+- Sectielengtes: Bezetmeldpunt.LengteCm (nieuw). "Ijking overnemen" zet de lengtes van het ijktraject in de blokken (blok 10: 139/140/132, 11: 133,
+  12: 136/144/143); met de hand in Blokeigenschappen (veld "Lengte sectie", hetzelfde meldernummer opnieuw toevoegen = bijwerken). Bij het vervangen van het
+  blokkenschema (import) blijven de lengtes per meldernummer bewaard. Trein.StappentabelSchaal (uit de ijking).
+- Test RemplannerTest met Marco's ijking van loc 5408 (30-11): stap 15 in blok 12 vanaf 136 (320 cm): 12,4 s doorrijden, dan in 0,5 s-stappen naar stap 5;
+  ook met 0,8 s reactie op kruipsnelheid vóór melder 143. Niet gecompileerd hier: TreinrouteWindow/dialogen (WPF). Nog niet getest op de baan.
+- Onbekend: eigen traagheid van de decoder (CV3/CV4). Remt de loc zelf ook nog af, dan komt hij iets later op kruipsnelheid; de marge vangt een deel op.
