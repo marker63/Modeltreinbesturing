@@ -4146,3 +4146,7 @@ Simulatie module 2: gelijk aan #419.
 - Simulatie: SimulatieBaan.AnaloogLoc (rijdt op ZetAnaloogSnelheid, negeert DCC), AnaloogOmgekeerd. Test AnaloogIjkTest (aanloop, stappen tot 63 binnen 6%,
   alleen de trajectblokken, polariteit blok 11 omgekeerd, nooit tegen het stootjuk, licht weer uit).
 - Niet gecompileerd hier: IjkenWindow (WPF). Nog niet getest op de baan.
+
+## #461 Analoog ijken: standaard elke stap (Marco 30-11 10:53 "IJken van analoge locomotief werkt prima, maar waarom doe je steeds maar 1 van de 4 stappen")
+- Bij #460 zette het ijkvenster bij 'Analoog' de stapgrootte op 4. Nu standaard 1 (elke stap van de beginstap omlaag tot de ondergrens en omhoog tot 63);
+  een bewaarde 24/4 wordt bij het openen 24/1. Het blijft in te stellen (veld Stapgrootte). Niet gecompileerd hier (WPF). Nog niet getest op de baan.

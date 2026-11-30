@@ -77,8 +77,11 @@ public partial class IjkenWindow : Window
         AdresLabel.Text = analoog ? "Locnummer" : "Decoderadres";
         var zicht = analoog ? Visibility.Visible : Visibility.Collapsed;
         AnaloogOmgekeerdBox.Visibility = zicht; AnaloogOmgekeerdLabel.Visibility = zicht; AnaloogLichtCheck.Visibility = zicht; AnaloogUitleg.Visibility = zicht;
-        if (analoog && BeginStapBox.Text is "6" or "27" or "3" or "") { BeginStapBox.Text = "24"; StapGrootteBox.Text = "4"; }
-        if (!analoog && BeginStapBox.Text == "24" && StapGrootteBox.Text == "4") StappenCombo_SelectionChanged(this, null!);
+        // Marco 30-11 10:53: "waarom doe je steeds maar 1 van de 4 stappen, het zou mooier zijn als je alle stappen doet": bij analoog standaard elke stap
+        // (stapgrootte 1). De oude standaard 24 per 4 (versie #460) wordt meteen omgezet naar per 1.
+        if (analoog && BeginStapBox.Text is "6" or "27" or "3" or "") { BeginStapBox.Text = "24"; StapGrootteBox.Text = "1"; }
+        if (analoog && BeginStapBox.Text == "24" && StapGrootteBox.Text == "4") StapGrootteBox.Text = "1";
+        if (!analoog && BeginStapBox.Text == "24" && StapGrootteBox.Text is "4" or "1") StappenCombo_SelectionChanged(this, null!);
         if (analoog && MeetStappenBox.Text is "14-28" or "63-126" or "7-14" or "") MeetStappenBox.Text = "16-63";
     }
 

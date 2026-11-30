@@ -113,7 +113,7 @@ Modeltreinbesturing). De rijstappen zijn dan altijd 1-63: dat is de analoge rijs
 - Bij de start vraagt het programma of er **geen andere loc** op die blokken staat (nooit twee locs in één blok).
 - *Licht (HFI) aan* (standaard aan): dan loopt er ook stroom als de loc stilstaat, zodat de melder hem ziet.
 - Eerst zoekt het programma de **aanloopstap**: vanaf de kruipstap steeds 2 hoger tot de loc een melder verlaat of binnenrijdt (8 s per stap). Daarmee
-  kruipt hij verder. Automatisch meten begint dan bij de beginstap (standaard 24, stapgrootte 4), nooit lager dan de aanloopstap, gaat omlaag tot de
+  kruipt hij verder. Automatisch meten begint dan bij de beginstap (standaard 24, elke stap: stapgrootte 1), nooit lager dan de aanloopstap, gaat omlaag tot de
   ondergrens of tot hij niet meer rijdt, en daarna omhoog tot 63. Een analoge loc rijdt warm anders dan koud: eerst even warmrijden, en liever 4 ritten per stap.
 - Na de ijking staan de blokken van het traject analoog op 0 (stil). Het eerste DCC-commando (verkenner of Modeltreinbesturing) zet een blok vanzelf weer op DCC.
 - De meetrit en de schatting van sectielengtes werken alleen met de ijking van een DCC-loc.
