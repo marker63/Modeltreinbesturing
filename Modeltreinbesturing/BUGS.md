@@ -4220,3 +4220,7 @@ Simulatie module 2: gelijk aan #419.
   mediaan de lengte, alleen als die nog onbekend was of eerder geleerd (Bezetmeldpunt.LengteGeleerd, LengteMetingen); een lengte van Marco of het
   ijktraject wordt nooit overschreven, alleen gemeld bij een duidelijke afwijking. Blijft bewaard bij het vervangen van het blokkenschema.
 - Test in RemplannerTest. Nog niet getest op de baan.
+- Aanvulling (Marco 30-11 16:28 "Kan je de sectielengtes ook laten meten terwijl de treinen gewoon hun routes rijden in het kijkscherm?"): de routes uit het
+  kijkscherm rijden via hetzelfde rijvenster, dus het leren werkt daar ook. Verbeterd: bij een vaste route telt nu ook het blok van de volgende gebeurtenis
+  (eerder alleen het gereserveerde blok bij automatisch rijden), en er wordt alleen gemeten tussen twee melders die direct na elkaar liggen (Aangrenzend469:
+  naast elkaar in de volgorde van het blok, of de eindmelders van twee blokken). Een gemiste melder gaf anders een meting over twee secties. WPF OK.

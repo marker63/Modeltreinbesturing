@@ -2974,8 +2974,10 @@ public partial class TreinrouteWindow : Window
         foreach (var t in _actieveTreinen)
         {
             bool InBlok(Blok? b) => b != null && b.Bezetmeldpunten.Any(m => m.MeldernNummer == melder);
-            if (!InBlok(t.HuidigBlok) && !InBlok(t.GereserveerdVolgendBlok)) continue;
-            if (t.LaatsteMelder469 is int vorige && vorige != melder && t.Trein is { GebruikGeijkteSnelheid: true } loc
+            // het blok waar de trein heen rijdt: bij automatisch rijden het gereserveerde blok, bij een vaste route de volgende gebeurtenis
+            var volgend = t.Route.Automatisch ? t.GereserveerdVolgendBlok : (t.GebeurtenisIndex < t.Gebeurtenissen.Count ? t.Gebeurtenissen[t.GebeurtenisIndex].Blok : null);
+            if (!InBlok(t.HuidigBlok) && !InBlok(volgend)) continue;
+            if (t.LaatsteMelder469 is int vorige && vorige != melder && Aangrenzend469(vorige, melder) && t.Trein is { GebruikGeijkteSnelheid: true } loc
                 && t.HuidigeSnelheidStap > 0 && t.HuidigeSnelheidStap == t.StapBijMelder469 && t.ActieveSnelheidsRampTimer == null
                 && t.SnelheidGewijzigdOp469 <= t.LaatsteMelderTijd469 - TimeSpan.FromSeconds(2) && !t.IsGepauzeerd && !t.Vastgelopen)
             {
@@ -2989,6 +2991,29 @@ public partial class TreinrouteWindow : Window
             t.LaatsteMelderTijd469 = nu;
             t.StapBijMelder469 = t.HuidigeSnelheidStap;
         }
+    }
+
+    /// <summary>
+    /// WAT (BUG #469): liggen deze twee melders direct na elkaar (geen sectie ertussen)? Binnen één blok: naast elkaar in een bekende volgorde van dat blok.
+    /// Tussen twee blokken: de ene is een eindmelder van zijn blok en de andere een eindmelder van het andere blok (een blok met één melder telt altijd).
+    /// WAAROM: werd er een melder gemist (niet gemeld of niet aan de trein toegekend), dan zou de gemeten tijd over twee secties gaan en de lengte veel te
+    /// groot worden. Liever geen meting dan een foute.
+    /// </summary>
+    private bool Aangrenzend469(int a, int b)
+    {
+        var blokA = _blokBeheerder.Blokken.FirstOrDefault(x => x.Bezetmeldpunten.Any(m => m.MeldernNummer == a));
+        var blokB = _blokBeheerder.Blokken.FirstOrDefault(x => x.Bezetmeldpunten.Any(m => m.MeldernNummer == b));
+        if (blokA is null || blokB is null) return false;
+        List<List<int>> Volgordes(Blok blok)
+        {
+            var l = blok.RichtingsBezetmeldingen.Where(r => r.MeldernNummers.Count > 0).Select(r => r.MeldernNummers.ToList()).ToList();
+            l.Add(blok.Bezetmeldpunten.Select(m => m.MeldernNummer).ToList());
+            return l;
+        }
+        if (blokA == blokB)
+            return blokA.Bezetmeldpunten.Count == 2 || Volgordes(blokA).Any(v => v.IndexOf(a) is int i && i >= 0 && v.IndexOf(b) is int j && j >= 0 && Math.Abs(i - j) == 1);
+        bool Eind(Blok blok, int m) => blok.Bezetmeldpunten.Count == 1 || Volgordes(blok).Any(v => v.Count > 0 && (v[0] == m || v[^1] == m));
+        return Eind(blokA, a) && Eind(blokB, b);
     }
 
     /// <summary>BUG #467: zijn de ontbrekende sectielengtes al eens opgehaald uit de Baanverkenner (niet bij elke melder opnieuw de schijf lezen)?</summary>
