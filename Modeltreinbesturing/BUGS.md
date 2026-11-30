@@ -4224,3 +4224,17 @@ Simulatie module 2: gelijk aan #419.
   kijkscherm rijden via hetzelfde rijvenster, dus het leren werkt daar ook. Verbeterd: bij een vaste route telt nu ook het blok van de volgende gebeurtenis
   (eerder alleen het gereserveerde blok bij automatisch rijden), en er wordt alleen gemeten tussen twee melders die direct na elkaar liggen (Aangrenzend469:
   naast elkaar in de volgorde van het blok, of de eindmelders van twee blokken). Een gemiste melder gaf anders een meting over twee secties. WPF OK.
+
+## #470 "Go alle treinen": reservering zichtbaar, maar de loc rijdt niet (Marco 30-11 16:35)
+- Oorzaak (logs 16:10, 16:32, 16:34): de loc stopte om 16:31:27 op melder 143 in blok 12, daarna noodstop. De sessie van 16:10 werd niet netjes
+  afgesloten (geen backup; waarschijnlijk gestopt vanuit Visual Studio). Bij het opstarten kwam dus de backup van 15:40 terug, met de loc in blok 10.
+  "Go" startte "vanaf blok 10" en gaf rijstroom aan blok 10 en 11; de loc in blok 12 kreeg niets. Na 68 s: "melder 133 niet ontvangen".
+- Oplossing 1: vóór elke automatische rit (HervatEenTrein) controle tegen de melderstand van Dinamo (DinamoHardware.BekendBezet). Is in het blok van de
+  loc geen melder bezet, maar in precies één ander blok zonder loc wel, dan wordt de loc daarheen verplaatst (regel in het hardwarelog). Anders alleen een
+  waarschuwing in het log en de rit start zoals voorheen.
+- Oplossing 2: elke 30 s, als de locposities veranderd zijn, wordt het project bewaard in Backups/backup_autosave.json. Bij een niet-nette afsluiting is
+  dat de nieuwste backup en komen de locs op de juiste plek terug.
+- WPF OK, CompileCheck OK. Nog niet getest op de baan.
+
+## Aanvulling #464/#467: werkt op de baan
+- Marco 30-11 16:15: "Hij remt nu keurig en stopt als de hele loc in de eindblokken staat".

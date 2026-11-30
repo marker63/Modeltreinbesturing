@@ -1073,6 +1073,12 @@ public class DinamoHardware : IHardwareInterface, IBlokAlarmBron, IVerbindingsBr
         }
     }
 
+    /// <summary>BUG #470: de melders die volgens Dinamo nu bezet zijn (laatst bekende stand, ook uit de statusvraag bij het verbinden).</summary>
+    public IReadOnlyList<int> BekendBezet()
+    {
+        lock (_bekendeStandSlot) return _bekendeStand.Where(kv => kv.Value).Select(kv => kv.Key).OrderBy(x => x).ToList();
+    }
+
     public void HerhaalBekendeMelderStanden()
     {
         List<int> bezet;

@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -29,6 +29,8 @@ public partial class MainWindow : Window
     private readonly ActieBeheerder _actieBeheerder = new();
     private readonly OnderhoudsBeheerder _onderhoudsBeheerder = new();
     private readonly SnelleKlokBeheerder _snelleKlokBeheerder = new();
+    private readonly DispatcherTimer _autosaveTimer470 = new() { Interval = TimeSpan.FromSeconds(30) };
+    private string? _autosaveHandtekening470;   // eerste tik bewaart altijd: dan staat de juiste stand er meteen
     private readonly DispatcherTimer _beursModusTimer = new() { Interval = TimeSpan.FromSeconds(15) };
     private Gebruiker? _ingelogdeGebruiker;
     private BaanontwerpWindow? _baanontwerpWindow;
@@ -79,6 +81,16 @@ public partial class MainWindow : Window
         // voordat ik iets gedaan heb"). Closed (niet Closing): de backup en eventuele
         // bevestigingsvragen zijn dan al afgehandeld.
         Closed += (_, _) => StopHardwareBijAfsluiten();
+        // BUG #470: elke 30 s het project tussendoor bewaren als de locposities veranderd zijn, zodat een niet-nette afsluiting (bijv. stoppen vanuit
+        // Visual Studio) de locs bij de volgende start niet terugzet naar een oude backup.
+        _autosaveTimer470.Tick += (_, _) =>
+        {
+            var handtekening = string.Join(";", _beheerder.Blokken.Select(b => _beheerder.LocOpBlok(b) is Trein t ? $"{b.Nummer}={t.DecoderAdres}:{t.Omschrijving}" : null).Where(x => x is not null));
+            if (handtekening == _autosaveHandtekening470) return;
+            _autosaveHandtekening470 = handtekening;
+            BackupBeheerder.MaakAutosave(_beheerder, _baanBeheerder, _wisselstraatBeheerder, _routeBeheerder, _treintypeBeheerder, _richtingsverbodBeheerder, _stopverbodBeheerder, _stopverbodStilstandBeheerder, _treinBeheerder, _gebruikersBeheerder, _actieBeheerder, _snelheidsMetingBeheerder, _onderhoudsBeheerder, _snelleKlokBeheerder);
+        };
+        _autosaveTimer470.Start();
         Closing += (_, _) => BackupBeheerder.MaakBackup(_beheerder, _baanBeheerder, _wisselstraatBeheerder, _routeBeheerder, _treintypeBeheerder, _richtingsverbodBeheerder, _stopverbodBeheerder, _stopverbodStilstandBeheerder, _treinBeheerder, _gebruikersBeheerder, _actieBeheerder, _snelheidsMetingBeheerder, _onderhoudsBeheerder, _snelleKlokBeheerder);
         _routeBeheerder = new TreinrouteBeheerder(_richtingsverbodBeheerder);
         _beheerder.BezettingGewijzigd += Redraw;
@@ -887,6 +899,7 @@ public partial class MainWindow : Window
     {
         var huidigBlok = _beheerder.BlokVanLoc(trein);
         if (huidigBlok is null) return false; // niet geplaatst, niets te doen
+        huidigBlok = ControleerLocPositie470(trein, huidigBlok);
         if (_treinrouteWindow != null && _treinrouteWindow.IsTreinActief(trein)) return false; // rijdt al
 
         var route = new Treinroute
@@ -899,6 +912,35 @@ public partial class MainWindow : Window
         _routeBeheerder.Treinroutes.Add(route);
         ZorgVoorOpenTreinrouteWindow();
         return _treinrouteWindow!.StartAutomatischeRoute(route, trein);
+    }
+
+    /// <summary>
+    /// WAT (BUG #470, Marco 30-11 16:35 "ik druk op Go, ik zie een reservering maar de loc gaat niet rijden"): klopt het blok waar het programma de loc
+    /// denkt, met de melders? Is in dat blok geen enkele melder bezet, maar wel in precies één ander blok waar geen loc staat, dan staat de loc daar:
+    /// de loc wordt verplaatst (met een regel in het log). Anders blijft alles zoals het was (met een waarschuwing als er niets bezet is).
+    /// WAAROM: de loc stond in blok 12 (melder 143), het project zei blok 10 (oude backup); "Go" gaf rijstroom aan blok 10 en 11, de loc kreeg niets.
+    /// Alleen bij Dinamo (die kent de stand van alle melders uit de statusvraag bij het verbinden).
+    /// </summary>
+    private Blok ControleerLocPositie470(Trein trein, Blok huidigBlok)
+    {
+        if (_hardwareBeheerder.Huidige is not DinamoHardware { Verbonden: true } dinamo) return huidigBlok;
+        var bezet = dinamo.BekendBezet().ToHashSet();
+        if (huidigBlok.Bezetmeldpunten.Count == 0 || huidigBlok.Bezetmeldpunten.Any(m => bezet.Contains(m.MeldernNummer))) return huidigBlok;
+        var kandidaten = _beheerder.Blokken.Where(b => b != huidigBlok && _beheerder.LocOpBlok(b) is null && b.Bezetmeldpunten.Any(m => bezet.Contains(m.MeldernNummer))).ToList();
+        if (kandidaten.Count == 1)
+        {
+            var nieuw = kandidaten[0];
+            _beheerder.VerwijderLoc(huidigBlok);
+            _beheerder.ZetHandmatigBezet(huidigBlok, false);
+            _beheerder.PlaatsLoc(nieuw, trein);
+            _beheerder.ZetHandmatigBezet(nieuw, true);   // zoals bij Loc plaatsen: voorkomt een spookmelding
+            HardwareCommunicatieLog.Log("Info", $"'{trein.Omschrijving}' stond volgens het project in blok {huidigBlok.Nummer}, maar daar is geen melder bezet; in blok {nieuw.Nummer} wel (melder {string.Join(", ", nieuw.Bezetmeldpunten.Where(m => bezet.Contains(m.MeldernNummer)).Select(m => m.MeldernNummer))}) en daar staat geen andere loc: loc verplaatst naar blok {nieuw.Nummer} (BUG #470, nog niet getest op de baan).");
+            Redraw();
+            return nieuw;
+        }
+        HardwareCommunicatieLog.Log("Info", $"Let op: '{trein.Omschrijving}' staat volgens het project in blok {huidigBlok.Nummer}, maar geen melder van dat blok is bezet" +
+            (kandidaten.Count > 1 ? $" (wel in blok {string.Join(", ", kandidaten.Select(b => b.Nummer))}: niet zeker welke)." : bezet.Count == 0 ? " (en nergens anders: staat er rijspanning op de baan?)." : ".") + " De rit start toch vanuit blok " + huidigBlok.Nummer + " (BUG #470).");
+        return huidigBlok;
     }
 
     private int StartNieuweRittenVoorStilstaandeLocs()
