@@ -4183,3 +4183,7 @@ Simulatie module 2: gelijk aan #419.
 - Test RemplannerTest met Marco's ijking van loc 5408 (30-11): stap 15 in blok 12 vanaf 136 (320 cm): 12,4 s doorrijden, dan in 0,5 s-stappen naar stap 5;
   ook met 0,8 s reactie op kruipsnelheid vóór melder 143. Niet gecompileerd hier: TreinrouteWindow/dialogen (WPF). Nog niet getest op de baan.
 - Onbekend: eigen traagheid van de decoder (CV3/CV4). Remt de loc zelf ook nog af, dan komt hij iets later op kruipsnelheid; de marge vangt een deel op.
+
+## #465 Buildfout CS0103 '_blokBeheerder' in MainWindow.xaml.cs regel 1480 (Marco 30-11 15:42, schermafdruk Visual Studio)
+- Bij #464 schreef ik in MainWindow `_blokBeheerder`; daar heet de blokbeheerder `_beheerder`. Hersteld. Oorzaak: de WPF-projecten worden hier niet
+  gecompileerd (alleen Kern/Hardware/importers via Tools/CompileCheck). Zie #466 voor een compile-controle van de WPF-code.

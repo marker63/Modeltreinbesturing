@@ -1477,7 +1477,7 @@ public partial class MainWindow : Window
 
     private void TreinenBeheren_Click(object sender, RoutedEventArgs e)
     {
-        var dialoog = new TreinDialog(_treinBeheerder, _treintypeBeheerder, _snelheidsMetingBeheerder, () => _blokBeheerder.Blokken) { Owner = this };
+        var dialoog = new TreinDialog(_treinBeheerder, _treintypeBeheerder, _snelheidsMetingBeheerder, () => _beheerder.Blokken) { Owner = this };
         dialoog.ShowDialog();
     }
 
