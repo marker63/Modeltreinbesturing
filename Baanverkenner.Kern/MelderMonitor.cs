@@ -136,6 +136,22 @@ public class MelderMonitor
         lock (_slot) { _flikkeraars.Add(melder); _stabiel.Remove(melder); }
     }
 
+    /// <summary>
+    /// WAT: deze melder telt niet meer als bezet, tot Dinamo hem echt vrij meldt (daarna weer gewoon). Zelfde afhandeling als een vastzitter (#306).
+    /// WAAROM (BUG #459): een melder die alleen bezet raakt bij een stroompiek (rijstroom op alle blokken), terwijl de loc gewoon op zijn eigen melder blijft,
+    /// is geen loc. Op de baan bleef melder 268 daarna minutenlang bezet, en dan zag de verkenner de loc steeds "op twee melders".
+    /// </summary>
+    public void NegeerTotVrij(int melder)
+    {
+        lock (_slot)
+        {
+            if (_flikkeraars.Contains(melder)) return;
+            _vastzitters.Add(melder);
+            _stabiel[melder] = false;
+            _naBezet.Remove(melder);
+        }
+    }
+
     public bool IsBezet(int melder)
     {
         lock (_slot) return _stabiel.TryGetValue(melder, out var s) && s;

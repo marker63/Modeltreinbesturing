@@ -2988,6 +2988,18 @@ public static class Tests
             Eis(BaanVerkenner.ZelfdeKortsluitingAlsBasis(b311, R(RitEinde.Kortsluiting, new[] { 13, 5, 12, 11, 4, 129 })), "zelfde kortsluiting (#311): gelijke reeks blijft gelijk");
             Eis(!BaanVerkenner.ZelfdeKortsluitingAlsBasis(R(RitEinde.Lus, new[] { 13, 5, 12, 11, 4, 129 }), R(RitEinde.Kortsluiting, new[] { 13, 5, 12, 11, 4 }, 129)), "zelfde kortsluiting (#311): basis zonder kortsluiting telt niet");
         }
+        // BUG #459: een stroompiek-melding telt niet als bezet tot Dinamo hem vrij meldt; daarna weer gewoon
+        {
+            var k459 = new VirtueleKlok();
+            var mon459 = new MelderMonitor(k459, () => 100, _ => true);
+            void Stap459(int melder, bool bezet) { mon459.Ontvang(melder, bezet); k459.Wacht(TimeSpan.FromMilliseconds(300), CancellationToken.None).GetAwaiter().GetResult(); mon459.Bijwerken(); }
+            Stap459(139, true); Stap459(268, true);
+            Eis(mon459.Bezet.SetEquals(new[] { 139, 268 }), "stroompiek (#459): eerst 139 en 268 bezet");
+            mon459.NegeerTotVrij(268); mon459.Bijwerken();
+            Eis(mon459.Bezet.SetEquals(new[] { 139 }), "stroompiek (#459): 268 telt niet meer als bezet (bezet: " + string.Join(",", mon459.Bezet) + ")");
+            Stap459(268, false); Stap459(268, true);
+            Eis(mon459.Bezet.Contains(268), "stroompiek (#459): na vrij en weer bezet telt 268 weer gewoon (dan beslist de verkenner opnieuw)");
+        }
         // BUG #306: melder 268 bleef bezet (autolog 25-10 09:50:05) terwijl de loc 17, 8, 15 reed; een loc op de grens van twee melders is geen vastzitter
         {
             var k306 = new VirtueleKlok();
@@ -3461,6 +3473,8 @@ public static class Tests
                 }
                 // BUG #421: MARCO2_RUIS=1 = ruis zoals in de hardwarelogs (niet-bestaande melder 268, soms gemiste 24/129)
                 if (Environment.GetEnvironmentVariable("MARCO2_RUIS") == "1") { sim.KansNietBestaandeMelder = 0.05; sim.GemisteMelders[24] = 0.1; sim.GemisteMelders[129] = 0.1; }
+                // BUG #459: MARCO2_PIEK=1 = Dinamo meldt melder 268 (bestaat niet) bezet als (bijna) alle blokken rijstroom krijgen (hardwarelog Marco 30-11)
+                if (Environment.GetEnvironmentVariable("MARCO2_PIEK") == "1") sim.StroompiekMelder = 268;
                 // BUG #396: MARCO2_STIL=1 = Dinamo meldt bij de start niet dat de loc al op een melder staat (alleen wijzigingen)
                 if (Environment.GetEnvironmentVariable("MARCO2_STIL") == "1") sim.StatusOpvraagbaar = false;
                 var simMeld = new List<(DateTime T, string S)>();
@@ -3485,6 +3499,7 @@ public static class Tests
                 var regels = log.Regels.Select(x => x.Tekst).ToList();
                 var gevonden = k.Wissels.Where(w => w.Waarnemingen.Count > 0).Select(w => w.Adres).ToList();
                 string regel = $"MARCO2 start {start,3} {variant,-11}: {einde,-12} {(k.Voltooid ? "voltooid" : "NIET-voltooid"),-13} melders {k.Melders.Count,2}/23  met-blok {k.Melders.Count(m => m.DinamoBlok is not null),2}  wissels [{string.Join(",", gevonden.OrderBy(x => x))}]  valse {gevonden.Count(a => !echt.Contains(a))}  kortsl {v.Kennis.Kortsluitingen,2}  onder-loc {sim.OnderLocOmgezet,2}  gebruiker {regels.Count(x => x.Contains("Gebruiker heeft de loc"))}  zelf-ok {regels.Count(x => x.Contains("Zelf opgelost"))}  zelf-mis {regels.Count(x => x.Contains("Zelf oplossen lukte niet"))}  ritten {v.Kennis.Ritten}  proeven {v.Kennis.Experimenten}  zonder-effect [{string.Join(",", k.AdressenZonderEffect)}]  overgeslagen {v.Kennis.Overgeslagen.Count}  {(klok.Nu - t0).TotalMinutes:0} min{(sim.Sectiescheidingen.Count > 0 ? $"  vast-op-grens {sim.KeerVastOpGrens}" : "")}  tak-8-24 {(k.Overgangen.Any(o => (o.Van == 8 && o.Naar == 24) || (o.Van == 24 && o.Naar == 8)) ? "ja" : "nee")}";   // BUG #456
+                if (sim.StroompiekMelder > 0) regel += $"  piek {sim.StroompiekenGemeld}x, 268 in kaart {(k.Melders.Any(m => m.Nummer == 268) ? "JA" : "nee")}, blok-tegen-ander {regels.Count(x => x.Contains("Rijstroom: snelheid") && x.Contains("naar blok") && !x.Contains("alle"))}";   // BUG #459
                 if (uv is { VertraagdeUitvoering: true }) regel += $"  (langste achterstand Dinamo {uv.LangsteAchterstand.TotalSeconds:0} s)";
                 if (uv is { NegeerHelftBijKortsluiting: true } || uv is { UitvalVanafCommando: < 1000 }) regel += $"  (uitval: {uv!.GenegeerdeCommandos} genegeerd, bij kortsluiting {uv.GenegeerdBijKortsluiting})";
                 Console.WriteLine(regel);

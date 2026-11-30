@@ -66,7 +66,52 @@ public partial class BaanVerkenner2
     private bool _decoderVooruit = true;
     private int _huidigeStap;
 
-    private void KortsluitStatus(bool actief) => _kortStatus = actief;
+    private void KortsluitStatus(bool actief) { _kortStatus = actief; if (actief) _piek459 = _klok.Nu; }
+
+    // =================================================================================================================================================
+    //  BUG #459 (Marco 30-11 09:07: "weer melder 268 gevonden die echt niet bestaat, het lijkt voor te komen als er kortsluitmeldingen zijn of hoge
+    //  stroomafname"). In het hardwarelog van 30-11 kwam melder 268 elke keer 0,2 tot 8 s nadat de verkenner rijstroom naar ALLE blokken stuurde
+    //  (08:23:26, 08:33:44, 08:49:46), terwijl de loc gewoon op zijn eigen melder bleef staan (139 bleef bezet). De verkenner nam 268 dan als buurmelder
+    //  aan (139 -> 268 achteruit), en daarna geloofde hij niet dat 139 achteruit doodlopend is: tien minuten rijstroom per blok proberen, blok 10 tegen elk
+    //  ander blok (snelheid 7 naar blok 1 t/m 12).
+    //  WAT nu: een melder waarvan het blok nog onbekend is en waar de loc nog nooit alleen op stond, en die bezet raakt binnen 10 s na zo'n stroompiek
+    //  (alle blokken of een kortsluitmelding), telt pas als de loc de melder waar hij op stond ook echt verlaat. Gebeurt dat niet binnen 8 s, dan is het een
+    //  stroompiek-melding: die melder telt niet als bezet (tot Dinamo hem vrij meldt) en wordt geteld; bij de tweede keer is het geen echte melder (spook,
+    //  zoals #382) en verdwijnt hij uit de kennis. Niets hard gecodeerd: elke melder kan zo herkend worden, en een echte melder (loc rijdt erheen en verlaat
+    //  de vorige) wordt gewoon geaccepteerd.
+    // =================================================================================================================================================
+    private DateTime? _piek459;
+    private static bool Uit459 => Environment.GetEnvironmentVariable("MARCO2_ZONDER459") == "1";
+    /// <summary>Wachttijd: zo lang mag de loc erover doen om de vorige melder te verlaten (de loc is niet langer dan een melder).</summary>
+    private static readonly TimeSpan PiekWacht459 = TimeSpan.FromSeconds(8);
+
+    /// <summary>WAT: kan deze nieuwe melding een stroompiek-melding zijn? Alleen bij Dinamo, alleen voor een melder zonder bekend blok waar de loc nooit
+    /// alleen op stond, en alleen vlak na rijstroom op alle blokken of een kortsluitmelding.</summary>
+    private bool PiekKandidaat459(int m, DateTime t) =>
+        !Uit459 && _hw.LocCommandoVereistBlok && !_k.Blokken.ContainsKey(m) && !_k.Echt.Contains(m)
+        && _piek459 is DateTime p && t >= p - TimeSpan.FromMilliseconds(500) && t - p <= TimeSpan.FromSeconds(10);
+
+    /// <summary>Heeft deze melder al eens als stroompiek-melding gegolden (dan geen echte buurmelder om op te vertrouwen)?</summary>
+    private bool Verdacht459(int m) => !Uit459 && _k.Stroompiek459.ContainsKey(m) && !_k.Echt.Contains(m) && !_k.Blokken.ContainsKey(m);
+
+    /// <summary>WAT: deze melder raakte bezet bij een stroompiek terwijl de loc op melder <paramref name="loc"/> bleef: niet meetellen, tellen, en bij de tweede
+    /// keer als spook uit de kennis halen.</summary>
+    private void VerwerpPiek459(int m, int loc, string waarom)
+    {
+        int n = _k.Stroompiek459[m] = _k.Stroompiek459.GetValueOrDefault(m) + 1;
+        _monitor.NegeerTotVrij(m);
+        _log.Waarschuwing($"Melder {m} werd bezet vlak na rijstroom op alle blokken of een kortsluitmelding, maar {waarom}: geen loc, maar een stroompiek-melding " +
+                          $"({n}e keer). Melder {m} telt niet als bezet tot Dinamo hem vrij meldt (BUG #459, nog niet getest op de baan).");
+        if (n >= 2 && !_k.Spookmelders.Contains(m))
+        {
+            _log.Vondst($"Melder {m} is geen echte melder: hij werd al {n} keer alleen bij een stroompiek bezet. Hij wordt uit de kennis gehaald en voortaan genegeerd (BUG #459, nog niet getest op de baan).");
+            _k.VerwijderSpook(m);
+            _monitor.MarkeerSpook(m);
+            _status.Kaart.Melders.RemoveAll(x => x.Nummer == m);
+            if (_k.LocMelder == m) _k.LocMelder = loc;
+            if (_k.LocVia == m) _k.LocVia = 0;
+        }
+    }
 
     /// <summary>WAT: is er nu kortsluiting? Bij Dinamo het blokalarm (de eigen noodstop geeft geen blokalarm); anders de algemene foutmelding,
     /// behalve vlak na een eigen noodstop (Dinamo kaatst die terug).</summary>
@@ -107,6 +152,7 @@ public partial class BaanVerkenner2
         // gaat, alleen als dat verandert (anders bij elke herhaling dezelfde regel).
         string tekst385 = $"snelheid {stap} {r.Tekst()} naar blok {(lijst385.Count == AlleBlokken().Count() && lijst385.Count > 1 ? "alle (" + string.Join(", ", lijst385.OrderBy(x => x)) + ")" : string.Join(", ", lijst385.OrderBy(x => x)))}";
         if (tekst385 != _laatsteVoeding385) { _laatsteVoeding385 = tekst385; _log.Rijden($"  Rijstroom: {tekst385}."); }
+        if (stap > 0 && lijst385.Count > 1 && lijst385.Count >= AlleBlokken().Count) _piek459 = _klok.Nu;   // BUG #459: stroompiek
         foreach (var b in lijst385)
         {
             _hw.ZetLocSnelheid(_ins.LocAdres, stap, _decoderVooruit, b, _ins.LocStappen);
@@ -207,6 +253,8 @@ public partial class BaanVerkenner2
         var binnenTijd = _klok.Nu;
         DateTime? soloStart = null; int soloSnelheid = 0;
         int stilPogingen = 0;
+        // BUG #459: een mogelijke stroompiek-melding die nog niet geteld is (zie PiekKandidaat459)
+        int piekM = 0, piekVan = 0; DateTime piekTijd = default;
 
         // Een nieuwe melder is bezet geworden: vastleggen, vergelijken met wat verwacht werd, en beslissen of de loc hier gaat parkeren.
         void Binnen(int n, DateTime tijd)
@@ -331,12 +379,37 @@ public partial class BaanVerkenner2
                 laatsteWijziging = _klok.Nu;
                 if (w.Bezet)
                 {
+                    // BUG #459: kan dit een stroompiek-melding zijn, dan pas meetellen als de loc de melder waar hij op staat verlaat
+                    if (piekM == 0 && !bezet.Contains(w.Melder) && res.Reeks.Count > 0 && bezet.Contains(res.Reeks[^1]) && PiekKandidaat459(w.Melder, w.Tijd))
+                    {
+                        piekM = w.Melder; piekVan = res.Reeks[^1]; piekTijd = w.Tijd;
+                        continue;
+                    }
+                    if (piekM > 0 && w.Melder != piekM)
+                    {
+                        // de loc kwam op een andere melder: de kandidaat was het niet
+                        VerwerpPiek459(piekM, piekVan, $"de loc reed van melder {piekVan} naar melder {w.Melder}");
+                        piekM = 0;
+                    }
                     if (!bezet.Add(w.Melder)) continue;
                     if (res.Reeks.Count >= 2 && w.Melder == res.Reeks[^2]) continue;   // even terug op de melder waar de loc net vandaan kwam (flikkering of uitrollen)
                     Binnen(w.Melder, w.Tijd);
                 }
                 else
                 {
+                    if (piekM > 0 && w.Melder == piekM)
+                    {
+                        // weer vrij voordat de loc van zijn melder af was: geen loc
+                        VerwerpPiek459(piekM, piekVan, $"hij was weer vrij terwijl de loc nog op melder {piekVan} stond");
+                        piekM = 0;
+                        continue;
+                    }
+                    if (piekM > 0 && w.Melder == piekVan)
+                    {
+                        // de loc verliet zijn melder: de kandidaat was echt de volgende melder
+                        int echt459 = piekM; piekM = 0;
+                        if (bezet.Add(echt459)) Binnen(echt459, piekTijd);
+                    }
                     bezet.Remove(w.Melder);
                     if (bezet.Count == 1 && bezet.Contains(res.Reeks[^1]))
                     {
@@ -344,6 +417,12 @@ public partial class BaanVerkenner2
                         soloStart = _klok.Nu; soloSnelheid = snelheid;
                     }
                 }
+            }
+            if (piekM > 0 && _klok.Nu - piekTijd > PiekWacht459)
+            {
+                VerwerpPiek459(piekM, piekVan, $"de loc bleef op melder {piekVan} staan");
+                piekM = 0;
+                laatsteWijziging = _klok.Nu;
             }
             if (parkeren && soloSinds is null && bezet.Count == 1 && bezet.Contains(res.Reeks[^1])) soloSinds = _klok.Nu;
             if (parkeren && soloSinds is DateTime s0 && bezet.Count == 1 && (_klok.Nu - s0).TotalSeconds >= Doorrij(res.Reeks[^1]))
@@ -367,6 +446,7 @@ public partial class BaanVerkenner2
             }
         }
         await Stop();
+        if (piekM > 0) { VerwerpPiek459(piekM, piekVan, $"de loc bleef op melder {piekVan} staan"); piekM = 0; }   // BUG #459
         res.Einde = einde.Value;
         if (res.Einde == RitEinde2.Kortsluiting && res.Reeks.Count >= 2 && bezet.Contains(res.Reeks[^1]) && bezet.Contains(res.Reeks[^2]))
         {
@@ -455,7 +535,9 @@ public partial class BaanVerkenner2
         {
             int viaD = terug ? 0 : startVia;
             var bekend = _k.Voorspel(viaD, r[0], h, a => stand.Contains(a));
-            if (bekend is { Uitkomst: > 0 } vb)
+            if (bekend is { Uitkomst: > 0 } vb0 && Verdacht459(vb0.Uitkomst))
+                _log.Info($"Na melder {r[0]} ({h.Tekst()}) was eerder melder {vb0.Uitkomst} gezien, maar dat was een stroompiek-melding: dat telt niet als bewijs dat het spoor doorloopt (BUG #459).");
+            else if (bekend is { Uitkomst: > 0 } vb)
             {
                 locKwijt = true;
                 _nietWeg410 = r[0];

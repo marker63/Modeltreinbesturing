@@ -179,6 +179,19 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
     private readonly Random _toeval = new(12345);
     private DateTime? _spookTot;
     private int _spookMelder;
+    /// <summary>
+    /// Test (BUG #459, hardwarelog Marco 30-11 08:23/08:33/08:49): Dinamo meldt melder 268 (bestaat niet) bezet kort nadat het programma rijstroom naar
+    /// (bijna) alle blokken stuurt; Marco 30-11 09:07: "het lijkt voor te komen als er kortsluitmeldingen zijn of hoge stroomafname". 0 = uit.
+    /// Krijgen minstens <see cref="StroompiekBlokken"/> blokken tegelijk rijstroom, dan wordt deze melder na 0,3 s bezet en blijft dat tot
+    /// <see cref="StroompiekHoudSeconden"/> na de laatste stroompiek (op de baan bleef 268 na 08:49:46 bezet).
+    /// </summary>
+    public int StroompiekMelder { get; set; }
+    public int StroompiekBlokken { get; set; } = 6;
+    public double StroompiekHoudSeconden { get; set; } = 60;
+    /// <summary>BUG #459: hoe vaak de simulatie de stroompiekmelder bezet meldde.</summary>
+    public int StroompiekenGemeld { get; private set; }
+    private readonly Dictionary<int, bool> _gevoed459 = new();
+    private DateTime? _piekSinds459, _piekTot459;
 
     /// <summary>cm/s per snelheidsstap.</summary>
     public double CmPerSecondePerStap { get; set; } = 2.0;
@@ -421,6 +434,7 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
     public void ZetLocSnelheid(int decoderAdres, int stap, bool vooruit, int blokNummer = 0, int stappen = 126) => InWachtrij(() =>
     {
         if (decoderAdres != _locAdres) return;
+        _gevoed459[blokNummer] = stap > 0;   // BUG #459: hoeveel blokken hebben nu rijstroom (ook blokken zonder loc)
         if (DinamoGedrag && !BlokkenVanLoc().Contains(blokNummer)) return; // komt niet aan
         if (DinamoGedrag && _element is Sectie huidig && stap > 0 && VerliesCommando((huidig.Melder, blokNummer, vooruit))) return; // test: dit commando gaat verloren
         _perBlok[blokNummer] = (Math.Max(0, stap), vooruit);   // BUG #410
@@ -561,6 +575,21 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
                 _spookMelder = kandidaten[_toeval.Next(kandidaten.Count)].Melder;
                 _spookTot = nu + TimeSpan.FromMilliseconds(120);
             }
+        }
+        // BUG #459: stroompiek bij rijstroom op (bijna) alle blokken
+        if (StroompiekMelder > 0)
+        {
+            if (_gevoed459.Count(kv => kv.Value) >= StroompiekBlokken)
+            {
+                _piekSinds459 ??= nu;
+                if (nu - _piekSinds459.Value >= TimeSpan.FromMilliseconds(300))
+                {
+                    if (_piekTot459 is null || nu >= _piekTot459) StroompiekenGemeld++;
+                    _piekTot459 = nu + TimeSpan.FromSeconds(StroompiekHoudSeconden);
+                }
+            }
+            else _piekSinds459 = null;
+            if (_piekTot459 is DateTime pt && nu >= pt) _piekTot459 = null;
         }
         BijwerkenMelders(forceer: false);
         NaTik(nu);
@@ -770,6 +799,7 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
         if (_element is Sectie s && s.Melder > 0) res.Add(s.Melder);
         if (_element is Wissel kw && kw.Melder > 0) res.Add(kw.Melder);
         if (_spookTot is not null) res.Add(_spookMelder);
+        if (_piekTot459 is not null) res.Add(StroompiekMelder);   // BUG #459
         foreach (var e in ElementenOnderLoc())
         {
             if (e is Sectie sec && sec.Melder > 0) res.Add(sec.Melder);
@@ -808,7 +838,10 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
     private void BijwerkenMelders(bool forceer)
     {
         var bezet = BezetteMelders();
-        foreach (var m in _secties.Where(x => x.Melder > 0).Select(x => x.Melder).Concat(_wissels.Where(x => x.Melder > 0).Select(x => x.Melder)).Distinct())
+        // BUG #459: ook melders die niet op de baan bestaan (268 uit KansNietBestaandeMelder en StroompiekMelder) melden. Vóór #459 werden die nooit
+        // doorgegeven, omdat alleen de melders van secties en wissels werden langsgelopen: de ruis-meting (MARCO2_RUIS) testte 268 dus nooit.
+        foreach (var m in _secties.Where(x => x.Melder > 0).Select(x => x.Melder).Concat(_wissels.Where(x => x.Melder > 0).Select(x => x.Melder))
+                     .Concat(bezet).Concat(_gemeld.Where(kv => kv.Value).Select(kv => kv.Key)).Distinct().ToList())
         {
             bool b = bezet.Contains(m);
             bool oud = _gemeld.TryGetValue(m, out var g) && g;

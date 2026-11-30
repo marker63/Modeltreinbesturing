@@ -451,6 +451,9 @@ public class Kennis2
     /// <summary>Alle melders die ooit gezien zijn.</summary>
     /// <summary>BUG #382: melders die als spook herkend zijn (geen echte sectie); bewaard zodat een hervatting ze ook negeert.</summary>
     public List<int> Spookmelders { get; set; } = new();
+    /// <summary>BUG #459: hoe vaak een melder bezet raakte vlak na een stroompiek (rijstroom op alle blokken of een kortsluitmelding), terwijl de loc op zijn
+    /// eigen melder bleef staan. Twee keer = geen echte melder (spook, zie <see cref="VerwijderSpook"/>). Bewaard, zodat een hervatting verder telt.</summary>
+    public Dictionary<int, int> Stroompiek459 { get; set; } = new();
     /// <summary>BUG #393: melders waar de loc stil en als enige bezette melder op stond: die bestaan echt en zijn nooit een spookmelder.</summary>
     public HashSet<int> Echt { get; set; } = new();
     /// <summary>BUG #395: per adres de melders waarop de loc stond toen het omzetten van dat adres een kortsluiting ophief: daar ligt de wissel (onder de loc).

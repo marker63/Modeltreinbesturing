@@ -610,6 +610,8 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         var melders = new List<int> { _k.LocMelder };
         if (_k.LocVia > 0) melders.Add(_k.LocVia);
         foreach (var r0 in new[] { Richting.Vooruit, Richting.Achteruit }) foreach (var b in _k.KantBuren(_k.LocMelder, r0)) if (!melders.Contains(b)) melders.Add(b);
+        // BUG #459: een stroompiek-melding (zoals 268 na 139) is geen buurmelder; die mag het zoeken niet over alle blokken laten gaan
+        melders.RemoveAll(m => m != _k.LocMelder && Verdacht459(m));
         var blokken = new List<int>();
         foreach (var m in melders) if (_k.Blokken.TryGetValue(m, out var bl) && !blokken.Contains(bl)) blokken.Add(bl);
         // BUG #415 (Marco 14-11 09:33): van melder 10 en zijn buren was het blok nog niet bekend, en toen werd het zoeken per blok helemaal overgeslagen.
@@ -626,7 +628,13 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         if (!onbekend415) for (int i = 0; i < blokken.Count; i++) for (int j = 0; j < blokken.Count; j++) if (i != j) pogingen.Add((blokken[i], Richting.Vooruit, blokken[j]));
         // BUG #410: daarna het blok van de loc tegen elk ander blok (het blok van de buurmelder kan nog onbekend zijn)
         // (ook als er wel twee bekend zijn: in de simulatie lag de scheiding bij 129 tegen blok 2 van melder 4, waarvan het blok nog niet bekend was)
-        foreach (var ander in AlleBlokken().Where(x => !blokken.Contains(x)))
+        // WAT (BUG #459, Marco 30-11 09:07: "je stuurt snelheid 7 naar allerlei andere blokken, dit klopt niet, dit hadden we gisteren ook al"): dit alleen
+        // als het blok van een buurmelder nog onbekend is. Zijn de blokken van de loc en zijn buren bekend, dan heeft rijstroom op een ander blok geen zin:
+        // daar staat de loc niet en daar gaat hij ook niet heen.
+        bool onbekendeBuur459 = Uit459 || melders.Any(m => !_k.Blokken.ContainsKey(m));
+        if (!onbekend415 && !onbekendeBuur459)
+            _log.Info($"De blokken van melder {_k.LocMelder} en zijn buren zijn bekend (blok {string.Join(", ", blokken)}): geen rijstroom naar andere blokken (BUG #459).");
+        foreach (var ander in AlleBlokken().Where(x => !blokken.Contains(x) && onbekendeBuur459))
             {
                 pogingen.Add((blokken[0], Richting.Vooruit, ander));
                 pogingen.Add((ander, Richting.Vooruit, blokken[0]));

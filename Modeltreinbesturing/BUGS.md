@@ -4114,3 +4114,22 @@ Simulatie module 2: gelijk aan #419.
   blok van een analoge loc, stop, licht). Niet gecompileerd hier: TreinDialog, BlokEigenschappenDialog, MainWindow (WPF). Nog niet getest op de baan.
 - Op de baan testen: rijdt de loc bij lage stappen netjes (anders in DinamoConfig de PWM-frequentie aanpassen), ziet de melder de loc als hij stilstaat
   (licht F0 aan = HFI), gaat hij goed over elke blokgrens (zo niet: polariteit van dat blok omdraaien).
+
+## #459 Stroompiek-melder 268 en rijstroom naar "allerlei andere blokken" (Marco 30-11 09:07 "Loc staat in sectie 144 van blok 12 en gaat toch rijden terwijl je snelheid 7 naar allerlei andere blokken stuurt ... weer melder 268 gevonden die echt niet bestaat, het lijkt voor te komen als er of kortsluitmeldingen zijn of hoge stroomafname")
+- Vergelijking hardwarelog 30-11 08:11 met baanverkenner-log 09:07: elk "Rijstroom"-regel in het logboek staat 0,2 s later als Dinamo-commando in het
+  hardwarelog; de verkenner deed wat hij schreef. Melder 144 is om 08:58:20 vrij gemeld en daarna niet meer bezet; alle melderwijzigingen na 09:00
+  (140/139) kwamen direct na een commando voor blok 10. Volgens de melders stond de loc dus in blok 10 (139/140).
+- Melder 268: alle meldingen van vandaag (08:23:26, 08:33:44, 08:49:46) kwamen 0,2-8 s na rijstroom naar ALLE 12 blokken (hoge stroomafname),
+  terwijl de loc op zijn eigen melder bleef. Na 08:49:46 bleef 268 bezet. De verkenner legde "139 achteruit -> 268" vast; achter 139 is het spoor
+  doodlopend, maar #410 zei "hij reed hier al eens naar 268, dus niet doodlopend" en startte steeds het zoeken per blok met blok 10 tegen elk ander blok
+  (snelheid 7 naar blok 1 t/m 12, 09:00-09:10 en verder).
+- Opgelost (BaanVerkenner2.Rijden.cs, zelflerend, niets hard gecodeerd):
+  - Een melder zonder bekend blok waar de loc nooit alleen op stond, die binnen 10 s na rijstroom op alle blokken of een kortsluitmelding bezet raakt,
+    telt pas als de loc zijn melder ook echt verlaat (binnen 8 s). Anders: stroompiek-melding, telt niet als bezet tot Dinamo hem vrij meldt
+    (MelderMonitor.NegeerTotVrij), en wordt geteld (Kennis2.Stroompiek459, bewaard voor een hervatting). Tweede keer: geen echte melder, uit de kennis
+    (zoals spookmelders #382).
+  - #410: een eerder gezien vervolg dat een stroompiek-melding was, is geen bewijs meer dat het spoor doorloopt (dan gewoon doodlopend).
+  - Zoeken per blok (#408/#410): een stroompiek-melding is geen buurmelder, en "blok van de loc tegen elk ander blok" alleen nog als het blok van een
+    buurmelder onbekend is. Zijn de blokken bekend, dan geen rijstroom naar andere blokken.
+  - Simulatie: SimulatieBaan.StroompiekMelder (MARCO2_PIEK=1: 268 bezet bij rijstroom op 6+ blokken). Gevonden: de simulatie gaf melders die niet op
+    de baan bestaan nooit door; de ruis-meting MARCO2_RUIS testte 268 dus nooit. Ook dat is opgelost.
