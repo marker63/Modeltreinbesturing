@@ -36,6 +36,11 @@ public class Trein
     /// puur een correctie op het allerlaatste, uitgaande hardware-commando.</summary>
     public bool OmgekeerdeRijrichting { get; set; }
 
+    /// <summary>BUG #458 (Marco 30-11): analoge loc (geen decoder). Hij rijdt op de spanning van het blok: Dinamo voedt het blok waar hij staat en het blok
+    /// waar hij in gaat analoog (snelheid 0..63, de polariteit is de rijrichting). Het decoderadres is dan alleen een uniek nummer om de loc te herkennen
+    /// (mag niet gelijk zijn aan het adres van een DCC-loc). DecoderStappen is dan 63. Zie Modeltreinbesturing.Hardware/AnaloogSturing.cs.</summary>
+    public bool IsAnaloog { get; set; }
+
     /// <summary>BUG #46: de laatst bekende rijrichting van deze loc (in het logische
     /// blokkenframe, dus vóór de OmgekeerdeRijrichting-correctie) en het blok waar hij toen
     /// stond. Wordt bij elke blokovergang/keercorrectie bijgewerkt en meegesaved in het

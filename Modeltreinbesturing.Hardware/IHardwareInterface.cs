@@ -53,6 +53,19 @@ public interface IHardwareInterface
     /// <paramref name="blokNummer"/>: zie ZetLocSnelheid hierboven - zelfde reden.</summary>
     void ZetFunctie(int decoderAdres, int functieNummer, bool aan, int blokNummer = 0);
 
+    /// <summary>BUG #458 (analoge locs, Marco 30-11): kan deze koppeling een blok analoog voeden (gelijkspanning met pulsbreedte, geen decoder)?
+    /// Alleen Dinamo; de rest kan dat niet en negeert de analoge commando's.</summary>
+    bool OndersteuntAnaloog => false;
+
+    /// <summary>BUG #458: blok <paramref name="blokNummer"/> analoog voeden met snelheid 0..63 en polariteit (true = positief). Dinamo zet het blok
+    /// daarmee in analoge modus (DCC-pakketten voor dat blok vervallen); het eerste DCC-commando voor dat blok zet het weer op DCC.
+    /// <paramref name="urgent"/>: via de voorrangswachtrij (stoppen).</summary>
+    void ZetAnaloogSnelheid(int blokNummer, int snelheid, bool polariteitPositief, bool urgent = false) { }
+
+    /// <summary>BUG #458: de HFI-verlichting van een analoog blok aan of uit (licht van een analoge loc, ook als hij stilstaat; dan ziet de
+    /// bezetmelder hem ook).</summary>
+    void ZetAnaloogLicht(int blokNummer, bool aan) { }
+
     /// <summary>GEBRUIKERSVERZOEK ("de wissels worden bij het opstarten niet sequentieel
     /// geïnitialiseerd") - de EIGENLIJKE oorzaak, dieper dan de eerder gerepareerde race
     /// condition in HardwareBeheerder: DIE wachtrij regelt alleen hoe snel commando's naar

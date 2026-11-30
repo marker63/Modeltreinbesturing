@@ -40,6 +40,13 @@ public class SimulatieHardware : IHardwareInterface
         HardwareCommunicatieLog.Log("Uit", $"[Simulatie] ZetLocSnelheid(decoderAdres={decoderAdres}, stap={stap}, vooruit={vooruit}) - geen echte hardware, puur ter info.");
     }
 
+    /// <summary>BUG #458: in de simulatie ook analoge blokken (alleen in het log), zodat een analoge loc in de simulatie net zo rijdt als een DCC-loc.</summary>
+    public bool OndersteuntAnaloog => true;
+    public void ZetAnaloogSnelheid(int blokNummer, int snelheid, bool polariteitPositief, bool urgent = false) =>
+        HardwareCommunicatieLog.Log("Uit", $"[Simulatie] Analoog blok {blokNummer}: snelheid {snelheid} van 63, polariteit {(polariteitPositief ? "positief" : "negatief")} - geen echte hardware.");
+    public void ZetAnaloogLicht(int blokNummer, bool aan) =>
+        HardwareCommunicatieLog.Log("Uit", $"[Simulatie] Analoog blok {blokNummer}: licht (HFI) {(aan ? "aan" : "uit")} - geen echte hardware.");
+
     public void ZetFunctie(int decoderAdres, int functieNummer, bool aan, int blokNummer = 0)
     {
         HardwareCommunicatieLog.Log("Uit", $"[Simulatie] ZetFunctie(decoderAdres={decoderAdres}, F{functieNummer}, aan={aan}) - geen echte hardware, puur ter info.");

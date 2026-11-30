@@ -1,0 +1,137 @@
+namespace Modeltreinbesturing.Hardware;
+
+// =====================================================================================================================
+//  ANALOGE LOCS (BUG #458, Marco 30-11 08:10: "Bouw maar de analoge loc versie, dus een loc moet in zijn instelling het vinkje krijgen
+//  analoog of digitaal.")
+//
+//  WAT: een analoge loc heeft geen decoder. Hij rijdt op de spanning van het blok waar hij staat: Dinamo zet een blok daarvoor in analoge modus
+//  (snelheid 0..63 als pulsbreedte, de polariteit bepaalt de rijrichting). Het programma behandelt een analoge loc verder precies als een DCC-loc:
+//  dezelfde treinroutes, hetzelfde optrekken/afremmen, dezelfde blokken die stroom krijgen (het blok van de loc en het blok waar hij in gaat).
+//  Alleen op het allerlaatste moment, vlak voor de hardware, wordt "snelheid voor decoder X in blok B" vertaald naar "blok B analoog op snelheid S".
+//  WAAROM zo: dan hoeft de rijlogica (TreinrouteWindow) niet te veranderen, en blijft de regel "nooit twee locs in één blok" (Marco 29-11 18:32)
+//  vanzelf gelden: de blokken die een loc stroom geven zijn altijd zijn eigen blok en het blok dat voor hem gereserveerd is.
+//  De loc-id van een analoge loc is het "decoderadres" uit de locinstellingen; dat is alleen een uniek nummer (er gaat niets naar een decoder).
+// =====================================================================================================================
+
+/// <summary>De Dinamo-datagrammen voor analoge blokken (specificatie 3.2). Apart, zodat ze in Tools/CompileCheck getest worden.</summary>
+public static class AnaloogDatagrammen
+{
+    /// <summary>Dinamo-blokadres: het eerste blok is adres 0 (zie DinamoHardware.SplitsBlokAdres).</summary>
+    private static (byte Msb, byte Lsb) Blok(int blokNummer)
+    {
+        int b = Math.Clamp(blokNummer - 1, 0, 255);
+        return ((byte)((b >> 7) & 0x01), (byte)(b & 0x7F));
+    }
+
+    /// <summary>"Snelheid analoog met polariteit": (010001B)(bbbbbbb)(PSSSSSS). P = 1 positief.</summary>
+    public static byte[] Snelheid(int blokNummer, int snelheid, bool polariteitPositief)
+    {
+        var (msb, lsb) = Blok(blokNummer);
+        return new[] { (byte)(0b0100010 | msb), lsb, (byte)(((polariteitPositief ? 1 : 0) << 6) | Math.Clamp(snelheid, 0, 63)) };
+    }
+
+    /// <summary>"Functie analoog": (010000B)(bbbbbbb)(00L0000). L = 1 licht (HFI) aan.</summary>
+    public static byte[] Licht(int blokNummer, bool aan)
+    {
+        var (msb, lsb) = Blok(blokNummer);
+        return new[] { (byte)(0b0100000 | msb), lsb, (byte)((aan ? 1 : 0) << 4) };
+    }
+}
+
+/// <summary>
+/// WAT: vertaalt de gewone loc-commando's (snelheid, stop, licht) voor een analoge loc naar analoge blokcommando's, en onthoudt welke blokken een
+/// analoge loc stroom gegeven heeft (zodat een stop precies die blokken op 0 zet en geen blokken met een DCC-loc analoog maakt).
+/// </summary>
+public sealed class AnaloogSturing
+{
+    /// <summary>Is deze loc-id een analoge loc? (Ingevuld door het hoofdprogramma: Trein.IsAnaloog.)</summary>
+    public Func<int, bool> IsAnaloog { get; set; } = _ => false;
+    /// <summary>Is dit blok andersom aangesloten (dezelfde rijrichting = de andere polariteit)? (Blok.AnaloogPolariteitOmgekeerd.)</summary>
+    public Func<int, bool> PolariteitOmgekeerd { get; set; } = _ => false;
+    /// <summary>Staat er in dit blok een ANDERE loc (dan deze loc-id)? (BlokBeheerder.LocOpBlok.) Regel van Marco 29-11 18:32: nooit twee locs in één
+    /// blok, dus ook nooit analoge spanning naar een blok met een DCC-loc of een DCC-commando naar een blok met een analoge loc.</summary>
+    public Func<int, int, bool> AndereLocInBlok { get; set; } = (_, _) => false;   // (blokNummer, locId)
+    /// <summary>De loc-id van de loc die in dit blok staat, of null. (Voor de controle van DCC-commando's.)</summary>
+    public Func<int, int?> LocInBlok { get; set; } = _ => null;
+    /// <summary>Meldingen voor het hardwarelog.</summary>
+    public Action<string>? Melding { get; set; }
+
+    private readonly Dictionary<int, HashSet<int>> _blokkenPerLoc = new();
+    private readonly object _slot = new();
+
+    /// <summary>WAT: een rijstap (0..stappen) omrekenen naar de analoge snelheid 0..63. Bij een analoge loc zijn de stappen normaal 63 (dan gelijk).</summary>
+    public static int NaarAnaloog(int stap, int stappen) =>
+        stappen <= 0 ? 0 : stappen == 63 ? Math.Clamp(stap, 0, 63) : Math.Clamp((int)Math.Round(stap * 63.0 / stappen), 0, 63);
+
+    /// <summary>WAT: de polariteit voor deze rijrichting in dit blok. 'vooruit' is al de richting naar de hardware (met Trein.OmgekeerdeRijrichting).</summary>
+    public bool Polariteit(bool vooruit, int blokNummer) => vooruit ^ PolariteitOmgekeerd(blokNummer);
+
+    /// <summary>WAT: snelheidscommando voor een analoge loc. Geeft false als de loc niet analoog is (dan stuurt de aanroeper het gewone DCC-commando).</summary>
+    public bool Snelheid(IHardwareInterface hw, int locId, int stap, bool vooruit, int blokNummer, int stappen, bool urgent = false)
+    {
+        if (!IsAnaloog(locId)) return false;
+        if (!hw.OndersteuntAnaloog) { Melding?.Invoke($"Analoge loc {locId}: deze hardware kan geen analoge blokken voeden (alleen Dinamo); commando niet verstuurd."); return true; }
+        if (blokNummer <= 0) { Melding?.Invoke($"Analoge loc {locId}: onbekend blok, geen analoog commando verstuurd (niet geplaatst?)."); return true; }
+        if (AndereLocInBlok(blokNummer, locId))
+        {
+            Melding?.Invoke($"Analoge loc {locId}: blok {blokNummer} NIET analoog gevoed, daar staat een andere loc (nooit twee locs in één blok).");
+            return true;
+        }
+        int s = NaarAnaloog(stap, stappen);
+        lock (_slot)
+        {
+            if (!_blokkenPerLoc.TryGetValue(locId, out var set)) _blokkenPerLoc[locId] = set = new HashSet<int>();
+            set.Add(blokNummer);
+        }
+        hw.ZetAnaloogSnelheid(blokNummer, s, Polariteit(vooruit, blokNummer), urgent);
+        return true;
+    }
+
+    /// <summary>WAT: stop voor een analoge loc: snelheid 0 naar de blokken die deze loc stroom gaf (en alleen die uit <paramref name="blokken"/> die hij
+    /// gevoed heeft; is er niets bekend, dan naar alle opgegeven blokken). WAAROM: een stop "naar alle blokken" (noodstop, verbinden) mag blokken met een
+    /// DCC-loc niet analoog maken. False = geen analoge loc.</summary>
+    public bool Stop(IHardwareInterface hw, int locId, bool vooruit, IEnumerable<int> blokken)
+    {
+        if (!IsAnaloog(locId)) return false;
+        if (!hw.OndersteuntAnaloog) return true;
+        HashSet<int>? gevoed;
+        lock (_slot) { _blokkenPerLoc.TryGetValue(locId, out gevoed); gevoed = gevoed is null ? null : new HashSet<int>(gevoed); }
+        var lijst = blokken.Where(b => b > 0).Distinct().ToList();
+        // nog niets gevoed (bijv. bij het verbinden): het blok waar de loc staat. WAAROM: na het aanzetten staat elk blok op DCC; een analoge motor op het
+        // DCC-signaal bromt en wordt warm. Met snelheid 0 analoog staat hij echt stil.
+        var eigen = lijst.Where(b => LocInBlok(b) == locId).ToList();
+        var doel = (gevoed is { Count: > 0 } ? gevoed.Union(eigen).ToList() : eigen.Count > 0 ? eigen : (lijst.Count <= 2 ? lijst : new List<int>()))
+            .Where(b => !AndereLocInBlok(b, locId)).ToList();   // een blok waar intussen een andere loc staat niet meer aanraken
+        foreach (int b in doel) hw.ZetAnaloogSnelheid(b, 0, Polariteit(vooruit, b), urgent: true);
+        lock (_slot) _blokkenPerLoc.Remove(locId);
+        if (doel.Count == 0) Melding?.Invoke($"Analoge loc {locId}: stop, maar er was nog geen blok analoog gevoed.");
+        return true;
+    }
+
+    /// <summary>WAT: licht (F0) van een analoge loc = HFI-licht van het blok. Andere functies bestaan niet zonder decoder. False = geen analoge loc.</summary>
+    public bool Functie(IHardwareInterface hw, int locId, int functieNummer, bool aan, int blokNummer)
+    {
+        if (!IsAnaloog(locId)) return false;
+        if (functieNummer == 0 && blokNummer > 0 && hw.OndersteuntAnaloog) hw.ZetAnaloogLicht(blokNummer, aan);
+        return true;
+    }
+
+    /// <summary>WAT: mag een DCC-commando van deze loc naar dit blok? Niet als daar een analoge loc staat: het commando zou het blok op DCC zetten en de
+    /// analoge loc meteen stilzetten.</summary>
+    public bool MagDccNaarBlok(int locId, int blokNummer)
+    {
+        if (blokNummer <= 0) return true;
+        if (LocInBlok(blokNummer) is int ander && ander != locId && IsAnaloog(ander))
+        {
+            Melding?.Invoke($"DCC-commando van loc {locId} NIET naar blok {blokNummer} gestuurd: daar staat analoge loc {ander} (nooit twee locs in één blok).");
+            return false;
+        }
+        return true;
+    }
+
+    /// <summary>Voor tests en het log: de blokken die deze analoge loc nu stroom geeft.</summary>
+    public IReadOnlyCollection<int> GevoedeBlokken(int locId)
+    {
+        lock (_slot) return _blokkenPerLoc.TryGetValue(locId, out var s) ? s.ToList() : new List<int>();
+    }
+}

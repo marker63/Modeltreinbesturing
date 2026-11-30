@@ -279,7 +279,17 @@ public class HardwareBeheerder
     /// <param name="stappen">Het aantal snelheidsstappen waarin de decoder daadwerkelijk is
     /// geconfigureerd (Trein.DecoderStappen). Alleen relevant voor Dinamo (28-staps vs
     /// 126-staps commando, zie IHardwareInterface).</param>
-    public void StuurLocSnelheidCommando(int decoderAdres, int stap, bool vooruit, int blokNummer = 0, int stappen = 126) => Huidige.ZetLocSnelheid(decoderAdres, stap, vooruit, blokNummer, stappen);
+    public void StuurLocSnelheidCommando(int decoderAdres, int stap, bool vooruit, int blokNummer = 0, int stappen = 126)
+    {
+        // BUG #458: een analoge loc krijgt geen DCC-commando maar een analoog blok; een DCC-commando gaat nooit naar het blok van een analoge loc
+        if (Analoog.Snelheid(Huidige, decoderAdres, stap, vooruit, blokNummer, stappen)) return;
+        if (!Analoog.MagDccNaarBlok(decoderAdres, blokNummer)) return;
+        Huidige.ZetLocSnelheid(decoderAdres, stap, vooruit, blokNummer, stappen);
+    }
+
+    /// <summary>BUG #458: de vertaling voor analoge locs (zie AnaloogSturing). MainWindow vult IsAnaloog, PolariteitOmgekeerd, AndereLocInBlok en
+    /// LocInBlok in vanuit de treinen en blokken van het project.</summary>
+    public AnaloogSturing Analoog { get; } = new() { Melding = m => HardwareCommunicatieLog.Log("Info", m) };
 
     /// <summary>BUG #30: zie DinamoHardware.VerwijderWachtendeSnelheidscommandosVoor voor de
     /// volledige toelichting - aanroepen vlak VOORDAT een bewuste richtingscorrectie
@@ -311,7 +321,7 @@ public class HardwareBeheerder
     /// (TreinrouteWindow.VoerNoodstopUit) - daar moet een stopcommando juist zo snel
     /// mogelijk, zonder wachtrij, verstuurd worden.</summary>
     public void StuurLocSnelheidCommandoGepauzeerd(int decoderAdres, int stap, bool vooruit, int blokNummer = 0, int stappen = 126) =>
-        InWachtrijZetten(() => Huidige.ZetLocSnelheid(decoderAdres, stap, vooruit, blokNummer, stappen));
+        InWachtrijZetten(() => StuurLocSnelheidCommando(decoderAdres, stap, vooruit, blokNummer, stappen));   // BUG #458: ook analoog
 
     /// <summary>BUG #45: stuurt een STOP (snelheid 0) voor één loc naar elk opgegeven blok, via de
     /// voorrangs-wachtrij van de hardware (Dinamo: gaat bij de eerstvolgende stuur-tik de deur
@@ -320,20 +330,28 @@ public class HardwareBeheerder
     /// commando. Gebruiken voor: noodstop, stop bij (her)verbinden en stop bij afsluiten.</summary>
     public void StuurStopNaarAlleBlokken(int decoderAdres, bool vooruit, IEnumerable<int> blokNummers, int stappen)
     {
+        // BUG #458: analoge loc: snelheid 0 naar de blokken die hij gevoed heeft (nooit naar blokken met een DCC-loc)
+        if (Analoog.Stop(Huidige, decoderAdres, vooruit, blokNummers)) return;
         if (!Huidige.LocCommandoVereistBlok)
         {
             Huidige.ZetLocSnelheidUrgent(decoderAdres, 0, vooruit, 0, stappen);
             return;
         }
         foreach (int blokNummer in blokNummers.Distinct())
-            Huidige.ZetLocSnelheidUrgent(decoderAdres, 0, vooruit, blokNummer, stappen);
+            if (Analoog.MagDccNaarBlok(decoderAdres, blokNummer))   // BUG #458: niet naar het blok van een analoge loc
+                Huidige.ZetLocSnelheidUrgent(decoderAdres, 0, vooruit, blokNummer, stappen);
     }
 
     /// <summary>Een loc-functie (F0-F28) daadwerkelijk naar de decoder sturen - net als
     /// StuurLocSnelheidCommando hierboven BEWUST NIET via de wissel/sein-wachtrij (directe
     /// respons nodig, geen zin om op een rustpauze te wachten voor bijv. een lichtje).</summary>
     /// <param name="blokNummer">Zie StuurLocSnelheidCommando hierboven.</param>
-    public void StuurFunctieCommando(int decoderAdres, int functieNummer, bool aan, int blokNummer = 0) => Huidige.ZetFunctie(decoderAdres, functieNummer, aan, blokNummer);
+    public void StuurFunctieCommando(int decoderAdres, int functieNummer, bool aan, int blokNummer = 0)
+    {
+        if (Analoog.Functie(Huidige, decoderAdres, functieNummer, aan, blokNummer)) return;   // BUG #458: analoog alleen licht (HFI)
+        if (!Analoog.MagDccNaarBlok(decoderAdres, blokNummer)) return;
+        Huidige.ZetFunctie(decoderAdres, functieNummer, aan, blokNummer);
+    }
 
     /// <summary>GEVONDEN, KRITIEKE RACE CONDITION (gebruikerswaarneming: "de wissels worden
     /// bij het opstarten niet sequentieel geïnitialiseerd, waardoor het kruiswissel in de

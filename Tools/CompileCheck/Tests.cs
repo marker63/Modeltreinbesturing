@@ -4027,6 +4027,63 @@ public static class Tests
             $"import #450: vervangen geeft 12 blokken (1-12), geen gedeelde melders, alle relaties met rijrichting ({leeg.Blokken.Count} blokken, dubbel [{string.Join(",", dubbel)}], {leeg.Relaties.Count} relaties, zonder richting {leeg.Relaties.Count(r => r.RijrichtingVooruit == null)})");
     }
 
+    /// <summary>BUG #458: nep-hardware die de analoge en DCC-commando's onthoudt.</summary>
+    sealed class AnaloogTestHw : Modeltreinbesturing.Hardware.IHardwareInterface
+    {
+        public readonly List<string> Log = new();
+        public bool Verbonden => true;
+        public string Naam => "test";
+        public Task VerbindenAsync(string comPoort) => Task.CompletedTask;
+        public void Ontkoppelen() { }
+        public void ZetWissel(int adres, bool afbuigend) { }
+        public void ZetSein(int adres, bool onveiligRood) { }
+        public void ZetLocSnelheid(int decoderAdres, int stap, bool vooruit, int blokNummer = 0, int stappen = 126) => Log.Add($"dcc {decoderAdres} b{blokNummer} s{stap}");
+        public void ZetLocSnelheidUrgent(int decoderAdres, int stap, bool vooruit, int blokNummer = 0, int stappen = 126) => Log.Add($"dcc! {decoderAdres} b{blokNummer} s{stap}");
+        public void ZetFunctie(int decoderAdres, int functieNummer, bool aan, int blokNummer = 0) => Log.Add($"f {decoderAdres} F{functieNummer}");
+        public bool OndersteuntAnaloog => true;
+        public void ZetAnaloogSnelheid(int blokNummer, int snelheid, bool polariteitPositief, bool urgent = false) => Log.Add($"ana b{blokNummer} s{snelheid} {(polariteitPositief ? "+" : "-")}");
+        public void ZetAnaloogLicht(int blokNummer, bool aan) => Log.Add($"licht b{blokNummer} {(aan ? "aan" : "uit")}");
+        public event Action<int, bool>? BezetmeldingGewijzigd { add { } remove { } }
+        public void Noodstop() { }
+        public event Action<string>? StatusBericht { add { } remove { } }
+        public event Action<bool>? KortsluitingStatusGewijzigd { add { } remove { } }
+    }
+
+    /// <summary>BUG #458: analoge locs (Marco 30-11). Datagrammen volgens de Dinamo-specificatie 3.2 en de vertaling in de hardwarelaag, met de regel
+    /// "nooit twee locs in één blok".</summary>
+    static void Analoog458Test()
+    {
+        Eis(Modeltreinbesturing.Hardware.AnaloogDatagrammen.Snelheid(9, 20, true).SequenceEqual(new byte[] { 0x22, 0x08, 0x54 })
+            && Modeltreinbesturing.Hardware.AnaloogDatagrammen.Snelheid(200, 70, false).SequenceEqual(new byte[] { 0x23, 0x47, 0x3F })
+            && Modeltreinbesturing.Hardware.AnaloogDatagrammen.Licht(9, true).SequenceEqual(new byte[] { 0x20, 0x08, 0x10 }),
+            "analoog #458: datagrammen (010001B)(bbbbbbb)(PSSSSSS) en (010000B)(bbbbbbb)(00L0000), blokadres = blok - 1, snelheid hoogstens 63");
+        Eis(Modeltreinbesturing.Hardware.AnaloogSturing.NaarAnaloog(63, 63) == 63 && Modeltreinbesturing.Hardware.AnaloogSturing.NaarAnaloog(14, 28) == 32
+            && Modeltreinbesturing.Hardware.AnaloogSturing.NaarAnaloog(0, 63) == 0, "analoog #458: rijstap naar 0..63");
+        var hw = new AnaloogTestHw();
+        var locIn = new Dictionary<int, int>();   // blok -> loc
+        var a = new Modeltreinbesturing.Hardware.AnaloogSturing
+        {
+            IsAnaloog = id => id == 9001,
+            PolariteitOmgekeerd = b => b == 4,
+            LocInBlok = b => locIn.TryGetValue(b, out var l) ? l : null,
+        };
+        a.AndereLocInBlok = (b, id) => a.LocInBlok(b) is int x && x != id;
+        locIn[3] = 9001; locIn[7] = 3;   // analoge loc 9001 in blok 3, DCC-loc 3 in blok 7
+        Eis(!a.Snelheid(hw, 3, 10, true, 7, 28), "analoog #458: een DCC-loc gaat gewoon door (geen analoog commando)");
+        a.Snelheid(hw, 9001, 20, true, 3, 63); a.Snelheid(hw, 9001, 20, true, 4, 63); a.Snelheid(hw, 9001, 20, true, 7, 63);
+        Eis(hw.Log.SequenceEqual(new[] { "ana b3 s20 +", "ana b4 s20 -" }),
+            $"analoog #458: analoge loc voedt zijn blok en het volgende (blok 4 andersom aangesloten = andere polariteit), nooit het blok van de DCC-loc ({string.Join(" | ", hw.Log)})");
+        Eis(!a.MagDccNaarBlok(3, 3) && a.MagDccNaarBlok(3, 7) && a.MagDccNaarBlok(9001, 3), "analoog #458: geen DCC-commando naar het blok van de analoge loc");
+        hw.Log.Clear();
+        a.Stop(hw, 9001, true, new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 });
+        Eis(hw.Log.OrderBy(x => x).SequenceEqual(new[] { "ana b3 s0 +", "ana b4 s0 -" }), $"analoog #458: stop alleen naar de blokken die de analoge loc voedde ({string.Join(" | ", hw.Log)})");
+        hw.Log.Clear();
+        a.Stop(hw, 9001, true, new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 });
+        Eis(hw.Log.SequenceEqual(new[] { "ana b3 s0 +" }), $"analoog #458: stop zonder gevoed blok (verbinden) = het blok waar de analoge loc staat analoog op 0 ({string.Join(" | ", hw.Log)})");
+        hw.Log.Clear();
+        Eis(a.Functie(hw, 9001, 0, true, 3) && a.Functie(hw, 9001, 1, true, 3) && hw.Log.SequenceEqual(new[] { "licht b3 aan" }), "analoog #458: F0 = HFI-licht, andere functies niet");
+    }
+
     /// <summary>BUG #456: vervangen met de kaart van 29-11 18:43 in een leeg schema: de wisselstraten door de kruiswissel (blok 8 = melder 24) gebruiken
     /// de bewezen motorstanden, per herkomst (KRUISWISSEL.md: 14 <-> 21 = 13 r/10 r, 129 <-> 21 = 13 r/10 a; 21 met motor 13 afbuigend = kortsluiting).</summary>
     static void Kruis456Test()
@@ -4638,6 +4695,7 @@ public static class Tests
         SectieTest455();
         Import449Test();
         Kruis456Test();
+        Analoog458Test();
         SnelheidsijkingTest();
         RijregelaarTest();
         Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)");

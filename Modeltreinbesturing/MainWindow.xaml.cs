@@ -52,6 +52,12 @@ public partial class MainWindow : Window
         InitializeComponent();
         VensterInstellingen.Toepassen(this, "MainWindow");
         _snelheidsMetingBeheerder = new SnelheidsMetingBeheerder(_hardwareBeheerder);
+        // BUG #458: analoge locs - de hardwarelaag vraagt live aan het project welke locs analoog zijn, welke blokken andersom aangesloten zijn en welke loc
+        // in welk blok staat (zodat er nooit analoge spanning naar een blok met een DCC-loc gaat, en nooit DCC naar het blok van een analoge loc)
+        _hardwareBeheerder.Analoog.IsAnaloog = adres => _treinBeheerder.Treinen.Any(t => t.IsAnaloog && t.DecoderAdres == adres);
+        _hardwareBeheerder.Analoog.PolariteitOmgekeerd = nr => _beheerder.Blokken.Any(b => b.Nummer == nr && b.AnaloogPolariteitOmgekeerd);
+        _hardwareBeheerder.Analoog.LocInBlok = nr => _beheerder.Blokken.FirstOrDefault(b => b.Nummer == nr) is { } blok458 && _beheerder.LocOpBlok(blok458) is { } t458 ? t458.DecoderAdres : null;
+        _hardwareBeheerder.Analoog.AndereLocInBlok = (nr, id) => _hardwareBeheerder.Analoog.LocInBlok(nr) is int ander && ander != id;
         _beursModusTimer.Tick += (_, _) => { if (SimulatieInstellingen.BeursModusActief) StartNieuweRittenVoorStilstaandeLocs(); };
         _beursModusTimer.Start();
         // Zie _melderHerbevestigingsTimer hierboven: periodiek vangnet tegen een incidenteel

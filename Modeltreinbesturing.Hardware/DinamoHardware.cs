@@ -639,6 +639,35 @@ public class DinamoHardware : IHardwareInterface, IBlokAlarmBron, IVerbindingsBr
             VerstuurDatagram(payload.ToArray(), snelheidsSleutel: (decoderAdres, blokNummer));
     }
 
+    // ================================================================ BUG #458: analoge locs
+
+    public bool OndersteuntAnaloog => true;
+
+    /// <summary>WAT: "Snelheid analoog met polariteit" (specificatie 3.2): (010001B)(bbbbbbb)(PSSSSSS), zonder massatraagheid (het programma doet
+    /// zelf het optrekken en afremmen, net als bij DCC). Gebruikt dezelfde samenvoeg-sleutel per blok als de DCC-snelheid (decoderadres -1), zodat
+    /// een nieuw commando nooit achter verouderde commando's voor hetzelfde blok wacht.
+    /// WAAROM (Marco 30-11 "bouw maar de analoge loc versie"): een analoge loc heeft geen decoder; hij rijdt op de spanning van het blok.</summary>
+    public void ZetAnaloogSnelheid(int blokNummer, int snelheid, bool polariteitPositief, bool urgent = false)
+    {
+        if (blokNummer <= 0) { StatusBericht?.Invoke("Kan geen analoog snelheidscommando sturen: onbekend blok."); return; }
+        var payload = AnaloogDatagrammen.Snelheid(blokNummer, snelheid, polariteitPositief);
+        if (urgent)
+        {
+            lock (_vergrendeling)
+                _teVersturen.RemoveAll(item => item.SnelheidsSleutel is { DecoderAdres: -1 } k && k.BlokNummer == blokNummer);
+            VerstuurDatagram(payload, urgent: true);
+        }
+        else
+            VerstuurDatagram(payload, snelheidsSleutel: (-1, blokNummer));
+    }
+
+    /// <summary>WAT: "Functie analoog" (010000B)(bbbbbbb)(00L0000): HFI-licht van het blok aan/uit.</summary>
+    public void ZetAnaloogLicht(int blokNummer, bool aan)
+    {
+        if (blokNummer <= 0) return;
+        VerstuurDatagram(AnaloogDatagrammen.Licht(blokNummer, aan));
+    }
+
     // Functies worden per GROEP verstuurd (§3.4 "DCC Functiegroep 1,2a,2b" en §3.4 "DCC
     // advanced control" F13-F20/F21-F28) - één commando zet ALLE bits van zijn groep
     // tegelijk, dus moet de laatst bekende stand van de REST van die groep meesturen,

@@ -133,6 +133,10 @@ public class Blok
     /// werken zonder dat dit ooit ingevuld hoeft te worden).</summary>
     public List<RichtingsBezetmelding> RichtingsBezetmeldingen { get; set; } = new();
 
+    /// <summary>BUG #458: voor analoge locs: dit blok is andersom aangesloten (dezelfde rijrichting vraagt hier de andere polariteit). Standaard uit.
+    /// Merk je dat een analoge loc op de grens met dit blok stopt, omkeert of kortsluiting geeft, zet dit dan aan.</summary>
+    public bool AnaloogPolariteitOmgekeerd { get; set; }
+
     public override string ToString() => $"Blok {Nummer}" + (string.IsNullOrWhiteSpace(Omschrijving) ? "" : $" ({Omschrijving})");
 }
 

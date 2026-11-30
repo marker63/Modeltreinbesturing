@@ -4105,3 +4105,12 @@ Simulatie module 2: gelijk aan #419.
 - Hardwarelog 29-11 19:33: de navraag (elke 600 ms één melder) liep tot 19:35:08 en kwam daarna niet meer terug tot het afsluiten om 19:38:33. Oorzaak niet
   zeker te achterhalen uit het log. Opgelost als vangnet: een fout in de navraag zet de timer niet meer stil en komt één keer in het hardwarelog; na het
   vervangen begint de navraag opnieuw met de nieuwe melderlijst (met een regel in het log). Niet gecompileerd hier (WPF). Nog niet getest op de baan.
+
+## #458 Analoge locs (Marco 30-11 08:10 "Bouw maar de analoge loc versie, dus een loc moet in zijn instelling het vinkje krijgen analoog of digitaal")
+- Gebouwd volgens ANALOGE_LOCS_PLAN.md (zie daar "Gebouwd"): keuze Digitaal/Analoog in de locinstellingen, polariteit per blok in de bloksinstellingen,
+  vertaling in HardwareBeheerder/AnaloogSturing naar Dinamo-commando's "Snelheid analoog met polariteit" en "Functie analoog" (HFI-licht), ook in de
+  leesbare hardwarelog-vertaling en in de simulatie (alleen log). Bewaking van "nooit twee locs in één blok" in de hardwarelaag.
+- Test Analoog458Test (datagrammen volgens specificatie 3.2, omrekening 0..63, polariteit, geen analoog naar het blok van een DCC-loc, geen DCC naar het
+  blok van een analoge loc, stop, licht). Niet gecompileerd hier: TreinDialog, BlokEigenschappenDialog, MainWindow (WPF). Nog niet getest op de baan.
+- Op de baan testen: rijdt de loc bij lage stappen netjes (anders in DinamoConfig de PWM-frequentie aanpassen), ziet de melder de loc als hij stilstaat
+  (licht F0 aan = HFI), gaat hij goed over elke blokgrens (zo niet: polariteit van dat blok omdraaien).

@@ -204,6 +204,24 @@ public static class DinamoLogVertaler
                     CombineerToelichting(functieTekst, faultTekst), ruw);
             }
 
+            // BUG #458: analoge blokken: "Snelheid analoog met polariteit" (010001B)(bbbbbbb)(PSSSSSS)[(AAAAAAA)] en
+            // "Snelheid analoog" (010000B)(bbbbbbb)(1SSSSSS) / "Functie analoog" (010000B)(bbbbbbb)(00L0000)
+            if ((commandoBasis == 0x22 || commandoBasis == 0x20) && (data.Length == 3 || data.Length == 4))
+            {
+                int blokA = ((blokMsb << 7) | data[1]) + 1;
+                if (commandoBasis == 0x22 || (data[2] & 0x40) != 0)
+                {
+                    int snelheidA = data[2] & 0x3F;
+                    string pol = commandoBasis == 0x22 ? ((data[2] & 0x40) != 0 ? "positief" : "negatief") : "";
+                    return new VertaaldeRegel(tijdstip, richting, "Snelheid (analoog)", blokA.ToString(CultureInfo.InvariantCulture), "",
+                        snelheidA.ToString(CultureInfo.InvariantCulture), pol, "", "", "", "",
+                        CombineerToelichting($"Analoog blok: snelheid {snelheidA} van 63{(pol.Length > 0 ? ", polariteit " + pol : "")}" + (data.Length == 4 ? $", traagheid {data[3]}" : ""), faultTekst), ruw);
+                }
+                bool lichtA = (data[2] & 0x10) != 0;
+                return new VertaaldeRegel(tijdstip, richting, "Licht (analoog, HFI)", blokA.ToString(CultureInfo.InvariantCulture), "", "", "", "", "", "", "",
+                    CombineerToelichting($"HFI-licht {(lichtA ? "aan" : "uit")}", faultTekst), ruw);
+            }
+
             if (commandoBasis == 0x28 && (data.Length == 4 || data.Length == 5) && (data[2] & 0x40) != 0)
             {
                 // DCC Snelheid (28-staps): (010100B)(bbbbbbb)(1RSSSSS)(ddddddd)[(DDDDDDD)] -

@@ -29,6 +29,7 @@ public partial class BlokEigenschappenDialog : Window
         UitrolSecondenBox.Text = blok.UitrolSecondenOverride.ToString(System.Globalization.CultureInfo.InvariantCulture);
         LengteCmBox.Text = blok.LengteCm.ToString(System.Globalization.CultureInfo.InvariantCulture);
         VergrendeldBox.IsChecked = blok.Vergrendeld;
+        AnaloogPolariteitBox.IsChecked = blok.AnaloogPolariteitOmgekeerd;   // BUG #458
         VergrendelRedenBox.Text = blok.VergrendelReden ?? "";
 
         MagNietStoppenBox.IsChecked = blok.TeLangeTreinActie.HasFlag(TeLangeTreinActie.MagNietStoppen);
@@ -151,6 +152,7 @@ public partial class BlokEigenschappenDialog : Window
         _blok.UitrolSecondenOverride = uitrolSeconden;
         _blok.LengteCm = lengteCm;
         _blok.Vergrendeld = VergrendeldBox.IsChecked == true;
+        _blok.AnaloogPolariteitOmgekeerd = AnaloogPolariteitBox.IsChecked == true;   // BUG #458
         _blok.VergrendelReden = string.IsNullOrWhiteSpace(VergrendelRedenBox.Text) ? null : VergrendelRedenBox.Text.Trim();
         var actie = TeLangeTreinActie.GeenActie;
         if (MagNietStoppenBox.IsChecked == true) actie |= TeLangeTreinActie.MagNietStoppen;

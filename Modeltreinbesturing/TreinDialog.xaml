@@ -36,6 +36,13 @@
             </StackPanel>
             <CheckBox x:Name="RangerenBox" Content="Rangeer-modus (massasimulatie tijdelijk uit)" Margin="90,0,0,4"/>
             <CheckBox x:Name="OmgekeerdeRijrichtingBox" Content="Decoder is andersom geprogrammeerd (vooruit/achteruit omdraaien naar de hardware)" Margin="90,0,0,4"/>
+            <!-- BUG #458: analoog of digitaal -->
+            <StackPanel Orientation="Horizontal" Margin="90,0,0,4">
+                <RadioButton x:Name="DigitaalRadio" Content="Digitaal (DCC-decoder)" GroupName="LocSoort" IsChecked="True" Checked="LocSoort_Changed" Margin="0,0,12,0"/>
+                <RadioButton x:Name="AnaloogRadio" Content="Analoog (geen decoder)" GroupName="LocSoort" Checked="LocSoort_Changed"/>
+            </StackPanel>
+            <TextBlock x:Name="AnaloogUitleg" Margin="90,0,0,4" Foreground="DimGray" FontSize="10" TextWrapping="Wrap" Width="420" HorizontalAlignment="Left" Visibility="Collapsed"
+                       Text="Analoog: Dinamo voedt het blok van de loc en het blok waar hij in gaat met gelijkspanning (snelheid 0-63, polariteit = rijrichting). Het decoderadres is alleen een uniek nummer voor deze loc (niet gelijk aan een DCC-loc). Alleen met Dinamo. Licht (F0) = HFI-licht van het blok."/>
             <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                 <TextBlock Text="Eigen accel./rem:" Width="90" VerticalAlignment="Center"/>
                 <TextBox x:Name="AccelaratieBox" Width="50" Margin="0,0,4,0"/>

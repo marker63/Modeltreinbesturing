@@ -95,3 +95,16 @@ stilstand. Of de melders van Marco's TM44 dat oppikken moet op de baan getest wo
 - Of een DCC-loc in een stroomloos blok zijn instellingen behoudt (decoders doen dat normaal wel).
 - Hoe de analoge loc reageert op de kruiswissel en de overloopsets (zelfde wisselkennis, maar een
   analoge loc kan bij een blokscheiding op een wissel even stroom verliezen).
+
+## Gebouwd (BUG #458, 30-11, nog niet getest op de baan)
+- Locinstellingen: keuze **Digitaal (DCC-decoder)** of **Analoog (geen decoder)**. Bij analoog zijn de stappen altijd 63 en is het decoderadres alleen een
+  uniek nummer (het programma weigert een nummer dat een andere loc al heeft).
+- Bloksinstellingen: "Analoge locs: dit blok is andersom aangesloten (polariteit omdraaien)", standaard uit.
+- Hardwarelaag (Modeltreinbesturing.Hardware/AnaloogSturing.cs): elk snelheidscommando voor een analoge loc wordt vlak voor de hardware een analoog
+  blokcommando (Dinamo "Snelheid analoog met polariteit") voor precies dezelfde blokken die een DCC-loc zou krijgen (zijn blok en het gereserveerde blok).
+  Polariteit = rijrichting (met "decoder andersom" en de blokinstelling). Stop = snelheid 0 naar de blokken die hij voedde; bij het verbinden naar het blok
+  waar hij staat. F0 = HFI-licht van het blok; andere functies bestaan niet.
+- Regel "nooit twee locs in één blok": nooit analoge spanning naar een blok waar een andere loc staat, nooit een DCC-commando naar het blok van een analoge
+  loc (dat zou hem stilzetten); beide komen dan in het hardwarelog.
+- Nog niet gebouwd: polariteit per blok zelf leren (§4), Kickstart, de ijking van een analoge loc (§5), blokken achter de loc meteen stroomloos maken
+  (ze blijven op de laatste analoge snelheid tot er een DCC-loc komt of de analoge loc stopt).

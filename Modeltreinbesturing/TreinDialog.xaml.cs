@@ -173,6 +173,15 @@ public partial class TreinDialog : Window
         MetingStatusTekst.Text = $"Stap {stap} van '{trein.Omschrijving}' ingesteld op {kmPerUur:0.0} km/u.";
     }
 
+    /// <summary>BUG #458: bij een analoge loc zijn er geen decoderstappen te kiezen (altijd 63) en geen decoder om andersom te programmeren.</summary>
+    private void LocSoort_Changed(object sender, RoutedEventArgs e)
+    {
+        if (AnaloogRadio is null || DecoderStappenCombo is null) return;   // tijdens InitializeComponent
+        bool analoog = AnaloogRadio.IsChecked == true;
+        DecoderStappenCombo.IsEnabled = !analoog;
+        AnaloogUitleg.Visibility = analoog ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void TreinenLijst_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if (TreinenLijst.SelectedItem is not Trein trein) return;
@@ -184,6 +193,8 @@ public partial class TreinDialog : Window
             if (item.Content?.ToString() == trein.DecoderStappen.ToString()) { DecoderStappenCombo.SelectedItem = item; break; }
         RangerenBox.IsChecked = trein.Rangeren;
         OmgekeerdeRijrichtingBox.IsChecked = trein.OmgekeerdeRijrichting;
+        AnaloogRadio.IsChecked = trein.IsAnaloog; DigitaalRadio.IsChecked = !trein.IsAnaloog;   // BUG #458
+        LocSoort_Changed(this, new RoutedEventArgs());
         AccelaratieBox.Text = trein.AccelaratieVan0Naar50Seconden.ToString(CultureInfo.InvariantCulture);
         RemBox.Text = trein.RemVan50Naar0Seconden.ToString(CultureInfo.InvariantCulture);
         DraaischijfAfstandBox.Text = trein.DraaischijfAfstand.ToString(CultureInfo.InvariantCulture);
@@ -338,6 +349,13 @@ public partial class TreinDialog : Window
             MessageBox.Show(this, "Vul een geldige lengte in (een getal, 0 = geen controle).", "Modeltreinbesturing", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
+        // BUG #458: een analoge loc wordt aan zijn nummer herkend; dat nummer mag niet ook bij een andere loc horen (dan zou die ook analoog gestuurd worden)
+        if (int.TryParse(DecoderAdresBox.Text, out int nummer458) && _treinBeheerder.Treinen.FirstOrDefault(t => t != trein && t.DecoderAdres == nummer458) is { } dubbel458
+            && (AnaloogRadio.IsChecked == true || dubbel458.IsAnaloog))
+        {
+            MessageBox.Show(this, $"Nummer {nummer458} wordt al gebruikt door '{dubbel458.Omschrijving}'. Een analoge loc moet een eigen nummer hebben dat geen andere loc (ook geen DCC-loc) heeft.", "Modeltreinbesturing", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
 
         trein.Omschrijving = OmschrijvingBox.Text;
         trein.FotoPad = _huidigeFotoPad;
@@ -346,6 +364,8 @@ public partial class TreinDialog : Window
         trein.DecoderStappen = DecoderStappenCombo.SelectedItem is ComboBoxItem { Content: string stappenTekst } && int.TryParse(stappenTekst, out int stappen) ? stappen : 28;
         trein.Rangeren = RangerenBox.IsChecked == true;
         trein.OmgekeerdeRijrichting = OmgekeerdeRijrichtingBox.IsChecked == true;
+        trein.IsAnaloog = AnaloogRadio.IsChecked == true;   // BUG #458
+        if (trein.IsAnaloog) trein.DecoderStappen = 63;
         trein.AccelaratieVan0Naar50Seconden = double.TryParse(AccelaratieBox.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out double accel) ? accel : 0;
         trein.RemVan50Naar0Seconden = double.TryParse(RemBox.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out double rem) ? rem : 0;
         trein.DraaischijfAfstand = double.TryParse(DraaischijfAfstandBox.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out double draaischijf) ? draaischijf : 0;
@@ -390,7 +410,7 @@ public partial class TreinDialog : Window
     private record TreinExport(string Omschrijving, string? TreintypeOmschrijving, int DecoderAdres, int DecoderStappen,
         bool Rangeren, double DraaischijfAfstand, double Lengte, bool IsTreinstel,
         double AccelaratieVan0Naar50Seconden, double RemVan50Naar0Seconden,
-        List<LocFunctie> Functies, bool OmgekeerdeRijrichting = false);
+        List<LocFunctie> Functies, bool OmgekeerdeRijrichting = false, bool IsAnaloog = false);   // BUG #458
 
     /// <summary>Een leesbaar, administratief overzicht van het wagenpark - géén back-up-
     /// formaat zoals de .kctreinen-export hierboven (die is bedoeld om weer terug in te
@@ -442,7 +462,7 @@ public partial class TreinDialog : Window
         var export = _treinBeheerder.Treinen.Select(t => new TreinExport(
             t.Omschrijving, t.Treintype?.Omschrijving, t.DecoderAdres, t.DecoderStappen,
             t.Rangeren, t.DraaischijfAfstand, t.Lengte, t.IsTreinstel,
-            t.AccelaratieVan0Naar50Seconden, t.RemVan50Naar0Seconden, t.Functies, t.OmgekeerdeRijrichting)).ToList();
+            t.AccelaratieVan0Naar50Seconden, t.RemVan50Naar0Seconden, t.Functies, t.OmgekeerdeRijrichting, t.IsAnaloog)).ToList();
         try
         {
             System.IO.File.WriteAllText(dialoog.FileName, System.Text.Json.JsonSerializer.Serialize(export, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
@@ -496,7 +516,8 @@ public partial class TreinDialog : Window
                 AccelaratieVan0Naar50Seconden = item.AccelaratieVan0Naar50Seconden,
                 RemVan50Naar0Seconden = item.RemVan50Naar0Seconden,
                 Functies = item.Functies,
-                OmgekeerdeRijrichting = item.OmgekeerdeRijrichting
+                OmgekeerdeRijrichting = item.OmgekeerdeRijrichting,
+                IsAnaloog = item.IsAnaloog
             });
         }
         VulLijst();

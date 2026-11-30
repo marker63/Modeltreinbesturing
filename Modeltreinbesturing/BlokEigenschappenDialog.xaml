@@ -37,6 +37,10 @@
                 <TextBlock Text="Reden (optioneel):" Margin="0,0,0,4"/>
                 <TextBox x:Name="VergrendelRedenBox" Margin="0,0,0,16"/>
 
+                <!-- BUG #458 -->
+                <CheckBox x:Name="AnaloogPolariteitBox" Content="Analoge locs: dit blok is andersom aangesloten (polariteit omdraaien)" Margin="0,0,0,16"
+                          ToolTip="Alleen voor analoge locs. Stopt een analoge loc op de grens met dit blok, keert hij daar om of geeft hij daar kortsluiting, zet dit dan aan. DCC-locs merken hier niets van."/>
+
                 <TextBlock Text="Actie bij te lange trein (aan te vinken, onafhankelijk van elkaar):" Margin="0,0,0,4" TextWrapping="Wrap"/>
                 <CheckBox x:Name="MagNietStoppenBox" Content="Mag niet stoppen" Margin="0,0,0,2"/>
                 <CheckBox x:Name="VorigBlokLangerBezetBox" Content="Vorig blok langer bezet houden" Margin="0,0,0,2"/>
