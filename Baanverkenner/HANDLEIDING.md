@@ -104,6 +104,20 @@ Knop **Snelheden ijken…** onder 1. Verbinding. Per rijstap wordt de werkelijke
 - Het resultaat (km/u op schaal, vooruit, achteruit en gemiddeld; per sectie en met een controle per sectie) staat rechts en wordt automatisch bewaard in `%AppData%\Modeltreinbesturing\Ijking\snelheidsijking_loc<adres>.json` (voor Modeltreinbesturing, later) en als tekst.
 - Tijdens de ijking zijn de rijregelaar en het starten van een verkenning geblokkeerd.
 
+### Een analoge loc ijken (BUG #460, nieuw 30-11, nog niet getest op de baan)
+Kies bij **1. Loc** *Analoog (geen decoder)*. In plaats van het decoderadres vul je het **locnummer** in (het nummer uit de locinstellingen van
+Modeltreinbesturing). De rijstappen zijn dan altijd 1-63: dat is de analoge rijspanning die Dinamo op een blok zet (de polariteit is de rijrichting).
+- Alleen de blokken van het ijktraject krijgen analoge rijspanning, **allemaal tegelijk met dezelfde spanning en polariteit**. Zo rijdt de loc zonder
+  kortsluiting of schok over de blokscheidingen. Andere blokken worden niet aangeraakt. Is een blok van het traject andersom aangesloten, vul het dan in bij
+  *Blokken andersom* (meestal leeg; merk je het aan een kortsluiting op de scheiding, dan weet je welk blok).
+- Bij de start vraagt het programma of er **geen andere loc** op die blokken staat (nooit twee locs in één blok).
+- *Licht (HFI) aan* (standaard aan): dan loopt er ook stroom als de loc stilstaat, zodat de melder hem ziet.
+- Eerst zoekt het programma de **aanloopstap**: vanaf de kruipstap steeds 2 hoger tot de loc een melder verlaat of binnenrijdt (8 s per stap). Daarmee
+  kruipt hij verder. Automatisch meten begint dan bij de beginstap (standaard 24, stapgrootte 4), nooit lager dan de aanloopstap, gaat omlaag tot de
+  ondergrens of tot hij niet meer rijdt, en daarna omhoog tot 63. Een analoge loc rijdt warm anders dan koud: eerst even warmrijden, en liever 4 ritten per stap.
+- Na de ijking staan de blokken van het traject analoog op 0 (stil). Het eerste DCC-commando (verkenner of Modeltreinbesturing) zet een blok vanzelf weer op DCC.
+- De meetrit en de schatting van sectielengtes werken alleen met de ijking van een DCC-loc.
+
 ### Sectielengtes meten met de geijkte loc (BUG #455, nieuw 30-11, nog niet getest op de baan)
 Onderaan het ijkvenster. Nodig: een ijkresultaat van de loc in het adresveld (map Ijking) en, voor de meetrit, een bewaarde verkenning met module 2.
 - **Meetrit sectielengtes**: de loc rijdt alle bekende overgangen van de verkenning op één vaste lage stap (standaard 8; de stap moet in de ijking gemeten

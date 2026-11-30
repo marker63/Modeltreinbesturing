@@ -431,7 +431,13 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
 
     public void ZetSein(int adres, bool onveiligRood) { }
 
-    public void ZetLocSnelheid(int decoderAdres, int stap, bool vooruit, int blokNummer = 0, int stappen = 126) => InWachtrij(() =>
+    public void ZetLocSnelheid(int decoderAdres, int stap, bool vooruit, int blokNummer = 0, int stappen = 126)
+    {
+        if (AnaloogLoc) return;   // een analoge loc heeft geen decoder
+        RijIntern(decoderAdres, stap, vooruit, blokNummer);
+    }
+
+    private void RijIntern(int decoderAdres, int stap, bool vooruit, int blokNummer) => InWachtrij(() =>
     {
         if (decoderAdres != _locAdres) return;
         _gevoed459[blokNummer] = stap > 0;   // BUG #459: hoeveel blokken hebben nu rijstroom (ook blokken zonder loc)
@@ -451,6 +457,25 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
     });
 
     public void ZetFunctie(int decoderAdres, int functieNummer, bool aan, int blokNummer = 0) { }
+
+    // ---------------- Analoge loc (ijking van een analoge loc, Marco 30-11 09:47) ----------------
+    /// <summary>Test: de loc in de simulatie is een analoge loc. Dan rijdt hij op de analoge spanning van het blok (stap 0..63, polariteit = richting) en
+    /// reageert hij niet op DCC-commando's voor zijn adres. De snelheid volgt <see cref="SnelheidBijStap"/> met de analoge stap.</summary>
+    public bool AnaloogLoc { get; set; }
+    /// <summary>Test: blokken die andersom aangesloten zijn (positieve polariteit = achteruit).</summary>
+    public HashSet<int> AnaloogOmgekeerd { get; } = new();
+    /// <summary>Test: alle analoge commando's (blok, stap, polariteit) en de blokken waar HFI-licht aan ging.</summary>
+    public List<(int Blok, int Stap, bool Positief)> AnaloogCommandos { get; } = new();
+    public HashSet<int> AnaloogLichtAan { get; } = new();
+    public bool OndersteuntAnaloog => true;
+    public void ZetAnaloogSnelheid(int blokNummer, int snelheid, bool polariteitPositief, bool urgent = false)
+    {
+        lock (AnaloogCommandos) AnaloogCommandos.Add((blokNummer, snelheid, polariteitPositief));
+        if (!AnaloogLoc) return;
+        bool vooruit = polariteitPositief ^ AnaloogOmgekeerd.Contains(blokNummer);
+        RijIntern(_locAdres, snelheid, vooruit, blokNummer);
+    }
+    public void ZetAnaloogLicht(int blokNummer, bool aan) { lock (AnaloogLichtAan) { if (aan) AnaloogLichtAan.Add(blokNummer); else AnaloogLichtAan.Remove(blokNummer); } }
 
     public void Noodstop()
     {

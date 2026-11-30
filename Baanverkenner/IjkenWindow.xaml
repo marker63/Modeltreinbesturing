@@ -25,13 +25,28 @@
                             <RowDefinition/>
                             <RowDefinition/>
                             <RowDefinition/>
+                            <RowDefinition/>
+                            <RowDefinition/>
+                            <RowDefinition/>
+                            <RowDefinition/>
                         </Grid.RowDefinitions>
-                        <TextBlock Style="{StaticResource Label}" Text="Decoderadres"/>
-                        <TextBox x:Name="AdresBox" Grid.Column="1"/>
-                        <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Rijstappen decoder"/>
-                        <ComboBox x:Name="StappenCombo" Grid.Row="1" Grid.Column="1" SelectionChanged="StappenCombo_SelectionChanged"/>
-                        <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Schaal 1:"/>
-                        <TextBox x:Name="SchaalBox" Grid.Row="2" Grid.Column="1" ToolTip="H0 = 87, N = 160, TT = 120, 0 = 45"/>
+                        <!-- Analoge loc (Marco 30-11 09:47): keuze digitaal of analoog, zoals in de locinstellingen van Modeltreinbesturing -->
+                        <StackPanel Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,2,0,4">
+                            <RadioButton x:Name="DigitaalRadio" Content="Digitaal (DCC-decoder)" GroupName="LocSoort" IsChecked="True" Margin="0,0,12,0" Checked="LocSoort_Gewijzigd"/>
+                            <RadioButton x:Name="AnaloogRadio" Content="Analoog (geen decoder)" GroupName="LocSoort" Checked="LocSoort_Gewijzigd"/>
+                        </StackPanel>
+                        <TextBlock x:Name="AdresLabel" Grid.Row="1" Style="{StaticResource Label}" Text="Decoderadres"/>
+                        <TextBox x:Name="AdresBox" Grid.Row="1" Grid.Column="1"/>
+                        <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Rijstappen decoder"/>
+                        <ComboBox x:Name="StappenCombo" Grid.Row="2" Grid.Column="1" SelectionChanged="StappenCombo_SelectionChanged"/>
+                        <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Schaal 1:"/>
+                        <TextBox x:Name="SchaalBox" Grid.Row="3" Grid.Column="1" ToolTip="H0 = 87, N = 160, TT = 120, 0 = 45"/>
+                        <TextBlock x:Name="AnaloogOmgekeerdLabel" Grid.Row="4" Style="{StaticResource Label}" Text="Blokken andersom"/>
+                        <TextBox x:Name="AnaloogOmgekeerdBox" Grid.Row="4" Grid.Column="1" ToolTip="Alleen bij een analoge loc: blokken van het traject die andersom aangesloten zijn (dezelfde rijrichting = de andere polariteit), bijv. 11. Meestal leeg."/>
+                        <CheckBox x:Name="AnaloogLichtCheck" Grid.Row="5" Grid.ColumnSpan="2" IsChecked="True" Margin="0,2,0,2"
+                                  Content="Licht (HFI) aan op de blokken van het traject, zodat de melder de stilstaande loc ziet"/>
+                        <TextBlock x:Name="AnaloogUitleg" Grid.Row="6" Grid.ColumnSpan="2" Style="{StaticResource Uitleg}" TextWrapping="Wrap"
+                                   Text="Analoog: alleen de blokken van het ijktraject krijgen een analoge rijspanning (stap 1-63, polariteit = rijrichting), alle tegelijk met dezelfde spanning. Andere blokken worden niet aangeraakt. Er mag geen andere loc op de blokken van het ijktraject staan. Eerst wordt de stap gezocht waarbij de loc gaat rijden; de beginstap (standaard 24) mag daarom ruim zijn. Het nummer is het locnummer uit de locinstellingen van Modeltreinbesturing."/>
                     </Grid>
                 </GroupBox>
 

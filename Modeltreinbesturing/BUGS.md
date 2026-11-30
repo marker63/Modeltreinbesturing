@@ -4135,3 +4135,14 @@ Simulatie module 2: gelijk aan #419.
     de baan bestaan nooit door; de ruis-meting MARCO2_RUIS testte 268 dus nooit. Ook dat is opgelost.
   - Bijgesteld na de regressiemeting (start 17 was 30 min langzamer): niet parkeren zolang een nieuwe melder op bevestiging wacht, en een kortsluiting
     in die tijd betekent dat de loc echt op de grens stond (melder telt mee). Daarna start 17 weer 90/108/88 min.
+
+## #460 Een analoge loc ijken (Marco 30-11 09:47 "Ik zie niet hoe ik aan kan geven dat ik een Analoge loc wil ijken, waar heb je dat verstopt?")
+- Bij #458 was alleen het rijden gebouwd, de ijking niet (stond in ANALOGE_LOCS_PLAN.md onder "nog niet gebouwd", maar dat had bij de levering duidelijk
+  gezegd moeten worden).
+- Gebouwd: Snelheidsijking met IjkInstellingen.Analoog (stappen 1..63; alle blokken van het traject tegelijk dezelfde analoge spanning en polariteit, blokken
+  andersom instelbaar, HFI-licht aan tijdens de ijking), eerst de aanloopstap zoeken (vanaf de kruipstap +2 per 8 s), de loc zoeken met steeds 4 hoger,
+  beginnen nooit onder de aanloopstap, parkeren op de kruipstap. IjkResultaat.Analoog/AanloopStap, verslag "Analoge loc". IjkenWindow: keuze
+  Digitaal/Analoog, locnummer, blokken andersom, licht, bevestiging "geen andere loc op deze blokken"; meetrit/schatting sectielengtes alleen met een DCC-ijking.
+- Simulatie: SimulatieBaan.AnaloogLoc (rijdt op ZetAnaloogSnelheid, negeert DCC), AnaloogOmgekeerd. Test AnaloogIjkTest (aanloop, stappen tot 63 binnen 6%,
+  alleen de trajectblokken, polariteit blok 11 omgekeerd, nooit tegen het stootjuk, licht weer uit).
+- Niet gecompileerd hier: IjkenWindow (WPF). Nog niet getest op de baan.

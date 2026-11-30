@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Modeltreinbesturing.Hardware;
@@ -70,6 +70,21 @@ public sealed class IjkInstellingen
     /// <summary>Langer dan dit over één sectie = de loc rijdt niet (meer).</summary>
     public int MaxSecondenPerSectie { get; set; } = 60;
 
+    // ---------------- Analoge loc (Marco 30-11 09:47: "ik zie niet hoe ik aan kan geven dat ik een analoge loc wil ijken") ----------------
+    /// <summary>WAT: een analoge loc (geen decoder) ijken. Dan krijgen de blokken van het ijktraject een analoge rijspanning (Dinamo: snelheid 0..63 met
+    /// polariteit = rijrichting) in plaats van een DCC-commando voor een decoderadres; de stappen zijn dan 1..63.</summary>
+    public bool Analoog { get; set; }
+    /// <summary>Analoog: blokken van het traject die andersom aangesloten zijn (zelfde rijrichting = de andere polariteit), bijv. "11". Leeg = geen.</summary>
+    public string AnaloogOmgekeerdeBlokken { get; set; } = "";
+    /// <summary>Analoog: HFI-licht aan op de blokken van het traject, zodat er ook stroom loopt (en de melder de loc ziet) als hij stilstaat.</summary>
+    public bool AnaloogLicht { get; set; } = true;
+    /// <summary>Analoog: eerst de aanloopstap zoeken (de laagste stap waarbij de loc echt rijdt) en daarmee kruipen. WAAROM: een analoge loc begint vaak pas
+    /// bij stap 10 tot 20 te rijden; met de gewone kruipstap 5 zou hij blijven staan.</summary>
+    public bool AanloopZoeken { get; set; } = true;
+
+    /// <summary>De blokken uit <see cref="AnaloogOmgekeerdeBlokken"/>.</summary>
+    public HashSet<int> OmgekeerdeBlokken() => new VerkenInstellingen { DinamoBlokken = AnaloogOmgekeerdeBlokken ?? "" }.DinamoBlokLijst().ToHashSet();
+
     /// <summary>Ontleedt <see cref="Stappen"/> ("14-28,2-13") tot een lijst in de opgegeven volgorde; een bereik van hoog naar laag ("13-2") telt af.</summary>
     public List<int> StapLijst(int maxStap)
     {
@@ -107,6 +122,7 @@ public sealed class IjkInstellingen
         else if (StapLijst(maxStap).Count == 0) return $"Geef de te meten rijstappen op (1 t/m {maxStap}), bijv. 14-{maxStap}.";
         if (Kruipstap < 1 || Kruipstap > maxStap) return $"De kruipstap moet tussen 1 en {maxStap} liggen.";
         if (RittenPerStap < 1 || RittenPerStap > 10) return "Ritten per stap: 1 t/m 10.";
+        if (Analoog && Secties.Any(s => s.Blok <= 0)) return "Bij een analoge loc moet bij elke sectie het Dinamo-blok ingevuld zijn: alleen die blokken krijgen de analoge rijspanning.";
         return null;
     }
 
@@ -194,6 +210,10 @@ public sealed class IjkResultaat
 {
     public int LocAdres { get; set; }
     public int LocStappen { get; set; }
+    /// <summary>Analoge loc (geen decoder): de stappen zijn de analoge snelheid 1..63 op de blokken (Dinamo).</summary>
+    public bool Analoog { get; set; }
+    /// <summary>Analoog: de laagste stap waarbij de loc ging rijden (0 = niet gezocht).</summary>
+    public int AanloopStap { get; set; }
     public int Schaal { get; set; } = 87;
     public DateTime Datum { get; set; }
     public List<IjkSectie> Traject { get; set; } = new();
@@ -215,7 +235,9 @@ public sealed class IjkResultaat
         double? K(double? cmPerS) => cmPerS * Schaal * 0.036;
         var sb = new StringBuilder();
         sb.AppendLine("SNELHEIDSIJKING");
-        sb.AppendLine($"Loc {LocAdres} ({LocStappen} rijstappen), schaal 1:{Schaal}, {Datum:dd-MM-yyyy HH:mm}{(Afgebroken ? " - AFGEBROKEN" : "")}");
+        sb.AppendLine(Analoog
+            ? $"Analoge loc {LocAdres} (geen decoder, analoge snelheid 1-63 op de blokken{(AanloopStap > 0 ? $", rijdt vanaf stap {AanloopStap}" : "")}), schaal 1:{Schaal}, {Datum:dd-MM-yyyy HH:mm}{(Afgebroken ? " - AFGEBROKEN" : "")}"
+            : $"Loc {LocAdres} ({LocStappen} rijstappen), schaal 1:{Schaal}, {Datum:dd-MM-yyyy HH:mm}{(Afgebroken ? " - AFGEBROKEN" : "")}");
         sb.AppendLine($"Ijktraject: {string.Join(" - ", Traject.Select(s => $"{s.Melder} ({G(s.LengteCm, "0")} cm)"))}");
         sb.AppendLine();
         sb.AppendLine($"Snelheden in km/u op schaal 1:{Schaal}.");
@@ -383,6 +405,11 @@ public sealed class Snelheidsijking
     private int _vrijGezien;    // een melder van het traject werd vrij: de loc heeft een sectie verlaten
     private double? _kruipCmPerS;
     private int _stopPositie;   // index in rijvolgorde waarbij het stopcommando gaat (n-2 = voorlaatste)
+    // Analoge loc: alle blokken van het traject, de omgekeerd aangesloten blokken, en de stap waarmee gekropen wordt (bij analoog zelf gezocht).
+    private readonly bool _analoog;
+    private readonly List<int> _trajectBlokken;
+    private readonly HashSet<int> _omgekeerd;
+    private int _kruip;
 
     /// <summary>Tussenstand voor het scherm (na elke rit).</summary>
     public event Action<IjkResultaat>? Bijgewerkt;
@@ -391,11 +418,15 @@ public sealed class Snelheidsijking
     public Snelheidsijking(IHardwareInterface hw, IKlok klok, VerkenLog log, int locAdres, int locStappen, IjkInstellingen ins)
     {
         _hw = hw; _klok = klok; _log = log; _ins = ins;
-        _locAdres = locAdres; _locStappen = locStappen is 14 or 28 or 126 ? locStappen : 28;
+        _analoog = ins.Analoog;
+        _locAdres = locAdres; _locStappen = _analoog ? 63 : locStappen is 14 or 28 or 126 ? locStappen : 28;
         _s = ins.Secties.ToList();
+        _trajectBlokken = _s.Select(x => x.Blok).Where(b => b > 0).Distinct().ToList();
+        _omgekeerd = ins.OmgekeerdeBlokken();
+        _kruip = ins.Kruipstap;
         _index = _s.Select((x, i) => (x.Melder, i)).ToDictionary(x => x.Melder, x => x.i);
         _stopPositie = _s.Count - 2;
-        Resultaat = new IjkResultaat { LocAdres = locAdres, LocStappen = _locStappen, Schaal = ins.Schaal, Datum = klok.Nu, Traject = _s.Select(x => new IjkSectie { Melder = x.Melder, Blok = x.Blok, LengteCm = x.LengteCm }).ToList() };
+        Resultaat = new IjkResultaat { LocAdres = locAdres, LocStappen = _locStappen, Analoog = _analoog, Schaal = ins.Schaal, Datum = klok.Nu, Traject = _s.Select(x => new IjkSectie { Melder = x.Melder, Blok = x.Blok, LengteCm = x.LengteCm }).ToList() };
     }
 
     private void OpMelder(int m, bool bezet)
@@ -418,14 +449,25 @@ public sealed class Snelheidsijking
     {
         var fout = _ins.Controleer(_locStappen);
         if (fout is not null) throw new InvalidOperationException(fout);
+        if (_analoog && !_hw.OndersteuntAnaloog) throw new InvalidOperationException("Deze centrale kan geen analoge rijspanning op een blok zetten (alleen Dinamo). Een analoge loc ijken kan hier niet.");
         _hw.BezetmeldingGewijzigd += OpMelder;
         _hw.KortsluitingStatusGewijzigd += OpKortsluiting;
         try
         {
             _log.Stap($"Snelheidsijking loc {_locAdres}: traject {string.Join(" - ", _s.Select(x => x.Melder))}, " +
                 (_ins.Automatisch ? $"vanaf stap {_ins.BeginStap} omlaag tot {_ins.MinKmh:0} km/u op schaal, daarna omhoog tot stap {_locStappen}" : $"stappen {string.Join(",", _ins.StapLijst(_locStappen))}") + $", schaal 1:{_ins.Schaal}.");
+            if (_analoog)
+            {
+                // WAT: licht (HFI) aan op de blokken van het traject. WAAROM: een stilstaande analoge loc trekt anders geen stroom en de melder ziet hem niet.
+                _log.Stap($"Analoge loc: alleen de blokken van het ijktraject ({string.Join(", ", _trajectBlokken)}) krijgen analoge rijspanning, alle tegelijk met dezelfde " +
+                          $"spanning{(_omgekeerd.Count > 0 ? $" (blok {string.Join(", ", _omgekeerd)} met omgekeerde polariteit)" : "")}; andere blokken worden niet aangeraakt (nog niet getest op de baan).");
+                if (_ins.AnaloogLicht) foreach (var b in _trajectBlokken) _hw.ZetAnaloogLicht(b, true);
+                Rij(0, true, urgent: true);   // eerst alles analoog op 0 (stil), zodat de loc niet op het DCC-signaal staat te brommen
+                await _klok.Wacht(TimeSpan.FromSeconds(0.5), token);
+            }
             await ZoekLoc(token);
             if (Plek() is null) throw new InvalidOperationException($"De loc is niet gevonden op het ijktraject: hij reed bij geen van de blokken {string.Join(", ", _s.Select(x => x.Blok).Where(b => b > 0).Distinct())} een van de melders {string.Join(", ", _s.Select(x => x.Melder))} in. Staat de loc op het ijktraject, en klopt het decoderadres?");
+            if (_analoog && _ins.AanloopZoeken) await ZoekAanloop(token);
             // WAT: eerst naar het begin van het traject (achteruit), daar meten we ook de kruipsnelheid.
             await Parkeer(vooruit: false, token);
             bool vooruit = true;
@@ -468,6 +510,8 @@ public sealed class Snelheidsijking
             else
             {
                 int d = Math.Max(1, _ins.StapGrootte), begin = Math.Clamp(_ins.BeginStap, 1, _locStappen);
+                // analoog: niet onder de aanloopstap beginnen (daar rijdt de loc niet)
+                if (_analoog && Resultaat.AanloopStap > begin) begin = Math.Min(_locStappen, Resultaat.AanloopStap);
                 bool gestopt = false;
                 // omlaag: tot de loc op schaal MinKmh of langzamer rijdt, of niet meer rijdt
                 for (int stap = begin; stap >= 1; stap -= d)
@@ -497,6 +541,8 @@ public sealed class Snelheidsijking
         finally
         {
             StopAlles(urgent: true);
+            // Analoog: de blokken blijven analoog op 0 staan (stil); het eerste DCC-commando (verkenner, Modeltreinbesturing) zet ze vanzelf terug op DCC.
+            if (_analoog && _ins.AnaloogLicht) try { foreach (var b in _trajectBlokken) _hw.ZetAnaloogLicht(b, false); } catch { }
             _hw.BezetmeldingGewijzigd -= OpMelder;
             _hw.KortsluitingStatusGewijzigd -= OpKortsluiting;
             Bijgewerkt?.Invoke(Resultaat);
@@ -529,7 +575,7 @@ public sealed class Snelheidsijking
         {
             int n0 = Binnen(), v0 = _vrijGezien;
             _laatsteVooruit = vooruit;
-            Rij(_ins.Kruipstap, vooruit);
+            Rij(_kruip, vooruit);
             var b = await WachtOpBinnen(n0, TimeSpan.FromSeconds(sec), token);
             if (b is null && _vrijGezien > v0 && !_kortsluiting)
             {
@@ -547,11 +593,55 @@ public sealed class Snelheidsijking
                 return;
             }
             vooruit = !vooruit;
+            // WAT (analoog): bij elke heen-en-weer de stap 4 hoger. WAAROM: de aanloopstap van een analoge loc is nog onbekend; op een te lage stap rijdt hij niet.
+            if (_analoog && vooruit) _kruip = Math.Min(40, _kruip + 4);
         }
         // WAT: helemaal geen melding van de centrale (ook niet op de standvragen): dan ligt het waarschijnlijk niet aan de plek van de loc.
         if (_meldingen == 0)
             throw new InvalidOperationException("De centrale gaf tijdens het zoeken geen enkele meldermelding (ook geen antwoord op de standvraag van de melders). " +
                 "Kijk of de melders werken (bijv. in het hoofdscherm of de hardwarelog), zet eventueel de Dinamo even uit en aan, en probeer het opnieuw.");
+    }
+
+    /// <summary>
+    /// WAT (analoge loc): zoekt de laagste stap waarbij de loc echt rijdt. Begint bij de kruipstap en gaat steeds 2 hoger; per stap rijdt de loc tot
+    /// 8 s (of tot hij een melder verlaat of binnenrijdt), van het dichtstbijzijnde eind van het traject af. De gevonden stap + 2 wordt de kruipstap.
+    /// WAAROM: een analoge loc begint pas bij een bepaalde spanning te rijden (vaak stap 10-20 van 63), en dat verschilt per loc en per dag (warmte).
+    /// Met een te lage kruipstap blijft hij staan; met een te hoge rijdt hij te hard het stootjuk in.
+    /// </summary>
+    private async Task ZoekAanloop(CancellationToken token)
+    {
+        int plek = Plek() ?? 0;
+        bool vooruit = plek < _s.Count / 2;   // weg van het dichtstbijzijnde eind
+        int start = Math.Max(1, Math.Min(_ins.Kruipstap, _kruip));
+        _log.Stap($"Analoge loc: aanloopstap zoeken vanaf stap {start} ({(vooruit ? "vooruit" : "achteruit")}).");
+        for (int stap = start; stap <= 40; stap += 2)
+        {
+            token.ThrowIfCancellationRequested();
+            int n0 = Binnen(), v0 = _vrijGezien;
+            _laatsteVooruit = vooruit;
+            Rij(stap, vooruit);
+            var eind = _klok.Nu + TimeSpan.FromSeconds(8);
+            bool reed = false;
+            while (_klok.Nu < eind && !_kortsluiting)
+            {
+                await _klok.Wacht(TimeSpan.FromMilliseconds(100), token);
+                if (Binnen() > n0 || _vrijGezien > v0) { reed = true; break; }
+            }
+            Rij(0, vooruit, urgent: true);
+            if (_kortsluiting) throw new InvalidOperationException($"Kortsluiting bij het zoeken van de aanloopstap (stap {stap}). Is een blok van het traject andersom aangesloten? Vul het dan in bij 'blokken andersom'.");
+            if (reed)
+            {
+                Resultaat.AanloopStap = stap;
+                _kruip = Math.Min(63, stap + 2);
+                _log.Vondst($"Analoge loc rijdt vanaf stap {stap}; kruipen gaat op stap {_kruip} (nog niet getest op de baan).");
+                Resultaat.Opmerkingen.Add($"Analoge loc: kwam in beweging bij stap {stap} (steeds 2 hoger geprobeerd, 8 s per stap; de echte aanloop kan iets lager liggen, zie de meting omlaag); gekropen op stap {_kruip}.");
+                if (_ins.Automatisch && _ins.BeginStap < stap)
+                    Resultaat.Opmerkingen.Add($"De beginstap ({_ins.BeginStap}) is lager dan de aanloopstap: er wordt bij stap {stap} begonnen.");
+                await WachtTotStil(TimeSpan.FromSeconds(1.5), TimeSpan.FromSeconds(8), token);
+                return;
+            }
+        }
+        throw new InvalidOperationException("De analoge loc reed tot en met stap 40 niet weg. Staat de loc op het ijktraject, zijn de blokken goed ingevuld, en krijgt de loc stroom (wielen en sleepcontacten schoon)?");
     }
 
     private IjkStap Samenvatten(int stap, List<IjkRit> ritten)
@@ -608,6 +698,15 @@ public sealed class Snelheidsijking
     {
         _huidigeStap = stap; _huidigVooruit = vooruit;
         if (stap == 0) _remplan.Clear();
+        if (_analoog)
+        {
+            // WAT: analoge loc: alle blokken van het traject dezelfde analoge snelheid; polariteit = rijrichting (andersom voor een omgekeerd aangesloten blok).
+            // WAAROM: zo hebben twee buurblokken altijd precies dezelfde spanning en polariteit; de loc rijdt over de blokscheiding zonder kortsluiting of
+            // schok (zelfde idee als de Dinamo-koppeling uit ANALOGE_LOCS_PLAN.md §2). Blokken buiten het traject worden nooit analoog gemaakt, dus een
+            // DCC-loc daar merkt er niets van.
+            foreach (var b in _trajectBlokken) _hw.ZetAnaloogSnelheid(b, Math.Clamp(stap, 0, 63), vooruit ^ _omgekeerd.Contains(b), urgent);
+            return;
+        }
         if (!_hw.LocCommandoVereistBlok)
         {
             if (urgent) _hw.ZetLocSnelheidUrgent(_locAdres, stap, vooruit, 0, _locStappen); else _hw.ZetLocSnelheid(_locAdres, stap, vooruit, 0, _locStappen);
@@ -663,7 +762,8 @@ public sealed class Snelheidsijking
     private const double RemDeel = 0.75;
 
     /// <summary>De stap waarmee de loc het laatste stuk naar het stootjuk rijdt: de beginstap (standaard 6), en nooit hoger dan de kruipstap.</summary>
-    private int ParkeerStap => Math.Max(1, Math.Min(_ins.Kruipstap, _ins.BeginStap));
+    /// <summary>(Analoog: altijd de kruipstap, want lager dan de aanloopstap blijft een analoge loc staan.)</summary>
+    private int ParkeerStap => _analoog ? Math.Max(1, _kruip) : Math.Max(1, Math.Min(_kruip, _ins.BeginStap));
 
     /// <summary>WAT: de verwachte snelheid (cm/s) bij rijstap <paramref name="stap"/>, uit wat al gemeten is: de afgeronde stappen, de kruipsnelheid en
     /// (<paramref name="nuStap"/>, <paramref name="nuCmPerS"/>) de snelheid in deze rit. Tussen twee gemeten stappen rechtlijnig; daarbuiten evenredig met de stap.
@@ -672,7 +772,7 @@ public sealed class Snelheidsijking
     {
         var punten = new SortedDictionary<int, double>();
         foreach (var st in Resultaat.Stappen) if (st.Gemiddeld is double g && g > 0) punten[st.Stap] = g;
-        if (_kruipCmPerS is double k && k > 0) punten.TryAdd(_ins.Kruipstap, k);
+        if (_kruipCmPerS is double k && k > 0) punten.TryAdd(_kruip, k);
         if (nuCmPerS is double v && v > 0) punten[nuStap] = v;
         if (punten.Count == 0) return 0;
         if (punten.TryGetValue(stap, out var p)) return p;
@@ -694,7 +794,7 @@ public sealed class Snelheidsijking
         double vDoel = VerwachteSnelheid(doel, van, nuCmPerS);
         double d = RemDeel * afstandCm;
         // WAT: elk rijcommando gaat naar de 2 dichtstbijzijnde blokken = 2 berichten van 0,2 s; vaker dan elke 0,4 s versturen heeft geen zin.
-        double minInterval = _hw.LocCommandoVereistBlok ? 0.4 : 0.2;
+        double minInterval = _analoog ? Math.Max(0.4, 0.2 * _trajectBlokken.Count) : _hw.LocCommandoVereistBlok ? 0.4 : 0.2;
         if (vNu <= 0 || vDoel <= 0 || vDoel >= vNu || d <= 0)
         {
             // geen bruikbare snelheden: in een paar gelijke stukken terug, verdeeld over 2 s
@@ -852,7 +952,7 @@ public sealed class Snelheidsijking
         }
         await WachtTotStil(TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(30), token);
         // kruipsnelheid onthouden als dit de kruipstap was
-        if (stap == _ins.Kruipstap && rit.CmPerSeconde is double kv) _kruipCmPerS = kv;
+        if (stap == _kruip && rit.CmPerSeconde is double kv) _kruipCmPerS = kv;
         return rit;
     }
 
@@ -868,12 +968,12 @@ public sealed class Snelheidsijking
         _log.Rijden($"Naar het {(vooruit ? "vooruit" : "achteruit")}-eind van het traject kruipen (melder {volg[eind]}).");
         _laatsteVooruit = vooruit;
         int n0 = Binnen();
-        Rij(_ins.Kruipstap, vooruit);
+        Rij(_kruip, vooruit);
         DateTime? vorigeTijd = null; int vorigePos = -1;
         while (true)
         {
             var b = await WachtOpBinnen(n0, MaxTijdOver(vorigePos >= 0 ? volg[vorigePos] : volg[Math.Max(0, pos)]) * 2, token);
-            if (b is null) { Rij(0, vooruit, urgent: true); throw new InvalidOperationException(_kortsluiting ? "Kortsluiting tijdens het kruipen naar het eind van het ijktraject." : $"De loc bereikte melder {volg[eind]} niet op de kruipstap {_ins.Kruipstap}. Staat de loc goed, en rijdt hij op deze stap?"); }
+            if (b is null) { Rij(0, vooruit, urgent: true); throw new InvalidOperationException(_kortsluiting ? "Kortsluiting tijdens het kruipen naar het eind van het ijktraject." : $"De loc bereikte melder {volg[eind]} niet op de kruipstap {_kruip}. Staat de loc goed, en rijdt hij op deze stap?"); }
             n0++;
             int bp = volg.IndexOf(b.Value.Melder);
             if (bp < 0) continue;
@@ -885,7 +985,7 @@ public sealed class Snelheidsijking
             vorigeTijd = b.Value.Tijd; vorigePos = bp;
             // Marco 29-11 11:25: in de voorlaatste sectie langzaam afremmen, in de laatste sectie direct stoppen (niet meer doorkruipen naar het stootjuk).
             if (bp >= eind) break;
-            if (bp == eind - 1) { Rij(_huidigeStap, vooruit, dichtbij: true); StartAfremmen(ParkeerStap, Sectie(volg[bp]).LengteCm, _huidigeStap == _ins.Kruipstap ? _kruipCmPerS : null); }
+            if (bp == eind - 1) { Rij(_huidigeStap, vooruit, dichtbij: true); StartAfremmen(ParkeerStap, Sectie(volg[bp]).LengteCm, _huidigeStap == _kruip ? _kruipCmPerS : null); }
             else Rij(_huidigeStap, vooruit, dichtbij: true);
         }
         Rij(0, vooruit, urgent: true);

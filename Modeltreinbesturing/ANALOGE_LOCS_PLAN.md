@@ -106,5 +106,12 @@ stilstand. Of de melders van Marco's TM44 dat oppikken moet op de baan getest wo
   waar hij staat. F0 = HFI-licht van het blok; andere functies bestaan niet.
 - Regel "nooit twee locs in één blok": nooit analoge spanning naar een blok waar een andere loc staat, nooit een DCC-commando naar het blok van een analoge
   loc (dat zou hem stilzetten); beide komen dan in het hardwarelog.
-- Nog niet gebouwd: polariteit per blok zelf leren (§4), Kickstart, de ijking van een analoge loc (§5), blokken achter de loc meteen stroomloos maken
+- Nog niet gebouwd: polariteit per blok zelf leren (§4), Kickstart, blokken achter de loc meteen stroomloos maken
   (ze blijven op de laatste analoge snelheid tot er een DCC-loc komt of de analoge loc stopt).
+
+## Gebouwd (BUG #460, 30-11, nog niet getest op de baan): een analoge loc ijken
+- Baanverkenner, *Snelheden ijken*: keuze Digitaal/Analoog. Analoog: alle blokken van het ijktraject krijgen tegelijk dezelfde analoge snelheid (1..63) en
+  polariteit (in plaats van de Dinamo-link uit §2: zelfde effect, en de blokken buiten het traject worden nooit aangeraakt). Blokken andersom en HFI-licht
+  instelbaar. Eerst de aanloopstap zoeken (§5), daarna de gewone ijking (meten, remplan, sectiecontrole). Bevestiging dat er geen andere loc op het traject staat.
+- Afwijkend van §5: de DCC-loc wordt niet automatisch stroomloos gemaakt (het Power-off-datagram is nog niet gebouwd); de veiligheid komt van "alleen de
+  blokken van het traject" plus de bevestiging bij de start.

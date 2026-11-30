@@ -60,7 +60,26 @@ public partial class IjkenWindow : Window
         Automatisch_Gewijzigd(this, new RoutedEventArgs());
         RittenBox.Text = ins.RittenPerStap.ToString();
         KruipBox.Text = ins.Kruipstap.ToString();
+        AnaloogOmgekeerdBox.Text = ins.AnaloogOmgekeerdeBlokken ?? "";
+        AnaloogLichtCheck.IsChecked = ins.AnaloogLicht;
+        if (ins.Analoog) AnaloogRadio.IsChecked = true; else DigitaalRadio.IsChecked = true;
+        LocSoort_Gewijzigd(this, new RoutedEventArgs());
         foreach (var s in ins.Secties) _secties.Add(s);
+    }
+
+    /// <summary>WAT: analoge loc gekozen of niet. Bij analoog: geen decoderstappen (altijd 1-63), het adres is het locnummer, en de analoge instellingen
+    /// zijn te zien. Staat de beginstap nog op een DCC-standaard, dan wordt die 24 en de stapgrootte 4 (een analoge loc rijdt pas vanaf stap 10-20).</summary>
+    private void LocSoort_Gewijzigd(object sender, RoutedEventArgs e)
+    {
+        if (AnaloogOmgekeerdBox is null || StappenCombo is null || BeginStapBox is null) return;   // tijdens het opbouwen van het venster
+        bool analoog = AnaloogRadio.IsChecked == true;
+        StappenCombo.IsEnabled = !analoog;
+        AdresLabel.Text = analoog ? "Locnummer" : "Decoderadres";
+        var zicht = analoog ? Visibility.Visible : Visibility.Collapsed;
+        AnaloogOmgekeerdBox.Visibility = zicht; AnaloogOmgekeerdLabel.Visibility = zicht; AnaloogLichtCheck.Visibility = zicht; AnaloogUitleg.Visibility = zicht;
+        if (analoog && BeginStapBox.Text is "6" or "27" or "3" or "") { BeginStapBox.Text = "24"; StapGrootteBox.Text = "4"; }
+        if (!analoog && BeginStapBox.Text == "24" && StapGrootteBox.Text == "4") StappenCombo_SelectionChanged(this, null!);
+        if (analoog && MeetStappenBox.Text is "14-28" or "63-126" or "7-14" or "") MeetStappenBox.Text = "16-63";
     }
 
     /// <summary>WAT: standaard vanaf de middelste rijstap steeds sneller (28 stappen: 14-28; 126 stappen: 63-126; 14 stappen: 7-14).</summary>
@@ -78,7 +97,7 @@ public partial class IjkenWindow : Window
     private void StappenCombo_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         // Beginstap en stapgrootte meeschalen met het aantal rijstappen (28: stap 6 per 1; 126: stap 27 per 4; 14: stap 3 per 1), als de standaard nog staat.
-        if (StappenCombo.SelectedItem is int st0 && BeginStapBox is not null && BeginStapBox.Text is "6" or "27" or "3" or "")
+        if (StappenCombo.SelectedItem is int st0 && BeginStapBox is not null && BeginStapBox.Text is "6" or "27" or "3" or "24" or "")
         {
             BeginStapBox.Text = st0 switch { 126 => "27", 14 => "3", _ => "6" };
             StapGrootteBox.Text = st0 == 126 ? "4" : "1";
@@ -121,6 +140,9 @@ public partial class IjkenWindow : Window
             StapGrootte = Geheel(StapGrootteBox.Text, "Stapgrootte", 1, 126),
             RittenPerStap = Geheel(RittenBox.Text, "Ritten per stap", 1, 10),
             Kruipstap = Geheel(KruipBox.Text, "Kruipstap", 1, 126),
+            Analoog = AnaloogRadio.IsChecked == true,
+            AnaloogOmgekeerdeBlokken = AnaloogOmgekeerdBox.Text.Trim(),
+            AnaloogLicht = AnaloogLichtCheck.IsChecked == true,
             Secties = _secties.Where(s => s.Melder > 0).Select(s => new IjkSectie { Melder = s.Melder, Blok = s.Blok, LengteCm = s.LengteCm }).ToList()
         };
     }
@@ -167,14 +189,23 @@ public partial class IjkenWindow : Window
         try
         {
             ins = LeesInstellingen();
-            adres = Geheel(AdresBox.Text, "Decoderadres", 1, 10239);
-            stappen = StappenCombo.SelectedItem is int st ? st : 28;
+            adres = Geheel(AdresBox.Text, ins.Analoog ? "Locnummer" : "Decoderadres", 1, 10239);
+            stappen = ins.Analoog ? 63 : StappenCombo.SelectedItem is int st ? st : 28;
+            if (ins.Analoog && !hw.OndersteuntAnaloog) throw new FormatException("Deze centrale kan geen analoge rijspanning op een blok zetten (alleen Dinamo).");
             if (ins.Kruipstap > stappen) throw new FormatException($"De kruipstap is hoger dan het aantal rijstappen ({stappen}).");
             if (ins.Controleer(stappen) is string fout) throw new FormatException(fout);
             if (hw.LocCommandoVereistBlok && ins.Secties.Any(s => s.Blok <= 0)) throw new FormatException("Vul bij elke sectie het Dinamo-blok in (of gebruik 'Secties ophalen uit de baankaart').");
         }
         catch (FormatException ex) { MessageBox.Show(this, ex.Message, "Invoer", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
         BewaarInvoer(ins);
+        // WAT (analoog): bevestigen dat er geen andere loc op het traject staat. WAAROM (Marco 29-11 18:32): in één blok nooit twee locs; een DCC-loc op een blok
+        // met analoge spanning zou gaan rijden of brommen. De Baanverkenner weet niet waar andere locs staan.
+        if (ins.Analoog)
+        {
+            var blokken = ins.Secties.Select(x => x.Blok).Where(b => b > 0).Distinct().OrderBy(b => b);
+            if (MessageBox.Show(this, $"De blokken {string.Join(", ", blokken)} krijgen analoge rijspanning.{Environment.NewLine}{Environment.NewLine}Staat de analoge loc op het ijktraject, en staat er GEEN andere loc (ook geen DCC-loc) op deze blokken?",
+                    "Analoge loc ijken", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        }
 
         var klok = _maakKlok();
         var log = new VerkenLog(klok);
@@ -241,6 +272,7 @@ public partial class IjkenWindow : Window
         if (_verkenningBezig()) { MessageBox.Show(this, "Er loopt een verkenning of controle. Stop die eerst.", "Verkenning bezig", MessageBoxButton.OK, MessageBoxImage.Information); return; }
         var ijk = LeesIjking();
         if (ijk is null) return;
+        if (ijk.Analoog) { MessageBox.Show(this, "De meetrit voor sectielengtes kan alleen met een DCC-loc (de verkenner stuurt decodercommando's). Gebruik de ijking van een DCC-loc, of de schatting uit een log.", "Sectielengtes", MessageBoxButton.OK, MessageBoxImage.Information); return; }
         var g = _meetGegevens?.Invoke();
         if (g is not { } gegevens || gegevens.Status.Module2 is null)
         { MessageBox.Show(this, "Er is geen bewaarde verkenning met module 2. De meetrit gebruikt de wissels en routes van een (voltooide) verkenning.", "Sectielengtes", MessageBoxButton.OK, MessageBoxImage.Information); return; }
@@ -268,6 +300,7 @@ public partial class IjkenWindow : Window
     {
         var ijk = LeesIjking();
         if (ijk is null) return;
+        if (ijk.Analoog) { MessageBox.Show(this, "De schatting gebruikt de logs van de verkenner, en die rijdt met een DCC-loc. Kies de ijking van die DCC-loc.", "Sectielengtes", MessageBoxButton.OK, MessageBoxImage.Information); return; }
         var d = new OpenFileDialog { Filter = "Baanverkenner-log (baanverkenner-log_*.txt)|baanverkenner-log_*.txt|Tekstbestand (*.txt)|*.txt", Multiselect = true };
         if (d.ShowDialog(this) != true) return;
         try

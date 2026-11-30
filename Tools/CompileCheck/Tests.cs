@@ -4399,6 +4399,52 @@ public static class Tests
         return (res, sim.StootjukGeraakt, log);
     }
 
+    // Analoge loc ijken (Marco 30-11 09:47): zelfde traject als IjkRun, loc zonder decoder die pas vanaf stap 14 rijdt, blok 11 andersom aangesloten.
+    private static void AnaloogIjkTest()
+    {
+        Func<int, double> curve = s => s < 14 ? 0 : (s - 10) * 1.0;
+        var sim = new Baanverkenner.Kern.Simulatie.SimulatieBaan { DinamoGedrag = true, StaatStilZonderBlokcommando = true, StilstaanRemtOpGrens = true, LocAdres = 900, MeldBlokAlarm = true,
+            SnelheidBijStap = curve, AnaloogLoc = true };
+        sim.AnaloogOmgekeerd.Add(11);
+        var A = Baanverkenner.Kern.Simulatie.SimulatieBaan.Eind.A; var B = Baanverkenner.Kern.Simulatie.SimulatieBaan.Eind.B;
+        double[] l = { 110, 120, 100, 130, 90, 100 };
+        int[] melders = { 139, 132, 133, 136, 144, 143 }; int[] blokken = { 10, 10, 11, 12, 12, 12 };
+        var secties = melders.Select((m, i) => sim.NieuweSectie(m, l[i], blokken[i])).ToList();
+        for (int i = 0; i + 1 < secties.Count; i++) sim.Verbind(secties[i], B, secties[i + 1], A);
+        sim.PlaatsLoc(secties[2], 50, +1);
+        sim.VerbindenAsync("SIM").GetAwaiter().GetResult();
+        var klok = new VirtueleKlok(); klok.Getikt += sim.Tik;
+        var log = new VerkenLog(klok);
+        var ins = new IjkInstellingen { Blokken = "10-12", Analoog = true, AnaloogOmgekeerdeBlokken = "11", Automatisch = true, BeginStap = 24, StapGrootte = 4, Kruipstap = 5, MinKmh = 10,
+            Secties = melders.Select((m, i) => new IjkSectie { Melder = m, Blok = blokken[i], LengteCm = l[i] }).ToList() };
+        var ij = new Snelheidsijking(sim, klok, log, 900, 28, ins);
+        IjkResultaat r;
+        try { r = ij.VoerUit(CancellationToken.None).GetAwaiter().GetResult(); }
+        catch (Exception ex) { r = ij.Resultaat; r.Opmerkingen.Add("FOUT: " + ex.Message); }
+        if (Environment.GetEnvironmentVariable("MARCO_LOG") is { Length: > 0 } lp) File.WriteAllLines(lp + "_ijk_analoog.txt", log.Regels.Select(x => x.Tijd.ToString("HH:mm:ss.f") + "  " + x.Tekst).Append(r.AlsTekst()));
+        string waar = string.Join(" | ", r.Opmerkingen) + " :: " + string.Join(" ", r.Stappen.Select(x => $"{x.Stap}:{x.Gemiddeld:0.0}/{curve(x.Stap):0.0}"));
+        Eis(r.Analoog && r.LocStappen == 63 && r.AanloopStap is >= 14 and <= 19, $"analoog ijken: aanloopstap gevonden (de loc rijdt vanaf 14; gevonden {r.AanloopStap}, tot 19 is goed: bij lage stap haalt hij in 8 s geen melder) ({waar})");
+        Eis(r.Stappen.Any(x => x.Stap == 63 && x.Gemiddeld is not null) && r.Stappen.Where(x => x.Gemiddeld is not null).All(x => Math.Abs(x.Gemiddeld!.Value - curve(x.Stap)) <= 0.06 * curve(x.Stap))
+            && r.Stappen.Count(x => x.Gemiddeld is not null) >= 8, $"analoog ijken: stappen tot en met 63 gemeten, binnen 6% ({waar})");
+        var st = r.Ritten.Select(x => x.Stap).Distinct().ToList();
+        Eis(st.Count > 0 && st[0] == 24 && !st.Any(x => x < 14 && r.Stappen.First(y => y.Stap == x).Gemiddeld is not null), $"analoog ijken: begint bij 24, lager dan de aanloop niet gemeten ({string.Join(",", st)})");
+        Eis(sim.StootjukGeraakt == 0, $"analoog ijken: nooit tegen het stootjuk ({sim.StootjukGeraakt}x)");
+        List<(int Blok, int Stap, bool Positief)> cmd; lock (sim.AnaloogCommandos) cmd = sim.AnaloogCommandos.ToList();
+        Eis(cmd.Count > 0 && cmd.All(c => c.Blok is 10 or 11 or 12), $"analoog ijken: alleen de blokken van het traject krijgen analoge spanning ({string.Join(",", cmd.Select(c => c.Blok).Distinct())})");
+        // per drietal (10, 11, 12) dezelfde stap, en blok 11 met de omgekeerde polariteit
+        bool polOk = true;
+        for (int i = 0; i + 2 < cmd.Count; i += 3)
+        {
+            var (c10, c11, c12) = (cmd.Skip(i).First(c => c.Blok == 10), cmd.Skip(i).First(c => c.Blok == 11), cmd.Skip(i).First(c => c.Blok == 12));
+            if (c10.Stap > 0 && (c10.Stap != c11.Stap || c10.Stap != c12.Stap || c10.Positief == c11.Positief || c10.Positief != c12.Positief)) { polOk = false; break; }
+        }
+        Eis(polOk, "analoog ijken: alle blokken dezelfde stap, blok 11 (andersom aangesloten) met de omgekeerde polariteit");
+        Eis(!sim.AnaloogLichtAan.Any() && log.Regels.Any(x => x.Tekst.Contains("aanloopstap zoeken")), "analoog ijken: aanloop gezocht en HFI-licht na de ijking weer uit");
+        Eis(r.AlsTekst().Contains("Analoge loc 900"), "analoog ijken: verslag noemt de analoge loc");
+        Eis(new IjkInstellingen { Analoog = true, Secties = new() { new() { Melder = 1, LengteCm = 60 }, new() { Melder = 2, LengteCm = 60 }, new() { Melder = 3, LengteCm = 60 }, new() { Melder = 4, LengteCm = 60 } } }.Controleer(63)?.Contains("Dinamo-blok") == true,
+            "analoog ijken: zonder blok per sectie wordt geweigerd");
+    }
+
     private static void SnelheidsijkingTest()
     {
         Func<int, double> curve = s => 1.2 * s + 0.04 * s * s;
@@ -4500,7 +4546,7 @@ public static class Tests
         if (Environment.GetEnvironmentVariable("MARCO2_ECHT") is { Length: > 0 } echtPad) { Marco2EchteControle(echtPad); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO2_HERVAT") == "1") { Marco2HervatBench(double.Parse(Environment.GetEnvironmentVariable("MARCO_MIN") ?? "40"), start: int.Parse(Environment.GetEnvironmentVariable("MARCO2_START") ?? "13"), realistisch: Environment.GetEnvironmentVariable("MARCO2_HERVAT_REALISTISCH") == "1"); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO_HERVAT") == "1") { foreach (var mn in (Environment.GetEnvironmentVariable("MARCO_MIN") ?? "40").Split(',')) MarcoHervatBench(double.Parse(mn)); return 0; }
-        if (Environment.GetEnvironmentVariable("ALLEEN_IJK") == "1") { SnelheidsijkingTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
+        if (Environment.GetEnvironmentVariable("ALLEEN_IJK") == "1") { SnelheidsijkingTest(); AnaloogIjkTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("IMPORT449") is { Length: > 0 } i449) { var d = i449.Split(','); Import449(d[0], d[1]); return 0; }
         if (Environment.GetEnvironmentVariable("KB456") is { Length: > 0 } kb456)
         {
@@ -4712,6 +4758,7 @@ public static class Tests
         Kruis456Test();
         Analoog458Test();
         SnelheidsijkingTest();
+        AnaloogIjkTest();
         RijregelaarTest();
         Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)");
         return _fouten == 0 ? 0 : 1;
