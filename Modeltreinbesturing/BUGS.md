@@ -4280,4 +4280,6 @@ Simulatie module 2: gelijk aan #419.
   | 60 cm | 0 s | | 32,0 cm | 0,0 s | | |
 
   Overal 0 kortsluitingen en 0 keer een wissel onder de loc.
+- Bestaande metingen (meetmap: MARCO2 6 starts x 4 varianten, ruis, scheiding, controle, traject 2, twee trajecten en hervatten): precies gelijk aan de
+  vorige versie. CompileCheck ALLES OK, WPF OK.
 - Nog niet getest op de baan.
