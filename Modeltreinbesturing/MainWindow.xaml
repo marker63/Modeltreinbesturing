@@ -22,6 +22,7 @@
                 <MenuItem Header="Baanontwerp openen" Click="OpenBaanontwerp_Click"/>
                 <MenuItem Header="Baanoverzicht (kijk-modus)" Click="OpenBaanoverzichtKijkModus_Click"/>
                 <MenuItem Header="Treinroutes" Click="OpenTreinroutes_Click"/>
+                <MenuItem Header="Rijregelaar" Click="Rijregelaar_Click"/>
             </MenuItem>
             <MenuItem Header="_Beheren">
                 <MenuItem Header="Treintypes beheren" Click="TreintypesBeheren_Click"/>

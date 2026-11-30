@@ -65,6 +65,7 @@ public static class IjkingOvername
                 {
                     res.Add($"melder {s.Melder} (blok {b.Nummer}): {(m.LengteCm > 0 ? $"{m.LengteCm:0} -> " : "")}{s.LengteCm:0} cm");
                     m.LengteCm = s.LengteCm;
+                    m.LengteGeleerd = false;   // BUG #469: uit het ijktraject = ingevuld, niet meer overschrijven met geleerde metingen
                 }
         return res;
     }

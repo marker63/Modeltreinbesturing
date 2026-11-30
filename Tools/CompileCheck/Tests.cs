@@ -4228,6 +4228,12 @@ public static class Tests
         var r2 = new Baanverkenner.Kern.Rijregelaar(hw2, 3, 126, new[] { 1, 2 });
         r2.ZetRegelaar(100); r2.VerstuurIndienGewijzigd();
         Eis(hw2.Log.SequenceEqual(new[] { "S3:100V@0/126" }), "rijregelaar: centrale zonder blokken krijgt één commando");
+        // BUG #468: in Modeltreinbesturing gaat alles via de HardwareBeheerder (eigen versturen), en een analoge loc heeft 63 stappen
+        var hw3 = new OpnameHw(); var eigen = new List<string>();
+        var r3 = new Baanverkenner.Kern.Rijregelaar(hw3, 101, 63, new[] { 10, 12 }, (st, v, b, u) => eigen.Add($"{st}{(v ? "V" : "A")}@{b}{(u ? "!" : "")}"), (nr, aan, b) => eigen.Add($"F{nr}{(aan ? "+" : "-")}@{b}"));
+        r3.ZetRegelaar(70); r3.VerstuurIndienGewijzigd(); r3.ZetFunctie(0, true); r3.Stop();
+        Eis(r3.Stappen == 63 && hw3.Log.Count == 0 && eigen.SequenceEqual(new[] { "63V@10", "63V@12", "F0+@10", "F0+@12", "0V@10!", "0V@12!" }),
+            $"rijregelaar #468: eigen versturen (HardwareBeheerder), analoog 63 stappen ({string.Join(" ", eigen)})");
     }
 
     // BUG #434 (Marco 29-11 08:46): tweede traject 139 - 132 - 133 - 136 - 144 - 143 (rechte lijn, twee doodlopende einden). Hervatten met Marco's voortgang
@@ -4520,6 +4526,21 @@ public static class Tests
             $"sectielengtes #467: ontbrekende lengtes uit ijken.json, bestaande blijven staan ({string.Join("; ", gevuld)})");
         Eis(Modeltreinbesturing.IjkingOvername.VulOntbrekendeSectielengtes(new[] { b10 }, Path.Combine(map467, "bestaat-niet")).Count == 0, "sectielengtes #467: geen map = niets");
         Directory.Delete(map467, true);
+
+        // BUG #469: sectielengtes leren tijdens het rijden (constante snelheid)
+        var m469 = new Modeltreinbesturing.Model.Bezetmeldpunt { MeldernNummer = 16 };
+        Eis(Modeltreinbesturing.SectielengteLeerder.Verwerk(m469, 101) is null && Modeltreinbesturing.SectielengteLeerder.Verwerk(m469, 97) is null && m469.LengteCm == 0,
+            "sectielengte leren #469: na 2 metingen nog niets");
+        var tekst469 = Modeltreinbesturing.SectielengteLeerder.Verwerk(m469, 99);
+        Eis(m469.LengteCm == 99 && m469.LengteGeleerd && tekst469?.Contains("geleerd") == true, $"sectielengte leren #469: na 3 goede metingen de mediaan ({m469.LengteCm}, {tekst469})");
+        Modeltreinbesturing.SectielengteLeerder.Verwerk(m469, 180);   // uitschieter (gemiste melder)
+        Eis(m469.LengteCm == 99, $"sectielengte leren #469: één uitschieter verandert niets ({m469.LengteCm})");
+        var m469b = new Modeltreinbesturing.Model.Bezetmeldpunt { MeldernNummer = 144, LengteCm = 280 };
+        string? t1 = null; foreach (var x in new[] { 220.0, 218, 222 }) t1 = Modeltreinbesturing.SectielengteLeerder.Verwerk(m469b, x);
+        Eis(m469b.LengteCm == 280 && !m469b.LengteGeleerd && t1?.Contains("Niet aangepast") == true, $"sectielengte leren #469: ingevulde lengte nooit overschreven, wel gemeld ({t1})");
+        var m469c = new Modeltreinbesturing.Model.Bezetmeldpunt { MeldernNummer = 5 };
+        foreach (var x in new[] { 100.0, 140, 70 }) Modeltreinbesturing.SectielengteLeerder.Verwerk(m469c, x);
+        Eis(m469c.LengteCm == 0, "sectielengte leren #469: metingen die niet overeenkomen geven geen lengte");
     }
 
     private static void SnelheidsijkingTest()

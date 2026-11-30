@@ -37,11 +37,19 @@ public sealed class Rijregelaar : IDisposable
     /// <summary>Meldingen voor het venster (bijv. "niet verbonden").</summary>
     public event Action<string>? Melding;
 
-    public Rijregelaar(IHardwareInterface hw, int locAdres, int stappen, IEnumerable<int> blokken)
+    /// <summary>BUG #468: eigen manier van versturen (Modeltreinbesturing: via de HardwareBeheerder, die analoge locs en de regel "nooit twee locs in
+    /// één blok" afhandelt). Null = rechtstreeks naar de centrale (Baanverkenner).</summary>
+    private readonly Action<int, bool, int, bool>? _stuur;     // (stap, vooruit, blok, urgent)
+    private readonly Action<int, bool, int>? _functie;          // (nummer, aan, blok)
+
+    public Rijregelaar(IHardwareInterface hw, int locAdres, int stappen, IEnumerable<int> blokken,
+                       Action<int, bool, int, bool>? stuur = null, Action<int, bool, int>? functie = null)
     {
         _hw = hw;
+        _stuur = stuur;
+        _functie = functie;
         LocAdres = locAdres;
-        Stappen = stappen is 14 or 28 or 126 ? stappen : 28;
+        Stappen = stappen is 14 or 28 or 63 or 126 ? stappen : 28;   // 63 = analoge loc (BUG #468)
         // WAT: alleen bij een centrale die een blok nodig heeft (Dinamo) worden de blokken gebruikt; anders één commando zonder blok.
         Blokken = hw.LocCommandoVereistBlok ? blokken.Where(b => b > 0).Distinct().OrderBy(b => b).ToList() : new List<int>();
         if (Blokken.Count > 0) _hw.BezetmeldingGewijzigd += OpMelder;
@@ -118,12 +126,14 @@ public sealed class Rijregelaar : IDisposable
         if (nummer is < 0 or > 28) return;
         if (!_hw.Verbonden) { Melding?.Invoke("Niet verbonden met de centrale: eerst verbinden."); return; }
         _functies[nummer] = aan;
+        if (_functie is not null) { if (Blokken.Count == 0) _functie(nummer, aan, 0); else foreach (var b in Blokken) _functie(nummer, aan, b); return; }
         if (Blokken.Count == 0) _hw.ZetFunctie(LocAdres, nummer, aan);
         else foreach (var b in Blokken) _hw.ZetFunctie(LocAdres, nummer, aan, b);
     }
 
     private void StuurAlleBlokken(int stap, bool vooruit, bool urgent)
     {
+        if (_stuur is not null) { if (Blokken.Count == 0) _stuur(stap, vooruit, 0, urgent); else foreach (var b in Blokken) _stuur(stap, vooruit, b, urgent); return; }
         if (Blokken.Count == 0)
         {
             if (urgent) _hw.ZetLocSnelheidUrgent(LocAdres, stap, vooruit, 0, Stappen);

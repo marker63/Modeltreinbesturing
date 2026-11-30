@@ -43,6 +43,12 @@ public class Bezetmeldpunt
     /// Baanverkenner (bij "Ijking overnemen") of met de hand (Blokeigenschappen).</summary>
     public double LengteCm { get; set; }
 
+    /// <summary>BUG #469: is <see cref="LengteCm"/> zelf geleerd tijdens het rijden (true) of door Marco/het ijktraject ingevuld (false)? Een geleerde lengte
+    /// wordt bij nieuwe metingen bijgewerkt; een ingevulde lengte nooit (dan alleen een melding als de metingen er duidelijk van afwijken).</summary>
+    public bool LengteGeleerd { get; set; }
+    /// <summary>BUG #469: de laatste metingen van de lengte (cm), uit ritten met een geijkte loc op constante snelheid (hoogstens 7).</summary>
+    public List<double> LengteMetingen { get; set; } = new();
+
     public override string ToString()
     {
         string basis = Rol == BezetmeldpuntRol.Stopsectie && MaxTreinlengte > 0

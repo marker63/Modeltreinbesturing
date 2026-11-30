@@ -133,6 +133,13 @@ public partial class TreinrouteWindow : Window
         /// <summary>BUG #464: de timer die het afremmen op het berekende moment start, en of dat afremmen al bezig/gedaan is.</summary>
         public DispatcherTimer? VroegRemTimer464;
         public bool VroegGeremd464;
+        /// <summary>BUG #469 (sectielengtes leren): de laatste melder die deze trein bezet maakte, wanneer, op welke stap, en wanneer de snelheid
+        /// voor het laatst veranderde.</summary>
+        public int? LaatsteMelder469;
+        public DateTime LaatsteMelderTijd469;
+        public int StapBijMelder469;
+        public DateTime SnelheidGewijzigdOp469 = DateTime.Now;
+        public int VerstuurdeStap469 = -1;
 
         /// <summary>GEVONDEN GAT (gebruikerswaarneming: de veiligheidstimer voor
         /// WachtOpMeldernNummer bleef gewoon doortellen vanaf het (verkeerd gerichte)
@@ -211,6 +218,8 @@ public partial class TreinrouteWindow : Window
     private readonly List<RijdendeTrein> _actieveTreinen = new();
     /// <summary>BUG #450: rijden er nog treinen? (het blokkenschema vervangen mag dan niet).</summary>
     public bool HeeftActieveTreinen => _actieveTreinen.Count > 0;
+    /// <summary>BUG #468: rijdt deze loc nu een automatische rit of route? (Dan is de rijregelaar voor deze loc geblokkeerd.)</summary>
+    public bool RijdtAutomatisch(Trein trein) => _actieveTreinen.Any(t => t.Trein == trein);
 
     /// <summary>Meldernummer -> blok, voor blokken die momenteel in de staart-fase zitten
     /// (net verlaten, nog niet definitief vrij) EN bij echte hardware wachten op een ECHTE
@@ -2862,6 +2871,7 @@ public partial class TreinrouteWindow : Window
 
         void StuurNaarBeideBlokken(int stap)
         {
+            if (stap != trein.VerstuurdeStap469) { trein.SnelheidGewijzigdOp469 = DateTime.Now; trein.VerstuurdeStap469 = stap; }   // BUG #469
             _hardwareBeheerder.StuurLocSnelheidCommando(decoderAdres, stap, vooruit, blokNummer, stappen);
             if (voorbezetBlokNummer.HasValue)
                 _hardwareBeheerder.StuurLocSnelheidCommando(decoderAdres, stap, vooruit, voorbezetBlokNummer.Value, stappen);
@@ -2950,6 +2960,35 @@ public partial class TreinrouteWindow : Window
         };
         trein.ActieveSnelheidsRampTimer = timer;
         timer.Start();
+    }
+
+    /// <summary>
+    /// WAT (BUG #469): bij elke bezetmelding van een melder van het blok van een rijdende, geijkte trein (of het blok waar hij heen rijdt): reed de trein
+    /// sinds de vorige melder op dezelfde stap (en al minstens 2 s vóór die melder), dan is de lengte van de vorige sectie = snelheid x tijd. Die meting
+    /// gaat naar <see cref="SectielengteLeerder"/>, die na 3 goede metingen de lengte invult (alleen als die nog onbekend of eerder geleerd was).
+    /// WAAROM (Marco 30-11 16:18): de sectielengtes van de hele baan leren tijdens het gewone rijden, voor het vroeg remmen (#464).
+    /// </summary>
+    private void LeerSectielengte469(int melder)
+    {
+        var nu = DateTime.Now;
+        foreach (var t in _actieveTreinen)
+        {
+            bool InBlok(Blok? b) => b != null && b.Bezetmeldpunten.Any(m => m.MeldernNummer == melder);
+            if (!InBlok(t.HuidigBlok) && !InBlok(t.GereserveerdVolgendBlok)) continue;
+            if (t.LaatsteMelder469 is int vorige && vorige != melder && t.Trein is { GebruikGeijkteSnelheid: true } loc
+                && t.HuidigeSnelheidStap > 0 && t.HuidigeSnelheidStap == t.StapBijMelder469 && t.ActieveSnelheidsRampTimer == null
+                && t.SnelheidGewijzigdOp469 <= t.LaatsteMelderTijd469 - TimeSpan.FromSeconds(2) && !t.IsGepauzeerd && !t.Vastgelopen)
+            {
+                double v = Remplanner.CmPerSeconde(loc.Stappentabel, loc.StappentabelSchaal, t.HuidigeSnelheidStap);
+                double dt = (nu - t.LaatsteMelderTijd469).TotalSeconds;
+                var punt = _blokBeheerder.Blokken.SelectMany(b => b.Bezetmeldpunten).FirstOrDefault(m => m.MeldernNummer == vorige);
+                if (v > 0 && dt is > 0.3 and < 300 && punt != null && SectielengteLeerder.Verwerk(punt, v * dt) is string melding)
+                    Log($"[Route '{t.Route.Omschrijving}'] {melding} (BUG #469, nog niet getest op de baan)");
+            }
+            t.LaatsteMelder469 = melder;
+            t.LaatsteMelderTijd469 = nu;
+            t.StapBijMelder469 = t.HuidigeSnelheidStap;
+        }
     }
 
     /// <summary>BUG #467: zijn de ontbrekende sectielengtes al eens opgehaald uit de Baanverkenner (niet bij elke melder opnieuw de schijf lezen)?</summary>
@@ -3350,6 +3389,7 @@ public partial class TreinrouteWindow : Window
                 lopendeDebounce.Stop();
                 _staartVrijDebounceTimers.Remove(meldernummer);
             }
+            if (!_venstergesloten) LeerSectielengte469(meldernummer);
 
             // GEVONDEN, RESTEREND GAT (bytes-analyse: een melder werd pas bezet EEN FRACTIE
             // NA het vertrek zelf - dus stond nog niet in de momentopname die StartStaartFase

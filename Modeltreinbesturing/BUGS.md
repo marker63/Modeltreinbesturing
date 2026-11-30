@@ -4204,3 +4204,19 @@ Simulatie module 2: gelijk aan #419.
   ook al hoort het bij bloklengte 60 cm 1,2 s te duren. Nu worden bij afremmen stappen overgeslagen zodat de bedoelde duur klopt (15 -> 9 -> 3 -> 0).
 - Projectinstellingen nagekeken (backup 30-11 15:40): zie het antwoord aan Marco; niets van Marco overschreven.
 - WPF OK, regressietests OK. Nog niet getest op de baan.
+
+## #468 Rijregelaar in het baanplan en het baanontwerp (Marco 30-11 16:18 "Kan je verder ook de rijregelaar toevoegen aan het baanplan en ontwerp")
+- Modeltreinbesturing/RijregelaarWindow: dezelfde rijregelaar als in de Baanverkenner (schuifregelaar omhoog = vooruit, omlaag = achteruit, stop, noodstop,
+  F0-F28, pijltjes/PageUp/PageDown/spatie), maar met een keuzelijst van de locs uit het project. Te openen via: baanplan (kijkscherm) menu "Rijregelaar",
+  baanontwerp knop "Rijregelaar", blokkenschema Vensters -> Rijregelaar.
+- Versturen via de HardwareBeheerder (Rijregelaar kreeg een eigen 'stuur'/'functie'): een analoge loc krijgt analoge blokspanning (63 stappen, alleen licht),
+  nooit een commando naar het blok van een andere analoge loc. Bij Dinamo naar alle blokken van het project (de loc rijdt overal). Rijdt de loc automatisch
+  (treinroute), dan is de regelaar geblokkeerd. Test in RijregelaarTest. WPF OK. Nog niet getest op de baan.
+
+## #469 Sectielengtes leren tijdens het rijden (Marco 30-11 16:18 "secties waar hij zonder snelheidsveranderingen door rijdt, dat we dan automatisch de lengte berekenen")
+- Eerder (#455) kon de Baanverkenner sectielengtes meten (meetrit) of schatten uit verkenningslogs; die kwamen niet vanzelf in Modeltreinbesturing.
+- Nu in het rijvenster: rijdt een geijkte loc van melder A naar melder B zonder snelheidsverandering (al 2 s vóór A op dezelfde stap, geen ramp), dan is
+  lengte A = snelheid (stappentabel) x tijd. SectielengteLeerder: na 3 metingen die goed overeenkomen (spreiding <= 15%, één uitschieter mag) wordt de
+  mediaan de lengte, alleen als die nog onbekend was of eerder geleerd (Bezetmeldpunt.LengteGeleerd, LengteMetingen); een lengte van Marco of het
+  ijktraject wordt nooit overschreven, alleen gemeld bij een duidelijke afwijking. Blijft bewaard bij het vervangen van het blokkenschema.
+- Test in RemplannerTest. Nog niet getest op de baan.

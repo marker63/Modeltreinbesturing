@@ -1266,6 +1266,17 @@ public partial class MainWindow : Window
         dialoog.ShowDialog();
     }
 
+    private RijregelaarWindow? _rijregelaar468;
+
+    /// <summary>WAT (BUG #468): opent de rijregelaar vanuit het blokkenschema (Vensters -> Rijregelaar).</summary>
+    private void Rijregelaar_Click(object sender, RoutedEventArgs e)
+    {
+        if (_rijregelaar468 is { IsLoaded: true }) { _rijregelaar468.Activate(); return; }
+        _rijregelaar468 = new RijregelaarWindow(_hardwareBeheerder, _treinBeheerder, _beheerder, t => _treinrouteWindow?.RijdtAutomatisch(t) == true) { Owner = this };
+        _rijregelaar468.Closed += (_, _) => _rijregelaar468 = null;
+        _rijregelaar468.Show();
+    }
+
     private void OpenTreinroutes_Click(object sender, RoutedEventArgs e)
     {
         if (_treinrouteWindow is null)
@@ -1840,9 +1851,12 @@ public partial class MainWindow : Window
                 if (b.Type == BlokType.Normaal && o.Type == BlokType.Station) b.Type = BlokType.Station;   // een station blijft een station (de kaart kent alleen kopsporen)
             }
         // BUG #464: de sectielengtes (per meldernummer) blijven bij het vervangen bewaard, net als de bloklengte
-        var oudeLengtes464 = oud.Values.SelectMany(o => o.Bezetmeldpunten).Where(m => m.LengteCm > 0).GroupBy(m => m.MeldernNummer).ToDictionary(g => g.Key, g => g.First().LengteCm);
+        var oudeLengtes464 = oud.Values.SelectMany(o => o.Bezetmeldpunten).Where(m => m.LengteCm > 0 || m.LengteMetingen.Count > 0).GroupBy(m => m.MeldernNummer).ToDictionary(g => g.Key, g => g.First());
         foreach (var m in _beheerder.Blokken.SelectMany(x => x.Bezetmeldpunten))
-            if (m.LengteCm <= 0 && oudeLengtes464.TryGetValue(m.MeldernNummer, out var l464)) m.LengteCm = l464;
+            if (m.LengteCm <= 0 && oudeLengtes464.TryGetValue(m.MeldernNummer, out var o464))
+            {
+                m.LengteCm = o464.LengteCm; m.LengteGeleerd = o464.LengteGeleerd; m.LengteMetingen = o464.LengteMetingen.ToList();   // BUG #469: ook de geleerde metingen
+            }
         _baanBeheerder.KoppelOverNaarNieuweBlokken(o => _beheerder.Blokken.FirstOrDefault(n => n.Nummer == o.Nummer));
         foreach (var (nummer, trein) in locs)
             if (_beheerder.Blokken.FirstOrDefault(n => n.Nummer == nummer) is Blok nb) _beheerder.PlaatsLoc(nb, trein);

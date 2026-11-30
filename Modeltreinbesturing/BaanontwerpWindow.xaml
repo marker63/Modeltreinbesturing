@@ -38,7 +38,8 @@
                 <Button Content="Wisselstraten beheren" Padding="8,4" Margin="8,4,4,4" Click="WisselstratenBeheren_Click"/>
                 <Button Content="Test alle wissels" Padding="8,4" Margin="4" Click="WisselTest_Click"/>
                 <Button Content="Seinen beheren" Padding="8,4" Margin="4" Click="SeinenBeheren_Click"/>
-                <Button Content="Loc plaatsen" Padding="8,4" Margin="8,4,4,4" Click="LocPlaatsen_Click"/>
+                <Button Content="Rijregelaar" Padding="8,4" Margin="8,4,4,4" Click="Rijregelaar_Click" ToolTip="Een loc met de hand laten rijden en de locfuncties schakelen (BUG #468)."/>
+                <Button Content="Loc plaatsen" Padding="8,4" Margin="4" Click="LocPlaatsen_Click"/>
                 <Button Content="Loc weghalen" Padding="8,4" Margin="4" Click="LocWeghalen_Click"/>
                 <Button Content="Exporteer als afbeelding" Padding="8,4" Margin="4" Click="Exporteren_Click"/>
                 <Button Content="Sluiten" Padding="8,4" Margin="16,4,4,4" Click="Sluiten_Click"/>
@@ -63,6 +64,7 @@
             </MenuItem>
             <MenuItem Header="Incidenten en wijzigingen" Click="OnderhoudVanuitKijkscherm_Click"
                       ToolTip="Bekijk de onderhoudslog per object, of meld zelf een incident/wijziging - geen inloggen nodig."/>
+            <MenuItem Header="_Rijregelaar" Click="Rijregelaar_Click" ToolTip="Een loc met de hand laten rijden en de locfuncties schakelen (BUG #468)."/>
             <MenuItem Header="Dashboard" Click="DashboardVanuitKijkscherm_Click"/>
             <MenuItem Header="Exporteer als afbeelding" Click="Exporteren_Click"/>
             <MenuItem Header="Over Modeltreinbesturing" Click="OverProgrammaVanuitKijkscherm_Click"/>

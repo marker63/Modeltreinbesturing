@@ -959,6 +959,17 @@ public partial class BaanontwerpWindow : Window
         dialoog.ShowDialog();
     }
 
+    private RijregelaarWindow? _rijregelaar468;
+
+    /// <summary>WAT (BUG #468, Marco 30-11 16:18): opent de rijregelaar (handbediening van een loc uit het project). Eén tegelijk per venster.</summary>
+    private void Rijregelaar_Click(object sender, RoutedEventArgs e)
+    {
+        if (_rijregelaar468 is { IsLoaded: true }) { _rijregelaar468.Activate(); return; }
+        _rijregelaar468 = new RijregelaarWindow(_hardwareBeheerder, _treinBeheerder, _blokBeheerder, t => _treinrouteWindowOpvragen?.Invoke()?.RijdtAutomatisch(t) == true) { Owner = this };
+        _rijregelaar468.Closed += (_, _) => _rijregelaar468 = null;
+        _rijregelaar468.Show();
+    }
+
     private void WisselTest_Click(object sender, RoutedEventArgs e)
     {
         var dialoog = new WisselTestDialog(_baanBeheerder, _hardwareBeheerder, Redraw) { Owner = this };

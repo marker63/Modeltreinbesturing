@@ -23,6 +23,7 @@
     <Compile Include="../../Modeltreinbesturing/RichtingsverbodBeheerder.cs" />
     <Compile Include="../../Modeltreinbesturing/IjkingOvername.cs" />
     <Compile Include="../../Modeltreinbesturing/Remplanner.cs" />
+    <Compile Include="../../Modeltreinbesturing/SectielengteLeerder.cs" />
     <None Include="testdata/*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="testdata/*.xlsx" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Baanverkenner/koploper_referentie.json" Link="testdata/koploper_referentie.json" CopyToOutputDirectory="PreserveNewest" />
