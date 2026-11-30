@@ -3574,6 +3574,44 @@ public static class Tests
                         System.IO.File.WriteAllLines($"{p455}_m2_{start}_{variant}_secties_log.txt", log455.Regels.Select(VerkenLog.Opmaak));
                     }
                 }
+                // BUG #471: MARCO2_TREINLENGTE=<cm> = na de verkenning de treinlengte meten met een loc van die lengte, op stap 8 en 12, met de Dinamo-cyclus
+                // van 0,2 s, een vrijmeld-vertraging van 0,3 s (MARCO2_TREINLENGTE_VRIJ) en optrekvertraging, op stap 8 en 16.
+                // LET OP: in de simulatie wordt een melder pas bezet als het MIDDEN van de loc de sectie binnenrijdt (de kop 'kijkt' niet vooruit); het deel dat
+                // stroom afneemt is daar dus de achterste helft: de verwachte uitkomst is de halve loclengte.
+                if (Environment.GetEnvironmentVariable("MARCO2_TREINLENGTE") is { Length: > 0 } tl471 && k.Voltooid)
+                {
+                    var ijk471 = new IjkResultaat { LocAdres = 5408, LocStappen = 28,
+                        Stappen = { new IjkStap { Stap = 6, Vooruit = 12, Achteruit = 12 }, new IjkStap { Stap = 8, Vooruit = 16, Achteruit = 16 }, new IjkStap { Stap = 12, Vooruit = 24, Achteruit = 24 }, new IjkStap { Stap = 16, Vooruit = 32, Achteruit = 32 } } };
+                    double echtL = double.Parse(tl471, System.Globalization.CultureInfo.InvariantCulture), oudL = sim.LocLengte;
+                    double vrij471 = double.TryParse(Environment.GetEnvironmentVariable("MARCO2_TREINLENGTE_VRIJ"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var vv471) ? vv471 : 0.3;
+                    sim.LocLengte = echtL; sim.VrijmeldVertragingSeconden = vrij471; sim.TraagheidCmPerS2 = 6;
+                    var hw471 = new GekwantiseerdeHw(sim, klok);
+                    var log471 = new VerkenLog(klok);
+                    var v471 = new BaanVerkenner2(hw471, ins, klok, log471, (kop, tekst) =>
+                    {
+                        var m = System.Text.RegularExpressions.Regex.Match(tekst, @"met de hand op melder (\d+)");
+                        if (m.Success) sim.ZetLocOpMelder(int.Parse(m.Groups[1].Value));
+                        return Task.FromResult(true);
+                    }, VerkenStatus.VanJson(v.Status.AlsJson())!);
+                    var bekend471 = new Dictionary<int, double>();
+                    foreach (var mm in new[] { 13, 14, 21, 29, 20, 27, 26, 25, 8, 15, 16, 11, 12 }) if (sim.EnkeleSectieLengte(mm) is double sl) bekend471[mm] = sl;
+                    var t471 = klok.Nu; int onder471 = sim.OnderLocOmgezet; int kort471 = v.Kennis.Kortsluitingen; TreinlengteResultaat? r471 = null; string e471 = "klaar";
+                    using var cts471 = new CancellationTokenSource();
+                    klok.Getikt += nu => { if ((nu - t471).TotalHours > 4) cts471.Cancel(); };
+                    try { r471 = v471.MeetTreinlengte471(ijk471, new[] { 8, 16 }, 10, bekend471, cts471.Token).GetAwaiter().GetResult(); }
+                    catch (OperationCanceledException) { e471 = "tijdslimiet"; } catch (Exception ex) { e471 = "FOUT: " + ex.Message; Console.WriteLine(ex); }
+                    sim.LocLengte = oudL; sim.VrijmeldVertragingSeconden = 0; sim.TraagheidCmPerS2 = 0;
+                    string G471(double? x) => x is double d ? d.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "-";
+                    string regel471 = $"MARCO2-TREINLENGTE start {start,3} {variant,-11} echt {echtL:0} cm vrij {vrij471:0.0} s: {e471}" + (r471 is null ? "" :
+                        $"  voorstel {G471(r471.VoorstelCm)} cm, gecorrigeerd {G471(r471.GecorrigeerdCm)} cm, vertraging {G471(r471.VertragingSeconden)} s, methode1 {G471(r471.Overlap.LengteCm)} cm ({r471.Overlap.Aantal}), methode2 {G471(r471.Bezetduur.LengteCm)} cm ({r471.Bezetduur.Aantal}), kortsl {v471.Kennis.Kortsluitingen - kort471}, onder-loc {sim.OnderLocOmgezet - onder471}, {(klok.Nu - t471).TotalMinutes:0} min");
+                    Console.WriteLine(regel471);
+                    uit.Add(regel471);
+                    if (Environment.GetEnvironmentVariable("MARCO_LOG") is { Length: > 0 } p471)
+                    {
+                        System.IO.File.WriteAllText($"{p471}_m2_{start}_{variant}_treinlengte.txt", r471?.AlsTekst() ?? "");
+                        System.IO.File.WriteAllLines($"{p471}_m2_{start}_{variant}_treinlengte_log.txt", log471.Regels.Select(VerkenLog.Opmaak));
+                    }
+                }
                 if (Environment.GetEnvironmentVariable("MARCO_LOG") is { } pad && pad.Length > 0)
                 {
                     var alle = log.Regels.Select(x => (T: x.Tijd, S: x.Tekst)).Concat(simMeld).OrderBy(x => x.T).ToList();
@@ -4471,6 +4509,115 @@ public static class Tests
     }
 
     // BUG #463: ijking overnemen in de locinstellingen (stappentabel, geijkt aan, analoog/digitaal mee)
+    /// <summary>
+    /// BUG #471: treinlengte meten met een geijkte loc. (1) de regels per rit, (2) een rekensimulatie met de Dinamo-cyclus van 0,2 s (willekeurige fase),
+    /// een vrijmeld-vertraging en een trein korter én langer dan een sectie, op twee stappen, (3) de schatting uit een verkenningslog plus hardwarelog,
+    /// (4) overnemen via de ijking in de loc, (5) de meetrit in de simulatie van Marco's baan.
+    /// </summary>
+    private static void TreinlengteTest471()
+    {
+        var ijk = new IjkResultaat { LocAdres = 5408, LocStappen = 28, Stappen = { new IjkStap { Stap = 8, Vooruit = 16, Achteruit = 16 }, new IjkStap { Stap = 16, Vooruit = 32, Achteruit = 32 } } };
+        // (1) regels: reeks 1..6, stap 8; de eerste twee grenzen tellen niet (optrekken), de grens naar de parkeermelder niet (kruipstap)
+        var t0 = new DateTime(2026, 11, 30, 23, 0, 0);
+        var reeks = new List<int> { 1, 2, 3, 4, 5, 6 };
+        var binnen = new List<(DateTime, int)> { (t0, 8), (t0.AddSeconds(4), 8), (t0.AddSeconds(8), 8), (t0.AddSeconds(12), 8), (t0.AddSeconds(16), 8), (t0.AddSeconds(20), 3) };
+        var vrij = new List<(int, DateTime)> { (1, t0.AddSeconds(5)), (2, t0.AddSeconds(9)), (3, t0.AddSeconds(13)), (4, t0.AddSeconds(17)), (5, t0.AddSeconds(21)) };
+        var m = Treinlengte.UitRit(reeks, binnen, vrij, true);
+        Eis(m.Count == 2 && m[0].Van == 3 && m[0].Naar == 4 && Math.Abs(m[0].OverlapSeconden - 1) < 1e-9 && Math.Abs(m[0].BezetSeconden - 5) < 1e-9 && m[1].Van == 4,
+            $"treinlengte (#471): alleen grenzen op constante stap tot melder k vrij is ({string.Join(",", m.Select(x => $"{x.Van}->{x.Naar}"))})");
+        // flikkering: melder 3 even vrij en weer bezet; het laatste vrij telt
+        var vrijF = vrij.Concat(new[] { (3, t0.AddSeconds(12.2)) }).ToList();
+        Eis(Treinlengte.UitRit(reeks, binnen, vrijF, true).First().OverlapSeconden == 1, "treinlengte (#471): bij een flikkering telt het laatste vrij");
+        // (2) rekensimulatie: secties van verschillende lengte achter elkaar, de trein rijdt er op constante snelheid overheen
+        double[] secties = { 60, 45, 80, 30, 70, 55, 90, 40, 65, 50 };
+        foreach (var (L, d) in new[] { (15.0, 0.3), (150.0, 0.3), (15.0, 0.0), (150.0, 0.5) })
+        {
+            var rnd = new Random(471 + (int)L);
+            var alle = new List<TreinlengteMeting>();
+            foreach (var stap in new[] { 8, 16 })
+                for (int rit = 0; rit < 3; rit++)
+                {
+                    double v = stap * 2, fase = rnd.NextDouble() * 0.2;
+                    DateTime Q(double t) => t0.AddSeconds(Math.Ceiling((t - fase) / 0.2) * 0.2 + fase);   // Dinamo meldt op de volgende cyclus
+                    var r = new List<int>(); var b = new List<(DateTime, int)>(); var vr = new List<(int, DateTime)>();
+                    double grens = 0;
+                    for (int i = 0; i < secties.Length; i++)
+                    {
+                        r.Add(i + 1);
+                        b.Add((Q(grens / v), i == secties.Length - 1 ? 3 : stap));        // kop over de grens: melder i+1 bezet
+                        vr.Add((i + 1, Q((grens + secties[i] + L) / v + d)));             // eind verlaat de sectie, plus de vrijmeld-vertraging
+                        grens += secties[i];
+                    }
+                    alle.AddRange(Treinlengte.UitRit(r, b, vr, rit % 2 == 0));
+                }
+            var bekend = Enumerable.Range(0, secties.Length).ToDictionary(i => i + 1, i => secties[i]);
+            var res = Treinlengte.Bereken(alle, ijk, bekend, "test", t0);
+            double verwacht1 = L + 16 * d;   // methode 1 op stap 8 bevat de vertraging
+            // de afwijking moet binnen 3x de opgegeven onzekerheid liggen, en die onzekerheid moet klein zijn (Dinamo-cyclus 0,2 s, 18 metingen per stap)
+            Eis(res.GecorrigeerdCm is double gc && res.OnzekerheidCm is double on && on <= 2.5 && Math.Abs(gc - L) <= 3 * on + 0.5 && res.VertragingSeconden is double vd && Math.Abs(vd - d) <= 0.12
+                && res.VoorstelCm == res.GecorrigeerdCm && res.Bezetduur.Aantal > 0 && res.Overlap.Aantal >= 20,
+                $"treinlengte (#471): trein {L} cm, vertraging {d} s: gecorrigeerd {res.GecorrigeerdCm} ± {res.OnzekerheidCm} cm, vertraging {res.VertragingSeconden} s, methode1 {res.Overlap.LengteCm} / methode2 {res.Bezetduur.LengteCm} cm ({res.Overlap.Aantal})");
+            Eis(res.PerStap.First(x => x.Stap == 8) is var p8 && Math.Abs(p8.CmPerS * p8.OverlapS - verwacht1) <= 3,
+                $"treinlengte (#471): op één stap zit de vertraging in de lengte (trein {L}, stap 8: {res.PerStap.First(x => x.Stap == 8).CmPerS * res.PerStap.First(x => x.Stap == 8).OverlapS:0.0} cm, verwacht {verwacht1:0.0})");
+            if (L == 15 && d > 0)
+            {
+                var een = Treinlengte.Bereken(alle.Where(x => x.Stap == 8), ijk, null, "test", t0);
+                Eis(een.GecorrigeerdCm is null && een.VoorstelCm == een.Overlap.LengteCm && een.Opmerkingen.Any(o => o.Contains("Alleen op één snelheid")),
+                    "treinlengte (#471): bij één stap geen correctie, wel de opmerking over de vertraging");
+            }
+        }
+        // (3) schatting uit logs: verkenningslog (rit en stap) + hardwarelog (Dinamo-tijden, ook vrij)
+        var verken = new[]
+        {
+            "2026-11-30 22:00:00.000  rijden  Rit (naar 5) vooruit vanaf melder 1, verwacht: 2, 3, 4, 5 (wissels afbuigend: geen).",
+            "2026-11-30 22:00:00.000  rijden    Rijstroom: snelheid 8 vooruit naar blok 1.",
+            "2026-11-30 22:00:04.300  rijden    melder 2 (blok 1) bezet (na 4,3 s)",
+            "2026-11-30 22:00:08.300  rijden    melder 3 (blok 1) bezet (na 4,0 s)",
+            "2026-11-30 22:00:12.300  rijden    melder 4 (blok 2) bezet (na 4,0 s)",
+            "2026-11-30 22:00:16.300  rijden    melder 5 (blok 2) bezet (na 4,0 s)",
+            "2026-11-30 22:00:16.310  rijden    Rijstroom: snelheid 5 vooruit naar blok 2.",
+            "2026-11-30 22:00:22.000  rijden  Rit klaar (Geparkeerd): 1, 2, 3, 4, 5.",
+        };
+        var hwLog = new[]
+        {
+            "2026-11-30 22:00:04.000  In   [Dinamo] 0AD082A4  = melder 2 bezet",
+            "2026-11-30 22:00:05.000  In   [Dinamo] 0AC081B5  = melder 1 vrij",
+            "2026-11-30 22:00:08.000  In   [Dinamo] 0AD083A3  = melder 3 bezet",
+            "2026-11-30 22:00:09.200  In   [Dinamo] 0AC082B4  = melder 2 vrij",
+            "2026-11-30 22:00:12.000  In   [Dinamo] 0AD084A2  = melder 4 bezet",
+            "2026-11-30 22:00:13.200  In   [Dinamo] 0AC083B3  = melder 3 vrij",
+            "2026-11-30 22:00:16.000  In   [Dinamo] 0AD085A1  = melder 5 bezet",
+            "2026-11-30 22:00:17.200  In   [Dinamo] 0AC084B2  = melder 4 vrij",
+        };
+        var ml = Treinlengte.UitLogs(verken, hwLog);
+        Eis(ml.Count == 1 && ml[0].Van == 3 && ml[0].Naar == 4 && Math.Abs(ml[0].OverlapSeconden - 1.2) < 1e-6 && ml[0].DecoderVooruit is null,
+            $"treinlengte (#471): uit de logs de grens 3 -> 4 met de Dinamo-tijden (1,2 s) ({string.Join(",", ml.Select(x => $"{x.Van}->{x.Naar}:{x.OverlapSeconden:0.00}"))})");
+        // (4) overnemen: via de ijking (JSON) in de loc
+        var ijkL = IjkResultaat.VanJson(new IjkResultaat { LocAdres = 5408, LocStappen = 28, TreinlengteCm = 18, TreinlengteBron = "meetrit op stap 8 en 16", Stappen = { new IjkStap { Stap = 8, Vooruit = 16, Achteruit = 16 } } }.AlsJson())!;
+        var trein = new Modeltreinbesturing.Model.Trein { DecoderAdres = 5408, DecoderStappen = 28 };
+        string beschr = Modeltreinbesturing.IjkingOvername.Beschrijving(trein, ijkL);
+        Eis(ijkL.TreinlengteCm == 18 && Modeltreinbesturing.IjkingOvername.PasToe(trein, ijkL) && trein.Lengte == 18 && beschr.Contains("Lengte van de trein: 18 cm"),
+            $"treinlengte (#471): de lengte gaat via de ijking naar de loc ({trein.Lengte}; {beschr.Replace(Environment.NewLine, " | ")})");
+        var zonder = new Modeltreinbesturing.Model.Trein { Lengte = 40 };
+        Modeltreinbesturing.IjkingOvername.PasToe(zonder, new IjkResultaat { Stappen = { new IjkStap { Stap = 8, Vooruit = 16, Achteruit = 16 } } });
+        Eis(zonder.Lengte == 40, "treinlengte (#471): een ijking zonder treinlengte laat de lengte van de loc staan");
+        // (5) de meetrit in de simulatie van Marco's baan (stap 8 en 16, Dinamo-cyclus, vrijmeld-vertraging 0,3 s, optrekvertraging). In de simulatie wordt een melder
+        // pas bezet als het midden van de loc de sectie binnenrijdt: verwacht dus de halve loclengte.
+        foreach (var lengte in new[] { 20, 60 })
+        {
+            Environment.SetEnvironmentVariable("MARCO2_TREINLENGTE", lengte.ToString());
+            try
+            {
+                var r = Marco2Bench("13", "gewoon").FirstOrDefault(x => x.StartsWith("MARCO2-TREINLENGTE")) ?? "geen meting";
+                var mm = System.Text.RegularExpressions.Regex.Match(r, @"voorstel ([\d.]+) cm.*?vertraging (-?[\d.]+) s.*?kortsl (\d+), onder-loc (\d+)");
+                double D(int i) => double.Parse(mm.Groups[i].Value, System.Globalization.CultureInfo.InvariantCulture);
+                Eis(mm.Success && Math.Abs(D(1) - lengte / 2.0) <= Math.Max(2.5, 0.1 * lengte / 2.0) && Math.Abs(D(2) - 0.3) <= 0.15 && D(3) == 0 && D(4) == 0,
+                    $"treinlengte (#471): meetrit in de simulatie, loc {lengte} cm (verwacht {lengte / 2} cm stroomafname, vertraging 0,3 s): {r}");
+            }
+            finally { Environment.SetEnvironmentVariable("MARCO2_TREINLENGTE", null); }
+        }
+    }
+
     private static void IjkingOvernameTest()
     {
         var r = new IjkResultaat { LocAdres = 900, Analoog = true, LocStappen = 63, Schaal = 87, Datum = new DateTime(2026, 11, 30, 10, 0, 0),
@@ -4670,6 +4817,7 @@ public static class Tests
             return 0;
         }
         if (Environment.GetEnvironmentVariable("ALLEEN_456") == "1") { Kruis456Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
+        if (Environment.GetEnvironmentVariable("ALLEEN_471") == "1") { TreinlengteTest471(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_455") == "1") { SectieTest455(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_434") == "1") { TweedeTrajectTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_382") == "1") { SpookmelderTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
@@ -4853,6 +5001,7 @@ public static class Tests
 
         TweedeTrajectTest();
         SectieTest455();
+        TreinlengteTest471();
         Import449Test();
         Kruis456Test();
         Analoog458Test();

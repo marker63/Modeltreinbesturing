@@ -860,9 +860,28 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
         return res;
     }
 
+    /// <summary>
+    /// Test (BUG #471, treinlengte meten): Dinamo meldt een melder pas vrij als hij zo lang vrij is (afvalvertraging van de melder, TM44). Wordt hij binnen
+    /// die tijd weer bezet, dan komt er geen vrij-melding. 0 = meteen (zoals alle oudere tests).
+    /// </summary>
+    public double VrijmeldVertragingSeconden { get; set; }
+    private readonly Dictionary<int, DateTime> _vrijSinds471 = new();
+
     private void BijwerkenMelders(bool forceer)
     {
         var bezet = BezetteMelders();
+        // BUG #471: vrij pas melden na de afvalvertraging; is de melder in die tijd weer bezet, dan geen vrij-melding
+        if (VrijmeldVertragingSeconden > 0 && _vorigeTik is DateTime nuV)
+        {
+            foreach (var (m, g) in _gemeld.ToList())
+            {
+                if (!g) continue;
+                if (bezet.Contains(m)) { _vrijSinds471.Remove(m); continue; }
+                if (!_vrijSinds471.TryGetValue(m, out var sinds)) _vrijSinds471[m] = sinds = nuV;
+                if ((nuV - sinds).TotalSeconds < VrijmeldVertragingSeconden) bezet.Add(m);   // nog even 'bezet' houden
+                else _vrijSinds471.Remove(m);
+            }
+        }
         // BUG #459: ook melders die niet op de baan bestaan (268 uit KansNietBestaandeMelder en StroompiekMelder) melden. Vóór #459 werden die nooit
         // doorgegeven, omdat alleen de melders van secties en wissels werden langsgelopen: de ruis-meting (MARCO2_RUIS) testte 268 dus nooit.
         foreach (var m in _secties.Where(x => x.Melder > 0).Select(x => x.Melder).Concat(_wissels.Where(x => x.Melder > 0).Select(x => x.Melder))

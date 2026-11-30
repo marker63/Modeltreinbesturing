@@ -4238,3 +4238,46 @@ Simulatie module 2: gelijk aan #419.
 
 ## Aanvulling #464/#467: werkt op de baan
 - Marco 30-11 16:15: "Hij remt nu keurig en stopt als de hele loc in de eindblokken staat".
+
+## #471 Treinlengte meten met een geijkte loc (daluren-opdracht Marco 30-11 08:39)
+- Idee van Marco: geijkte loc, constante snelheid; lengte = v x (t_vrij(k) - t_bezet(k+1)): van het moment dat de kop over de grens gaat (melder k+1
+  bezet) tot het laatste stroomafnemende deel sectie k verlaat (melder k vrij).
+- Nieuw: `Baanverkenner.Kern/Treinlengte.cs`.
+  - UitRit: per rit de bruikbare grenzen. Zelfde regels als de sectiemeting (#455): een hele sectie op de stap ervoor, en de stap gelijk tot melder k vrij is.
+  - Bereken:
+    - methode 1 (overlap);
+    - methode 2 (v x bezetduur - bekende sectielengte, uit het ijktraject);
+    - per stap het gemiddelde zonder uitschieters. Dinamo meldt in cycli van 0,2 s, dus elke overlap is een veelvoud van 0,2 s; de mediaan zou steeds
+      dezelfde cyclus kiezen.
+  - Correctie voor de vrijmeld-vertraging: met metingen op twee stappen een rechte lijn tijd = lengte x (1/v) + d. Dat geeft de lengte zonder vertraging,
+    de vertraging zelf, en de onzekerheid (±). Een duidelijk negatieve vertraging kan niet: dan gebruikt het voorstel methode 1.
+  - UitLogs: schatting zonder te rijden, uit een baanverkenner-log met het hardwarelog van dezelfde sessie (de vrij-meldingen en de echte Dinamo-tijden).
+- `BaanVerkenner2.MeetTreinlengte471` gebruikt de meetrit van #455, met twee verschillen:
+  - de loc rijdt telkens één melder voorbij de gemeten grens, want op de parkeermelder wordt al afgeremd voordat de vorige melder vrij is;
+  - per stap stopt de meetrit zodra er genoeg grensmetingen zijn.
+  De vrij-meldingen per rit staan in RitUitslag2.Vrij471. Zonder treinlengtemeting verandert er niets aan de sectiemeting.
+- Ijkvenster, groep "Treinlengte meten":
+  - stap 1 en 2 (standaard 8 en 16) en het aantal metingen per stap (10);
+  - Meetrit, Schatting uit logs, en "Lengte overnemen in de ijking…" (na bevestiging).
+  - De lengte gaat in snelheidsijking_loc<nummer>.json (IjkResultaat.TreinlengteCm). Opnieuw ijken laat hem staan.
+  - Modeltreinbesturing zet hem in Trein.Lengte bij "Ijking uit de Baanverkenner overnemen" (IjkingOvername.PasToe/Beschrijving).
+  - Het resultaat zegt altijd: gemeten lengte = het deel dat stroom afneemt (loc en wagons met weerstandsassen).
+- Simulatie: SimulatieBaan.VrijmeldVertragingSeconden (Dinamo meldt vrij pas na zoveel seconden; standaard 0, oudere tests ongewijzigd).
+  - Meting: `MARCO2=1 MARCO2_TREINLENGTE=<cm>` (+ `MARCO2_TREINLENGTE_VRIJ=<s>`, standaard 0,3), op stap 8 en 16, met de Dinamo-cyclus en optrekvertraging.
+  - Let op: in de simulatie wordt een melder pas bezet als het MIDDEN van de loc de sectie binnenrijdt. De verwachte uitkomst is daar dus de halve loclengte.
+- Test TreinlengteTest471 (`ALLEEN_471=1`):
+  - de regels per rit;
+  - een rekensimulatie met de 0,2 s-cyclus (willekeurige fase) en een trein van 15 cm en van 150 cm (korter en langer dan de secties), vertraging 0 / 0,3 / 0,5 s;
+  - de schatting uit logs, en het overnemen via de ijking naar de loc;
+  - de meetrit in de simulatie van Marco's baan.
+- Resultaten in de simulatie van Marco's baan (start 13), verwacht = halve loc:
+
+  | Loc | Vertraging | Variant | Voorstel | Gemeten vertraging | Methode 1 (zonder correctie) | Duur |
+  |---|---|---|---|---|---|---|
+  | 20 cm | 0,3 s | gewoon, streng, realistisch | 10,0 cm | 0,3 s | 17,5 cm | 18 min |
+  | 20 cm | 0 s | | 9,6 cm | 0,0 s | | |
+  | 60 cm | 0,3 s | | 32,0 cm | 0,2 s | | |
+  | 60 cm | 0 s | | 32,0 cm | 0,0 s | | |
+
+  Overal 0 kortsluitingen en 0 keer een wissel onder de loc.
+- Nog niet getest op de baan.

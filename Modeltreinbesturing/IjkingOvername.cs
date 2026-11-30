@@ -40,6 +40,9 @@ public static class IjkingOvername
         if (t.DecoderAdres != r.LocAdres) tekst.Add($"Let op: de ijking is van nummer {r.LocAdres}, deze loc heeft {t.DecoderAdres}.");
         if (t.Stappentabel.Count > 0) tekst.Add($"De huidige stappentabel ({t.Stappentabel.Count} regels) wordt vervangen.");
         if (r.Afgebroken) tekst.Add("De ijking is afgebroken: alleen de stappen die gemeten zijn komen erin.");
+        // BUG #471: de gemeten treinlengte gaat mee (lengtecontrole en afremmen)
+        if (r.TreinlengteCm is double l && l > 0 && Math.Abs(t.Lengte - l) >= 0.5)
+            tekst.Add($"Lengte van de trein: {(t.Lengte > 0 ? $"{t.Lengte:0} -> " : "")}{l:0} cm (gemeten{(string.IsNullOrEmpty(r.TreinlengteBron) ? "" : ", " + r.TreinlengteBron)}; alleen het deel dat stroom afneemt).");
         return string.Join(Environment.NewLine, tekst);
     }
 
@@ -111,6 +114,7 @@ public static class IjkingOvername
         t.GebruikGeijkteSnelheid = true;
         t.IsAnaloog = r.Analoog;
         t.DecoderStappen = r.Analoog ? 63 : r.LocStappen is 14 or 28 or 126 ? r.LocStappen : t.DecoderStappen;
+        if (r.TreinlengteCm is double l && l > 0) t.Lengte = Math.Round(l);   // BUG #471
         return true;
     }
 }

@@ -221,6 +221,11 @@ public sealed class IjkResultaat
     public List<IjkRit> Ritten { get; set; } = new();
     public List<string> Opmerkingen { get; set; } = new();
     public bool Afgebroken { get; set; }
+    /// <summary>BUG #471: de gemeten treinlengte (cm, deel dat stroom afneemt), pas na bevestiging in het ijkvenster ingevuld. Null = niet gemeten.
+    /// Modeltreinbesturing neemt hem over in Trein.Lengte bij "Ijking uit de Baanverkenner overnemen".</summary>
+    public double? TreinlengteCm { get; set; }
+    /// <summary>BUG #471: hoe de treinlengte gemeten is (bijv. "meetrit op stap 8 en 16, gecorrigeerd").</summary>
+    public string? TreinlengteBron { get; set; }
 
     public static readonly JsonSerializerOptions JsonOpties = new() { WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
     public string AlsJson() => JsonSerializer.Serialize(this, JsonOpties);

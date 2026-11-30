@@ -139,6 +139,27 @@
                         </WrapPanel>
                     </StackPanel>
                 </GroupBox>
+
+                <!-- BUG #471: treinlengte meten met de geijkte loc -->
+                <GroupBox Header="Treinlengte meten met de geijkte loc">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Uitleg}" TextWrapping="Wrap"
+                                   Text="Lengte = snelheid x de tijd dat twee melders tegelijk bezet zijn (kop over de grens tot het eind de vorige sectie verlaat). Alleen het deel dat stroom afneemt wordt gezien (loc en wagons met weerstandsassen). Dinamo meldt 'vrij' vaak later dan 'bezet'; door op twee stappen te meten wordt die vertraging eruit gerekend. Dezelfde meetrit als bij de sectielengtes (voltooide verkenning, module 2). Schatting: zonder te rijden, uit een baanverkenner-log met het hardwarelog van dezelfde sessie. Niets wordt automatisch overgenomen."/>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,4">
+                            <TextBlock Text="Stap 1" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBox x:Name="LengteStap1Box" Width="40" Text="8"/>
+                            <TextBlock Text="Stap 2" VerticalAlignment="Center" Margin="12,0,6,0"/>
+                            <TextBox x:Name="LengteStap2Box" Width="40" Text="16"/>
+                            <TextBlock Text="Metingen per stap" VerticalAlignment="Center" Margin="12,0,6,0"/>
+                            <TextBox x:Name="LengteMetingenBox" Width="40" Text="10"/>
+                        </StackPanel>
+                        <WrapPanel>
+                            <Button x:Name="LengteMeetritKnop" Content="▶  Meetrit treinlengte" Click="LengteMeetrit_Click"/>
+                            <Button x:Name="LengteSchattingKnop" Content="Schatting uit logs…" Click="LengteSchatting_Click"/>
+                            <Button x:Name="LengteOvernemenKnop" Content="Lengte overnemen in de ijking…" Click="LengteOvernemen_Click" IsEnabled="False"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </GroupBox>
             </StackPanel>
         </ScrollViewer>
 

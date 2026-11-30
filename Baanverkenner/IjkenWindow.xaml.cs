@@ -244,6 +244,9 @@ public partial class IjkenWindow : Window
             // het logboek altijd bewaren (ook als er niets gemeten is), zodat een mislukte ijking achteraf te analyseren is
             File.WriteAllText(basis + $"_{r.Datum:yyyy-MM-dd_HHmm}_logboek.txt", LogBox.Text);
             if (r.Stappen.Count == 0) { BewaardTekst.Text = $"Logboek bewaard in {ResultaatMap}"; return; }
+            // BUG #471: een eerder gemeten treinlengte blijft bewaard als de loc opnieuw geijkt wordt
+            if (r.TreinlengteCm is null && File.Exists(basis + ".json"))
+                try { if (IjkResultaat.VanJson(File.ReadAllText(basis + ".json")) is { TreinlengteCm: double tl } oud) { r.TreinlengteCm = tl; r.TreinlengteBron = oud.TreinlengteBron; } } catch { }
             File.WriteAllText(basis + ".json", r.AlsJson());
             File.WriteAllText(basis + $"_{r.Datum:yyyy-MM-dd_HHmm}.txt", r.AlsTekst());
             BewaardTekst.Text = $"Bewaard in {ResultaatMap}";
@@ -351,6 +354,115 @@ public partial class IjkenWindow : Window
         try { BewaarInvoer(LeesInstellingen()); } catch { }
     }
 
+    // ================================================================ BUG #471: treinlengte
+
+    private TreinlengteResultaat? _lengteResultaat;
+
+    /// <summary>WAT: de bekende sectielengtes voor methode 2: die van het ijktraject (door Marco gemeten), anders niets.</summary>
+    private Dictionary<int, double> BekendeSectielengtes() =>
+        _secties.Where(s => s.Melder > 0 && s.LengteCm > 0).GroupBy(s => s.Melder).ToDictionary(g => g.Key, g => g.First().LengteCm);
+
+    /// <summary>WAT: de meetrit voor de treinlengte (zie BaanVerkenner2.MeetTreinlengte471). Zelfde voorwaarden als de meetrit voor sectielengtes.</summary>
+    private async void LengteMeetrit_Click(object sender, RoutedEventArgs e)
+    {
+        var hw = _hw();
+        if (hw is null || !hw.Verbonden) { MessageBox.Show(this, "Eerst verbinden in het hoofdscherm (1. Verbinding).", "Niet verbonden", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+        if (_verkenningBezig()) { MessageBox.Show(this, "Er loopt een verkenning of controle. Stop die eerst.", "Verkenning bezig", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+        var ijk = LeesIjking();
+        if (ijk is null) return;
+        if (ijk.Analoog) { MessageBox.Show(this, "De meetrit voor de treinlengte kan alleen met een DCC-loc (de verkenner stuurt decodercommando's).", "Treinlengte", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+        var g = _meetGegevens?.Invoke();
+        if (g is not { } gegevens || gegevens.Status.Module2 is null)
+        { MessageBox.Show(this, "Er is geen bewaarde verkenning met module 2. De meetrit gebruikt de wissels en routes van een (voltooide) verkenning.", "Treinlengte", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+        var stappen = new List<int>();
+        foreach (var box in new[] { LengteStap1Box, LengteStap2Box })
+            if (int.TryParse(box.Text.Trim(), out int st) && st > 0) stappen.Add(st);
+        if (stappen.Count == 0 || !int.TryParse(LengteMetingenBox.Text.Trim(), out int aantal) || aantal < 1)
+        { MessageBox.Show(this, "Vul minstens één stap in en het aantal metingen per stap (bijv. 8, 14 en 10). Stap 2 leeg = alleen op stap 1 (dan zonder correctie voor de vrijmeld-vertraging).", "Invoer", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+        foreach (var st in stappen)
+            if (Sectielengtes.Snelheid(ijk, st, null) is null)
+            { MessageBox.Show(this, $"Voor stap {st} heeft de ijking van loc {ijk.LocAdres} geen snelheid. Kies stappen die gemeten zijn.", "Invoer", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+        var klok = _maakKlok();
+        var log = new VerkenLog(klok);
+        LogBox.Clear();
+        log.NieuweRegel += r => Dispatcher.InvokeAsync(() => { LogBox.AppendText($"{r.Tijd:HH:mm:ss}  {r.Tekst}{Environment.NewLine}"); LogBox.ScrollToEnd(); });
+        gegevens.Ins.LocAdres = ijk.LocAdres;
+        var v = new BaanVerkenner2(hw, gegevens.Ins, klok, log, _vraag ?? ((_, _) => Task.FromResult(false)), gegevens.Status);
+        var lengtes = BekendeSectielengtes();
+        _cts = new CancellationTokenSource();
+        ZetBezig(true);
+        try { _lengteResultaat = await Task.Run(() => v.MeetTreinlengte471(ijk, stappen, aantal, lengtes, _cts.Token)); }
+        catch (OperationCanceledException) { log.Waarschuwing("Treinlengtemeting gestopt."); }
+        catch (Exception ex) { MessageBox.Show(this, ex.Message, "Treinlengtemeting gestopt", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        finally { ZetBezig(false); }
+        ToonLengteResultaat(log);
+    }
+
+    /// <summary>WAT: snelle schatting zonder te rijden, uit een baanverkenner-log plus het hardwarelog van dezelfde sessie (zie Treinlengte.UitLogs).</summary>
+    private void LengteSchatting_Click(object sender, RoutedEventArgs e)
+    {
+        var ijk = LeesIjking();
+        if (ijk is null) return;
+        if (ijk.Analoog) { MessageBox.Show(this, "De schatting gebruikt de logs van de verkenner, en die rijdt met een DCC-loc. Kies de ijking van die DCC-loc.", "Treinlengte", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+        var d = new OpenFileDialog { Title = "Kies de baanverkenner-log(s) én de hardwarelog(s) van dezelfde sessie(s)", Filter = "Logs (baanverkenner-log_*.txt, hardwarelog_*.txt)|baanverkenner-log_*.txt;hardwarelog_*.txt|Tekstbestand (*.txt)|*.txt", Multiselect = true };
+        if (d.ShowDialog(this) != true) return;
+        try
+        {
+            var verken = d.FileNames.Where(f => Path.GetFileName(f).StartsWith("baanverkenner-log", StringComparison.OrdinalIgnoreCase)).SelectMany(File.ReadAllLines).ToList();
+            var hwRegels = d.FileNames.Where(f => Path.GetFileName(f).StartsWith("hardwarelog", StringComparison.OrdinalIgnoreCase)).SelectMany(File.ReadAllLines).ToList();
+            if (verken.Count == 0 || hwRegels.Count == 0)
+            { MessageBox.Show(this, "Kies zowel een baanverkenner-log als het hardwarelog van dezelfde sessie (het hardwarelog bevat de vrij-meldingen).", "Treinlengte", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+            var metingen = Treinlengte.UitLogs(verken, hwRegels);
+            _lengteResultaat = Treinlengte.Bereken(metingen, ijk, BekendeSectielengtes(), $"schatting uit {d.FileNames.Length} log(s)", DateTime.Now);
+            _lengteResultaat.Opmerkingen.Insert(0, $"{metingen.Count} grensovergangen op constante snelheid gevonden. De rijrichting van de decoder staat niet in het log: het gemiddelde van vooruit en achteruit uit de ijking is gebruikt.");
+        }
+        catch (Exception ex) { MessageBox.Show(this, ex.Message, "Schatting mislukt", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+        ToonLengteResultaat(null);
+    }
+
+    /// <summary>WAT: het resultaat tonen en bewaren (map Ijking: treinlengte_loc_datum_tijd.txt en .json).</summary>
+    private void ToonLengteResultaat(VerkenLog? log)
+    {
+        if (_lengteResultaat is null) return;
+        ResultaatBox.Text = _lengteResultaat.AlsTekst();
+        LengteOvernemenKnop.IsEnabled = _lengteResultaat.VoorstelCm is > 0;
+        try
+        {
+            Directory.CreateDirectory(ResultaatMap);
+            string basis = Path.Combine(ResultaatMap, $"treinlengte_loc{_lengteResultaat.LocAdres}_{_lengteResultaat.Datum:yyyy-MM-dd_HHmm}");
+            File.WriteAllText(basis + ".txt", _lengteResultaat.AlsTekst());
+            File.WriteAllText(basis + ".json", _lengteResultaat.AlsJson());
+            if (log is not null) File.WriteAllText(basis + "_logboek.txt", LogBox.Text);
+            BewaardTekst.Text = $"Bewaard in {ResultaatMap}";
+        }
+        catch (Exception ex) { BewaardTekst.Text = "Bewaren mislukt: " + ex.Message; }
+    }
+
+    /// <summary>
+    /// WAT: de voorgestelde lengte in het ijkresultaat van de loc zetten (snelheidsijking_loc&lt;nummer&gt;.json), pas na bevestiging. In Modeltreinbesturing
+    /// komt hij in de loc (Trein.Lengte) met "Ijking uit de Baanverkenner overnemen" in het locvenster.
+    /// WAAROM: via de ijking is de makkelijkste weg: die wordt al overgenomen (#463), Marco hoeft niets over te typen.
+    /// </summary>
+    private void LengteOvernemen_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lengteResultaat?.VoorstelCm is not double lengte || lengte <= 0) return;
+        string pad = Path.Combine(ResultaatMap, $"snelheidsijking_loc{_lengteResultaat.LocAdres}.json");
+        IjkResultaat? ijk;
+        try { ijk = File.Exists(pad) ? IjkResultaat.VanJson(File.ReadAllText(pad)) : null; }
+        catch (Exception ex) { MessageBox.Show(this, $"{pad} is niet te lezen: {ex.Message}", "Treinlengte", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+        if (ijk is null) { MessageBox.Show(this, $"Geen ijkresultaat gevonden ({pad}).", "Treinlengte", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+        string bron = _lengteResultaat.Bron + (_lengteResultaat.GecorrigeerdCm is not null ? ", gecorrigeerd voor de vrijmeld-vertraging" : "");
+        string vraag = $"Treinlengte {lengte:0} cm in de ijking van loc {ijk.LocAdres} zetten?" + Environment.NewLine + Environment.NewLine +
+                       (ijk.TreinlengteCm is double oud ? $"Nu: {oud:0} cm. " : "") + $"Gemeten: {bron}." + Environment.NewLine +
+                       "Dit is het deel dat stroom afneemt (loc en wagons met weerstandsassen)." + Environment.NewLine +
+                       "In Modeltreinbesturing komt de lengte in de loc met 'Ijking uit de Baanverkenner overnemen' (locvenster).";
+        if (MessageBox.Show(this, vraag, "Treinlengte overnemen", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        ijk.TreinlengteCm = Math.Round(lengte);
+        ijk.TreinlengteBron = bron;
+        try { File.WriteAllText(pad, ijk.AlsJson()); BewaardTekst.Text = $"Treinlengte {lengte:0} cm bewaard in {Path.GetFileName(pad)}"; }
+        catch (Exception ex) { MessageBox.Show(this, ex.Message, "Bewaren mislukt", MessageBoxButton.OK, MessageBoxImage.Warning); }
+    }
+
     private void ZetBezig(bool bezig)
     {
         _bezig = bezig;
@@ -359,6 +471,8 @@ public partial class IjkenWindow : Window
         StartKnop.IsEnabled = !bezig;
         MeetritKnop.IsEnabled = !bezig;
         SchattingKnop.IsEnabled = !bezig;
+        LengteMeetritKnop.IsEnabled = !bezig;
+        LengteSchattingKnop.IsEnabled = !bezig;
         StopKnop.IsEnabled = bezig;
         OphalenKnop.IsEnabled = !bezig;
         SectieGrid.IsReadOnly = bezig;

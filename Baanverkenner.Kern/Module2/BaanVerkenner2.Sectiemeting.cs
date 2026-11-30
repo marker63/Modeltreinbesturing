@@ -13,6 +13,45 @@ public partial class BaanVerkenner2
     {
         if (res.Gepauzeerd455 || _doorgangen455 is null) return;
         _doorgangen455.AddRange(Sectielengtes.UitRit(res.Reeks, res.Binnen455, DecoderVooruit(h), _meetStap455));
+        _treinlengte471?.AddRange(Treinlengte.UitRit(res.Reeks, res.Binnen455, res.Vrij471, DecoderVooruit(h), _meetStap455));   // BUG #471
+    }
+
+    /// <summary>BUG #471: tijdens het meten van de treinlengte alle grensovergangen. Null = er wordt geen treinlengte gemeten.</summary>
+    private List<TreinlengteMeting>? _treinlengte471;
+    /// <summary>BUG #471: stop een meetronde zodra er zoveel treinlengte-metingen op de huidige stap zijn (null = alle overgangen afrijden, zoals #455).</summary>
+    private int? _genoeg471;
+    private bool Genoeg471() => _genoeg471 is int g && _treinlengte471 is not null && _treinlengte471.Count(x => x.Stap == _meetStap455) >= g;
+
+    /// <summary>BUG #471: de laatste sectiemeting die tijdens het meten van de treinlengte gedaan is (zelfde ritten).</summary>
+    public SectieMetingResultaat? LaatsteSectieMeting471 { get; private set; }
+
+    /// <summary>
+    /// WAT: meet de lengte van de trein (zie Treinlengte.cs): dezelfde meetrit als de sectiemeting (#455), achter elkaar op elke stap in
+    /// <paramref name="stappen"/>, tot er per stap <paramref name="metingenPerStap"/> grensovergangen gemeten zijn. Daarna beide methodes en, bij twee
+    /// stappen, de correctie voor de vrijmeld-vertraging. <paramref name="sectielengtes"/> = bekende lengtes (melder -> cm) voor methode 2.
+    /// WAAROM (Marco 30-11 08:39): de lengte van een trein weten zonder meetlint. Twee stappen omdat Dinamo 'vrij' later meldt dan 'bezet'; met twee
+    /// snelheden is die vertraging van de lengte te scheiden. Er wordt niets in de kaart veranderd.
+    /// </summary>
+    public async Task<TreinlengteResultaat> MeetTreinlengte471(IjkResultaat ijk, IReadOnlyList<int> stappen, int metingenPerStap, IReadOnlyDictionary<int, double>? sectielengtes, CancellationToken token)
+    {
+        _treinlengte471 = new();
+        _genoeg471 = Math.Max(1, metingenPerStap);
+        var t0 = _klok.Nu;
+        try
+        {
+            foreach (var stap in stappen.Distinct())
+            {
+                token.ThrowIfCancellationRequested();
+                _log.Stap($"Treinlengte: meten op stap {stap} (BUG #471, nog niet getest op de baan).");
+                // herhalingen 3: zo nodig wordt een overgang vaker gereden tot er genoeg grensovergangen zijn
+                LaatsteSectieMeting471 = await MeetSectielengtes455(ijk, stap, 3, token);
+            }
+            var r = Treinlengte.Bereken(_treinlengte471, ijk, sectielengtes, $"meetrit op stap {string.Join(" en ", stappen.Distinct())}", _klok.Nu);
+            r.Opmerkingen.Insert(0, $"{_treinlengte471.Count} grensovergangen gemeten in {(_klok.Nu - t0).TotalMinutes:0} minuten.");
+            _log.Vondst($"Treinlengte: {(r.VoorstelCm is double v ? $"{v:0} cm" : "niet te bepalen")} (BUG #471, nog niet getest op de baan).");
+            return r;
+        }
+        finally { _treinlengte471 = null; _genoeg471 = null; }
     }
 
     /// <summary>WAT: keert de loc in dit plan alleen om op gewoon spoor (aan beide kanten hoogstens één buur, en de loc staat er minstens 2 s alleen op)?
@@ -60,7 +99,19 @@ public partial class BaanVerkenner2
             var alle = _k.Stappen.Where(s => s.Uitkomst > 0 && !s.Afgeleid).Select(s => (Van: s.Melder, Naar: s.Uitkomst, R: s.Richting)).Distinct().ToList();
             _log.Stap($"Sectiemeting: {alle.Count} bekende overgangen, {herhalingen} keer, op stap {_meetStap455} (BUG #455, nog niet getest op de baan).");
             // hoeveel metingen heeft de sectie 'Van' als de loc naar 'Naar' doorrijdt (in deze richting)?
-            int Gemeten(int van, int naar) => _doorgangen455.Count(d => d.Melder == van && d.Naar == naar);
+            // BUG #471: bij de treinlengte telt een overgang als gemeten als er een grensmeting Van -> Naar op deze stap is
+            int Gemeten(int van, int naar) => _treinlengte471 is not null
+                ? _treinlengte471.Count(t => t.Van == van && t.Naar == naar && t.Stap == _meetStap455)
+                : _doorgangen455.Count(d => d.Melder == van && d.Naar == naar);
+            // WAT (BUG #471): het doel van een overgang. Sectielengte: de loc stopt op Naar. Treinlengte: de loc rijdt nog één melder verder (Na), want op
+            // Naar wordt al afgeremd (kruipstap) voordat Van vrij is, en dan klopt de snelheid niet meer. Geen bekende melder na Naar: overslaan.
+            Toestand? DoelVan((int Van, int Naar, Richting R) o)
+            {
+                if (_treinlengte471 is null) return new Toestand(o.Naar, o.Van, o.R);
+                var na = _k.Stappen.Where(s => s.Melder == o.Naar && s.Richting == o.R && s.Uitkomst > 0 && !s.Afgeleid && s.Uitkomst != o.Van).Select(s => s.Uitkomst).FirstOrDefault();
+                return na > 0 ? new Toestand(na, o.Naar, o.R) : null;
+            }
+            if (_treinlengte471 is not null) alle = alle.Where(o => DoelVan(o) is not null).ToList();
             for (int ronde = 1; ronde <= herhalingen * 2; ronde++)
             {
                 var doelen = alle.Where(o => Gemeten(o.Van, o.Naar) < herhalingen).ToHashSet();
@@ -70,13 +121,14 @@ public partial class BaanVerkenner2
                 for (int poging = 0; poging < 3 * doelen.Count + 10; poging++)
                 {
                     _token.ThrowIfCancellationRequested();
+                    if (Genoeg471()) goto Klaar;   // BUG #471: genoeg treinlengte-metingen op deze stap
                     await PauzeMoment();
                     if (!await LocNetjes412()) { _log.Waarschuwing("Sectiemeting: de loc is kwijt; de meting stopt."); goto Klaar; }
                     var open = doelen.Where(o => !gedaan.Contains(o) && Gemeten(o.Van, o.Naar) < herhalingen).ToList();
                     if (open.Count == 0) break;
                     var kaart = Dijkstra();
                     // de dichtstbijzijnde, maar niet een doel waar de loc al precies staat (kosten 0, zie #452)
-                    var kand = open.Select(o => (O: o, Doel: new Toestand(o.Naar, o.Van, o.R)))
+                    var kand = open.Select(o => (O: o, Doel: DoelVan(o)!.Value))
                         .Where(x => kaart.Kosten.TryGetValue(x.Doel, out var kk) && kk > 0).OrderBy(x => kaart.Kosten[x.Doel]).FirstOrDefault();
                     if (kand.Doel.M == 0)
                     {

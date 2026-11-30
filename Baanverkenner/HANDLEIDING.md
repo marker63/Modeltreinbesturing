@@ -133,6 +133,27 @@ Onderaan het ijkvenster. Nodig: een ijkresultaat van de loc in het adresveld (ma
   bewaard in de map Ijking (`sectielengtes_datum_tijd.txt` en `.json`).
 - **Lengtes overnemen in het ijktraject…** zet de gemeten lengtes pas in de sectielijst nadat je het overzicht hebt bevestigd.
 
+### Treinlengte meten met de geijkte loc (BUG #471, nieuw 30-11, nog niet getest op de baan)
+Onderaan het ijkvenster, onder de sectielengtes. Zelfde voorwaarden: een ijkresultaat van de loc in het adresveld en een bewaarde verkenning met module 2.
+- **Hoe**: rijdt de trein op een vaste stap van sectie k naar sectie k+1, dan zijn beide melders bezet van het moment dat de kop over de grens gaat tot het
+  moment dat het laatste stroomafnemende deel sectie k verlaat. Lengte = snelheid uit de ijking x die tijd (**methode 1**). Daarnaast **methode 2**:
+  snelheid x hoe lang melder k bezet was, min de sectielengte van k. Methode 2 werkt alleen voor melders waarvan de lengte in het ijktraject staat
+  (met het meetlint ingevuld) en is een controle: verschillen de twee methodes veel, dan klopt een sectielengte niet of meldt een melder te laat of te vroeg.
+- **Alleen wat stroom afneemt** wordt gezien: de loc zelf en wagons met weerstandsassen. Zonder weerstandsassen meet je alleen de loc.
+- **Vrijmeld-vertraging**: Dinamo meldt 'vrij' vaak later dan 'bezet' (afvalvertraging van de melder). Daardoor lijkt de trein te lang. Daarom meet de
+  meetrit op **twee stappen** (standaard 8 en 16; beide moeten in de ijking gemeten zijn). Uit de twee snelheden worden de echte lengte én de vertraging
+  berekend ("gecorrigeerd", met ± de onzekerheid). Hoe verder de stappen uit elkaar liggen en hoe meer metingen, hoe zekerer. Laat je stap 2 leeg, dan
+  wordt alleen gemeld hoeveel cm elke 0,1 s vertraging scheelt.
+- **Meetrit treinlengte**: zelfde meetrit als bij de sectielengtes (wissels zoals de verkenning ze kent), maar de loc rijdt telkens nog één melder verder,
+  zodat hij bij de gemeten grens nog niet afremt. Per stap tot het ingestelde aantal grensmetingen (standaard 10; in de simulatie ongeveer 9 minuten per stap).
+  Een grens telt alleen als de loc al een hele sectie op de stap reed en de stap niet veranderde tot de vorige melder vrij was.
+- **Schatting uit logs…**: zonder te rijden; kies een of meer `baanverkenner-log_*.txt` én de `hardwarelog_*.txt` van dezelfde sessie (dat bevat de
+  vrij-meldingen met de tijd van Dinamo). Meestal maar op één stap, dus zonder correctie.
+- Het **resultaat** (voorstel, beide methodes, per stap, alle losse metingen) wordt bewaard in de map Ijking (`treinlengte_loc<nummer>_datum_tijd.txt` en `.json`).
+- **Lengte overnemen in de ijking…** zet de voorgestelde lengte, na bevestiging, in het ijkresultaat van de loc (`snelheidsijking_loc<nummer>.json`).
+  In Modeltreinbesturing komt hij in de loc (Lengte) met **Ijking uit de Baanverkenner overnemen** in het locvenster. Opnieuw ijken laat een
+  gemeten treinlengte staan.
+
 
 ## Meerdere losse trajecten (BUG #447)
 Ligt een deel van de baan fysiek los van de rest (zoals het tweede traject 132-144), dan kan de loc daar niet zelf naartoe rijden. Is de verkenning of de

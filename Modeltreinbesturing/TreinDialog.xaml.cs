@@ -186,7 +186,7 @@ public partial class TreinDialog : Window
                 "Ijking overnemen", MessageBoxButton.OK, MessageBoxImage.Information);
         // het scherm bijwerken (soort loc, rijstappen, geijkt, tabel), zodat Opslaan het ook bewaart
         TreinenLijst_SelectionChanged(this, null!);
-        MetingStatusTekst.Text = $"Ijking van {r.Datum:dd-MM-yyyy HH:mm} overgenomen ({trein.Stappentabel.Count - 1} stappen, {(trein.IsAnaloog ? "analoog" : "digitaal")}). Nog niet getest op de baan.";
+        MetingStatusTekst.Text = $"Ijking van {r.Datum:dd-MM-yyyy HH:mm} overgenomen ({trein.Stappentabel.Count - 1} stappen, {(trein.IsAnaloog ? "analoog" : "digitaal")}{(r.TreinlengteCm is double tl471 && tl471 > 0 ? $", lengte {tl471:0} cm" : "")}). Nog niet getest op de baan.";   // BUG #471: ook de gemeten treinlengte
     }
 
     private void StartMeting_Click(object sender, RoutedEventArgs e) => _snelheidsMetingBeheerder.StartMeting();

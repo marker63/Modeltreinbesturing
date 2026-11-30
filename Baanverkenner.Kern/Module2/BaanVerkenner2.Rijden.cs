@@ -58,6 +58,8 @@ public partial class BaanVerkenner2
         public List<(DateTime Tijd, int Stap)> Binnen455 = new();
         /// <summary>BUG #455: de rit werd gepauzeerd (de loc stond even stil): niet gebruiken voor sectielengtes.</summary>
         public bool Gepauzeerd455;
+        /// <summary>BUG #471 (treinlengte): alle vrij-meldingen in deze rit, met de tijd waarop Dinamo ze meldde.</summary>
+        public List<(int Melder, DateTime Tijd)> Vrij471 = new();
     }
 
     private bool _kortStatus;
@@ -417,6 +419,7 @@ public partial class BaanVerkenner2
                         if (bezet.Add(echt459)) Binnen(echt459, piekTijd);
                     }
                     bezet.Remove(w.Melder);
+                    res.Vrij471.Add((w.Melder, w.Tijd));   // BUG #471
                     if (bezet.Count == 1 && bezet.Contains(res.Reeks[^1]))
                     {
                         if (parkeren) soloSinds ??= _klok.Nu;
