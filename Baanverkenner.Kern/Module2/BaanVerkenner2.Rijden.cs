@@ -373,7 +373,13 @@ public partial class BaanVerkenner2
                 StuurSnelheid(snelheid, h, BlokkenVoor(_monitor.Bezet, op.AlleBlokken));
                 laatsteWijziging = _klok.Nu;
             }
-            if (Kortsluiting()) { einde = RitEinde2.Kortsluiting; break; }
+            if (Kortsluiting())
+            {
+                // BUG #459: kortsluiting terwijl een nieuwe melder nog op bevestiging wachtte: dan stond de loc echt op de grens (zoals 4/129 in de simulatie,
+                // start 17); de melder telt dus gewoon mee en de kortsluiting wordt als gewoonlijk afgehandeld.
+                if (piekM > 0) { int k459 = piekM; piekM = 0; if (bezet.Add(k459)) Binnen(k459, piekTijd); }
+                einde = RitEinde2.Kortsluiting; break;
+            }
             foreach (var w in _monitor.Bijwerken().OrderBy(x => x.Tijd))
             {
                 laatsteWijziging = _klok.Nu;
@@ -425,7 +431,8 @@ public partial class BaanVerkenner2
                 laatsteWijziging = _klok.Nu;
             }
             if (parkeren && soloSinds is null && bezet.Count == 1 && bezet.Contains(res.Reeks[^1])) soloSinds = _klok.Nu;
-            if (parkeren && soloSinds is DateTime s0 && bezet.Count == 1 && (_klok.Nu - s0).TotalSeconds >= Doorrij(res.Reeks[^1]))
+            // (BUG #459: niet parkeren zolang een nieuwe melder nog op bevestiging wacht; de loc kan op de grens staan, zoals 4/129 vlak voor een kortsluiting)
+            if (parkeren && piekM == 0 && soloSinds is DateTime s0 && bezet.Count == 1 && (_klok.Nu - s0).TotalSeconds >= Doorrij(res.Reeks[^1]))
             {
                 einde = res.AfwijkingIndex is null ? RitEinde2.Geparkeerd : RitEinde2.Afwijking;
                 break;

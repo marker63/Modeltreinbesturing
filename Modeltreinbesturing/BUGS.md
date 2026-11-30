@@ -4133,3 +4133,5 @@ Simulatie module 2: gelijk aan #419.
     buurmelder onbekend is. Zijn de blokken bekend, dan geen rijstroom naar andere blokken.
   - Simulatie: SimulatieBaan.StroompiekMelder (MARCO2_PIEK=1: 268 bezet bij rijstroom op 6+ blokken). Gevonden: de simulatie gaf melders die niet op
     de baan bestaan nooit door; de ruis-meting MARCO2_RUIS testte 268 dus nooit. Ook dat is opgelost.
+  - Bijgesteld na de regressiemeting (start 17 was 30 min langzamer): niet parkeren zolang een nieuwe melder op bevestiging wacht, en een kortsluiting
+    in die tijd betekent dat de loc echt op de grens stond (melder telt mee). Daarna start 17 weer 90/108/88 min.
