@@ -4349,3 +4349,39 @@ Simulatie module 2: gelijk aan #419.
     ijking in het venster, of anders de bewaarde ijking van de loc in het adresveld. Met 'Microsoft Print to PDF' wordt het een PDF.
 - Test in TreinlengteTest471 (`ALLEEN_471=1`): de waarden en de kop. WPF-controle OK.
 - Het afdrukken zelf kan hier niet getest worden (geen Windows): nog niet getest.
+
+## #475 Treinlengte-meetrit: loc reed bij het starten tegen het stootjuk (Marco 1-12 14:45)
+- Marco: "je laat de loc bij het starten van de lengtemeting tegen het stootjuk starten, dat is niet bevorderlijk voor de loc".
+- Hardwarelog 14:42:30 - 14:43:31 (loc 6703, versie van 13:24):
+  - Bewaard in de verkenning was "loc op 144, kwam van 143" (van een eerdere rit). Na het ijken stond de loc op 143, vlak voor het stootjuk.
+  - Dinamo meldde geen enkele melder.
+  - Daardoor kroop de loc 30 s "terug naar 143" (#448: "de weg terug is altijd berijdbaar"), richting het stootjuk. Daarna nog twee keer blind vooruit
+    (alle blokken). Pas achteruit kwam melder 144.
+- Oplossing (BaanVerkenner2.BepaalPlek):
+  - Nieuw GeenWegVerder475(m, r): volgens de kaart geen weg verder vanaf melder m in richting r. Alleen met bewijs: een stap die daar doodliep, of een
+    voltooide kaart. Tijdens een verkenning die nog niet af is, verandert er dus niets.
+  - #448: is achter Via geen weg verder, dan kruipt de loc de andere kant op (weg van het eind). De eerste melder die bezet wordt, zegt waar hij staat:
+    - is dat de bewaarde melder X, dan kwam hij van Via;
+    - is het een buur van X, dan kwam hij van X.
+  - Blind kruipen: eerst de kant zonder dood eind. De kant met een dood eind wordt overgeslagen.
+- Test StootjukTest475 (`ALLEEN_475=1`): Marco's traject 139 - 143, verkenning af, bewaard "144 van 143", loc op 143 vlak voor het stootjuk, Dinamo
+  beantwoordt de standvraag niet. Vroeger 1x tegen het stootjuk, nu 0x, en de treinlengte wordt gemeten. Ook het andere eind (139) is getest.
+- Nog niet getest op de baan.
+
+## #476 Ijken: snel stoppen in de voorlaatste sectie, zodat meer secties meetellen (Marco 1-12 14:41)
+- Marco, bij de ijking van loc 6703: "Ik zie dat je de afremsnelheid ook voor de 1 na laatste sectie al laat beginnen. Kan je dit veranderen zodat hij in de
+  voorlaatste sectie sneller remt (alleen bij ijken), zodat we meer secties gebruiken voor het ijken?"
+  - Vanaf stap 12-13 begon het afremmen een sectie eerder (decoder remt traag). Daardoor werden vooruit alleen 140/132 en achteruit alleen 136/144 gemeten.
+- Oplossing:
+  - IjkInstellingen.SnelStoppen (standaard aan; vinkje in het ijkvenster). Bij het binnenrijden van de voorlaatste sectie zet Snelheidsijking.SnelStop
+    de loc direct stil: Dinamo-noodstop (F-bit) plus snelheid 0 met voorrang. De noodstop wordt herhaald tot de stopcommando's verstuurd zijn.
+  - De kortsluitmelding die Dinamo na een eigen noodstop terugstuurt, telt 4 s niet.
+  - Het afremmen begint nooit meer een sectie eerder. Daarna kruipt de loc zoals altijd naar het eind.
+  - Alleen bij een DCC-loc: bij een analoge loc maakte het de hoge stappen in de simulatie iets onnauwkeuriger (gemiddeld 2,3 i.p.v. 1,9 %), en daar is
+    geen decoder met remvertraging.
+- Tests:
+  - snel stoppen in de voorlaatste sectie (144 vooruit, 132 achteruit);
+  - met remvertraging 20 cm/s2 nooit een sectie eerder, en bij de hoge stappen minstens zoveel secties gemeten als zonder;
+  - het oude geleidelijke afremmen (vinkje uit) blijft getest.
+- Let op: de Dinamo-noodstop geldt ongeveer een seconde voor de hele baan.
+- Nog niet getest op de baan.

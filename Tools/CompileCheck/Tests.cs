@@ -4276,6 +4276,50 @@ public static class Tests
 
     // BUG #434 (Marco 29-11 08:46): tweede traject 139 - 132 - 133 - 136 - 144 - 143 (rechte lijn, twee doodlopende einden). Hervatten met Marco's voortgang
     // (loc op 136): melder 139 moet bereikt en zijn blok bepaald worden, en de verkenning moet af zijn.
+    /// <summary>
+    /// BUG #475 (Marco 1-12 14:45: "je laat de loc bij het starten van de lengtemeting tegen het stootjuk starten"): Marco's traject 139 - 143 (twee
+    /// doodlopende einden). De bewaarde verkenning zegt "loc op 144, kwam van 143" (van een eerdere rit), maar na het ijken staat de loc op 143, vlak voor
+    /// het stootjuk, en Dinamo beantwoordt de standvraag niet. Vroeger kroop de loc dan "terug naar 143" (= naar het stootjuk) en daarna blind vooruit.
+    /// Nu: nooit kruipen in een richting waar volgens de kaart geen weg verder is.
+    /// </summary>
+    internal static (int Stootjuk, string Uitkomst, string Log) StootjukRun475(int locMelder, int via, Richting richting, int plekMelder, double plekPos)
+    {
+        if (_traject2Klaar445 is null) TweedeTrajectRun();
+        var st = VerkenStatus.VanJson(_traject2Klaar445!)!;
+        st.Module2!.LocMelder = locMelder; st.Module2.LocVia = via; st.Module2.LocRichting = richting;
+        var sim = new Baanverkenner.Kern.Simulatie.SimulatieBaan { DinamoGedrag = true, StaatStilZonderBlokcommando = true, StilstaanRemtOpGrens = true, LocAdres = 5408, MeldersBevrorenBijKortsluiting = true, MeldBlokAlarm = true };
+        var A = Baanverkenner.Kern.Simulatie.SimulatieBaan.Eind.A; var B = Baanverkenner.Kern.Simulatie.SimulatieBaan.Eind.B;
+        var s139 = sim.NieuweSectie(139, 110, 10); var s132 = sim.NieuweSectie(132, 120, 10); var s133 = sim.NieuweSectie(133, 100, 11);
+        var s136 = sim.NieuweSectie(136, 130, 12); var s144 = sim.NieuweSectie(144, 90, 12); var s143 = sim.NieuweSectie(143, 100, 12);
+        sim.Verbind(s139, B, s132, A); sim.Verbind(s132, B, s133, A); sim.Verbind(s133, B, s136, A); sim.Verbind(s136, B, s144, A); sim.Verbind(s144, B, s143, A);
+        var plek = new[] { s139, s132, s133, s136, s144, s143 }.First(x => x.Melder == plekMelder);
+        sim.PlaatsLoc(plek, plekPos, +1);
+        sim.VerbindenAsync("SIM").GetAwaiter().GetResult();
+        var klok = new VirtueleKlok(); klok.Getikt += sim.Tik;
+        var log = new VerkenLog(klok);
+        var hw = new GekwantiseerdeHw(sim, klok) { BeantwoordtStandvraagNiet = true };
+        var ijk = new IjkResultaat { LocAdres = 5408, LocStappen = 28, Stappen = { new IjkStap { Stap = 8, Vooruit = 16, Achteruit = 16 }, new IjkStap { Stap = 16, Vooruit = 32, Achteruit = 32 } } };
+        var v = new BaanVerkenner2(hw, st.Instellingen, klok, log, (kop, tekst) => Task.FromResult(true), st);
+        using var cts = new CancellationTokenSource();
+        var t0 = klok.Nu;
+        klok.Getikt += nu => { if ((nu - t0).TotalHours > 2) cts.Cancel(); };
+        string uit;
+        try { var r = v.MeetTreinlengte471(ijk, new[] { 8, 16 }, 6, null, cts.Token).GetAwaiter().GetResult(); uit = $"voorstel {r.VoorstelCm} cm ({r.Overlap.Aantal} metingen)"; }
+        catch (OperationCanceledException) { uit = "tijdslimiet"; } catch (Exception ex) { uit = "FOUT: " + ex.Message; }
+        if (Environment.GetEnvironmentVariable("MARCO_LOG") is { Length: > 0 } lp) File.WriteAllLines(lp + $"_stootjuk475_{plekMelder}.txt", log.Regels.Select(VerkenLog.Opmaak));
+        return (sim.StootjukGeraakt, uit, string.Join(" / ", log.Regels.Where(x => x.Tekst.Contains("475") || x.Tekst.Contains("448") || x.Tekst.Contains("kruipt")).Select(x => x.Tekst)));
+    }
+
+    private static void StootjukTest475()
+    {
+        // de echte situatie van Marco: bewaard 144 (kwam van 143), loc staat op 143 vlak voor het stootjuk
+        var (sj, uit, l) = StootjukRun475(144, 143, Richting.Achteruit, 143, 80);
+        Eis(sj == 0 && uit.StartsWith("voorstel"), $"stootjuk #475: loc op 143 vlak voor het stootjuk, bewaard 144 van 143: nooit tegen het stootjuk ({sj}x; {uit}; {l})");
+        // en aan de andere kant (139)
+        var (sj2, uit2, l2) = StootjukRun475(140, 139, Richting.Vooruit, 139, 30);
+        Eis(sj2 == 0 && uit2.StartsWith("voorstel"), $"stootjuk #475: loc op 139 vlak voor het stootjuk, bewaard 140 van 139: nooit tegen het stootjuk ({sj2}x; {uit2}; {l2})");
+    }
+
     internal static (bool Voltooid, int Melders, bool Blok139, string Einde) TweedeTrajectRun()
     {
         var st = VerkenStatus.VanJson(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "testdata", "voortgang_traject2_2026-11-29.json")))!;
@@ -4438,7 +4482,7 @@ public static class Tests
     }
 
     // Snelheidsijking (Marco 29-11 09:19): nagebouwd tweede traject, loc met een niet-lineaire snelheidscurve en optrek-/remvertraging.
-    internal static (IjkResultaat Res, int Stootjuk, VerkenLog Log) IjkRun(double traagheid, Func<int, double> curve, string stappen = "14-28", double[]? lengtes = null, bool cyclus = false, bool stil = false, int startSectie = 3, double startPos = 65, int kruip = 5, bool auto = false)
+    internal static (IjkResultaat Res, int Stootjuk, VerkenLog Log) IjkRun(double traagheid, Func<int, double> curve, string stappen = "14-28", double[]? lengtes = null, bool cyclus = false, bool stil = false, int startSectie = 3, double startPos = 65, int kruip = 5, bool auto = false, bool snelStoppen = true)
     {
         var sim = new Baanverkenner.Kern.Simulatie.SimulatieBaan { DinamoGedrag = true, StaatStilZonderBlokcommando = true, StilstaanRemtOpGrens = true, LocAdres = 5408, MeldBlokAlarm = true,
             SnelheidBijStap = curve, TraagheidCmPerS2 = traagheid };
@@ -4451,7 +4495,7 @@ public static class Tests
         sim.VerbindenAsync("SIM").GetAwaiter().GetResult();
         var klok = new VirtueleKlok(); klok.Getikt += sim.Tik;
         var log = new VerkenLog(klok);
-        var ins = new IjkInstellingen { Blokken = "10-12", Stappen = stappen, Kruipstap = kruip, Automatisch = auto,
+        var ins = new IjkInstellingen { Blokken = "10-12", Stappen = stappen, Kruipstap = kruip, Automatisch = auto, SnelStoppen = snelStoppen,
             Secties = melders.Select((m, i) => new IjkSectie { Melder = m, Blok = blokken[i], LengteCm = l[i] }).ToList() };
         Modeltreinbesturing.Hardware.IHardwareInterface hw = cyclus || stil ? new GekwantiseerdeHw(sim, klok) { BeantwoordtStandvraagNiet = stil } : sim;
         var ij = new Snelheidsijking(hw, klok, log, 5408, 28, ins);
@@ -4711,10 +4755,14 @@ public static class Tests
         Func<int, double> curve = s => 1.2 * s + 0.04 * s * s;
         // 1. zonder traagheid: elke stap gemeten, binnen 5% van de echte snelheid
         var (r1, sj1, log1) = IjkRun(0, curve);
-        // 1b. Marco 29-11 11:25 (BUG #443): afremmen in de voorlaatste sectie, pas in de laatste sectie stoppen (niet al in de voorlaatste)
-        Eis(r1.Ritten.Where(x => x.Fout is null).All(x => x.StopBijMelder == (x.Vooruit ? 144 : 132) && x.SecondenAfremsectie > 0)
-            && log1.Regels.Count(x => x.Tekst.StartsWith("Afremmen over") && x.Tekst.Split('>').Length >= 4) >= 20,
-            $"ijking: geleidelijk afremmen (berekend uit de sectielengte, minstens 3 tussenstappen) in de voorlaatste sectie, de loc rijdt door tot in de laatste ({string.Join(" ", r1.Ritten.Select(x => $"{x.Stap}{(x.Vooruit ? "V" : "A")}:{x.StopBijMelder}/{x.SecondenAfremsectie}"))})");
+        // BUG #476: snel stoppen (standaard): elke rit staat direct stil bij het binnenrijden van de voorlaatste sectie (144 vooruit, 132 achteruit)
+        Eis(r1.Ritten.Where(x => x.Fout is null).All(x => x.SnelGestopt && x.StopBijMelder == (x.Vooruit ? 144 : 132)) && !r1.Opmerkingen.Any(o => o.Contains("sectie eerder")),
+            $"ijking #476: snel stoppen in de voorlaatste sectie ({string.Join(" ", r1.Ritten.Select(x => $"{x.Stap}{(x.Vooruit ? "V" : "A")}:{x.StopBijMelder}{(x.SnelGestopt ? "!" : "")}"))})");
+        var (r1b, _, log1b) = IjkRun(0, curve, snelStoppen: false);
+        // 1b. Marco 29-11 11:25 (BUG #443): afremmen in de voorlaatste sectie, pas in de laatste sectie stoppen (niet al in de voorlaatste) - zonder snel stoppen
+        Eis(r1b.Ritten.Where(x => x.Fout is null).All(x => x.StopBijMelder == (x.Vooruit ? 144 : 132) && x.SecondenAfremsectie > 0)
+            && log1b.Regels.Count(x => x.Tekst.StartsWith("Afremmen over") && x.Tekst.Split('>').Length >= 4) >= 20,
+            $"ijking: geleidelijk afremmen (berekend uit de sectielengte, minstens 3 tussenstappen) in de voorlaatste sectie, de loc rijdt door tot in de laatste ({string.Join(" ", r1b.Ritten.Select(x => $"{x.Stap}{(x.Vooruit ? "V" : "A")}:{x.StopBijMelder}/{x.SecondenAfremsectie}"))})");
         Eis(r1.Stappen.Count == 15 && r1.Stappen.All(x => x.Gemiddeld is double g && Math.Abs(g - curve(x.Stap)) <= 0.05 * curve(x.Stap)),
             $"ijking zonder traagheid: stap 14-28 binnen 5% ({string.Join(" ", r1.Stappen.Select(x => $"{x.Stap}:{x.Gemiddeld:0.0}/{curve(x.Stap):0.0}"))}; {string.Join(" | ", r1.Opmerkingen)})");
         Eis(sj1 == 0, $"ijking zonder traagheid: nooit tegen het stootjuk ({sj1}x)");
@@ -4723,7 +4771,12 @@ public static class Tests
         // 2. met remvertraging 20 cm/s2: bij hoge stappen is de remweg langer dan de voorlaatste sectie -> eerder stoppen, nooit tegen het stootjuk
         var (r2, sj2, _) = IjkRun(20, curve);
         Eis(sj2 == 0, $"ijking met traagheid: nooit tegen het stootjuk ({sj2}x; {string.Join(" | ", r2.Opmerkingen)})");
-        Eis(r2.Opmerkingen.Any(o => o.Contains("sectie eerder") || o.Contains("remweg te lang")), $"ijking met traagheid: lange remweg herkend ({string.Join(" | ", r2.Opmerkingen)})");
+        // BUG #476: met snel stoppen hoeft het afremmen nooit een sectie eerder; elke rit meet de secties tot de voorlaatste (hier 3: 132/133/136 of 136/133/132 min de aanloop)
+        var (r2b, sj2b, _) = IjkRun(20, curve, snelStoppen: false);
+        Eis(sj2b == 0 && r2b.Opmerkingen.Any(o => o.Contains("sectie eerder") || o.Contains("remweg te lang")), $"ijking met traagheid, zonder snel stoppen: lange remweg herkend ({string.Join(" | ", r2b.Opmerkingen)})");
+        Eis(!r2.Opmerkingen.Any(o => o.Contains("sectie eerder") || o.Contains("remweg te lang")) && r2.Stappen.Count == 15
+            && r2.Ritten.Where(x => x.Stap >= 24 && x.Fout is null).All(x => x.Metingen.Count >= r2b.Ritten.Where(y => y.Stap == x.Stap && y.Vooruit == x.Vooruit).Select(y => y.Metingen.Count).DefaultIfEmpty(0).Max()),
+            $"ijking #476 met traagheid: snel stoppen, nooit een sectie eerder, bij hoge stappen minstens zoveel secties gemeten ({string.Join(" ", r2.Ritten.Where(x => x.Stap >= 24).Select(x => $"{x.Stap}{(x.Vooruit ? "V" : "A")}:{x.Metingen.Count}"))} / zonder: {string.Join(" ", r2b.Ritten.Where(x => x.Stap >= 24).Select(x => $"{x.Stap}{(x.Vooruit ? "V" : "A")}:{x.Metingen.Count}"))})");
         Eis(r2.Stappen.Where(x => x.Stabiel && x.Gemiddeld is not null).All(x => Math.Abs(x.Gemiddeld!.Value - curve(x.Stap)) <= 0.06 * curve(x.Stap)) && r2.Stappen.Count(x => x.Stabiel) >= 5,
             $"ijking met traagheid: stabiele metingen binnen 6% ({string.Join(" ", r2.Stappen.Select(x => $"{x.Stap}:{x.Gemiddeld:0.0}/{curve(x.Stap):0.0}{(x.Stabiel ? "" : "?")}"))})");
         // 3. lage stappen: stap 1 rijdt niet (te weinig spanning) -> overgeslagen, de rest wel
@@ -4833,6 +4886,7 @@ public static class Tests
             return 0;
         }
         if (Environment.GetEnvironmentVariable("ALLEEN_456") == "1") { Kruis456Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
+        if (Environment.GetEnvironmentVariable("ALLEEN_475") == "1") { StootjukTest475(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_471") == "1") { TreinlengteTest471(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_455") == "1") { SectieTest455(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_434") == "1") { TweedeTrajectTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
@@ -5018,6 +5072,7 @@ public static class Tests
         TweedeTrajectTest();
         SectieTest455();
         TreinlengteTest471();
+        StootjukTest475();
         Import449Test();
         Kruis456Test();
         Analoog458Test();

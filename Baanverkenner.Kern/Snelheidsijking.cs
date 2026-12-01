@@ -81,6 +81,13 @@ public sealed class IjkInstellingen
     /// <summary>Analoog: eerst de aanloopstap zoeken (de laagste stap waarbij de loc echt rijdt) en daarmee kruipen. WAAROM: een analoge loc begint vaak pas
     /// bij stap 10 tot 20 te rijden; met de gewone kruipstap 5 zou hij blijven staan.</summary>
     public bool AanloopZoeken { get; set; } = true;
+    /// <summary>
+    /// BUG #476 (Marco 1-12 14:41: "kan je dit veranderen zodat hij in de voorlaatste sectie sneller remt (alleen bij ijken), zodat we meer secties
+    /// gebruiken voor het ijken?"): bij het binnenrijden van de voorlaatste sectie de loc direct stilzetten (Dinamo-noodstop + snelheid 0), in plaats van
+    /// geleidelijk afremmen. Dan hoeft het afremmen nooit een sectie eerder te beginnen en tellen bij elke stap alle secties tot de voorlaatste mee.
+    /// Daarna kruipt de loc zoals altijd naar het eind van het traject. Alleen bij het ijken.
+    /// </summary>
+    public bool SnelStoppen { get; set; } = true;
 
     /// <summary>De blokken uit <see cref="AnaloogOmgekeerdeBlokken"/>.</summary>
     public HashSet<int> OmgekeerdeBlokken() => new VerkenInstellingen { DinamoBlokken = AnaloogOmgekeerdeBlokken ?? "" }.DinamoBlokLijst().ToHashSet();
@@ -180,6 +187,8 @@ public sealed class IjkRit
     public List<int> Gemist { get; set; } = new();
     /// <summary>De loc reed wel (melders veranderden), maar haalde de volgende melder niet op tijd: langzamer dan de ondergrens.</summary>
     public bool TeLangzaam { get; set; }
+    /// <summary>BUG #476: de loc is in de voorlaatste sectie direct stilgezet (noodstop) in plaats van geleidelijk afgeremd.</summary>
+    public bool SnelGestopt { get; set; }
 }
 
 public sealed class IjkSectieMeting
@@ -467,7 +476,9 @@ public sealed class Snelheidsijking
         _log.Rijden($"  melder {m} {(bezet ? "bezet" : "vrij")}{(_index.ContainsKey(m) ? "" : " (niet op het ijktraject)")}");
     }
 
-    private void OpKortsluiting(bool aan) { if (aan) _kortsluiting = true; }
+    private void OpKortsluiting(bool aan) { if (aan && _klok.Nu > _negeerKortTot476) _kortsluiting = true; }
+    /// <summary>BUG #476: Dinamo meldt na een eigen noodstop (F-bit) een 'kortsluiting' terug; die telt tot dit moment niet (zoals in de verkenner).</summary>
+    private DateTime _negeerKortTot476 = DateTime.MinValue;
 
     /// <summary>WAT: de hele ijking. Stopt de loc altijd aan het eind, ook bij een fout of afbreken.</summary>
     public async Task<IjkResultaat> VoerUit(CancellationToken token)
@@ -709,6 +720,34 @@ public sealed class Snelheidsijking
     private int Binnen() { lock (_slot) return _binnen.Count; }
     private List<(int Melder, DateTime Tijd)> BinnenVanaf(int n) { lock (_slot) return _binnen.Skip(n).ToList(); }
 
+    /// <summary>
+    /// WAT (BUG #476): de loc direct stilzetten. Dinamo: noodstop (F-bit: de rijstroom is even weg, de loc staat meteen stil) en snelheid 0 met voorrang
+    /// naar de blokken van het traject; de noodstop blijft aan tot die commando's verstuurd zijn, zodat de loc daarna niet met de oude snelheid verder
+    /// rijdt. Analoge loc: spanning 0 (er is geen decoder die nog doorremt). Andere centrales: snelheid 0 met voorrang.
+    /// WAAROM: geleidelijk afremmen kost bij hoge stappen (en een decoder met remvertraging, CV4) een hele sectie of meer; dan telt die sectie niet mee
+    /// voor de meting. De ijking gebruikt alleen de tijden tot de voorlaatste sectie, dus hoe de loc daarna stopt maakt voor de meting niet uit.
+    /// LET OP: de Dinamo-noodstop geldt kort (ongeveer een seconde) voor de hele baan.
+    /// </summary>
+    /// <summary>BUG #476: snel stoppen alleen bij een DCC-loc. Een analoge loc heeft geen decoder met remvertraging (spanning 0 = stil); daar bleef het zoals
+    /// het was (in de simulatie werden de hoge analoge stappen met snel stoppen iets minder nauwkeurig: gemiddeld 2,3 i.p.v. 1,9% afwijking).</summary>
+    private bool SnelStoppen => _ins.SnelStoppen && !_analoog;
+
+    private async Task SnelStop(bool vooruit, CancellationToken token)
+    {
+        bool dinamo = !_analoog && _hw.LocCommandoVereistBlok;
+        if (dinamo) { _negeerKortTot476 = _klok.Nu + TimeSpan.FromSeconds(4); _hw.Noodstop(); }
+        Rij(0, vooruit, urgent: true);
+        _log.Rijden("Snel stoppen in de voorlaatste sectie (noodstop, BUG #476).");
+        if (!dinamo) return;
+        var eind = _klok.Nu + TimeSpan.FromMilliseconds(200 * Math.Max(1, BlokkenVanafHier().Count) + 300);
+        var volgendeF = _klok.Nu + TimeSpan.FromMilliseconds(400);
+        while (_klok.Nu < eind)
+        {
+            await _klok.Wacht(TimeSpan.FromMilliseconds(100), token);
+            if (_klok.Nu >= volgendeF) { _hw.Noodstop(); volgendeF = _klok.Nu + TimeSpan.FromMilliseconds(400); _negeerKortTot476 = _klok.Nu + TimeSpan.FromSeconds(4); }
+        }
+    }
+
     /// <summary>WAT: de blokken van het traject, het blok van de huidige sectie eerst (dat commando komt dan het eerst aan).</summary>
     private List<int> BlokkenVanafHier()
     {
@@ -884,8 +923,11 @@ public sealed class Snelheidsijking
         lock (_slot) start = volg.Select((m, i) => (m, i)).Where(x => _bezet.Contains(x.m)).Select(x => x.i).DefaultIfEmpty(-1).Max();
         if (start < 0) start = Math.Max(0, volg.IndexOf(_s[Plek() ?? 0].Melder));
         int eindPos = volg.Count - 1;
-        int stopPos = Math.Max(start + 2, Math.Min(_stopPositie, eindPos - 1));   // hier begint het afremmen
-        _log.Rijden($"Meetrit stap {stap} {(vooruit ? "vooruit" : "achteruit")} vanaf melder {volg[start]}, afremmen bij melder {volg[Math.Min(stopPos, eindPos)]}, stoppen bij melder {volg[eindPos]}.");
+        // BUG #476: bij snel stoppen altijd bij het binnenrijden van de voorlaatste sectie (nooit een sectie eerder)
+        int stopPos = SnelStoppen ? Math.Max(start + 2, eindPos - 1) : Math.Max(start + 2, Math.Min(_stopPositie, eindPos - 1));   // hier begint het afremmen
+        _log.Rijden(SnelStoppen
+            ? $"Meetrit stap {stap} {(vooruit ? "vooruit" : "achteruit")} vanaf melder {volg[start]}, direct stilzetten bij melder {volg[Math.Min(stopPos, eindPos)]} (snel stoppen, BUG #476)."
+            : $"Meetrit stap {stap} {(vooruit ? "vooruit" : "achteruit")} vanaf melder {volg[start]}, afremmen bij melder {volg[Math.Min(stopPos, eindPos)]}, stoppen bij melder {volg[eindPos]}.");
         _laatsteVooruit = vooruit;
         int n0 = Binnen();
         Rij(stap, vooruit);
@@ -930,6 +972,7 @@ public sealed class Snelheidsijking
                     for (int g = verwacht; g < pos; g++) rit.Gemist.Add(volg[g]);   // voor de sectiecontrole in het verslag
                     tijden[b.Value.Melder] = b.Value.Tijd; verwacht = pos + 1;
                     if (pos >= eindPos) { Rij(0, vooruit, urgent: true); break; }
+                    if (pos >= stopPos && rit.StopBijMelder == 0 && SnelStoppen) { rit.StopBijMelder = b.Value.Melder; await SnelStop(vooruit, token); rit.SnelGestopt = true; break; }
                     if (pos >= stopPos && rit.StopBijMelder == 0) { rit.StopBijMelder = b.Value.Melder; Rij(_huidigeStap, vooruit, dichtbij: true); StartAfremmen(ParkeerStap, AfstandTotEind(pos), SnelheidTotNu()); }
                     else Rij(_huidigeStap, vooruit, dichtbij: true);   // ook hier de rijstap naar het nieuwe blok
                     continue;
@@ -939,6 +982,7 @@ public sealed class Snelheidsijking
             }
             tijden[b.Value.Melder] = b.Value.Tijd;
             if (pos == eindPos) { Rij(0, vooruit, urgent: true); verwacht++; break; }   // laatste sectie: direct stoppen
+            if (pos == stopPos && SnelStoppen) { rit.StopBijMelder = b.Value.Melder; await SnelStop(vooruit, token); rit.SnelGestopt = true; break; }   // BUG #476
             if (pos == stopPos) { rit.StopBijMelder = b.Value.Melder; Rij(_huidigeStap, vooruit, dichtbij: true); StartAfremmen(ParkeerStap, AfstandTotEind(pos), SnelheidTotNu()); }
             else Rij(_huidigeStap, vooruit, dichtbij: true);
             verwacht++;

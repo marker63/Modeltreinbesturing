@@ -401,6 +401,20 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         _log.Waarschuwing("Dinamo bleef 3 minuten lang oude wisselcommando's uitvoeren. Zet Dinamo eventueel even uit en aan.");
     }
 
+    /// <summary>
+    /// WAT (BUG #475): is er volgens de kaart vanaf melder <paramref name="m"/> in richting <paramref name="r"/> geen enkele bekende weg naar een volgende
+    /// melder (een doodlopend eind, mogelijk met een stootjuk)? Alleen voor bekende melders (m &gt; 0 en ooit gereden); anders false.
+    /// WAAROM: bij het blind zoeken van de loc nooit die kant op kruipen (Marco 1-12 14:45: de loc reed bij het starten tegen het stootjuk).
+    /// </summary>
+    /// Alleen met bewijs: een gereden stap die daar doodliep, of een voltooide kaart (dan is elke weg bekend). Tijdens een verkenning die nog niet af is, is
+    /// 'nog geen weg bekend' meestal gewoon 'nog niet gereden'; dan verandert er niets aan het zoeken.
+    private bool GeenWegVerder475(int m, Richting r)
+    {
+        if (m <= 0 || _k.Stappen.Any(s => s.Melder == m && s.Richting == r && s.Uitkomst > 0)) return false;
+        if (_k.Stappen.Any(s => s.Melder == m && s.Richting == r && s.Uitkomst == StapUitkomst.Doodlopend)) return true;
+        return _status.Kaart.Voltooid && _k.Stappen.Any(s => s.Melder == m || s.Uitkomst == m);
+    }
+
     /// <summary>WAT: waar staat de loc? Bij Dinamo alle melders opvragen; staat de loc op twee melders, dan een stukje door tot hij op één staat.</summary>
     private async Task BepaalPlek()
     {
@@ -430,7 +444,15 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             && _k.Blokken.TryGetValue(_k.LocMelder, out var blokX448) && _k.Blokken.TryGetValue(_k.LocVia, out var blokV448))
         {
             var r448 = _k.LocRichting.Om();
-            _log.Info($"Geen enkele melder meldt zich. De loc stond bij het stoppen op melder {_k.LocMelder} (kwam van {_k.LocVia}); ik kruip met rijstroom op alleen blok {string.Join(" en ", new[] { blokX448, blokV448 }.Distinct())} terug naar melder {_k.LocVia} om dat te controleren (BUG #448, nog niet getest op de baan).");
+            // WAT (BUG #475): is er volgens de kaart achter melder Via (in de richting terug) geen weg verder, dan kan de loc al op Via staan, vlak voor een
+            // stootjuk. Dan niet terug kruipen maar de andere kant op (weg van het eind); de eerste melder die bezet wordt zegt waar de loc staat.
+            // WAAROM (Marco 1-12 14:45, hardwarelog 14:42:30): bewaard was "loc op 144, kwam van 143", maar na het ijken stond de loc op 143 vlak voor het
+            // stootjuk en Dinamo meldde niets. De loc kroop 30 s "terug naar 143" en daarna nog blind vooruit: tegen het stootjuk.
+            bool weg475 = GeenWegVerder475(_k.LocVia, r448);
+            if (weg475) r448 = _k.LocRichting;
+            _log.Info(weg475
+                ? $"Geen enkele melder meldt zich. De loc stond bij het stoppen op melder {_k.LocMelder} (kwam van {_k.LocVia}). Achter melder {_k.LocVia} is geen weg verder (mogelijk een stootjuk), dus ik kruip met rijstroom op alleen blok {string.Join(" en ", new[] { blokX448, blokV448 }.Distinct())} de andere kant op ({r448.Tekst()}) tot er een melder bezet wordt (BUG #475, nog niet getest op de baan)."
+                : $"Geen enkele melder meldt zich. De loc stond bij het stoppen op melder {_k.LocMelder} (kwam van {_k.LocVia}); ik kruip met rijstroom op alleen blok {string.Join(" en ", new[] { blokX448, blokV448 }.Distinct())} terug naar melder {_k.LocVia} om dat te controleren (BUG #448, nog niet getest op de baan).");
             _monitor.Bijwerken();
             var t448 = _klok.Nu;
             StuurSnelheid(Math.Max(1, _ins.Kruipsnelheid), r448, new[] { blokX448, blokV448 }.Distinct());
@@ -439,7 +461,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             {
                 await _klok.Wacht(Poll);
                 _monitor.Bijwerken();
-                if (_monitor.Bezet.Count > 0) { via448 = _monitor.Bezet.Contains(_k.LocVia); break; }
+                if (_monitor.Bezet.Count > 0) { via448 = !weg475 && _monitor.Bezet.Contains(_k.LocVia); break; }
             }
             await Stop();
             await Wacht(TimeSpan.FromSeconds(1));
@@ -456,14 +478,32 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                 _log.Info($"De loc staat op melder {_k.LocMelder} (rijrichting {_k.LocRichting.Tekst()}, kwam van {_k.LocVia}).");
                 return;
             }
+            if (weg475 && bezet.Count == 1)
+            {
+                // BUG #475: weg van het eind gekropen. Is de bezette melder de bewaarde melder X, dan stond de loc op Via (het eind) en komt hij daar vandaan;
+                // is het een buur van X in deze richting, dan stond hij op X; anders is onbekend waar hij vandaan kwam.
+                int x475 = _k.LocMelder, v475 = _k.LocVia, nu475 = bezet[0];
+                _k.LocVia = nu475 == x475 ? v475 : _k.Stappen.Any(st => st.Melder == x475 && st.Richting == r448 && st.Uitkomst == nu475) ? x475 : 0;
+                _k.LocMelder = nu475; _k.LocRichting = r448;
+                if (_status.Kaart.StartMelder == 0) _status.Kaart.StartMelder = _k.LocMelder;
+                _log.Vondst($"De loc staat op melder {_k.LocMelder} (rijrichting {_k.LocRichting.Tekst()}{(_k.LocVia > 0 ? $", kwam van {_k.LocVia}" : "")}) (BUG #475).");
+                return;
+            }
         }
         if (bezet.Count == 0)
         {
-            _log.Waarschuwing("Geen enkele melder is bezet: de loc kruipt vooruit tot er een melder bezet wordt.");
+            // BUG #475: niet blind een kant op waar volgens de kaart (bij de bewaarde melder of de melder waar hij vandaan kwam) geen weg verder is: daar kan
+            // een stootjuk zijn. Eerst de veilige kant; de onveilige kant alleen als er geen bewaarde plek is.
+            bool Riskant(Richting r) => GeenWegVerder475(_k.LocMelder, r) || GeenWegVerder475(_k.LocVia, r);
+            var eerst = Riskant(Richting.Vooruit) && !Riskant(Richting.Achteruit) ? Richting.Achteruit : Richting.Vooruit;
+            var dan = eerst.Om();
+            _log.Waarschuwing($"Geen enkele melder is bezet: de loc kruipt {eerst.Tekst()} tot er een melder bezet wordt" +
+                              (eerst == Richting.Achteruit ? " (vooruit is bij de bewaarde plek geen weg verder: mogelijk een stootjuk, BUG #475)." : "."));
             _startOnzeker432 = true;
-            await Herparkeer(Richting.Vooruit, alleBlokken: true);
+            await Herparkeer(eerst, alleBlokken: true);
             bezet = _monitor.Bezet.ToList();
-            if (bezet.Count == 0) { await Herparkeer(Richting.Achteruit, alleBlokken: true); bezet = _monitor.Bezet.ToList(); }
+            if (bezet.Count == 0 && !Riskant(dan)) { await Herparkeer(dan, alleBlokken: true); bezet = _monitor.Bezet.ToList(); }
+            else if (bezet.Count == 0) _log.Waarschuwing($"Niet {dan.Tekst()} gekropen: daar is bij de bewaarde plek geen weg verder (mogelijk een stootjuk, BUG #475).");
             if (bezet.Count == 0) bezet = await ZoekLoc396();
             // BUG #432 (log Marco 27-11 10:16): na het zoeken stond de loc op 29 én 21 (21 meldde zich niet); de controle legde "29 -> 24 (achteruit)" vast, en
             // daaruit volgde "14 -> 24 (vooruit) komt op 29". Dat gaf daarna de taak "uitzoeken welk adres de stap 14 -> 24 (vooruit) verandert (21 of 29)",

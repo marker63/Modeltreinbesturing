@@ -63,6 +63,7 @@ public partial class IjkenWindow : Window
         KruipBox.Text = ins.Kruipstap.ToString();
         AnaloogOmgekeerdBox.Text = ins.AnaloogOmgekeerdeBlokken ?? "";
         AnaloogLichtCheck.IsChecked = ins.AnaloogLicht;
+        SnelStoppenCheck.IsChecked = ins.SnelStoppen;   // BUG #476
         if (ins.Analoog) AnaloogRadio.IsChecked = true; else DigitaalRadio.IsChecked = true;
         LocSoort_Gewijzigd(this, new RoutedEventArgs());
         foreach (var s in ins.Secties) _secties.Add(s);
@@ -147,6 +148,7 @@ public partial class IjkenWindow : Window
             Analoog = AnaloogRadio.IsChecked == true,
             AnaloogOmgekeerdeBlokken = AnaloogOmgekeerdBox.Text.Trim(),
             AnaloogLicht = AnaloogLichtCheck.IsChecked == true,
+            SnelStoppen = SnelStoppenCheck.IsChecked == true,   // BUG #476
             Secties = _secties.Where(s => s.Melder > 0).Select(s => new IjkSectie { Melder = s.Melder, Blok = s.Blok, LengteCm = s.LengteCm }).ToList()
         };
     }
