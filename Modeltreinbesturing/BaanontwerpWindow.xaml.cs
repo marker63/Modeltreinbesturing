@@ -157,6 +157,7 @@ public partial class BaanontwerpWindow : Window
         (nameof(LocRegel.Omschrijving), "Kenmerk", 140, true),
         (nameof(LocRegel.SnelheidTekst), "Snelheid", 75, true),
         (nameof(LocRegel.BlokTekst), "Blok", 55, true),
+        (nameof(LocRegel.SectieTekst), "Sectie", 75, true),   // BUG #477: bezette sectiemelder(s) in het blok van de loc
         (nameof(LocRegel.StatusTekst), "Status", 140, true),
         (nameof(LocRegel.TreintypeTekst), "Treintype", 100, false),
         (nameof(LocRegel.TreinlengteTekst), "Lengte", 65, false),
@@ -172,8 +173,20 @@ public partial class BaanontwerpWindow : Window
     /// <summary>De op dit moment zichtbare kolommen (sleutels uit BeschikbareLocKolommen
     /// hierboven) - geladen bij het opstarten uit LocLijstInstellingen, of de ingebouwde
     /// standaardkeuze als er nog nooit iets bewaard is.</summary>
-    private List<string> _zichtbareLocKolommen = LocLijstInstellingen.Laad()
+    private List<string> _zichtbareLocKolommen = MetSectieKolom477(LocLijstInstellingen.Laad())
         ?? BeschikbareLocKolommen.Where(k => k.StandaardZichtbaar).Select(k => k.Sleutel).ToList();
+
+    /// <summary>BUG #477: wie al een eigen kolomkeuze bewaard had, krijgt de nieuwe kolom "Sectie" één keer erbij (direct na "Blok"). Het merkteken "#477"
+    /// in de bewaarde lijst onthoudt dat; zet je de kolom daarna zelf uit, dan blijft hij uit. (Het merkteken is geen kolom en wordt nergens getoond.)</summary>
+    private static List<string>? MetSectieKolom477(List<string>? bewaard)
+    {
+        if (bewaard is null || bewaard.Contains("#477")) return bewaard;
+        int i = bewaard.IndexOf(nameof(LocRegel.BlokTekst));
+        if (!bewaard.Contains(nameof(LocRegel.SectieTekst))) bewaard.Insert(i >= 0 ? i + 1 : bewaard.Count, nameof(LocRegel.SectieTekst));
+        bewaard.Add("#477");
+        LocLijstInstellingen.Bewaar(bewaard);
+        return bewaard;
+    }
 
     /// <summary>Bouwt de GridView-kolommen van LocLijst opnieuw op, op basis van
     /// _zichtbareLocKolommen - aangeroepen bij het opstarten en telkens als de gebruiker
@@ -202,13 +215,13 @@ public partial class BaanontwerpWindow : Window
         if (dialoog.ShowDialog() == true)
         {
             _zichtbareLocKolommen = dialoog.GekozenSleutels;
-            LocLijstInstellingen.Bewaar(_zichtbareLocKolommen);
+            LocLijstInstellingen.Bewaar(_zichtbareLocKolommen.Append("#477").Distinct().ToList());   // BUG #477: merkteken, zie MetSectieKolom477
             BouwLocLijstKolommen();
             VulLocLijst();
         }
     }
 
-    private record LocRegel(Trein Trein, string DecoderTekst, string Omschrijving, string SnelheidTekst, string BlokTekst, string StatusTekst,
+    private record LocRegel(Trein Trein, string DecoderTekst, string Omschrijving, string SnelheidTekst, string BlokTekst, string SectieTekst, string StatusTekst,
         string TreintypeTekst, string TreinlengteTekst, string RijtijdTekst, string AfstandTekst,
         string DecoderStappenTekst, string RangerenTekst, string MagNietKerenTekst, string OmgekeerdeRijrichtingTekst, string GeijktTekst);
 
@@ -316,6 +329,7 @@ public partial class BaanontwerpWindow : Window
                     trein.Omschrijving,
                     snelheid > 0 ? $"{snelheid:0} km/u" : "-",
                     blok?.Nummer.ToString() ?? "-",
+                    SectieTekst(blok),
                     status,
                     trein.Treintype?.Omschrijving ?? "-",
                     trein.Lengte > 0 ? $"{trein.Lengte:0} cm" : "-",
@@ -334,6 +348,23 @@ public partial class BaanontwerpWindow : Window
         {
             _vultLocLijst = false;
         }
+    }
+
+    /// <summary>
+    /// WAT (BUG #477, Marco 1-12 15:00: "naast het blok ook de sectiemelder erbij, handig om de blok- en sectievolgorde te checken"): de melders van het blok
+    /// die nu bezet zijn, in de volgorde van het blok (zoals ze in Blok eigenschappen staan), bijv. "143" of "144 + 143". "-" = geen melder van dit blok
+    /// bezet (bijv. loc met de hand geplaatst, of de melder heeft zich nog niet gemeld); "?" = de stand van de melders is nog niet bekend.
+    /// WAAROM: zo zie je tijdens het rijden of de melder die bezet wordt ook echt bij het blok van de loc hoort, en in welke volgorde de secties komen.
+    /// </summary>
+    private string SectieTekst(Blok? blok)
+    {
+        if (blok is null) return "-";
+        var melders = blok.Bezetmeldpunten.Select(m => m.MeldernNummer).Where(m => m > 0).Distinct().ToList();
+        if (melders.Count == 0) return "-";
+        var standen = melders.Select(m => (M: m, Bezet: _blokBeheerder.MelderIsBezet(m))).ToList();
+        if (standen.All(x => x.Bezet is null)) return "?";
+        var bezet = standen.Where(x => x.Bezet == true).Select(x => x.M.ToString()).ToList();
+        return bezet.Count == 0 ? "-" : string.Join(" + ", bezet);
     }
 
     /// <summary>Bemonstert elke seconde (samen met VulLocLijst) hoeveel locs op dit moment

@@ -4385,3 +4385,14 @@ Simulatie module 2: gelijk aan #419.
   - het oude geleidelijke afremmen (vinkje uit) blijft getest.
 - Let op: de Dinamo-noodstop geldt ongeveer een seconde voor de hele baan.
 - Nog niet getest op de baan.
+
+## #477 Overzicht locomotieven: kolom "Sectie" naast "Blok" (Marco 1-12 15:00)
+- Marco: "naast het blok ook de sectiemelder erbij, is voor mij handig om de blok- en sectievolgorde te checken".
+- Nieuwe kolom "Sectie", standaard zichtbaar, direct na "Blok". Inhoud:
+  - de melders van het blok van de loc die nu bezet zijn, in de volgorde van het blok (Blok eigenschappen), bijv. "143" of "144 + 143";
+  - "-" = geen melder van dit blok bezet;
+  - "?" = de stand van de melders is nog niet bekend.
+- De stand komt uit BlokBeheerder.MelderIsBezet (elke melding van de centrale), en ververst elke seconde met de rest van de lijst.
+- Wie al een eigen kolomkeuze had, krijgt de kolom één keer erbij (merkteken "#477" in loclijst-kolommen.json). Daarna is hij gewoon uit te zetten
+  via "Kolommen…".
+- WPF-controle OK. Nog niet getest op de baan.
