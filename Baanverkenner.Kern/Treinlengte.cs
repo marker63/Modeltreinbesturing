@@ -126,6 +126,9 @@ public sealed class TreinlengteResultaat
 
 public static class Treinlengte
 {
+    /// <summary>BUG #473: zo lang (s) moet de loc al op dezelfde stap rijden voordat een grens meetelt (als er nog geen twee hele secties op die stap waren).</summary>
+    public const double AanloopSeconden = 8;
+
     /// <summary>
     /// WAT: haalt uit één rit de grensovergangen waarbij de trein op een constante stap reed, vanaf het binnenkomen van melder k tot melder k vrij werd.
     /// <paramref name="reeks"/> en <paramref name="binnen"/> zoals bij de sectiemeting (#455: per melder het moment van binnenkomen en de stap daarna, index 0 =
@@ -138,10 +141,16 @@ public static class Treinlengte
     {
         var res = new List<TreinlengteMeting>();
         int n = Math.Min(reeks.Count, binnen.Count);
-        for (int i = 2; i + 1 < n; i++)
+        for (int i = 1; i + 1 < n; i++)
         {
             int k = reeks[i], k1 = reeks[i + 1], stap = binnen[i].Stap;
-            if (stap <= 0 || binnen[i - 1].Stap != stap || binnen[i - 2].Stap != stap) continue;
+            if (stap <= 0) continue;
+            // WAT: de loc moet op snelheid zijn als de kop over de grens gaat: de stap is al minstens twee secties gelijk (zoals #455), OF al minstens
+            // AanloopSeconden gelijk. WAAROM (BUG #473, baan Marco 1-12): de secties zijn daar lang (melder 140 = 266 cm, bijna 50 s op stap 8); vanaf het
+            // eind van het spoor (139) is de loc bij de grens 140 -> 132 allang op snelheid, en zonder deze regel telde die grens nooit mee.
+            int s0 = i;
+            while (s0 > 0 && binnen[s0 - 1].Stap == stap) s0--;
+            if (i - s0 < 2 && (binnen[i + 1].Tijd - binnen[s0].Tijd).TotalSeconds < AanloopSeconden) continue;
             if (alleenStap is int a && stap != a) continue;
             // het laatste vrij van melder k voordat de trein melder k opnieuw binnenrijdt (een flikkering geeft eerst een te vroeg 'vrij')
             DateTime tot = DateTime.MaxValue;

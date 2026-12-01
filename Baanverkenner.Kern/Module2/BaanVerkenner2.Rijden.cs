@@ -144,12 +144,49 @@ public partial class BaanVerkenner2
 
     private bool DecoderVooruit(Richting r) => (r == Richting.Vooruit) ^ _k.Omgedraaid;
 
+    /// <summary>
+    /// BUG #473 (Marco 1-12 13:35: "Is het niet handiger om alle blokken ineens van spanning te voorzien en de test te rijden met de genoemde stappen"):
+    /// tijdens de treinlengte-meetrit krijgen ALLE blokken steeds dezelfde rijstroom. Per blok wordt onthouden wat het laatst kreeg; een blok dat al de goede
+    /// stap en richting heeft, krijgt geen nieuw commando. Zo gaan er onderweg geen commando's naar Dinamo (geen achterstand, geen stroompiek bij elke melder)
+    /// en kan de loc nergens op een blokgrens blijven staan. Null = gewoon rijden (alleen de blokken van de loc).
+    /// </summary>
+    private Dictionary<int, (int Stap, bool Vooruit)>? _alleBlokken473;
+    /// <summary>BUG #473: het rijcommando komt van een nieuwe melder onderweg (de loc rijdt al): dan hoeven blokken die al goed staan niets te krijgen.</summary>
+    private bool _onderweg473;
+
     /// <summary>WAT: stuurt het rijcommando naar de blokken (zonder te wachten; Dinamo verwerkt ze één per 200 ms).</summary>
     private void StuurSnelheid(int stap, Richting r, IEnumerable<int> blokken)
     {
         _decoderVooruit = DecoderVooruit(r);
         _huidigeStap = stap;
         var lijst385 = blokken.ToList();
+        if (_alleBlokken473 is { } per)
+        {
+            // BUG #473: de blokken van de loc krijgen het commando altijd (zoals gewoon rijden, en als eerste: bijv. kruipen vlak voor het stootjuk);
+            // de andere blokken alleen als ze deze stap en richting nog niet hebben. Zo staat de hele baan op dezelfde rijstroom, zonder dat er bij elke
+            // melder 12 commando's naar Dinamo gaan (2,4 s achterstand) of een stroompiek komt.
+            int naarAndere = 0;
+            foreach (var b in lijst385)
+            {
+                _hw.ZetLocSnelheid(_ins.LocAdres, stap, _decoderVooruit, b, _ins.LocStappen);
+                per[b] = (stap, _decoderVooruit);
+                if (stap > 0) _gestuurd.Add(b);
+            }
+            foreach (var b in AlleBlokken())
+            {
+                // alleen overslaan bij een nieuwe melder onderweg met dezelfde stap; bij het wegrijden altijd alle blokken (een loc die stilstaat op de grens
+                // van twee blokken rijdt pas weg als beide blokken het commando krijgen, BUG #61)
+                if (lijst385.Contains(b) || (_onderweg473 && per.TryGetValue(b, out var oud) && oud == (stap, _decoderVooruit))) continue;
+                _hw.ZetLocSnelheid(_ins.LocAdres, stap, _decoderVooruit, b, _ins.LocStappen);
+                per[b] = (stap, _decoderVooruit);
+                if (stap > 0) _gestuurd.Add(b);
+                naarAndere++;
+            }
+            if (stap > 0 && naarAndere > 1) _piek459 = _klok.Nu;   // BUG #459: rijstroom op (bijna) alle blokken tegelijk kan een stroompiek-melding geven
+            string tekst473 = $"snelheid {stap} {r.Tekst()} naar alle blokken";
+            if (tekst473 != _laatsteVoeding385) { _laatsteVoeding385 = tekst473; _log.Rijden($"  Rijstroom: {tekst473}."); }
+            return;
+        }
         // BUG #385 (Marco 08-11 09:31: "ik zie niet in de logfile welk blok van spanning voorzien wordt"): zoals module 1 in het logboek zetten naar welke blokken het rijcommando
         // gaat, alleen als dat verandert (anders bij elke herhaling dezelfde regel).
         string tekst385 = $"snelheid {stap} {r.Tekst()} naar blok {(lijst385.Count == AlleBlokken().Count() && lijst385.Count > 1 ? "alle (" + string.Join(", ", lijst385.OrderBy(x => x)) + ")" : string.Join(", ", lijst385.OrderBy(x => x)))}";
@@ -171,6 +208,10 @@ public partial class BaanVerkenner2
         var blokken = BlokkenVoor(bezet);
         foreach (var b in _gestuurd) if (!blokken.Contains(b)) blokken.Add(b);
         bool hard = blokken.Count > 2;
+        // BUG #473: bij rijstroom op alle blokken (treinlengte) krijgen alle blokken stop (zoals hierboven); daarna weet de verkenner niet meer wat elk
+        // blok heeft, dus bij het wegrijden gaat het commando weer naar alle blokken. (Een zachte stop zonder Dinamo-noodstop liet in de simulatie een
+        // lange loc nog doorrollen over de volgende melder.)
+        _alleBlokken473?.Clear();
         for (int pas = 0; pas < 3; pas++)
         {
             if (hard) { _hw.Noodstop(); _negeerKortTot = _klok.Nu + TimeSpan.FromSeconds(4); }
@@ -350,7 +391,9 @@ public partial class BaanVerkenner2
             if (res.Reeks.Count > op.Max) parkeren = true;
             if (parkeren) snelheid = kruip;
             // rijstroom ook naar het blok van de nieuwe melder (anders blijft de loc op de blokgrens staan)
+            _onderweg473 = true;
             StuurSnelheid(snelheid, h, BlokkenVoor(new[] { n }.Concat(bezet)));
+            _onderweg473 = false;
             res.Binnen455.Add((tijd, snelheid));   // BUG #455
         }
 
@@ -442,6 +485,8 @@ public partial class BaanVerkenner2
             }
             // ---- staat de loc stil?
             double grens = parkeren ? 12 : Math.Max(10, _ins.MaxSecondenTussenMelders);
+            // BUG #473: bij de treinlengte is de snelheid bekend (ijking): wacht zo lang als 4 m baan duurt (op de baan duurde melder 144, 280 cm, op stap 8 al 52 s)
+            if (!parkeren && _stilGrens473 is double sg) grens = Math.Max(grens, sg);
             if ((_klok.Nu - laatsteWijziging).TotalSeconds > grens)
             {
                 if (stilPogingen++ == 0)

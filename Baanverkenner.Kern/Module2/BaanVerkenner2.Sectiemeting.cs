@@ -18,6 +18,9 @@ public partial class BaanVerkenner2
 
     /// <summary>BUG #471: tijdens het meten van de treinlengte alle grensovergangen. Null = er wordt geen treinlengte gemeten.</summary>
     private List<TreinlengteMeting>? _treinlengte471;
+    /// <summary>BUG #473: tijdens de treinlengte-meetrit: na hoeveel seconden zonder nieuwe melder de loc 'stil lijkt te staan' (null = de instelling).</summary>
+    private double? _stilGrens473;
+
     /// <summary>BUG #471: de sectielengtes uit dezelfde ritten als de laatste treinlengtemeting (komen gratis mee; niet gebruikt voor de treinlengte).</summary>
     public SectieMetingResultaat? LaatsteSectieMeting471 { get; private set; }
 
@@ -46,9 +49,12 @@ public partial class BaanVerkenner2
             NormaliseerAchteren426();
             _fase = "Treinlengte";
             _k.ProefInEis429 = true;
+            _alleBlokken473 = new();   // BUG #473: rijstroom op alle blokken
             foreach (var stap in stappen.Distinct())
             {
                 _meetStap455 = Math.Max(1, stap);
+                // BUG #473: hoe lang de loc over een sectie mag doen voordat hij 'stil lijkt te staan': 4 m op deze stap (zie Rijd)
+                _stilGrens473 = Sectielengtes.Snelheid(ijk, stap, null) is double v473 && v473 > 0 ? 400 / v473 : null;
                 _log.Stap($"Treinlengte: meten op stap {stap}, van het ene eind van de baan naar het andere (BUG #471, nog niet getest op de baan).");
                 var gereden = new HashSet<Toestand>();
                 for (int poging = 0; poging < 6 && _treinlengte471.Count(x => x.Stap == stap) < genoeg; poging++)
@@ -85,6 +91,8 @@ public partial class BaanVerkenner2
         {
             _k.ProefInEis429 = false;
             _meetStap455 = null;
+            _alleBlokken473 = null;
+            _stilGrens473 = null;
             _treinlengte471 = null;
             _doorgangen455 = null;
             _hw.BezetmeldingGewijzigd -= _monitor.Ontvang;

@@ -151,7 +151,7 @@
                             <TextBlock Text="Stap 2" VerticalAlignment="Center" Margin="12,0,6,0"/>
                             <TextBox x:Name="LengteStap2Box" Width="40" Text="16"/>
                             <TextBlock Text="Metingen per stap" VerticalAlignment="Center" Margin="12,0,6,0"/>
-                            <TextBox x:Name="LengteMetingenBox" Width="40" Text="10"/>
+                            <TextBox x:Name="LengteMetingenBox" Width="40" Text="15"/>
                         </StackPanel>
                         <WrapPanel>
                             <Button x:Name="LengteMeetritKnop" Content="▶  Meetrit treinlengte" Click="LengteMeetrit_Click"/>

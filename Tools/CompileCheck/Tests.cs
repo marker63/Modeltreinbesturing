@@ -3598,7 +3598,7 @@ public static class Tests
                     var t471 = klok.Nu; int onder471 = sim.OnderLocOmgezet; int kort471 = v.Kennis.Kortsluitingen; TreinlengteResultaat? r471 = null; string e471 = "klaar";
                     using var cts471 = new CancellationTokenSource();
                     klok.Getikt += nu => { if ((nu - t471).TotalHours > 4) cts471.Cancel(); };
-                    try { r471 = v471.MeetTreinlengte471(ijk471, new[] { 8, 16 }, 10, bekend471, cts471.Token).GetAwaiter().GetResult(); }
+                    try { r471 = v471.MeetTreinlengte471(ijk471, new[] { 8, 16 }, 15, bekend471, cts471.Token).GetAwaiter().GetResult(); }
                     catch (OperationCanceledException) { e471 = "tijdslimiet"; } catch (Exception ex) { e471 = "FOUT: " + ex.Message; Console.WriteLine(ex); }
                     sim.LocLengte = oudL; sim.VrijmeldVertragingSeconden = 0; sim.TraagheidCmPerS2 = 0;
                     string G471(double? x) => x is double d ? d.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "-";
@@ -4520,14 +4520,21 @@ public static class Tests
         // (1) regels: reeks 1..6, stap 8; de eerste twee grenzen tellen niet (optrekken), de grens naar de parkeermelder niet (kruipstap)
         var t0 = new DateTime(2026, 11, 30, 23, 0, 0);
         var reeks = new List<int> { 1, 2, 3, 4, 5, 6 };
-        var binnen = new List<(DateTime, int)> { (t0, 8), (t0.AddSeconds(4), 8), (t0.AddSeconds(8), 8), (t0.AddSeconds(12), 8), (t0.AddSeconds(16), 8), (t0.AddSeconds(20), 3) };
-        var vrij = new List<(int, DateTime)> { (1, t0.AddSeconds(5)), (2, t0.AddSeconds(9)), (3, t0.AddSeconds(13)), (4, t0.AddSeconds(17)), (5, t0.AddSeconds(21)) };
+        var binnen = new List<(DateTime, int)> { (t0, 8), (t0.AddSeconds(3), 8), (t0.AddSeconds(6), 8), (t0.AddSeconds(9), 8), (t0.AddSeconds(12), 8), (t0.AddSeconds(15), 3) };
+        var vrij = new List<(int, DateTime)> { (1, t0.AddSeconds(4)), (2, t0.AddSeconds(7)), (3, t0.AddSeconds(10)), (4, t0.AddSeconds(13)), (5, t0.AddSeconds(16)) };
         var m = Treinlengte.UitRit(reeks, binnen, vrij, true);
-        Eis(m.Count == 2 && m[0].Van == 3 && m[0].Naar == 4 && Math.Abs(m[0].OverlapSeconden - 1) < 1e-9 && Math.Abs(m[0].BezetSeconden - 5) < 1e-9 && m[1].Van == 4,
+        Eis(m.Count == 2 && m[0].Van == 3 && m[0].Naar == 4 && Math.Abs(m[0].OverlapSeconden - 1) < 1e-9 && Math.Abs(m[0].BezetSeconden - 4) < 1e-9 && m[1].Van == 4,
             $"treinlengte (#471): alleen grenzen op constante stap tot melder k vrij is ({string.Join(",", m.Select(x => $"{x.Van}->{x.Naar}"))})");
         // flikkering: melder 3 even vrij en weer bezet; het laatste vrij telt
-        var vrijF = vrij.Concat(new[] { (3, t0.AddSeconds(12.2)) }).ToList();
+        var vrijF = vrij.Concat(new[] { (3, t0.AddSeconds(9.2)) }).ToList();
         Eis(Treinlengte.UitRit(reeks, binnen, vrijF, true).First().OverlapSeconden == 1, "treinlengte (#471): bij een flikkering telt het laatste vrij");
+        // BUG #473: lange secties (zoals 140 = 266 cm op Marco's baan): de grens direct na de eerste sectie telt als de loc al 8 s op de stap rijdt
+        var reeksL = new List<int> { 139, 140, 132, 133, 136 };
+        var binnenL = new List<(DateTime, int)> { (t0, 8), (t0.AddSeconds(5), 8), (t0.AddSeconds(55), 8), (t0.AddSeconds(62), 8), (t0.AddSeconds(95), 3) };
+        var vrijL = new List<(int, DateTime)> { (139, t0.AddSeconds(8)), (140, t0.AddSeconds(58.4)), (132, t0.AddSeconds(65.4)), (133, t0.AddSeconds(98)) };
+        var mL = Treinlengte.UitRit(reeksL, binnenL, vrijL, true);
+        Eis(mL.Count == 2 && mL[0].Van == 140 && mL[0].Naar == 132 && Math.Abs(mL[0].OverlapSeconden - 3.4) < 1e-6 && mL[1].Van == 132,
+            $"treinlengte (#473): na een lange eerste sectie telt de grens al mee ({string.Join(",", mL.Select(x => $"{x.Van}->{x.Naar}"))})");
         // (2) rekensimulatie: secties van verschillende lengte achter elkaar, de trein rijdt er op constante snelheid overheen
         double[] secties = { 60, 45, 80, 30, 70, 55, 90, 40, 65, 50 };
         foreach (var (L, d) in new[] { (15.0, 0.3), (150.0, 0.3), (15.0, 0.0), (150.0, 0.5) })
@@ -4590,7 +4597,7 @@ public static class Tests
             "2026-11-30 22:00:17.200  In   [Dinamo] 0AC084B2  = melder 4 vrij",
         };
         var ml = Treinlengte.UitLogs(verken, hwLog);
-        Eis(ml.Count == 1 && ml[0].Van == 3 && ml[0].Naar == 4 && Math.Abs(ml[0].OverlapSeconden - 1.2) < 1e-6 && ml[0].DecoderVooruit is null,
+        Eis(ml.Count == 2 && ml[1].Van == 3 && ml[1].Naar == 4 && Math.Abs(ml[1].OverlapSeconden - 1.2) < 1e-6 && ml[1].DecoderVooruit is null && ml[0].Van == 2,
             $"treinlengte (#471): uit de logs de grens 3 -> 4 met de Dinamo-tijden (1,2 s) ({string.Join(",", ml.Select(x => $"{x.Van}->{x.Naar}:{x.OverlapSeconden:0.00}"))})");
         // (4) overnemen: via de ijking (JSON) in de loc
         var ijkL = IjkResultaat.VanJson(new IjkResultaat { LocAdres = 5408, LocStappen = 28, TreinlengteCm = 18, TreinlengteBron = "meetrit op stap 8 en 16", Stappen = { new IjkStap { Stap = 8, Vooruit = 16, Achteruit = 16 } } }.AlsJson())!;

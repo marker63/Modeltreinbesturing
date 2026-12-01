@@ -4309,3 +4309,33 @@ Simulatie module 2: gelijk aan #419.
   - Start 8: 1 kortsluiting op de kruiswissel (21 -> 24 achteruit), zelf opgelost met de kortsluitproef. Die kortsluiting zit ook in de oude versie
     (kennis van de verkenning bij start 8, niet van de meetrit); onder-loc 2 valt binnen de kortsluitproef.
 - Nog niet getest op de baan.
+
+## #473 Treinlengte: rijstroom op alle blokken, lange secties (Marco 1-12 13:35)
+- Marco: "ik zie snelheid 8 en snelheid 5 naar enkel blokken. Is het niet handiger om alle blokken ineens van spanning te voorzien en de test te
+  rijden met de genoemde stappen."
+- Analyse van de logs van 1-12 (13:04, 13:08 en 13:24):
+  - De loc reed wel goed: melder 133 (170 cm) in 31,4 s = 5,4 cm/s, precies de ijking van stap 8 (5,42).
+  - "De loc lijkt stil te staan" kwam doordat de lange secties (140 = 266 cm, 144 = 280 cm) op stap 8 bijna een minuut duren, langer dan
+    MaxSecondenTussenMelders (30 s). Daarna ging de rijstroom alsnog naar alle blokken.
+  - Snelheid 5 is de kruipstap aan het eind van elke rit, vlak voor het stootjuk.
+  - In het hardwarelog zijn de overlaptijden heel constant: 3,2 tot 3,4 s op stap 8, dus ongeveer 18 cm, inclusief de vrijmeld-vertraging.
+  - De versie van #471 mat niets: vanaf melder 139 vond de sectiemeting geen enkel bereikbaar doel. De versie van #472 telde op dit korte traject
+    met lange secties maar weinig grenzen, door de regel "twee hele secties op de stap".
+- Oplossing:
+  - Tijdens de treinlengte-meetrit krijgen ALLE blokken dezelfde rijstroom (_alleBlokken473).
+    - De blokken van de loc krijgen het commando altijd, en als eerste (kruipen vlak voor het stootjuk).
+    - De andere blokken krijgen het alleen als de stap of richting verandert. Bij wegrijden gaat het altijd naar alle blokken (een loc op een blokgrens
+      rijdt alleen weg als beide blokken het commando krijgen, #61).
+    - Onderweg gaan er dus geen commando's naar Dinamo en komt er geen stroompiek bij elke melder.
+    - Stoppen gaat zoals altijd (een zachte stop liet in de simulatie een lange loc doorrollen).
+  - "Lijkt stil te staan" wacht tijdens de meetrit zo lang als 4 m baan op die stap duurt (stap 8: 74 s).
+  - Een grens telt ook als de loc al minstens 8 s op de stap rijdt (Treinlengte.AanloopSeconden), niet alleen na twee hele secties. Dat is nodig voor de
+    eerste grens 140 -> 132 na de lange sectie 140.
+  - Standaard 15 metingen per stap (was 10): in de simulatie gemiddeld 1,1 cm afwijking in plaats van 1,8 cm.
+- Simulatie, 6 starts x 3 varianten:
+  - loc 20 cm (verwacht 10): 8,9 - 12,3 cm;
+  - loc 60 cm (verwacht 30): 30,4 - 32,0 cm;
+  - 6 - 10 minuten.
+  - Kortsluitingen alleen bij start 8 (kruiswissel, kennis van de verkenning) en bij start 17 streng; die zijn er in #472 ook (start 8 realistisch 4,
+    nu 5). Onder-loc 2 valt binnen de kortsluitproef.
+- Nog niet getest op de baan.
