@@ -83,6 +83,7 @@ public partial class KleurenschemaDialog : Window
             Categorie("Spoorlijn", () => KoploperKleuren.SpoorLijn, b => KoploperKleuren.SpoorLijn = b),
             Categorie("Perron", () => KoploperKleuren.Perron, b => KoploperKleuren.Perron = b),
             Categorie("Wissel actieve poot", () => KoploperKleuren.WisselActievePoot, b => KoploperKleuren.WisselActievePoot = b),
+            Categorie("Wissel stand (in ruste)", () => KoploperKleuren.WisselInRuste, b => KoploperKleuren.WisselInRuste = b),   // BUG #480
             Categorie("Wissel afbuigende poot", () => KoploperKleuren.WisselAfbuigendePoot, b => KoploperKleuren.WisselAfbuigendePoot = b),
             Categorie("Sein rood", () => KoploperKleuren.SeinRood, b => KoploperKleuren.SeinRood = b),
             Categorie("Sein geel", () => KoploperKleuren.SeinGeel, b => KoploperKleuren.SeinGeel = b),
@@ -113,6 +114,7 @@ public partial class KleurenschemaDialog : Window
         KoploperKleuren.WisselActievePoot = Brushes.Navy;
         KoploperKleuren.WisselAfbuigendePoot = Brushes.Cyan;
         KoploperKleuren.WisselNietActievePoot = Brushes.LightGray;
+        KoploperKleuren.WisselInRuste = Brushes.Black;   // BUG #480
         KoploperKleuren.SeinRood = Brushes.Firebrick;
         KoploperKleuren.SeinGeel = Brushes.DarkGoldenrod;
         KoploperKleuren.SeinGroen = Brushes.ForestGreen;

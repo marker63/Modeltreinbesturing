@@ -879,9 +879,43 @@ public partial class MainWindow : Window
     /// (bijv. bij een station) mag zijn wachttijd overslaan.</summary>
     public void AlleTreinenGaanRijden()
     {
+        _goWeigeringen481.Clear();
         int nieuweRitten = StartNieuweRittenVoorStilstaandeLocs();
         int hervat = _treinrouteWindow != null ? _treinrouteWindow.GaAlleTreinen() : 0;
 
+        if (nieuweRitten == 0 && hervat == 0 && _goWeigeringen481.Count > 0)
+        {
+            // WAT (BUG #481): er staan wel locs, maar geen enkele kon starten: zeggen waarom. Staat een loc op een blok met een foutmelding (paars,
+            // bijv. na een spookmelding of kortsluiting), dan aanbieden die op te heffen en het opnieuw te proberen.
+            // WAAROM (Marco 1-12 16:34): "Er zijn geen geplaatste locs om te laten rijden" terwijl de loc in blok 3 stond; blok 3 had nog een
+            // foutmelding van de spookmelding/kortsluiting van 16:32. Pas na opnieuw opstarten (foutmeldingen weg) werkte het weer.
+            var regels = _goWeigeringen481.Select(w => $"- '{w.Trein.Omschrijving}' in blok {w.Blok.Nummer}: {w.Reden}").ToList();
+            var fout = _goWeigeringen481.Where(w => _beheerder.IsFoutmelding(w.Blok)).Select(w => w.Blok).Distinct().ToList();
+            foreach (var r in regels) HardwareCommunicatieLog.Log("Info", "Go: kon niet starten " + r[2..] + " (BUG #481)");
+            if (fout.Count > 0)
+            {
+                string vraag = "Geen enkele loc kon starten:" + Environment.NewLine + string.Join(Environment.NewLine, regels) + Environment.NewLine + Environment.NewLine +
+                               $"Blok {string.Join(", ", fout.Select(b => b.Nummer))} heeft nog een foutmelding (paars knipperend, bijv. na een spookmelding of kortsluiting). " +
+                               "Controleer de baan. Foutmelding opheffen en de loc(s) laten rijden?";
+                if (MessageBox.Show(this, vraag, "Modeltreinbesturing", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                foreach (var b in fout) _beheerder.ZetFoutmelding(b, false);
+                HardwareCommunicatieLog.Log("Info", $"Go: foutmelding op blok {string.Join(", ", fout.Select(b => b.Nummer))} opgeheven door de gebruiker (BUG #481).");
+                Redraw();
+                _goWeigeringen481.Clear();
+                nieuweRitten = StartNieuweRittenVoorStilstaandeLocs();
+                if (nieuweRitten == 0)
+                {
+                    MessageBox.Show(this, "Nog steeds kon geen enkele loc starten:" + Environment.NewLine + string.Join(Environment.NewLine, _goWeigeringen481.Select(w => $"- '{w.Trein.Omschrijving}' in blok {w.Blok.Nummer}: {w.Reden}")),
+                        "Modeltreinbesturing", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+            }
+            else
+            {
+                MessageBox.Show(this, "Geen enkele loc kon starten:" + Environment.NewLine + string.Join(Environment.NewLine, regels), "Modeltreinbesturing", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+        }
         if (nieuweRitten == 0 && hervat == 0)
             MessageBox.Show(this, "Er zijn geen geplaatste locs om te laten rijden.", "Modeltreinbesturing", MessageBoxButton.OK, MessageBoxImage.Information);
         else
@@ -911,8 +945,18 @@ public partial class MainWindow : Window
         };
         _routeBeheerder.Treinroutes.Add(route);
         ZorgVoorOpenTreinrouteWindow();
-        return _treinrouteWindow!.StartAutomatischeRoute(route, trein);
+        bool ok = _treinrouteWindow!.StartAutomatischeRoute(route, trein);
+        if (!ok)
+        {
+            if (_goWeigeringen481.Count > 50) _goWeigeringen481.Clear();
+            _goWeigeringen481.Add((trein, huidigBlok, _treinrouteWindow.LaatsteWeigering ?? "onbekende reden"));   // BUG #481
+            _routeBeheerder.Treinroutes.Remove(route);   // BUG #481: een route die niet startte, niet laten staan (bij elke Go kwam er anders een bij)
+        }
+        return ok;
     }
+
+    /// <summary>BUG #481: per loc waarom "Go" hem niet kon laten starten (alleen locs die wel geplaatst zijn en nog niet rijden).</summary>
+    private readonly List<(Trein Trein, Blok Blok, string Reden)> _goWeigeringen481 = new();
 
     /// <summary>
     /// WAT (BUG #470, Marco 30-11 16:35 "ik druk op Go, ik zie een reservering maar de loc gaat niet rijden"): klopt het blok waar het programma de loc
@@ -946,6 +990,7 @@ public partial class MainWindow : Window
     private int StartNieuweRittenVoorStilstaandeLocs()
     {
         int nieuweRitten = 0;
+        _goWeigeringen481.Clear();   // BUG #481: alleen de redenen van deze ronde
         foreach (var trein in _treinBeheerder.Treinen)
             if (HervatEenTrein(trein)) nieuweRitten++;
         return nieuweRitten;

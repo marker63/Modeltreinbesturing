@@ -36,8 +36,11 @@ public static class KoploperKleuren
 
     /// <summary>Kleur van de ACTIEVE stand (welke van de twee poten dat ook is) als de
     /// wissel NIET gereserveerd/bezet is - "in ruste", net als het echte Koploper: je ziet
-    /// in één oogopslag hoe de wissel staat, ook zonder dat er een trein onderweg is.</summary>
-    public static Brush WisselInRuste = Brushes.LightSkyBlue;
+    /// in één oogopslag hoe de wissel staat, ook zonder dat er een trein onderweg is.
+    /// BUG #480 (Marco 1-12 16:34: "kan je het symbool zo maken dat het een zwarte lijn wordt die de richting aangeeft, dus als de wissel rechtdoor staat
+    /// het een doorgaande zwarte lijn lijkt"): zwart in plaats van lichtblauw. In de donkere modus van het kijkscherm wordt zwart als wit getekend.
+    /// In te stellen via Kleurenschema ("Wissel stand").</summary>
+    public static Brush WisselInRuste = Brushes.Black;
     public static Brush SeinRood = Brushes.Firebrick;
     public static Brush SeinGeel = Brushes.DarkGoldenrod;
     public static Brush SeinGroen = Brushes.ForestGreen;

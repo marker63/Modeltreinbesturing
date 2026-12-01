@@ -608,8 +608,15 @@ public partial class TreinrouteWindow : Window
         // inhoudelijk van af, zie de toelichting daar.
         RoutesLijst.SelectedItem = route;
         TreinCombo.SelectedItem = trein;
-        return StartenMetRijden(opstelrit: false, routeOverride: route, treinOverride: trein);
+        // BUG #481: waarom het niet lukte (de tekst die StartenMetRijden in de statusregel zet), zodat "Go" het kan melden
+        StatusTekst.Text = "";
+        bool ok = StartenMetRijden(opstelrit: false, routeOverride: route, treinOverride: trein);
+        LaatsteWeigering = ok ? null : (string.IsNullOrWhiteSpace(StatusTekst.Text) ? "onbekende reden" : StatusTekst.Text);
+        return ok;
     }
+
+    /// <summary>BUG #481: de reden waarom de laatste StartAutomatischeRoute niet lukte (null = gelukt).</summary>
+    public string? LaatsteWeigering { get; private set; }
 
     /// <summary>De snelle klok heeft de geplande vertrektijd van deze route bereikt - probeer
     /// 'm te starten met de trein die (indien aanwezig) al op het startblok staat. Lukt

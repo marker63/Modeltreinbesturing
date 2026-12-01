@@ -4417,3 +4417,25 @@ Simulatie module 2: gelijk aan #419.
     WachtTotStilVoorKeren479: het afremmen loopt eerst helemaal naar 0, daarna nog minstens 2 s.
   - Vangnet: duurt het afremmen langer dan 15 s, dan wordt de loc hard op 0 gezet. Pas daarna vertrekt hij in de nieuwe richting.
 - WPF-controle OK (TreinrouteWindow is niet in de CompileCheck-simulatie te testen). Nog niet getest op de baan.
+
+## #480 Wisselsymbool: de stand als zwarte lijn (Marco 1-12 16:34)
+- Marco: "kan je het symbool zo maken dat het een zwarte lijn wordt die de richting aangeeft, dus als de wissel rechtdoor staat het een doorgaande zwarte
+  lijn lijkt".
+- De poot van de huidige stand wordt nu zwart getekend (was lichtblauw), net als het knooppunt. De andere poot blijft dun en lichtgrijs.
+  - Gereserveerd, in een wisselstraat of geselecteerd: de bekende accentkleur.
+  - In de donkere modus van het kijkscherm wordt zwart als wit getekend.
+- Nieuwe categorie in Kleurenschema: "Wissel stand (in ruste)". "Standaard" zet hem weer op zwart.
+- WPF-controle OK. Nog niet getest op Marco's scherm.
+
+## #481 "Go": "Er zijn geen geplaatste locs om te laten rijden" terwijl de loc in blok 3 stond (Marco 1-12 16:34)
+- Oorzaak (log 16:22 - 16:34): na de spookmelding (16:22:23) en de kortsluiting in blok 2 (16:32:42, daarna "spookmelding blok 3") hadden blok 2 en 3
+  een foutmelding (paars knipperend, schermafdruk). StartenMetRijden weigert een startblok met een foutmelding, maar die reden kwam alleen in de
+  statusregel van het (verborgen) rijvenster. "Go" meldde daarom "geen geplaatste locs". Na opnieuw starten waren de foutmeldingen weg.
+- Oplossing:
+  - TreinrouteWindow.StartAutomatischeRoute onthoudt de reden (LaatsteWeigering). MainWindow verzamelt die per loc en meldt bij "Go" welke loc niet kon
+    starten en waarom (ook in het hardwarelog).
+  - Staat een loc op een blok met een foutmelding, dan vraagt "Go": "Controleer de baan. Foutmelding opheffen en de loc(s) laten rijden?". Bij Ja wordt
+    de foutmelding opgeheven en opnieuw gestart.
+  - Een route die niet startte, wordt niet meer in de routelijst bewaard (voorheen kwam er bij elke Go een bij).
+- Opheffen kon al met een klik op het paarse blok in het kijkscherm.
+- WPF-controle OK. Nog niet getest op de baan.

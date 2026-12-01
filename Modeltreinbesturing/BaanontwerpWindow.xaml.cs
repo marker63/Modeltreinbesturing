@@ -3041,6 +3041,8 @@ public partial class BaanontwerpWindow : Window
                 // Zie Model.Wissel.OmgekeerdeWeergave: puur voor DIT getekende symbool, de
                 // "echte" wissel.Stand (bron van waarheid voor wisselstraten/hardware) blijft
                 // ongemoeid - alleen welke poot hier als "actief" getekend wordt, wordt omgedraaid.
+                // BUG #480: de stand als zwarte lijn; in de donkere modus van het kijkscherm wit (zwart is daar niet te zien)
+                var wisselRusteKleur = _kijkModus && SimulatieInstellingen.DonkereModus && KoploperKleuren.WisselInRuste == Brushes.Black ? Brushes.White : KoploperKleuren.WisselInRuste;
                 var wisselWeergaveStand = wissel.OmgekeerdeWeergave
                     ? (wissel.Stand == WisselStand.Rechtdoor ? WisselStand.Afbuigend : WisselStand.Rechtdoor)
                     : wissel.Stand;
@@ -3068,7 +3070,7 @@ public partial class BaanontwerpWindow : Window
                 {
                     X1 = wissel.X, Y1 = wissel.Y,
                     X2 = rechtdoorPunt.X, Y2 = rechtdoorPunt.Y,
-                    Stroke = wisselWeergaveStand == WisselStand.Rechtdoor ? (wisselHeeftAccent ? wisselAccentKleur : KoploperKleuren.WisselInRuste) : KoploperKleuren.WisselNietActievePoot,
+                    Stroke = wisselWeergaveStand == WisselStand.Rechtdoor ? (wisselHeeftAccent ? wisselAccentKleur : wisselRusteKleur) : KoploperKleuren.WisselNietActievePoot,
                     StrokeThickness = wisselWeergaveStand == WisselStand.Rechtdoor ? 3 : 1,
                     IsHitTestVisible = false
                 });
@@ -3079,7 +3081,7 @@ public partial class BaanontwerpWindow : Window
                 {
                     X1 = wissel.X, Y1 = wissel.Y,
                     X2 = afbuigendPunt.X, Y2 = afbuigendPunt.Y,
-                    Stroke = wisselWeergaveStand == WisselStand.Afbuigend ? (wisselHeeftAccent ? wisselAccentKleur : KoploperKleuren.WisselInRuste) : KoploperKleuren.WisselNietActievePoot,
+                    Stroke = wisselWeergaveStand == WisselStand.Afbuigend ? (wisselHeeftAccent ? wisselAccentKleur : wisselRusteKleur) : KoploperKleuren.WisselNietActievePoot,
                     StrokeThickness = wisselWeergaveStand == WisselStand.Afbuigend ? 3 : 1,
                     IsHitTestVisible = false
                 });
@@ -3088,7 +3090,7 @@ public partial class BaanontwerpWindow : Window
                 var wisselHart = new Ellipse
                 {
                     Width = 8, Height = 8,
-                    Fill = wisselHeeftAccent ? wisselAccentKleur : KoploperKleuren.WisselInRuste
+                    Fill = wisselHeeftAccent ? wisselAccentKleur : wisselRusteKleur
                 };
                 Canvas.SetLeft(wisselHart, wissel.X - 4);
                 Canvas.SetTop(wisselHart, wissel.Y - 4);
