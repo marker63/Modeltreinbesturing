@@ -144,7 +144,7 @@
                 <GroupBox Header="Treinlengte meten met de geijkte loc">
                     <StackPanel>
                         <TextBlock Style="{StaticResource Uitleg}" TextWrapping="Wrap"
-                                   Text="Lengte = snelheid x de tijd dat twee melders tegelijk bezet zijn (kop over de grens tot het eind de vorige sectie verlaat). Alleen het deel dat stroom afneemt wordt gezien (loc en wagons met weerstandsassen). Dinamo meldt 'vrij' vaak later dan 'bezet'; door op twee stappen te meten wordt die vertraging eruit gerekend. Dezelfde meetrit als bij de sectielengtes (voltooide verkenning, module 2). Schatting: zonder te rijden, uit een baanverkenner-log met het hardwarelog van dezelfde sessie. Niets wordt automatisch overgenomen."/>
+                                   Text="Lengte = snelheid x de tijd dat twee melders tegelijk bezet zijn (kop over de grens tot het eind de vorige sectie verlaat). Alleen het deel dat stroom afneemt wordt gezien (loc en wagons met weerstandsassen). Dinamo meldt 'vrij' vaak later dan 'bezet'; door op twee stappen te meten wordt die vertraging eruit gerekend. De meetrit rijdt het langste stuk baan zonder omkeren, van het ene eind naar het andere: heen op stap 1, terug op stap 2 (voltooide verkenning, module 2). Schatting: zonder te rijden, uit een baanverkenner-log met het hardwarelog van dezelfde sessie. Niets wordt automatisch overgenomen."/>
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,4">
                             <TextBlock Text="Stap 1" VerticalAlignment="Center" Margin="0,0,6,0"/>
                             <TextBox x:Name="LengteStap1Box" Width="40" Text="8"/>

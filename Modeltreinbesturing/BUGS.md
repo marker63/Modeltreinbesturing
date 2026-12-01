@@ -4283,3 +4283,29 @@ Simulatie module 2: gelijk aan #419.
 - Bestaande metingen (meetmap: MARCO2 6 starts x 4 varianten, ruis, scheiding, controle, traject 2, twee trajecten en hervatten): precies gelijk aan de
   vorige versie. CompileCheck ALLES OK, WPF OK.
 - Nog niet getest op de baan.
+
+## #472 Meetrit treinlengte: gewoon van begin naar eind rijden (Marco 1-12 13:14)
+- Marco: "waarom ga je zoveel stappen doen bij een lengtemeting, je kan toch gewoon van het begin naar het einde rijden en dan ben je klaar."
+  Klopt: #471 gebruikte de meetrit van de sectielengtes (#455), die elke overgang los afrijdt met een aanloop. Voor de treinlengte is dat niet nodig.
+- Nieuw:
+  - MeetTreinlengte471 zoekt met LangsteRit471 het plan met het langste stuk zonder omkeren of tussenstop. Kandidaten: alle plekken op de kaart, de beste 12
+    echt gepland. Daar rijdt hij heen op stap 1, en daarna terug (of verder) op stap 2.
+  - Per stap stopt hij zodra er genoeg metingen zijn, en na hoogstens 6 ritten.
+  - De sectiedoorgangen uit dezelfde ritten komen gratis mee (LaatsteSectieMeting471).
+  - De sectiemeting (#455) zelf is weer precies zoals vóór #471.
+- Simulatie (loc 20 cm, verwacht 10 cm stroomafname, vrijmeld-vertraging 0,3 s, variant gewoon):
+
+  | Start | Nieuw | Oud (#471) |
+  |---|---|---|
+  | 13 | 12,2 cm, 7 min | 10,0 cm, 18 min |
+  | 5 | 8,7 cm, 7 min | 11,0 cm, 9 min |
+  | 17 | 10,5 cm, 7 min | 8,0 cm, 13 min |
+  | 11 | 11,7 cm, 9 min | 11,9 cm, 13 min |
+  | 25 | 10,1 cm, 6 min | 11,7 cm, 15 min |
+  | 8 | 9,9 cm, 7 min | 7,3 cm, 13 min |
+
+  - Gemiddelde afwijking: nieuw 0,9 cm, oud 1,7 cm. Meer metingen per stap (27-38 i.p.v. 16-23).
+  - Start 13 streng en realistisch: 12,2 cm.
+  - Start 8: 1 kortsluiting op de kruiswissel (21 -> 24 achteruit), zelf opgelost met de kortsluitproef. Die kortsluiting zit ook in de oude versie
+    (kennis van de verkenning bij start 8, niet van de meetrit); onder-loc 2 valt binnen de kortsluitproef.
+- Nog niet getest op de baan.

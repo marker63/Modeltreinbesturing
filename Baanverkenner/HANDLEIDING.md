@@ -144,9 +144,10 @@ Onderaan het ijkvenster, onder de sectielengtes. Zelfde voorwaarden: een ijkresu
   meetrit op **twee stappen** (standaard 8 en 16; beide moeten in de ijking gemeten zijn). Uit de twee snelheden worden de echte lengte én de vertraging
   berekend ("gecorrigeerd", met ± de onzekerheid). Hoe verder de stappen uit elkaar liggen en hoe meer metingen, hoe zekerer. Laat je stap 2 leeg, dan
   wordt alleen gemeld hoeveel cm elke 0,1 s vertraging scheelt.
-- **Meetrit treinlengte**: zelfde meetrit als bij de sectielengtes (wissels zoals de verkenning ze kent), maar de loc rijdt telkens nog één melder verder,
-  zodat hij bij de gemeten grens nog niet afremt. Per stap tot het ingestelde aantal grensmetingen (standaard 10; in de simulatie ongeveer 9 minuten per stap).
-  Een grens telt alleen als de loc al een hele sectie op de stap reed en de stap niet veranderde tot de vorige melder vrij was.
+- **Meetrit treinlengte** (BUG #472): de loc rijdt het langste stuk baan dat hij zonder omkeren kan rijden, van het ene eind naar het andere (wissels
+  zoals de verkenning ze kent): heen op stap 1, terug op stap 2. Elke grens die hij onderweg op constante snelheid passeert is een meting. Zijn er na
+  een rit nog geen 10 metingen (instelbaar) op die stap, dan rijdt hij nog een stuk. In de simulatie: 4 ritten, 6 tot 9 minuten. De eerste twee
+  secties van een rit (optrekken) en de laatste (afremmen) tellen niet mee.
 - **Schatting uit logs…**: zonder te rijden; kies een of meer `baanverkenner-log_*.txt` én de `hardwarelog_*.txt` van dezelfde sessie (dat bevat de
   vrij-meldingen met de tijd van Dinamo). Meestal maar op één stap, dus zonder correctie.
 - Het **resultaat** (voorstel, beide methodes, per stap, alle losse metingen) wordt bewaard in de map Ijking (`treinlengte_loc<nummer>_datum_tijd.txt` en `.json`).
