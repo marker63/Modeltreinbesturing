@@ -231,6 +231,26 @@ public sealed class IjkResultaat
     public string AlsJson() => JsonSerializer.Serialize(this, JsonOpties);
     public static IjkResultaat? VanJson(string json) => JsonSerializer.Deserialize<IjkResultaat>(json, JsonOpties);
 
+    /// <summary>Eén regel van de snelhedenlijst om af te drukken (BUG #474): km/u op schaal, null = niet gemeten.</summary>
+    public sealed record SnelheidKmh(int Stap, double? Vooruit, double? Achteruit, double? Gemiddeld);
+
+    /// <summary>
+    /// WAT (BUG #474, Marco 1-12 13:59: "een afdrukknop, waarbij alleen de snelheden in km/u worden afgedrukt zodat iemand die kan gebruiken in een
+    /// ander iets"): per gemeten stap de snelheid in km/u op schaal (vooruit, achteruit, gemiddeld), afgerond op hele km/u, oplopend op stap.
+    /// Alleen stappen waarin minstens één richting gemeten is.
+    /// </summary>
+    public List<SnelheidKmh> SnelhedenKmh()
+    {
+        double? K(double? cmPerS) => cmPerS is double v ? Math.Round(v * Schaal * 0.036) : null;
+        return Stappen.Where(s => s.Vooruit is not null || s.Achteruit is not null).OrderBy(s => s.Stap)
+            .Select(s => new SnelheidKmh(s.Stap, K(s.Vooruit), K(s.Achteruit), K(s.Gemiddeld))).ToList();
+    }
+
+    /// <summary>BUG #474: de kop boven de afgedrukte snelhedenlijst (welke loc, soort, schaal, datum).</summary>
+    public string SnelhedenKop() => Analoog
+        ? $"Analoge loc {LocAdres} - analoge snelheid 1-63 - schaal 1:{Schaal} - geijkt op {Datum:dd-MM-yyyy}"
+        : $"Loc {LocAdres} - {LocStappen} rijstappen - schaal 1:{Schaal} - geijkt op {Datum:dd-MM-yyyy}";
+
     /// <summary>WAT: leesbaar verslag (tabel per stap) voor het scherm en om op te slaan.</summary>
     public string AlsTekst()
     {

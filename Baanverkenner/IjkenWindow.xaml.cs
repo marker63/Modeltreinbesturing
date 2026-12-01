@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Documents;
 using Baanverkenner.Kern;
 using Microsoft.Win32;
 using Modeltreinbesturing.Hardware;
@@ -494,6 +495,66 @@ public partial class IjkenWindow : Window
         if (d.ShowDialog(this) != true) return;
         try { File.WriteAllText(d.FileName, d.FileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? _resultaat.AlsJson() : _resultaat.AlsTekst()); }
         catch (Exception ex) { MessageBox.Show(this, ex.Message, "Opslaan mislukt", MessageBoxButton.OK, MessageBoxImage.Warning); }
+    }
+
+    /// <summary>
+    /// WAT (BUG #474): drukt alleen de snelheden in km/u per stap af: een kop (loc, rijstappen, schaal, datum) en een tabel stap | vooruit | achteruit |
+    /// gemiddeld. Van de ijking die nu in het venster staat; is er nog niets gemeten, dan de bewaarde ijking van de loc in het adresveld.
+    /// WAAROM (Marco 1-12 13:59): zodat iemand de snelheden kan gebruiken in een ander programma of op papier. Met 'Microsoft Print to PDF' wordt het een PDF.
+    /// </summary>
+    private void Afdrukken_Click(object sender, RoutedEventArgs e)
+    {
+        var r = _resultaat ?? LeesIjking();
+        if (r is null) return;
+        var rijen = r.SnelhedenKmh();
+        if (rijen.Count == 0) { MessageBox.Show(this, "In deze ijking is nog geen enkele stap gemeten.", "Snelheden afdrukken", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+        var pd = new System.Windows.Controls.PrintDialog();
+        if (pd.ShowDialog() != true) return;
+        try
+        {
+            pd.PrintDocument(((IDocumentPaginatorSource)MaakSnelhedenDocument(r, rijen, pd.PrintableAreaWidth)).DocumentPaginator,
+                $"Snelheden loc {r.LocAdres}");
+            BewaardTekst.Text = $"Snelheden van loc {r.LocAdres} afgedrukt.";
+        }
+        catch (Exception ex) { MessageBox.Show(this, ex.Message, "Afdrukken mislukt", MessageBoxButton.OK, MessageBoxImage.Warning); }
+    }
+
+    /// <summary>WAT: het af te drukken document: titel, kop en een tabel met de snelheden in km/u (hele getallen, '-' = niet gemeten).</summary>
+    private static FlowDocument MaakSnelhedenDocument(IjkResultaat r, List<IjkResultaat.SnelheidKmh> rijen, double breedte)
+    {
+        var c = System.Globalization.CultureInfo.GetCultureInfo("nl-NL");
+        string G(double? x) => x is double d ? d.ToString("0", c) : "-";
+        var doc = new FlowDocument
+        {
+            PageWidth = breedte, PagePadding = new Thickness(60), ColumnWidth = double.PositiveInfinity,
+            FontFamily = new System.Windows.Media.FontFamily("Segoe UI"), FontSize = 12
+        };
+        doc.Blocks.Add(new Paragraph(new Run($"Snelheden loc {r.LocAdres} (km/u)")) { FontSize = 18, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 4) });
+        doc.Blocks.Add(new Paragraph(new Run(r.SnelhedenKop())) { Margin = new Thickness(0, 0, 0, 12) });
+        var tabel = new Table { CellSpacing = 0, BorderBrush = System.Windows.Media.Brushes.Gray, BorderThickness = new Thickness(0.5) };
+        foreach (var _ in Enumerable.Range(0, 4)) tabel.Columns.Add(new TableColumn { Width = new GridLength(110) });
+        var groep = new TableRowGroup();
+        TableCell Cel(string tekst, bool kop = false, bool rechts = true) => new(new Paragraph(new Run(tekst))
+        {
+            TextAlignment = rechts ? TextAlignment.Right : TextAlignment.Left, FontWeight = kop ? FontWeights.Bold : FontWeights.Normal, Margin = new Thickness(0)
+        })
+        { Padding = new Thickness(6, 2, 6, 2), BorderBrush = System.Windows.Media.Brushes.LightGray, BorderThickness = new Thickness(0, 0, 0, 0.5) };
+        var kopRij = new TableRow { Background = System.Windows.Media.Brushes.Gainsboro };
+        foreach (var k in new[] { r.Analoog ? "Analoge stap" : "Rijstap", "Vooruit km/u", "Achteruit km/u", "Gemiddeld km/u" }) kopRij.Cells.Add(Cel(k, kop: true));
+        groep.Rows.Add(kopRij);
+        foreach (var x in rijen)
+        {
+            var rij = new TableRow();
+            rij.Cells.Add(Cel(x.Stap.ToString(c)));
+            rij.Cells.Add(Cel(G(x.Vooruit)));
+            rij.Cells.Add(Cel(G(x.Achteruit)));
+            rij.Cells.Add(Cel(G(x.Gemiddeld)));
+            groep.Rows.Add(rij);
+        }
+        tabel.RowGroups.Add(groep);
+        doc.Blocks.Add(tabel);
+        doc.Blocks.Add(new Paragraph(new Run("- = niet gemeten. Snelheid op schaal, afgerond op hele km/u.")) { FontSize = 10, Margin = new Thickness(0, 10, 0, 0) });
+        return doc;
     }
 
     /// <summary>WAT: sluiten tijdens een ijking stopt eerst de ijking (de loc stopt dan).</summary>

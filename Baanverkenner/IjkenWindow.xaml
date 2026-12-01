@@ -176,6 +176,8 @@
             </GroupBox>
             <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,6">
                 <Button x:Name="OpslaanKnop" Content="Resultaat opslaan…" Click="Opslaan_Click" IsEnabled="False"/>
+                <Button x:Name="AfdrukkenKnop" Content="Snelheden afdrukken…" Click="Afdrukken_Click" Margin="6,0,0,0"
+                        ToolTip="Alleen de snelheden in km/u per stap afdrukken (of als PDF bewaren met 'Microsoft Print to PDF')"/>
                 <TextBlock x:Name="BewaardTekst" Style="{StaticResource Uitleg}" VerticalAlignment="Center" Margin="6,0,0,0"/>
             </StackPanel>
             <GroupBox Grid.Row="2" Header="Logboek">

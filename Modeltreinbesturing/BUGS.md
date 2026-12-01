@@ -4339,3 +4339,13 @@ Simulatie module 2: gelijk aan #419.
   - Kortsluitingen alleen bij start 8 (kruiswissel, kennis van de verkenning) en bij start 17 streng; die zijn er in #472 ook (start 8 realistisch 4,
     nu 5). Onder-loc 2 valt binnen de kortsluitproef.
 - Nog niet getest op de baan.
+
+## #474 Ijkrapport: knop "Snelheden afdrukken…" (Marco 1-12 13:59)
+- Marco: "een afdrukknop, waarbij alleen de snelheden in km/u worden afgedrukt zodat iemand die kan gebruiken om eventueel in een ander iets te gebruiken."
+- Nieuw:
+  - IjkResultaat.SnelhedenKmh(): per gemeten stap vooruit, achteruit en gemiddeld in km/u op schaal, afgerond, oplopend.
+  - IjkResultaat.SnelhedenKop(): loc, rijstappen of analoog, schaal en datum.
+  - IjkenWindow: knop "Snelheden afdrukken…" naast "Resultaat opslaan…". Afdrukvenster van Windows, met een FlowDocument (titel, kop, tabel). Gebruikt de
+    ijking in het venster, of anders de bewaarde ijking van de loc in het adresveld. Met 'Microsoft Print to PDF' wordt het een PDF.
+- Test in TreinlengteTest471 (`ALLEEN_471=1`): de waarden en de kop. WPF-controle OK.
+- Het afdrukken zelf kan hier niet getest worden (geen Windows): nog niet getest.

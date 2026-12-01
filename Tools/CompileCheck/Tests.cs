@@ -4516,6 +4516,15 @@ public static class Tests
     /// </summary>
     private static void TreinlengteTest471()
     {
+        // BUG #474: snelheden afdrukken: alleen gemeten stappen, km/u op schaal (cm/s x schaal x 0,036), afgerond, oplopend
+        var ijk474 = new IjkResultaat { LocAdres = 5408, LocStappen = 28, Schaal = 87, Datum = new DateTime(2026, 12, 1, 11, 49, 0),
+            Stappen = { new IjkStap { Stap = 16, Vooruit = 18.94, Achteruit = 18.94 }, new IjkStap { Stap = 8, Vooruit = 5.43, Achteruit = 5.41 }, new IjkStap { Stap = 3 }, new IjkStap { Stap = 5, Vooruit = 3.39 } } };
+        var kmh = ijk474.SnelhedenKmh();
+        Eis(kmh.Count == 3 && kmh[0].Stap == 5 && kmh[0].Vooruit == 11 && kmh[0].Achteruit is null && kmh[0].Gemiddeld == 11
+            && kmh[1].Stap == 8 && kmh[1].Vooruit == 17 && kmh[1].Achteruit == 17 && kmh[2].Stap == 16 && kmh[2].Gemiddeld == 59
+            && ijk474.SnelhedenKop() == "Loc 5408 - 28 rijstappen - schaal 1:87 - geijkt op 01-12-2026",
+            $"snelheden afdrukken (#474): {string.Join("; ", kmh)} / {ijk474.SnelhedenKop()}");
+
         var ijk = new IjkResultaat { LocAdres = 5408, LocStappen = 28, Stappen = { new IjkStap { Stap = 8, Vooruit = 16, Achteruit = 16 }, new IjkStap { Stap = 16, Vooruit = 32, Achteruit = 32 } } };
         // (1) regels: reeks 1..6, stap 8; de eerste twee grenzen tellen niet (optrekken), de grens naar de parkeermelder niet (kruipstap)
         var t0 = new DateTime(2026, 11, 30, 23, 0, 0);

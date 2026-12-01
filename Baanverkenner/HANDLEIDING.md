@@ -104,6 +104,12 @@ Knop **Snelheden ijken…** onder 1. Verbinding. Per rijstap wordt de werkelijke
 - Het resultaat (km/u op schaal, vooruit, achteruit en gemiddeld; per sectie en met een controle per sectie) staat rechts en wordt automatisch bewaard in `%AppData%\Modeltreinbesturing\Ijking\snelheidsijking_loc<adres>.json` (voor Modeltreinbesturing, later) en als tekst.
 - Tijdens de ijking zijn de rijregelaar en het starten van een verkenning geblokkeerd.
 
+### Snelheden afdrukken (BUG #474, nieuw 1-12, nog niet getest)
+Rechts onder het resultaat staat **Snelheden afdrukken…**. Dat drukt alleen een lijst af: per rijstap de snelheid vooruit, achteruit en gemiddeld in
+km/u op schaal (hele km/u, '-' = niet gemeten), met daarboven de loc, het aantal rijstappen, de schaal en de datum van de ijking. Het gaat om de ijking die
+in het venster staat; is er nog niets gemeten, dan om de bewaarde ijking van de loc in het adresveld. Kies als printer 'Microsoft Print to PDF' om er een
+PDF van te maken die je kunt doorsturen.
+
 ### Een analoge loc ijken (BUG #460, nieuw 30-11, nog niet getest op de baan)
 Kies bij **1. Loc** *Analoog (geen decoder)*. In plaats van het decoderadres vul je het **locnummer** in (het nummer uit de locinstellingen van
 Modeltreinbesturing). De rijstappen zijn dan altijd 1-63: dat is de analoge rijspanning die Dinamo op een blok zet (de polariteit is de rijrichting).
