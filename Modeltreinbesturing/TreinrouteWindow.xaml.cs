@@ -140,6 +140,8 @@ public partial class TreinrouteWindow : Window
         public int StapBijMelder469;
         public DateTime SnelheidGewijzigdOp469 = DateTime.Now;
         public int VerstuurdeStap469 = -1;
+        /// <summary>BUG #479: er is al gewacht tot de loc stilstond voor het keren; het vertrek mag nu echt.</summary>
+        public bool KeerWachtKlaar479;
 
         /// <summary>GEVONDEN GAT (gebruikerswaarneming: de veiligheidstimer voor
         /// WachtOpMeldernNummer bleef gewoon doortellen vanaf het (verkeerd gerichte)
@@ -1436,6 +1438,69 @@ public partial class TreinrouteWindow : Window
         return false;
     }
 
+    /// <summary>
+    /// WAT (BUG #479): rijdt de loc bij dit vertrek de andere kant op dan nu? Zelfde beslissing als in VertrekVanBlokUitvoeren (kopspoor-keren, daarna
+    /// de vastgelegde rijrichting van de relatie, anders het Keer-vinkje), maar zonder iets te veranderen.
+    /// </summary>
+    private bool KeertBijVertrek479(RijdendeTrein trein, Blok huidig, Blok volgendBlok)
+    {
+        if (trein.VorigBlok is null) return false;   // eerste stap: de loc stond al stil
+        bool r = trein.RijdtVooruit;
+        if (VereistKeren(trein.VorigBlok, huidig)) r = !r;
+        var rel = _blokBeheerder.Relaties.FirstOrDefault(x => x.Van == huidig && x.Naar == volgendBlok);
+        if (rel?.RijrichtingVooruit is bool v) r = v;
+        else if (rel?.Keer == true) r = !r;
+        return r != trein.RijdtVooruit;
+    }
+
+    /// <summary>BUG #479: kan de loc nog rijden? Er loopt nog een snelheidsramp (bijv. het afremmen), er staat nog een stap > 0, of de snelheid is minder
+    /// dan <see cref="KeerUitrolSeconden479"/> geleden nog veranderd (de decoder remt zelf ook nog na, CV4).</summary>
+    private bool MogelijkNogInBeweging479(RijdendeTrein trein) =>
+        trein.ActieveSnelheidsRampTimer is not null || trein.HuidigeSnelheidStap > 0 || (DateTime.Now - trein.SnelheidGewijzigdOp469).TotalSeconds < KeerUitrolSeconden479(trein);
+
+    /// <summary>BUG #479: na het laatste snelheidscommando nog zo lang wachten voor het keren: minstens 2 s, of de ingestelde standaard uitroltijd als die langer is.</summary>
+    private double KeerUitrolSeconden479(RijdendeTrein trein) => Math.Max(2.0, SimulatieInstellingen.StandaardUitrolSeconden);
+
+    /// <summary>
+    /// WAT (BUG #479): het vertrek in de andere richting uitstellen tot de loc stilstaat: het afremmen (de lopende ramp) mag eerst helemaal naar 0, daarna
+    /// nog de uitroltijd. Duurt dat langer dan 15 s, dan wordt de loc hard op 0 gezet (in de oude rijrichting) en daarna nog de uitroltijd gewacht.
+    /// WAAROM (Marco 1-12 15:52 "de loc gaf een spookmelding", hardwarelog 15:51:03-15:51:05): in blok 6 kwam de loc op stopmelder 28 binnen op stap 15;
+    /// het afremmen was net begonnen (stap 11) toen 1 s later de volgende stap 6 -> 7 al begon, met omkeren: meteen "stap 12 achteruit". De loc rolde
+    /// nog vooruit door tot in blok 5 (melder 26): spookmelding blok 5 en noodstop. Keren mag pas als de loc stilstaat.
+    /// </summary>
+    private void WachtTotStilVoorKeren479(RijdendeTrein trein, Blok huidig, Blok volgendBlok)
+    {
+        double uitrol = KeerUitrolSeconden479(trein);
+        Log($"[Route '{trein.Route.Omschrijving}'] Volgende stap {huidig.Nummer} -> {volgendBlok.Nummer} is de andere kant op: eerst wachten tot de loc stilstaat (afremmen afmaken + {uitrol:0.#} s uitrollen) (BUG #479, nog niet getest op de baan).");
+        var start = DateTime.Now;
+        bool hardGestopt = false;
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        timer.Tick += (_, _) =>
+        {
+            if (_venstergesloten || !_actieveTreinen.Contains(trein)) { timer.Stop(); return; }
+            if (!hardGestopt && (DateTime.Now - start).TotalSeconds > 15 && (trein.ActieveSnelheidsRampTimer is not null || trein.HuidigeSnelheidStap > 0))
+            {
+                // vangnet: de ramp loopt niet af; de loc in de oude rijrichting op 0 zetten
+                hardGestopt = true;
+                trein.ActieveSnelheidsRampTimer?.Stop();
+                trein.ActieveSnelheidsRampTimer = null;
+                if (trein.Trein is { DecoderAdres: > 0 } t)
+                {
+                    bool vooruitHw = t.OmgekeerdeRijrichting ? !trein.RijdtVooruit : trein.RijdtVooruit;
+                    _hardwareBeheerder.StuurLocSnelheidCommando(t.DecoderAdres, 0, vooruitHw, huidig.Nummer, t.DecoderStappen);
+                }
+                trein.HuidigeSnelheidStap = 0;
+                trein.SnelheidGewijzigdOp469 = DateTime.Now;
+                Log($"[Route '{trein.Route.Omschrijving}'] Het afremmen was na 15 s nog niet klaar: loc op 0 gezet voor het keren (BUG #479).");
+            }
+            if (MogelijkNogInBeweging479(trein)) return;
+            timer.Stop();
+            trein.KeerWachtKlaar479 = true;
+            VertrekVanBlokUitvoeren(trein, huidig, volgendBlok);
+        };
+        timer.Start();
+    }
+
     private void VerwerkEventueelKeren(RijdendeTrein trein, Blok? vorigBlok, Blok huidig)
     {
         // GEVONDEN, KRITIEKE BUG (gebruikersmelding: "loc reed bij starten direct tegen
@@ -2209,6 +2274,13 @@ public partial class TreinrouteWindow : Window
     /// kandidaat.</summary>
     private void VertrekVanBlokUitvoeren(RijdendeTrein trein, Blok huidig, Blok volgendBlok)
     {
+        // BUG #479: bij keren eerst wachten tot de loc echt stilstaat
+        if (!trein.KeerWachtKlaar479 && KeertBijVertrek479(trein, huidig, volgendBlok) && MogelijkNogInBeweging479(trein))
+        {
+            WachtTotStilVoorKeren479(trein, huidig, volgendBlok);
+            return;
+        }
+        trein.KeerWachtKlaar479 = false;
         VerwerkEventueelKeren(trein, trein.VorigBlok, huidig);
 
         // BUG #49: de vastgelegde rijrichting van DEZE relatie (huidig -> volgendBlok).

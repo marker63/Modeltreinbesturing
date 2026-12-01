@@ -4402,3 +4402,18 @@ Simulatie module 2: gelijk aan #419.
   er niet meer in.
 - Oplossing: SizeToContent="Height"; het venster wordt zo hoog als de inhoud, de breedte blijft 340.
 - WPF-controle OK. Nog niet getest op Marco's scherm.
+
+## #479 Spookmelding blok 5: de loc keerde terwijl hij nog reed (Marco 1-12 15:52)
+- Marco: "de loc gaf een spookmelding, kan je kijken wat er mis ging?"
+- Hardwarelog 15:49:32 (Modeltreinbesturing):
+  - Om 15:51:03.197 kwam de loc in blok 6 op stopmelder 28 binnen, nog op stap 15. Het afremmen begon (stap 11).
+  - 1 s later begon de volgende stap 6 -> 7, met omkeren ("de loc keert hier", BUG #451). Om 15:51:05.396 ging er meteen "stap 12 achteruit" naar Dinamo.
+  - De loc rolde nog vooruit door tot in blok 5 (melder 26, 15:51:05.596): spookmelding blok 5 en noodstop.
+  - Bij blok 3 (15:50:15) gebeurde hetzelfde (stap 11 achteruit, 1,6 s later stap 12 vooruit), maar daar ging het toevallig goed.
+- Oorzaak: bij keren werd niet gewacht tot de loc stilstond. De wachttijd in het blok staat op 0 ("Standaard uitroltijd bij stoppen").
+- Oplossing (TreinrouteWindow):
+  - KeertBijVertrek479 voorspelt zonder iets te veranderen of het vertrek de andere kant op gaat: kopspoor-keren, vastgelegde rijrichting, Keer-vinkje.
+  - Zo ja, en de loc kan nog bewegen (ramp loopt, stap > 0, of minder dan 2 s / de uitroltijd sinds het laatste snelheidscommando), dan wacht
+    WachtTotStilVoorKeren479: het afremmen loopt eerst helemaal naar 0, daarna nog minstens 2 s.
+  - Vangnet: duurt het afremmen langer dan 15 s, dan wordt de loc hard op 0 gezet. Pas daarna vertrekt hij in de nieuwe richting.
+- WPF-controle OK (TreinrouteWindow is niet in de CompileCheck-simulatie te testen). Nog niet getest op de baan.
