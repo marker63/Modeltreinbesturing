@@ -4396,3 +4396,9 @@ Simulatie module 2: gelijk aan #419.
 - Wie al een eigen kolomkeuze had, krijgt de kolom één keer erbij (merkteken "#477" in loclijst-kolommen.json). Daarna is hij gewoon uit te zetten
   via "Kolommen…".
 - WPF-controle OK. Nog niet getest op de baan.
+
+## #478 Venster "Trein-acties": onderste knoppen vielen weg (Marco 1-12 15:47, schermafdruk)
+- De hoogte stond vast op 300. Bij een lange locnaam over twee regels ("Groene Belgische Testlocomotief") pasten "Loc uit blok halen (defect)" en "Sluiten"
+  er niet meer in.
+- Oplossing: SizeToContent="Height"; het venster wordt zo hoog als de inhoud, de breedte blijft 340.
+- WPF-controle OK. Nog niet getest op Marco's scherm.

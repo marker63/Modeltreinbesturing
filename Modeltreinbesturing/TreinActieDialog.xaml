@@ -1,8 +1,10 @@
 <Window x:Class="Modeltreinbesturing.TreinActieDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Trein-acties" Height="300" Width="340"
+        Title="Trein-acties" Width="340" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="NoResize">
+    <!-- BUG #478 (Marco 1-12 15:47, schermafdruk): met een vaste hoogte van 300 vielen de onderste knoppen ("Loc uit blok halen" en "Sluiten") weg zodra de
+         locnaam over twee regels liep. Nu past het venster zich aan de inhoud aan (alleen de hoogte; de breedte blijft 340). -->
     <StackPanel Margin="16">
         <TextBlock x:Name="OmschrijvingTekst" FontWeight="Bold" Margin="0,0,0,4" TextWrapping="Wrap"/>
         <TextBlock x:Name="StatusTekst" Margin="0,0,0,16" TextWrapping="Wrap" Foreground="DimGray"/>
