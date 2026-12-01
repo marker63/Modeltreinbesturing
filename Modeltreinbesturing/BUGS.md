@@ -4439,3 +4439,21 @@ Simulatie module 2: gelijk aan #419.
   - Een route die niet startte, wordt niet meer in de routelijst bewaard (voorheen kwam er bij elke Go een bij).
 - Opheffen kon al met een klik op het paarse blok in het kijkscherm.
 - WPF-controle OK. Nog niet getest op de baan.
+
+## #482 Na een noodstop stuurde de optrek-ramp nog een snelheid (Marco 1-12 16:43, spookmelding blok 2)
+- Hardwarelog 16:41:33:
+  - NOODSTOP (spookmelding blok 2) en "STOP" naar alle 12 blokken.
+  - 0,8 s later toch nog "snelheid 15 achteruit" naar blok 3 en 4 van de lopende optrek-ramp (ActieveSnelheidsRampTimer). StopTrein met
+    langzaamAfremmen=false stopte die ramp niet.
+- Oplossing:
+  - VoerNoodstopUit stopt eerst alle ramps en gooit de wachtende snelheidscommando's weg, en stuurt pas daarna de noodstop en STOP.
+  - StopTrein (direct stoppen) stopt de ramp ook.
+  - Een optrek-ramp stopt zelf als de rit niet meer actief is.
+  - De wisselpauze-timers vertrekken niet meer als de rit intussen gestopt is.
+- Oorzaak van de spookmelding zelf (zelfde als #478-vraag 16:22): voor blok 3 -> 4 vond de wisselzoeker "wissels []". In de tekening:
+  - de lijn uit blok 3 zit niet aan een wissel vast;
+  - de schuine lijn van wissel 2 houdt op vóór wissel 1;
+  - wissel 2 staat op "omgekeerd bedraad" en de rechtdoor-poot wijst naar de overloop (225°).
+  Bij het verbinden werden de wissels geïnitialiseerd met de stand uit de tekening. Dinamo meldde om 16:41:18-20: wissel 2 afbuigend en wissel 1
+  afbuigend, dus de overloop. De loc reed van melder 5 (blok 3) naar melder 12 (blok 2). Aan de tekening moet Marco nog iets doen (zie antwoord).
+- WPF-controle OK. Nog niet getest op de baan.

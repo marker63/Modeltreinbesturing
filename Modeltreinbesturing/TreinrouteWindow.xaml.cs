@@ -1044,6 +1044,7 @@ public partial class TreinrouteWindow : Window
             {
                 wisselWachtTimer.Stop();
                 if (_venstergesloten) return;
+                if (!_actieveTreinen.Contains(trein)) return;   // BUG #482
                 PlanVolgendeGebeurtenis(trein);
             };
             wisselWachtTimer.Start();
@@ -2265,6 +2266,7 @@ public partial class TreinrouteWindow : Window
             {
                 wisselWachtTimer.Stop();
                 if (_venstergesloten) return;
+                if (!_actieveTreinen.Contains(trein)) return;   // BUG #482: intussen gestopt (bijv. noodstop): niet alsnog vertrekken
                 VertrekVanBlokUitvoeren(trein, huidig, volgendBlok);
             };
             wisselWachtTimer.Start();
@@ -3028,6 +3030,8 @@ public partial class TreinrouteWindow : Window
         timer.Tick += (_, _) =>
         {
             if (_venstergesloten) { timer.Stop(); return; }
+            // BUG #482: optrekken alleen zolang de rit nog loopt (na een noodstop of stop nooit meer sneller)
+            if (richting > 0 && !_actieveTreinen.Contains(trein)) { timer.Stop(); if (trein.ActieveSnelheidsRampTimer == timer) trein.ActieveSnelheidsRampTimer = null; return; }
             huidigeStap = richting > 0 ? huidigeStap + 1 : Math.Max(doelStap, huidigeStap - stapPerTik);
             trein.HuidigeSnelheidStap = huidigeStap;
             StuurNaarBeideBlokken(huidigeStap);
@@ -4081,6 +4085,15 @@ public partial class TreinrouteWindow : Window
         // actief bijhoudt - er kan altijd iets fysieks rijden dat de software niet volgt
         // (handmatig gestart, een resterend commando, etc.). Dit is precies waarom een
         // noodstop nooit afhankelijk mag zijn van wat de software toevallig denkt te weten.
+        // BUG #482: eerst alle lopende snelheidsramps stoppen (en hun wachtende commando's weggooien). Anders stuurt een optrek-ramp na het stopcommando
+        // nog gewoon de volgende stap (hardwarelog 1-12 16:41:33: NOODSTOP, STOP naar alle blokken, en 0,8 s later "snelheid 15 achteruit").
+        foreach (var rt in _actieveTreinen)
+        {
+            rt.ActieveSnelheidsRampTimer?.Stop();
+            rt.ActieveSnelheidsRampTimer = null;
+            rt.HuidigeSnelheidStap = 0;
+            if (rt.Trein is { DecoderAdres: > 0 } t482) _hardwareBeheerder.VerwijderWachtendeSnelheidscommandosVoor(t482.DecoderAdres);
+        }
         _hardwareBeheerder.Huidige.Noodstop();
 
         string redenTekst = reden != null ? $" ({reden})" : "";
@@ -4178,7 +4191,14 @@ public partial class TreinrouteWindow : Window
         if (trein.Trein != null)
         {
             if (langzaamAfremmen) LogSnelheidsopbouw(trein, optrekken: false, trein.HuidigBlok);
-            else _treinBeheerder.ZetSnelheid(trein.Trein, 0); // het ECHTE, abrupte stopcommando is voor dit geval al apart verstuurd (zie VoerNoodstopUit)
+            else
+            {
+                _treinBeheerder.ZetSnelheid(trein.Trein, 0); // het ECHTE, abrupte stopcommando is voor dit geval al apart verstuurd (zie VoerNoodstopUit)
+                // BUG #482: een lopende ramp (optrekken/afremmen) mag na een directe stop niets meer sturen
+                trein.ActieveSnelheidsRampTimer?.Stop();
+                trein.ActieveSnelheidsRampTimer = null;
+                trein.HuidigeSnelheidStap = 0;
+            }
         }
 
         if (trein.HuidigBlok != null)
