@@ -1,0 +1,6836 @@
+{
+  "$id": "1",
+  "Blokken": {
+    "$id": "2",
+    "$values": [
+      {
+        "$id": "3",
+        "Nummer": 1,
+        "Omschrijving": "",
+        "Type": 0,
+        "SchemaX": 31,
+        "SchemaY": 23.19999999999999,
+        "Bezetmeldpunten": {
+          "$id": "4",
+          "$values": [
+            {
+              "$id": "5",
+              "MeldernNummer": 1,
+              "Rol": 0,
+              "MagVorigBlokVrijgeven": true,
+              "MaxTreinlengte": 0,
+              "LengteCm": 0,
+              "LengteGeleerd": false,
+              "LengteMetingen": {
+                "$id": "6",
+                "$values": []
+              }
+            },
+            {
+              "$id": "7",
+              "MeldernNummer": 9,
+              "Rol": 0,
+              "MagVorigBlokVrijgeven": true,
+              "MaxTreinlengte": 0,
+              "LengteCm": 0,
+              "LengteGeleerd": false,
+              "LengteMetingen": {
+                "$id": "8",
+                "$values": []
+              }
+            },
+            {
+              "$id": "9",
+              "MeldernNummer": 10,
+              "Rol": 0,
+              "MagVorigBlokVrijgeven": true,
+              "MaxTreinlengte": 0,
+              "LengteCm": 0,
+              "LengteGeleerd": false,
+              "LengteMetingen": {
+                "$id": "10",
+                "$values": []
+              }
+            }
+          ]
+        },
+        "MaxTreinlengte": 0,
+        "TeLangeTreinActie": 0,
+        "MaxSnelheid": 0,
+        "UitrolSecondenOverride": -1,
+        "Vergrendeld": false,
+        "VergrendelReden": null,
+        "LengteCm": 60,
+        "GeleerdeReistijden": {
+          "$id": "11",
+          "$values": []
+        },
+        "GeleerdeStartrichtingVooruit": null,
+        "RichtingsBezetmeldingen": {
+          "$id": "12",
+          "$values": [
+            {
+              "$id": "13",
+              "VanBlok": {
+                "$id": "14",
+                "Nummer": 2,
+                "Omschrijving": "",
+                "Type": 0,
+                "SchemaX": 108,
+                "SchemaY": 20,
+                "Bezetmeldpunten": {
+                  "$id": "15",
+                  "$values": [
+                    {
+                      "$id": "16",
+                      "MeldernNummer": 4,
+                      "Rol": 0,
+                      "MagVorigBlokVrijgeven": true,
+                      "MaxTreinlengte": 0,
+                      "LengteCm": 0,
+                      "LengteGeleerd": false,
+                      "LengteMetingen": {
+                        "$id": "17",
+                        "$values": []
+                      }
+                    },
+                    {
+                      "$id": "18",
+                      "MeldernNummer": 11,
+                      "Rol": 0,
+                      "MagVorigBlokVrijgeven": true,
+                      "MaxTreinlengte": 0,
+                      "LengteCm": 0,
+                      "LengteGeleerd": false,
+                      "LengteMetingen": {
+                        "$id": "19",
+                        "$values": []
+                      }
+                    },
+                    {
+                      "$id": "20",
+                      "MeldernNummer": 12,
+                      "Rol": 0,
+                      "MagVorigBlokVrijgeven": true,
+                      "MaxTreinlengte": 0,
+                      "LengteCm": 0,
+                      "LengteGeleerd": false,
+                      "LengteMetingen": {
+                        "$id": "21",
+                        "$values": []
+                      }
+                    }
+                  ]
+                },
+                "MaxTreinlengte": 0,
+                "TeLangeTreinActie": 0,
+                "MaxSnelheid": 0,
+                "UitrolSecondenOverride": -1,
+                "Vergrendeld": false,
+                "VergrendelReden": null,
+                "LengteCm": 0,
+                "GeleerdeReistijden": {
+                  "$id": "22",
+                  "$values": []
+                },
+                "GeleerdeStartrichtingVooruit": null,
+                "RichtingsBezetmeldingen": {
+                  "$id": "23",
+                  "$values": [
+                    {
+                      "$id": "24",
+                      "VanBlok": {
+                        "$ref": "3"
+                      },
+                      "MeldernNummers": {
+                        "$id": "25",
+                        "$values": [
+                          12,
+                          11,
+                          4
+                        ]
+                      },
+                      "AlternatieveStopplaats": null,
+                      "MagOmlopen": false,
+                      "AutomatischGeleerd": false
+                    },
+                    {
+                      "$id": "26",
+                      "VanBlok": {
+                        "$id": "27",
+                        "Nummer": 3,
+                        "Omschrijving": "",
+                        "Type": 0,
+                        "SchemaX": 187,
+                        "SchemaY": 20.19999999999999,
+                        "Bezetmeldpunten": {
+                          "$id": "28",
+                          "$values": [
+                            {
+                              "$id": "29",
+                              "MeldernNummer": 5,
+                              "Rol": 0,
+                              "MagVorigBlokVrijgeven": true,
+                              "MaxTreinlengte": 0,
+                              "LengteCm": 72,
+                              "LengteGeleerd": true,
+                              "LengteMetingen": {
+                                "$id": "30",
+                                "$values": [
+                                  72,
+                                  72.8,
+                                  68.2,
+                                  72
+                                ]
+                              }
+                            },
+                            {
+                              "$id": "31",
+                              "MeldernNummer": 13,
+                              "Rol": 0,
+                              "MagVorigBlokVrijgeven": true,
+                              "MaxTreinlengte": 0,
+                              "LengteCm": 72,
+                              "LengteGeleerd": true,
+                              "LengteMetingen": {
+                                "$id": "32",
+                                "$values": [
+                                  67.3,
+                                  71.9,
+                                  71.9,
+                                  72,
+                                  68.4,
+                                  72,
+                                  68.2
+                                ]
+                              }
+                            },
+                            {
+                              "$id": "33",
+                              "MeldernNummer": 14,
+                              "Rol": 0,
+                              "MagVorigBlokVrijgeven": true,
+                              "MaxTreinlengte": 0,
+                              "LengteCm": 87,
+                              "LengteGeleerd": true,
+                              "LengteMetingen": {
+                                "$id": "34",
+                                "$values": [
+                                  87.1,
+                                  87.1,
+                                  87.1
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        "MaxTreinlengte": 0,
+                        "TeLangeTreinActie": 0,
+                        "MaxSnelheid": 0,
+                        "UitrolSecondenOverride": -1,
+                        "Vergrendeld": false,
+                        "VergrendelReden": null,
+                        "LengteCm": 0,
+                        "GeleerdeReistijden": {
+                          "$id": "35",
+                          "$values": [
+                            {
+                              "$id": "36",
+                              "VanBlok": {
+                                "$id": "37",
+                                "Nummer": 4,
+                                "Omschrijving": "",
+                                "Type": 0,
+                                "SchemaX": 268,
+                                "SchemaY": 20,
+                                "Bezetmeldpunten": {
+                                  "$id": "38",
+                                  "$values": [
+                                    {
+                                      "$id": "39",
+                                      "MeldernNummer": 8,
+                                      "Rol": 0,
+                                      "MagVorigBlokVrijgeven": true,
+                                      "MaxTreinlengte": 0,
+                                      "LengteCm": 0,
+                                      "LengteGeleerd": false,
+                                      "LengteMetingen": {
+                                        "$id": "40",
+                                        "$values": []
+                                      }
+                                    },
+                                    {
+                                      "$id": "41",
+                                      "MeldernNummer": 15,
+                                      "Rol": 0,
+                                      "MagVorigBlokVrijgeven": true,
+                                      "MaxTreinlengte": 0,
+                                      "LengteCm": 49,
+                                      "LengteGeleerd": true,
+                                      "LengteMetingen": {
+                                        "$id": "42",
+                                        "$values": [
+                                          45.6,
+                                          49.2,
+                                          45.4,
+                                          49.2,
+                                          49.2,
+                                          49.2,
+                                          45.4
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "$id": "43",
+                                      "MeldernNummer": 16,
+                                      "Rol": 0,
+                                      "MagVorigBlokVrijgeven": true,
+                                      "MaxTreinlengte": 0,
+                                      "LengteCm": 42,
+                                      "LengteGeleerd": true,
+                                      "LengteMetingen": {
+                                        "$id": "44",
+                                        "$values": [
+                                          37.8,
+                                          41.7,
+                                          41.6,
+                                          41.7
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                },
+                                "MaxTreinlengte": 0,
+                                "TeLangeTreinActie": 0,
+                                "MaxSnelheid": 0,
+                                "UitrolSecondenOverride": -1,
+                                "Vergrendeld": false,
+                                "VergrendelReden": null,
+                                "LengteCm": 0,
+                                "GeleerdeReistijden": {
+                                  "$id": "45",
+                                  "$values": [
+                                    {
+                                      "$id": "46",
+                                      "VanBlok": {
+                                        "$ref": "27"
+                                      },
+                                      "Trein": {
+                                        "$id": "47",
+                                        "Omschrijving": "Groene Belgische Testlocomotief",
+                                        "Treintype": {
+                                          "$id": "48",
+                                          "Omschrijving": "Rangeren",
+                                          "MaxSnelheid": 20,
+                                          "GemiddeldeSnelheid": 15,
+                                          "MinimumSnelheid": 5,
+                                          "AccelaratieVan0Naar50Seconden": 8,
+                                          "RemVan50Naar0Seconden": 4,
+                                          "WachttijdBijKerenSeconden": 10,
+                                          "VertrekvertragingSeconden": 2,
+                                          "StopkansPercentBijNormaalBlok": 0,
+                                          "MinWachttijdBijStopSeconden": 5,
+                                          "MaxWachttijdBijStopSeconden": 20,
+                                          "BloktypeGedrag": {
+                                            "$id": "49",
+                                            "$values": []
+                                          }
+                                        },
+                                        "DecoderAdres": 5408,
+                                        "DecoderStappen": 28,
+                                        "OmgekeerdeRijrichting": false,
+                                        "IsAnaloog": false,
+                                        "LaatsteRichtingVooruit": false,
+                                        "LaatsteRichtingBlokNummer": 3,
+                                        "FotoPad": null,
+                                        "Rangeren": false,
+                                        "GekoppeldeKnecht": null,
+                                        "GebruikGeijkteSnelheid": true,
+                                        "Stappentabel": {
+                                          "$id": "50",
+                                          "$values": [
+                                            {
+                                              "$id": "51",
+                                              "Stap": 0,
+                                              "KmPerUur": 0
+                                            },
+                                            {
+                                              "$id": "52",
+                                              "Stap": 4,
+                                              "KmPerUur": 5.9
+                                            },
+                                            {
+                                              "$id": "53",
+                                              "Stap": 5,
+                                              "KmPerUur": 10.7
+                                            },
+                                            {
+                                              "$id": "54",
+                                              "Stap": 6,
+                                              "KmPerUur": 10.7
+                                            },
+                                            {
+                                              "$id": "55",
+                                              "Stap": 7,
+                                              "KmPerUur": 16.9
+                                            },
+                                            {
+                                              "$id": "56",
+                                              "Stap": 8,
+                                              "KmPerUur": 17
+                                            },
+                                            {
+                                              "$id": "57",
+                                              "Stap": 9,
+                                              "KmPerUur": 25.5
+                                            },
+                                            {
+                                              "$id": "58",
+                                              "Stap": 10,
+                                              "KmPerUur": 25.6
+                                            },
+                                            {
+                                              "$id": "59",
+                                              "Stap": 11,
+                                              "KmPerUur": 35
+                                            },
+                                            {
+                                              "$id": "60",
+                                              "Stap": 12,
+                                              "KmPerUur": 35.1
+                                            },
+                                            {
+                                              "$id": "61",
+                                              "Stap": 13,
+                                              "KmPerUur": 46.1
+                                            },
+                                            {
+                                              "$id": "62",
+                                              "Stap": 14,
+                                              "KmPerUur": 46.3
+                                            },
+                                            {
+                                              "$id": "63",
+                                              "Stap": 15,
+                                              "KmPerUur": 59.3
+                                            },
+                                            {
+                                              "$id": "64",
+                                              "Stap": 16,
+                                              "KmPerUur": 59.3
+                                            },
+                                            {
+                                              "$id": "65",
+                                              "Stap": 17,
+                                              "KmPerUur": 73.2
+                                            },
+                                            {
+                                              "$id": "66",
+                                              "Stap": 18,
+                                              "KmPerUur": 73.9
+                                            },
+                                            {
+                                              "$id": "67",
+                                              "Stap": 19,
+                                              "KmPerUur": 88.9
+                                            },
+                                            {
+                                              "$id": "68",
+                                              "Stap": 20,
+                                              "KmPerUur": 89
+                                            },
+                                            {
+                                              "$id": "69",
+                                              "Stap": 21,
+                                              "KmPerUur": 125.3
+                                            },
+                                            {
+                                              "$id": "70",
+                                              "Stap": 22,
+                                              "KmPerUur": 107.9
+                                            },
+                                            {
+                                              "$id": "71",
+                                              "Stap": 23,
+                                              "KmPerUur": 131.7
+                                            },
+                                            {
+                                              "$id": "72",
+                                              "Stap": 24,
+                                              "KmPerUur": 129
+                                            },
+                                            {
+                                              "$id": "73",
+                                              "Stap": 25,
+                                              "KmPerUur": 144.1
+                                            },
+                                            {
+                                              "$id": "74",
+                                              "Stap": 26,
+                                              "KmPerUur": 156.6
+                                            },
+                                            {
+                                              "$id": "75",
+                                              "Stap": 27,
+                                              "KmPerUur": 140.9
+                                            },
+                                            {
+                                              "$id": "76",
+                                              "Stap": 28,
+                                              "KmPerUur": 140.9
+                                            }
+                                          ]
+                                        },
+                                        "StappentabelSchaal": 87,
+                                        "TotaleRijtijdSeconden": 0,
+                                        "TotaleAfgelegdeAfstandCm": 0,
+                                        "OnderhoudDrempelUren": 0,
+                                        "MagNietKeren": false,
+                                        "DraaischijfAfstand": 0,
+                                        "AccelaratieVan0Naar50Seconden": 0,
+                                        "RemVan50Naar0Seconden": 0,
+                                        "Lengte": 25,
+                                        "IsTreinstel": false,
+                                        "Functies": {
+                                          "$id": "77",
+                                          "$values": []
+                                        }
+                                      },
+                                      "Seconden": 16.71649920137
+                                    },
+                                    {
+                                      "$id": "78",
+                                      "VanBlok": {
+                                        "$id": "79",
+                                        "Nummer": 5,
+                                        "Omschrijving": "",
+                                        "Type": 0,
+                                        "SchemaX": 348,
+                                        "SchemaY": 20,
+                                        "Bezetmeldpunten": {
+                                          "$id": "80",
+                                          "$values": [
+                                            {
+                                              "$id": "81",
+                                              "MeldernNummer": 26,
+                                              "Rol": 0,
+                                              "MagVorigBlokVrijgeven": true,
+                                              "MaxTreinlengte": 0,
+                                              "LengteCm": 0,
+                                              "LengteGeleerd": false,
+                                              "LengteMetingen": {
+                                                "$id": "82",
+                                                "$values": [
+                                                  41.6
+                                                ]
+                                              }
+                                            },
+                                            {
+                                              "$id": "83",
+                                              "MeldernNummer": 25,
+                                              "Rol": 0,
+                                              "MagVorigBlokVrijgeven": true,
+                                              "MaxTreinlengte": 0,
+                                              "LengteCm": 0,
+                                              "LengteGeleerd": false,
+                                              "LengteMetingen": {
+                                                "$id": "84",
+                                                "$values": [
+                                                  189.4
+                                                ]
+                                              }
+                                            },
+                                            {
+                                              "$id": "85",
+                                              "MeldernNummer": 17,
+                                              "Rol": 0,
+                                              "MagVorigBlokVrijgeven": true,
+                                              "MaxTreinlengte": 0,
+                                              "LengteCm": 0,
+                                              "LengteGeleerd": false,
+                                              "LengteMetingen": {
+                                                "$id": "86",
+                                                "$values": [
+                                                  41.6
+                                                ]
+                                              }
+                                            }
+                                          ]
+                                        },
+                                        "MaxTreinlengte": 0,
+                                        "TeLangeTreinActie": 0,
+                                        "MaxSnelheid": 0,
+                                        "UitrolSecondenOverride": -1,
+                                        "Vergrendeld": false,
+                                        "VergrendelReden": null,
+                                        "LengteCm": 0,
+                                        "GeleerdeReistijden": {
+                                          "$id": "87",
+                                          "$values": [
+                                            {
+                                              "$id": "88",
+                                              "VanBlok": {
+                                                "$id": "89",
+                                                "Nummer": 6,
+                                                "Omschrijving": "",
+                                                "Type": 0,
+                                                "SchemaX": 428,
+                                                "SchemaY": 20,
+                                                "Bezetmeldpunten": {
+                                                  "$id": "90",
+                                                  "$values": [
+                                                    {
+                                                      "$id": "91",
+                                                      "MeldernNummer": 20,
+                                                      "Rol": 0,
+                                                      "MagVorigBlokVrijgeven": true,
+                                                      "MaxTreinlengte": 0,
+                                                      "LengteCm": 0,
+                                                      "LengteGeleerd": false,
+                                                      "LengteMetingen": {
+                                                        "$id": "92",
+                                                        "$values": []
+                                                      }
+                                                    },
+                                                    {
+                                                      "$id": "93",
+                                                      "MeldernNummer": 27,
+                                                      "Rol": 0,
+                                                      "MagVorigBlokVrijgeven": true,
+                                                      "MaxTreinlengte": 0,
+                                                      "LengteCm": 0,
+                                                      "LengteGeleerd": false,
+                                                      "LengteMetingen": {
+                                                        "$id": "94",
+                                                        "$values": [
+                                                          193.1
+                                                        ]
+                                                      }
+                                                    },
+                                                    {
+                                                      "$id": "95",
+                                                      "MeldernNummer": 28,
+                                                      "Rol": 0,
+                                                      "MagVorigBlokVrijgeven": true,
+                                                      "MaxTreinlengte": 0,
+                                                      "LengteCm": 0,
+                                                      "LengteGeleerd": false,
+                                                      "LengteMetingen": {
+                                                        "$id": "96",
+                                                        "$values": [
+                                                          41.7
+                                                        ]
+                                                      }
+                                                    }
+                                                  ]
+                                                },
+                                                "MaxTreinlengte": 0,
+                                                "TeLangeTreinActie": 0,
+                                                "MaxSnelheid": 0,
+                                                "UitrolSecondenOverride": -1,
+                                                "Vergrendeld": false,
+                                                "VergrendelReden": null,
+                                                "LengteCm": 0,
+                                                "GeleerdeReistijden": {
+                                                  "$id": "97",
+                                                  "$values": [
+                                                    {
+                                                      "$id": "98",
+                                                      "VanBlok": {
+                                                        "$id": "99",
+                                                        "Nummer": 7,
+                                                        "Omschrijving": "",
+                                                        "Type": 0,
+                                                        "SchemaX": 508,
+                                                        "SchemaY": 20,
+                                                        "Bezetmeldpunten": {
+                                                          "$id": "100",
+                                                          "$values": [
+                                                            {
+                                                              "$id": "101",
+                                                              "MeldernNummer": 21,
+                                                              "Rol": 0,
+                                                              "MagVorigBlokVrijgeven": true,
+                                                              "MaxTreinlengte": 0,
+                                                              "LengteCm": 45,
+                                                              "LengteGeleerd": true,
+                                                              "LengteMetingen": {
+                                                                "$id": "102",
+                                                                "$values": [
+                                                                  45.2,
+                                                                  41.6,
+                                                                  45.5,
+                                                                  45.4,
+                                                                  45.4,
+                                                                  41.7,
+                                                                  41.7
+                                                                ]
+                                                              }
+                                                            },
+                                                            {
+                                                              "$id": "103",
+                                                              "MeldernNummer": 29,
+                                                              "Rol": 0,
+                                                              "MagVorigBlokVrijgeven": true,
+                                                              "MaxTreinlengte": 0,
+                                                              "LengteCm": 174,
+                                                              "LengteGeleerd": true,
+                                                              "LengteMetingen": {
+                                                                "$id": "104",
+                                                                "$values": [
+                                                                  174.2,
+                                                                  174.2,
+                                                                  174.2,
+                                                                  174.2,
+                                                                  178
+                                                                ]
+                                                              }
+                                                            },
+                                                            {
+                                                              "$id": "105",
+                                                              "MeldernNummer": 30,
+                                                              "Rol": 0,
+                                                              "MagVorigBlokVrijgeven": true,
+                                                              "MaxTreinlengte": 0,
+                                                              "LengteCm": 0,
+                                                              "LengteGeleerd": false,
+                                                              "LengteMetingen": {
+                                                                "$id": "106",
+                                                                "$values": []
+                                                              }
+                                                            }
+                                                          ]
+                                                        },
+                                                        "MaxTreinlengte": 0,
+                                                        "TeLangeTreinActie": 0,
+                                                        "MaxSnelheid": 0,
+                                                        "UitrolSecondenOverride": -1,
+                                                        "Vergrendeld": false,
+                                                        "VergrendelReden": null,
+                                                        "LengteCm": 0,
+                                                        "GeleerdeReistijden": {
+                                                          "$id": "107",
+                                                          "$values": [
+                                                            {
+                                                              "$id": "108",
+                                                              "VanBlok": {
+                                                                "$id": "109",
+                                                                "Nummer": 8,
+                                                                "Omschrijving": "",
+                                                                "Type": 0,
+                                                                "SchemaX": 622,
+                                                                "SchemaY": 195.2,
+                                                                "Bezetmeldpunten": {
+                                                                  "$id": "110",
+                                                                  "$values": [
+                                                                    {
+                                                                      "$id": "111",
+                                                                      "MeldernNummer": 24,
+                                                                      "Rol": 0,
+                                                                      "MagVorigBlokVrijgeven": true,
+                                                                      "MaxTreinlengte": 0,
+                                                                      "LengteCm": 57,
+                                                                      "LengteGeleerd": true,
+                                                                      "LengteMetingen": {
+                                                                        "$id": "112",
+                                                                        "$values": [
+                                                                          60.8,
+                                                                          56.8,
+                                                                          56.8,
+                                                                          56.8,
+                                                                          56.8,
+                                                                          56.8
+                                                                        ]
+                                                                      }
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                "MaxTreinlengte": 0,
+                                                                "TeLangeTreinActie": 0,
+                                                                "MaxSnelheid": 0,
+                                                                "UitrolSecondenOverride": -1,
+                                                                "Vergrendeld": false,
+                                                                "VergrendelReden": null,
+                                                                "LengteCm": 0,
+                                                                "GeleerdeReistijden": {
+                                                                  "$id": "113",
+                                                                  "$values": [
+                                                                    {
+                                                                      "$id": "114",
+                                                                      "VanBlok": {
+                                                                        "$ref": "27"
+                                                                      },
+                                                                      "Trein": {
+                                                                        "$ref": "47"
+                                                                      },
+                                                                      "Seconden": 16.388821868679997
+                                                                    },
+                                                                    {
+                                                                      "$id": "115",
+                                                                      "VanBlok": {
+                                                                        "$ref": "99"
+                                                                      },
+                                                                      "Trein": {
+                                                                        "$ref": "47"
+                                                                      },
+                                                                      "Seconden": 15.037342078599998
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                "GeleerdeStartrichtingVooruit": null,
+                                                                "RichtingsBezetmeldingen": {
+                                                                  "$id": "116",
+                                                                  "$values": [
+                                                                    {
+                                                                      "$id": "117",
+                                                                      "VanBlok": {
+                                                                        "$ref": "27"
+                                                                      },
+                                                                      "MeldernNummers": {
+                                                                        "$id": "118",
+                                                                        "$values": [
+                                                                          24
+                                                                        ]
+                                                                      },
+                                                                      "AlternatieveStopplaats": null,
+                                                                      "MagOmlopen": false,
+                                                                      "AutomatischGeleerd": true
+                                                                    },
+                                                                    {
+                                                                      "$id": "119",
+                                                                      "VanBlok": {
+                                                                        "$ref": "99"
+                                                                      },
+                                                                      "MeldernNummers": {
+                                                                        "$id": "120",
+                                                                        "$values": [
+                                                                          24
+                                                                        ]
+                                                                      },
+                                                                      "AlternatieveStopplaats": null,
+                                                                      "MagOmlopen": false,
+                                                                      "AutomatischGeleerd": true
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                "AnaloogPolariteitOmgekeerd": false
+                                                              },
+                                                              "Trein": {
+                                                                "$ref": "47"
+                                                              },
+                                                              "Seconden": 2.08070858422
+                                                            },
+                                                            {
+                                                              "$id": "121",
+                                                              "VanBlok": {
+                                                                "$ref": "89"
+                                                              },
+                                                              "Trein": {
+                                                                "$ref": "47"
+                                                              },
+                                                              "Seconden": 1.6097215599999999
+                                                            }
+                                                          ]
+                                                        },
+                                                        "GeleerdeStartrichtingVooruit": null,
+                                                        "RichtingsBezetmeldingen": {
+                                                          "$id": "122",
+                                                          "$values": [
+                                                            {
+                                                              "$id": "123",
+                                                              "VanBlok": {
+                                                                "$ref": "89"
+                                                              },
+                                                              "MeldernNummers": {
+                                                                "$id": "124",
+                                                                "$values": [
+                                                                  30,
+                                                                  29,
+                                                                  21
+                                                                ]
+                                                              },
+                                                              "AlternatieveStopplaats": null,
+                                                              "MagOmlopen": false,
+                                                              "AutomatischGeleerd": false
+                                                            },
+                                                            {
+                                                              "$id": "125",
+                                                              "VanBlok": {
+                                                                "$ref": "109"
+                                                              },
+                                                              "MeldernNummers": {
+                                                                "$id": "126",
+                                                                "$values": [
+                                                                  21,
+                                                                  29,
+                                                                  30
+                                                                ]
+                                                              },
+                                                              "AlternatieveStopplaats": null,
+                                                              "MagOmlopen": false,
+                                                              "AutomatischGeleerd": false
+                                                            }
+                                                          ]
+                                                        },
+                                                        "AnaloogPolariteitOmgekeerd": false
+                                                      },
+                                                      "Trein": {
+                                                        "$ref": "47"
+                                                      },
+                                                      "Seconden": 2.4517492249999995
+                                                    },
+                                                    {
+                                                      "$id": "127",
+                                                      "VanBlok": {
+                                                        "$ref": "79"
+                                                      },
+                                                      "Trein": {
+                                                        "$ref": "47"
+                                                      },
+                                                      "Seconden": 17.513240579999998
+                                                    }
+                                                  ]
+                                                },
+                                                "GeleerdeStartrichtingVooruit": null,
+                                                "RichtingsBezetmeldingen": {
+                                                  "$id": "128",
+                                                  "$values": [
+                                                    {
+                                                      "$id": "129",
+                                                      "VanBlok": {
+                                                        "$ref": "79"
+                                                      },
+                                                      "MeldernNummers": {
+                                                        "$id": "130",
+                                                        "$values": [
+                                                          28,
+                                                          27,
+                                                          20
+                                                        ]
+                                                      },
+                                                      "AlternatieveStopplaats": null,
+                                                      "MagOmlopen": false,
+                                                      "AutomatischGeleerd": false
+                                                    },
+                                                    {
+                                                      "$id": "131",
+                                                      "VanBlok": {
+                                                        "$ref": "99"
+                                                      },
+                                                      "MeldernNummers": {
+                                                        "$id": "132",
+                                                        "$values": [
+                                                          20,
+                                                          27,
+                                                          28
+                                                        ]
+                                                      },
+                                                      "AlternatieveStopplaats": null,
+                                                      "MagOmlopen": false,
+                                                      "AutomatischGeleerd": false
+                                                    }
+                                                  ]
+                                                },
+                                                "AnaloogPolariteitOmgekeerd": false
+                                              },
+                                              "Trein": {
+                                                "$ref": "47"
+                                              },
+                                              "Seconden": 6.945055794
+                                            },
+                                            {
+                                              "$id": "133",
+                                              "VanBlok": {
+                                                "$ref": "37"
+                                              },
+                                              "Trein": {
+                                                "$ref": "47"
+                                              },
+                                              "Seconden": 18.8463108
+                                            }
+                                          ]
+                                        },
+                                        "GeleerdeStartrichtingVooruit": null,
+                                        "RichtingsBezetmeldingen": {
+                                          "$id": "134",
+                                          "$values": [
+                                            {
+                                              "$id": "135",
+                                              "VanBlok": {
+                                                "$ref": "37"
+                                              },
+                                              "MeldernNummers": {
+                                                "$id": "136",
+                                                "$values": [
+                                                  17,
+                                                  25,
+                                                  26
+                                                ]
+                                              },
+                                              "AlternatieveStopplaats": null,
+                                              "MagOmlopen": false,
+                                              "AutomatischGeleerd": false
+                                            },
+                                            {
+                                              "$id": "137",
+                                              "VanBlok": {
+                                                "$ref": "89"
+                                              },
+                                              "MeldernNummers": {
+                                                "$id": "138",
+                                                "$values": [
+                                                  26,
+                                                  25,
+                                                  17
+                                                ]
+                                              },
+                                              "AlternatieveStopplaats": null,
+                                              "MagOmlopen": false,
+                                              "AutomatischGeleerd": false
+                                            }
+                                          ]
+                                        },
+                                        "AnaloogPolariteitOmgekeerd": false
+                                      },
+                                      "Trein": {
+                                        "$ref": "47"
+                                      },
+                                      "Seconden": 1.58025735
+                                    }
+                                  ]
+                                },
+                                "GeleerdeStartrichtingVooruit": null,
+                                "RichtingsBezetmeldingen": {
+                                  "$id": "139",
+                                  "$values": [
+                                    {
+                                      "$id": "140",
+                                      "VanBlok": {
+                                        "$ref": "27"
+                                      },
+                                      "MeldernNummers": {
+                                        "$id": "141",
+                                        "$values": [
+                                          16,
+                                          15,
+                                          8
+                                        ]
+                                      },
+                                      "AlternatieveStopplaats": null,
+                                      "MagOmlopen": false,
+                                      "AutomatischGeleerd": false
+                                    },
+                                    {
+                                      "$id": "142",
+                                      "VanBlok": {
+                                        "$ref": "79"
+                                      },
+                                      "MeldernNummers": {
+                                        "$id": "143",
+                                        "$values": [
+                                          8,
+                                          15,
+                                          16
+                                        ]
+                                      },
+                                      "AlternatieveStopplaats": null,
+                                      "MagOmlopen": false,
+                                      "AutomatischGeleerd": false
+                                    }
+                                  ]
+                                },
+                                "AnaloogPolariteitOmgekeerd": false
+                              },
+                              "Trein": {
+                                "$ref": "47"
+                              },
+                              "Seconden": 10.4784267979
+                            },
+                            {
+                              "$id": "144",
+                              "VanBlok": {
+                                "$ref": "109"
+                              },
+                              "Trein": {
+                                "$ref": "47"
+                              },
+                              "Seconden": 2.3339661079
+                            }
+                          ]
+                        },
+                        "GeleerdeStartrichtingVooruit": null,
+                        "RichtingsBezetmeldingen": {
+                          "$id": "145",
+                          "$values": [
+                            {
+                              "$id": "146",
+                              "VanBlok": {
+                                "$ref": "14"
+                              },
+                              "MeldernNummers": {
+                                "$id": "147",
+                                "$values": [
+                                  5,
+                                  13,
+                                  14
+                                ]
+                              },
+                              "AlternatieveStopplaats": null,
+                              "MagOmlopen": false,
+                              "AutomatischGeleerd": false
+                            },
+                            {
+                              "$id": "148",
+                              "VanBlok": {
+                                "$ref": "37"
+                              },
+                              "MeldernNummers": {
+                                "$id": "149",
+                                "$values": [
+                                  5,
+                                  13,
+                                  14
+                                ]
+                              },
+                              "AlternatieveStopplaats": null,
+                              "MagOmlopen": false,
+                              "AutomatischGeleerd": false
+                            },
+                            {
+                              "$id": "150",
+                              "VanBlok": {
+                                "$ref": "109"
+                              },
+                              "MeldernNummers": {
+                                "$id": "151",
+                                "$values": [
+                                  14,
+                                  13,
+                                  5
+                                ]
+                              },
+                              "AlternatieveStopplaats": null,
+                              "MagOmlopen": false,
+                              "AutomatischGeleerd": false
+                            },
+                            {
+                              "$id": "152",
+                              "VanBlok": {
+                                "$id": "153",
+                                "Nummer": 9,
+                                "Omschrijving": "",
+                                "Type": 0,
+                                "SchemaX": 330,
+                                "SchemaY": 173.2,
+                                "Bezetmeldpunten": {
+                                  "$id": "154",
+                                  "$values": [
+                                    {
+                                      "$id": "155",
+                                      "MeldernNummer": 129,
+                                      "Rol": 0,
+                                      "MagVorigBlokVrijgeven": true,
+                                      "MaxTreinlengte": 0,
+                                      "LengteCm": 0,
+                                      "LengteGeleerd": false,
+                                      "LengteMetingen": {
+                                        "$id": "156",
+                                        "$values": []
+                                      }
+                                    }
+                                  ]
+                                },
+                                "MaxTreinlengte": 0,
+                                "TeLangeTreinActie": 0,
+                                "MaxSnelheid": 0,
+                                "UitrolSecondenOverride": -1,
+                                "Vergrendeld": false,
+                                "VergrendelReden": null,
+                                "LengteCm": 0,
+                                "GeleerdeReistijden": {
+                                  "$id": "157",
+                                  "$values": []
+                                },
+                                "GeleerdeStartrichtingVooruit": null,
+                                "RichtingsBezetmeldingen": {
+                                  "$id": "158",
+                                  "$values": []
+                                },
+                                "AnaloogPolariteitOmgekeerd": false
+                              },
+                              "MeldernNummers": {
+                                "$id": "159",
+                                "$values": [
+                                  14,
+                                  13,
+                                  5
+                                ]
+                              },
+                              "AlternatieveStopplaats": null,
+                              "MagOmlopen": false,
+                              "AutomatischGeleerd": false
+                            }
+                          ]
+                        },
+                        "AnaloogPolariteitOmgekeerd": false
+                      },
+                      "MeldernNummers": {
+                        "$id": "160",
+                        "$values": [
+                          12,
+                          11,
+                          4
+                        ]
+                      },
+                      "AlternatieveStopplaats": null,
+                      "MagOmlopen": false,
+                      "AutomatischGeleerd": false
+                    },
+                    {
+                      "$id": "161",
+                      "VanBlok": {
+                        "$ref": "153"
+                      },
+                      "MeldernNummers": {
+                        "$id": "162",
+                        "$values": [
+                          4,
+                          11,
+                          12
+                        ]
+                      },
+                      "AlternatieveStopplaats": null,
+                      "MagOmlopen": false,
+                      "AutomatischGeleerd": false
+                    }
+                  ]
+                },
+                "AnaloogPolariteitOmgekeerd": false
+              },
+              "MeldernNummers": {
+                "$id": "163",
+                "$values": [
+                  1,
+                  9,
+                  10
+                ]
+              },
+              "AlternatieveStopplaats": null,
+              "MagOmlopen": false,
+              "AutomatischGeleerd": false
+            },
+            {
+              "$id": "164",
+              "VanBlok": {
+                "$ref": "153"
+              },
+              "MeldernNummers": {
+                "$id": "165",
+                "$values": [
+                  10,
+                  9,
+                  1
+                ]
+              },
+              "AlternatieveStopplaats": null,
+              "MagOmlopen": false,
+              "AutomatischGeleerd": false
+            }
+          ]
+        },
+        "AnaloogPolariteitOmgekeerd": false
+      },
+      {
+        "$ref": "14"
+      },
+      {
+        "$ref": "27"
+      },
+      {
+        "$ref": "37"
+      },
+      {
+        "$ref": "79"
+      },
+      {
+        "$ref": "89"
+      },
+      {
+        "$ref": "99"
+      },
+      {
+        "$ref": "109"
+      },
+      {
+        "$ref": "153"
+      },
+      {
+        "$id": "166",
+        "Nummer": 10,
+        "Omschrijving": "",
+        "Type": 1,
+        "SchemaX": 21,
+        "SchemaY": 289.2,
+        "Bezetmeldpunten": {
+          "$id": "167",
+          "$values": [
+            {
+              "$id": "168",
+              "MeldernNummer": 139,
+              "Rol": 0,
+              "MagVorigBlokVrijgeven": true,
+              "MaxTreinlengte": 0,
+              "LengteCm": 60,
+              "LengteGeleerd": false,
+              "LengteMetingen": {
+                "$id": "169",
+                "$values": []
+              }
+            },
+            {
+              "$id": "170",
+              "MeldernNummer": 140,
+              "Rol": 0,
+              "MagVorigBlokVrijgeven": true,
+              "MaxTreinlengte": 0,
+              "LengteCm": 266,
+              "LengteGeleerd": false,
+              "LengteMetingen": {
+                "$id": "171",
+                "$values": []
+              }
+            },
+            {
+              "$id": "172",
+              "MeldernNummer": 132,
+              "Rol": 0,
+              "MagVorigBlokVrijgeven": true,
+              "MaxTreinlengte": 0,
+              "LengteCm": 40,
+              "LengteGeleerd": false,
+              "LengteMetingen": {
+                "$id": "173",
+                "$values": [
+                  41.7,
+                  41.7
+                ]
+              }
+            }
+          ]
+        },
+        "MaxTreinlengte": 0,
+        "TeLangeTreinActie": 0,
+        "MaxSnelheid": 0,
+        "UitrolSecondenOverride": -1,
+        "Vergrendeld": false,
+        "VergrendelReden": null,
+        "LengteCm": 60,
+        "GeleerdeReistijden": {
+          "$id": "174",
+          "$values": [
+            {
+              "$id": "175",
+              "VanBlok": {
+                "$id": "176",
+                "Nummer": 11,
+                "Omschrijving": "",
+                "Type": 0,
+                "SchemaX": 120,
+                "SchemaY": 289.2,
+                "Bezetmeldpunten": {
+                  "$id": "177",
+                  "$values": [
+                    {
+                      "$id": "178",
+                      "MeldernNummer": 133,
+                      "Rol": 0,
+                      "MagVorigBlokVrijgeven": true,
+                      "MaxTreinlengte": 0,
+                      "LengteCm": 170,
+                      "LengteGeleerd": false,
+                      "LengteMetingen": {
+                        "$id": "179",
+                        "$values": [
+                          174.2,
+                          170.4
+                        ]
+                      }
+                    }
+                  ]
+                },
+                "MaxTreinlengte": 0,
+                "TeLangeTreinActie": 0,
+                "MaxSnelheid": 0,
+                "UitrolSecondenOverride": -1,
+                "Vergrendeld": false,
+                "VergrendelReden": null,
+                "LengteCm": 0,
+                "GeleerdeReistijden": {
+                  "$id": "180",
+                  "$values": [
+                    {
+                      "$id": "181",
+                      "VanBlok": {
+                        "$id": "182",
+                        "Nummer": 12,
+                        "Omschrijving": "",
+                        "Type": 1,
+                        "SchemaX": 236,
+                        "SchemaY": 290.2,
+                        "Bezetmeldpunten": {
+                          "$id": "183",
+                          "$values": [
+                            {
+                              "$id": "184",
+                              "MeldernNummer": 136,
+                              "Rol": 0,
+                              "MagVorigBlokVrijgeven": true,
+                              "MaxTreinlengte": 0,
+                              "LengteCm": 40,
+                              "LengteGeleerd": false,
+                              "LengteMetingen": {
+                                "$id": "185",
+                                "$values": [
+                                  37.9,
+                                  41.7
+                                ]
+                              }
+                            },
+                            {
+                              "$id": "186",
+                              "MeldernNummer": 144,
+                              "Rol": 0,
+                              "MagVorigBlokVrijgeven": true,
+                              "MaxTreinlengte": 0,
+                              "LengteCm": 280,
+                              "LengteGeleerd": false,
+                              "LengteMetingen": {
+                                "$id": "187",
+                                "$values": []
+                              }
+                            },
+                            {
+                              "$id": "188",
+                              "MeldernNummer": 143,
+                              "Rol": 1,
+                              "MagVorigBlokVrijgeven": true,
+                              "MaxTreinlengte": 0,
+                              "LengteCm": 60,
+                              "LengteGeleerd": false,
+                              "LengteMetingen": {
+                                "$id": "189",
+                                "$values": []
+                              }
+                            }
+                          ]
+                        },
+                        "MaxTreinlengte": 0,
+                        "TeLangeTreinActie": 0,
+                        "MaxSnelheid": 0,
+                        "UitrolSecondenOverride": -1,
+                        "Vergrendeld": false,
+                        "VergrendelReden": null,
+                        "LengteCm": 60,
+                        "GeleerdeReistijden": {
+                          "$id": "190",
+                          "$values": [
+                            {
+                              "$id": "191",
+                              "VanBlok": {
+                                "$ref": "176"
+                              },
+                              "Trein": {
+                                "$ref": "47"
+                              },
+                              "Seconden": 7.815136212580183
+                            }
+                          ]
+                        },
+                        "GeleerdeStartrichtingVooruit": null,
+                        "RichtingsBezetmeldingen": {
+                          "$id": "192",
+                          "$values": [
+                            {
+                              "$id": "193",
+                              "VanBlok": {
+                                "$ref": "176"
+                              },
+                              "MeldernNummers": {
+                                "$id": "194",
+                                "$values": [
+                                  136,
+                                  144,
+                                  143
+                                ]
+                              },
+                              "AlternatieveStopplaats": null,
+                              "MagOmlopen": false,
+                              "AutomatischGeleerd": false
+                            }
+                          ]
+                        },
+                        "AnaloogPolariteitOmgekeerd": false
+                      },
+                      "Trein": {
+                        "$ref": "47"
+                      },
+                      "Seconden": 26.552359175448352
+                    },
+                    {
+                      "$id": "195",
+                      "VanBlok": {
+                        "$ref": "166"
+                      },
+                      "Trein": {
+                        "$ref": "47"
+                      },
+                      "Seconden": 26.587167775982596
+                    }
+                  ]
+                },
+                "GeleerdeStartrichtingVooruit": null,
+                "RichtingsBezetmeldingen": {
+                  "$id": "196",
+                  "$values": [
+                    {
+                      "$id": "197",
+                      "VanBlok": {
+                        "$ref": "182"
+                      },
+                      "MeldernNummers": {
+                        "$id": "198",
+                        "$values": [
+                          133
+                        ]
+                      },
+                      "AlternatieveStopplaats": null,
+                      "MagOmlopen": false,
+                      "AutomatischGeleerd": true
+                    },
+                    {
+                      "$id": "199",
+                      "VanBlok": {
+                        "$ref": "166"
+                      },
+                      "MeldernNummers": {
+                        "$id": "200",
+                        "$values": [
+                          133
+                        ]
+                      },
+                      "AlternatieveStopplaats": null,
+                      "MagOmlopen": false,
+                      "AutomatischGeleerd": true
+                    }
+                  ]
+                },
+                "AnaloogPolariteitOmgekeerd": false
+              },
+              "Trein": {
+                "$ref": "47"
+              },
+              "Seconden": 8.001245340508987
+            }
+          ]
+        },
+        "GeleerdeStartrichtingVooruit": null,
+        "RichtingsBezetmeldingen": {
+          "$id": "201",
+          "$values": [
+            {
+              "$id": "202",
+              "VanBlok": {
+                "$ref": "176"
+              },
+              "MeldernNummers": {
+                "$id": "203",
+                "$values": [
+                  132,
+                  140,
+                  139
+                ]
+              },
+              "AlternatieveStopplaats": null,
+              "MagOmlopen": false,
+              "AutomatischGeleerd": false
+            }
+          ]
+        },
+        "AnaloogPolariteitOmgekeerd": false
+      },
+      {
+        "$ref": "176"
+      },
+      {
+        "$ref": "182"
+      }
+    ]
+  },
+  "Relaties": {
+    "$id": "204",
+    "$values": [
+      {
+        "$id": "205",
+        "Van": {
+          "$ref": "3"
+        },
+        "Naar": {
+          "$ref": "14"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": false
+      },
+      {
+        "$id": "206",
+        "Van": {
+          "$ref": "14"
+        },
+        "Naar": {
+          "$ref": "153"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": false
+      },
+      {
+        "$id": "207",
+        "Van": {
+          "$ref": "27"
+        },
+        "Naar": {
+          "$ref": "14"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": false
+      },
+      {
+        "$id": "208",
+        "Van": {
+          "$ref": "27"
+        },
+        "Naar": {
+          "$ref": "37"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": false
+      },
+      {
+        "$id": "209",
+        "Van": {
+          "$ref": "37"
+        },
+        "Naar": {
+          "$ref": "79"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": false
+      },
+      {
+        "$id": "210",
+        "Van": {
+          "$ref": "3"
+        },
+        "Naar": {
+          "$ref": "153"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": true
+      },
+      {
+        "$id": "211",
+        "Van": {
+          "$ref": "14"
+        },
+        "Naar": {
+          "$ref": "3"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": true
+      },
+      {
+        "$id": "212",
+        "Van": {
+          "$ref": "14"
+        },
+        "Naar": {
+          "$ref": "27"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": true
+      },
+      {
+        "$id": "213",
+        "Van": {
+          "$ref": "27"
+        },
+        "Naar": {
+          "$ref": "109"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": true
+      },
+      {
+        "$id": "214",
+        "Van": {
+          "$ref": "27"
+        },
+        "Naar": {
+          "$ref": "153"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": true
+      },
+      {
+        "$id": "215",
+        "Van": {
+          "$ref": "37"
+        },
+        "Naar": {
+          "$ref": "27"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": true
+      },
+      {
+        "$id": "216",
+        "Van": {
+          "$ref": "79"
+        },
+        "Naar": {
+          "$ref": "37"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": true
+      },
+      {
+        "$id": "217",
+        "Van": {
+          "$ref": "89"
+        },
+        "Naar": {
+          "$ref": "99"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": false
+      },
+      {
+        "$id": "218",
+        "Van": {
+          "$ref": "99"
+        },
+        "Naar": {
+          "$ref": "109"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": false
+      },
+      {
+        "$id": "219",
+        "Van": {
+          "$ref": "109"
+        },
+        "Naar": {
+          "$ref": "27"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": false
+      },
+      {
+        "$id": "220",
+        "Van": {
+          "$ref": "109"
+        },
+        "Naar": {
+          "$ref": "99"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": true
+      },
+      {
+        "$id": "221",
+        "Van": {
+          "$ref": "109"
+        },
+        "Naar": {
+          "$ref": "153"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": false
+      },
+      {
+        "$id": "222",
+        "Van": {
+          "$ref": "79"
+        },
+        "Naar": {
+          "$ref": "89"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": false
+      },
+      {
+        "$id": "223",
+        "Van": {
+          "$ref": "89"
+        },
+        "Naar": {
+          "$ref": "79"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": true
+      },
+      {
+        "$id": "224",
+        "Van": {
+          "$ref": "99"
+        },
+        "Naar": {
+          "$ref": "89"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": true
+      },
+      {
+        "$id": "225",
+        "Van": {
+          "$ref": "153"
+        },
+        "Naar": {
+          "$ref": "14"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": true
+      },
+      {
+        "$id": "226",
+        "Van": {
+          "$ref": "153"
+        },
+        "Naar": {
+          "$ref": "3"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": false
+      },
+      {
+        "$id": "227",
+        "Van": {
+          "$ref": "153"
+        },
+        "Naar": {
+          "$ref": "27"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": false
+      },
+      {
+        "$id": "228",
+        "Van": {
+          "$ref": "153"
+        },
+        "Naar": {
+          "$ref": "109"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": true
+      },
+      {
+        "$id": "229",
+        "Van": {
+          "$ref": "166"
+        },
+        "Naar": {
+          "$ref": "176"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": true
+      },
+      {
+        "$id": "230",
+        "Van": {
+          "$ref": "176"
+        },
+        "Naar": {
+          "$ref": "166"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": false
+      },
+      {
+        "$id": "231",
+        "Van": {
+          "$ref": "176"
+        },
+        "Naar": {
+          "$ref": "182"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": true
+      },
+      {
+        "$id": "232",
+        "Van": {
+          "$ref": "182"
+        },
+        "Naar": {
+          "$ref": "176"
+        },
+        "Keer": false,
+        "Kans": 1,
+        "RijrichtingVooruit": false
+      }
+    ]
+  },
+  "Symbolen": {
+    "$id": "233",
+    "$values": [
+      {
+        "$id": "234",
+        "soort": "stootblok",
+        "GekoppeldBlok": {
+          "$ref": "166"
+        },
+        "Richting": {
+          "X": -1,
+          "Y": 0,
+          "Length": 1,
+          "LengthSquared": 1
+        },
+        "X": 192,
+        "Y": 64,
+        "Tabblad": 1
+      },
+      {
+        "$id": "235",
+        "soort": "stootblok",
+        "GekoppeldBlok": {
+          "$ref": "182"
+        },
+        "Richting": {
+          "X": 1,
+          "Y": 0,
+          "Length": 1,
+          "LengthSquared": 1
+        },
+        "X": 928,
+        "Y": 64,
+        "Tabblad": 1
+      },
+      {
+        "$id": "236",
+        "soort": "lijn",
+        "Punten": {
+          "$id": "237",
+          "$values": [
+            {
+              "X": 192,
+              "Y": 64
+            },
+            {
+              "X": 288,
+              "Y": 64
+            }
+          ]
+        },
+        "GekoppeldBlok": {
+          "$ref": "166"
+        },
+        "PuntBlokAnkers": {
+          "$id": "238",
+          "$values": [
+            null,
+            {
+              "$ref": "166"
+            }
+          ]
+        },
+        "PuntWisselAnkers": {
+          "$id": "239",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkers": {
+          "$id": "240",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkerIndex": {
+          "$id": "241",
+          "$values": [
+            -1,
+            -1
+          ]
+        },
+        "PuntKruiswisselAnkers": {
+          "$id": "242",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntKruiswisselAnkerIndex": {
+          "$id": "243",
+          "$values": [
+            -1,
+            -1
+          ]
+        },
+        "Volgnummer": 1,
+        "X": 192,
+        "Y": 64,
+        "Tabblad": 1
+      },
+      {
+        "$id": "244",
+        "soort": "lijn",
+        "Punten": {
+          "$id": "245",
+          "$values": [
+            {
+              "X": 320,
+              "Y": 64
+            },
+            {
+              "X": 528,
+              "Y": 64
+            }
+          ]
+        },
+        "GekoppeldBlok": {
+          "$ref": "176"
+        },
+        "PuntBlokAnkers": {
+          "$id": "246",
+          "$values": [
+            {
+              "$ref": "166"
+            },
+            {
+              "$ref": "176"
+            }
+          ]
+        },
+        "PuntWisselAnkers": {
+          "$id": "247",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkers": {
+          "$id": "248",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkerIndex": {
+          "$id": "249",
+          "$values": [
+            -1,
+            -1
+          ]
+        },
+        "PuntKruiswisselAnkers": {
+          "$id": "250",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntKruiswisselAnkerIndex": {
+          "$id": "251",
+          "$values": [
+            -1,
+            -1
+          ]
+        },
+        "Volgnummer": 2,
+        "X": 336,
+        "Y": 64,
+        "Tabblad": 1
+      },
+      {
+        "$id": "252",
+        "soort": "lijn",
+        "Punten": {
+          "$id": "253",
+          "$values": [
+            {
+              "X": 560,
+              "Y": 64
+            },
+            {
+              "X": 832,
+              "Y": 64
+            }
+          ]
+        },
+        "GekoppeldBlok": {
+          "$ref": "176"
+        },
+        "PuntBlokAnkers": {
+          "$id": "254",
+          "$values": [
+            {
+              "$ref": "176"
+            },
+            {
+              "$ref": "182"
+            }
+          ]
+        },
+        "PuntWisselAnkers": {
+          "$id": "255",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkers": {
+          "$id": "256",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkerIndex": {
+          "$id": "257",
+          "$values": [
+            -1,
+            -1
+          ]
+        },
+        "PuntKruiswisselAnkers": {
+          "$id": "258",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntKruiswisselAnkerIndex": {
+          "$id": "259",
+          "$values": [
+            -1,
+            -1
+          ]
+        },
+        "Volgnummer": 3,
+        "X": 576,
+        "Y": 64,
+        "Tabblad": 1
+      },
+      {
+        "$id": "260",
+        "soort": "lijn",
+        "Punten": {
+          "$id": "261",
+          "$values": [
+            {
+              "X": 864,
+              "Y": 64
+            },
+            {
+              "X": 928,
+              "Y": 64
+            }
+          ]
+        },
+        "GekoppeldBlok": {
+          "$ref": "182"
+        },
+        "PuntBlokAnkers": {
+          "$id": "262",
+          "$values": [
+            {
+              "$ref": "182"
+            },
+            null
+          ]
+        },
+        "PuntWisselAnkers": {
+          "$id": "263",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkers": {
+          "$id": "264",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkerIndex": {
+          "$id": "265",
+          "$values": [
+            -1,
+            -1
+          ]
+        },
+        "PuntKruiswisselAnkers": {
+          "$id": "266",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntKruiswisselAnkerIndex": {
+          "$id": "267",
+          "$values": [
+            -1,
+            -1
+          ]
+        },
+        "Volgnummer": 4,
+        "X": 864,
+        "Y": 64,
+        "Tabblad": 1
+      },
+      {
+        "$id": "300",
+        "soort": "wissel",
+        "Adres": 2,
+        "Stand": 0,
+        "HoofdrichtingGraden": 0,
+        "AfbuigingLinksom": true,
+        "AltijdInitialiseren": false,
+        "IsDefect": false,
+        "GekoppeldeOverloopwissel": {
+          "$id": "317",
+          "soort": "wissel",
+          "Adres": 1,
+          "Stand": 0,
+          "HoofdrichtingGraden": 90,
+          "AfbuigingLinksom": true,
+          "AltijdInitialiseren": false,
+          "IsDefect": false,
+          "GekoppeldeOverloopwissel": {
+            "$ref": "300"
+          },
+          "OmgekeerdePolariteit": false,
+          "OmgekeerdeWeergave": false,
+          "X": 528,
+          "Y": 448,
+          "Tabblad": 1,
+          "LigtInBlokNummer": 2
+        },
+        "OmgekeerdePolariteit": false,
+        "OmgekeerdeWeergave": false,
+        "X": 560,
+        "Y": 656,
+        "Tabblad": 1,
+        "LigtInBlokNummer": 4
+      },
+      {
+        "$ref": "317"
+      },
+      {
+        "$id": "358",
+        "soort": "wissel",
+        "Adres": 6,
+        "Stand": 0,
+        "HoofdrichtingGraden": 90,
+        "AfbuigingLinksom": false,
+        "AltijdInitialiseren": false,
+        "IsDefect": false,
+        "GekoppeldeOverloopwissel": {
+          "$id": "368",
+          "soort": "wissel",
+          "Adres": 5,
+          "Stand": 0,
+          "HoofdrichtingGraden": 270,
+          "AfbuigingLinksom": false,
+          "AltijdInitialiseren": false,
+          "IsDefect": false,
+          "GekoppeldeOverloopwissel": {
+            "$ref": "358"
+          },
+          "OmgekeerdePolariteit": false,
+          "OmgekeerdeWeergave": false,
+          "X": 368,
+          "Y": 560,
+          "Tabblad": 1,
+          "LigtInBlokNummer": 0
+        },
+        "OmgekeerdePolariteit": true,
+        "OmgekeerdeWeergave": false,
+        "X": 480,
+        "Y": 464,
+        "Tabblad": 1,
+        "LigtInBlokNummer": 0
+      },
+      {
+        "$id": "367",
+        "soort": "wissel",
+        "Adres": 9,
+        "Stand": 0,
+        "HoofdrichtingGraden": 270,
+        "AfbuigingLinksom": true,
+        "AltijdInitialiseren": false,
+        "IsDefect": false,
+        "GekoppeldeOverloopwissel": null,
+        "OmgekeerdePolariteit": true,
+        "OmgekeerdeWeergave": false,
+        "X": 480,
+        "Y": 400,
+        "Tabblad": 1,
+        "LigtInBlokNummer": 0
+      },
+      {
+        "$ref": "368"
+      },
+      {
+        "$id": "414",
+        "soort": "wissel",
+        "Adres": 14,
+        "Stand": 0,
+        "HoofdrichtingGraden": 270,
+        "AfbuigingLinksom": false,
+        "AltijdInitialiseren": false,
+        "IsDefect": false,
+        "GekoppeldeOverloopwissel": null,
+        "OmgekeerdePolariteit": false,
+        "OmgekeerdeWeergave": false,
+        "X": 640,
+        "Y": 512,
+        "Tabblad": 1,
+        "LigtInBlokNummer": 0
+      },
+      {
+        "$id": "459",
+        "soort": "kruiswissel",
+        "HoofdrichtingGraden": 135,
+        "IsEngels": true,
+        "Adres": 10,
+        "Adres2": 13,
+        "StandAdres": 0,
+        "StandAdres2": 0,
+        "Stand": 0,
+        "AltijdInitialiseren": false,
+        "RijAdres": 0,
+        "Adres2OmgekeerdePolariteit": false,
+        "X": 400,
+        "Y": 352,
+        "Tabblad": 1
+      },
+      {
+        "$id": "468",
+        "soort": "sein",
+        "Adres": 0,
+        "Stand": 0,
+        "GekoppeldBlok": {
+          "$ref": "3"
+        },
+        "Type": 0,
+        "HoekGraden": 0,
+        "IsRangeersein": false,
+        "GekoppeldeWisselstraat": null,
+        "X": 544,
+        "Y": 520,
+        "Tabblad": 1
+      },
+      {
+        "$id": "469",
+        "soort": "sein",
+        "Adres": 1,
+        "Stand": 0,
+        "GekoppeldBlok": {
+          "$ref": "14"
+        },
+        "Type": 0,
+        "HoekGraden": 0,
+        "IsRangeersein": false,
+        "GekoppeldeWisselstraat": null,
+        "X": 497.5369075765444,
+        "Y": 350.46309242345563,
+        "Tabblad": 1
+      },
+      {
+        "$id": "470",
+        "soort": "sein",
+        "Adres": 2,
+        "Stand": 0,
+        "GekoppeldBlok": {
+          "$ref": "27"
+        },
+        "Type": 0,
+        "HoekGraden": 0,
+        "IsRangeersein": false,
+        "GekoppeldeWisselstraat": null,
+        "X": 443.8280434094818,
+        "Y": 623.1123123342488,
+        "Tabblad": 1
+      },
+      {
+        "$id": "471",
+        "soort": "sein",
+        "Adres": 3,
+        "Stand": 0,
+        "GekoppeldBlok": {
+          "$ref": "37"
+        },
+        "Type": 0,
+        "HoekGraden": 0,
+        "IsRangeersein": false,
+        "GekoppeldeWisselstraat": null,
+        "X": 656,
+        "Y": 536,
+        "Tabblad": 1
+      },
+      {
+        "$id": "472",
+        "soort": "sein",
+        "Adres": 4,
+        "Stand": 0,
+        "GekoppeldBlok": {
+          "$ref": "79"
+        },
+        "Type": 0,
+        "HoekGraden": 0,
+        "IsRangeersein": false,
+        "GekoppeldeWisselstraat": null,
+        "X": 624,
+        "Y": 440,
+        "Tabblad": 1
+      },
+      {
+        "$id": "473",
+        "soort": "sein",
+        "Adres": 5,
+        "Stand": 0,
+        "GekoppeldBlok": {
+          "$ref": "89"
+        },
+        "Type": 0,
+        "HoekGraden": 0,
+        "IsRangeersein": false,
+        "GekoppeldeWisselstraat": null,
+        "X": 618.2489611211856,
+        "Y": 250.81273998138198,
+        "Tabblad": 1
+      },
+      {
+        "$id": "474",
+        "soort": "sein",
+        "Adres": 6,
+        "Stand": 0,
+        "GekoppeldBlok": {
+          "$ref": "99"
+        },
+        "Type": 0,
+        "HoekGraden": 0,
+        "IsRangeersein": false,
+        "GekoppeldeWisselstraat": null,
+        "X": 453.0484009884236,
+        "Y": 172.65932007687738,
+        "Tabblad": 1
+      },
+      {
+        "$id": "475",
+        "soort": "sein",
+        "Adres": 7,
+        "Stand": 0,
+        "GekoppeldBlok": {
+          "$ref": "109"
+        },
+        "Type": 0,
+        "HoekGraden": 0,
+        "IsRangeersein": false,
+        "GekoppeldeWisselstraat": null,
+        "X": 465.46450405187636,
+        "Y": 331.0564191251669,
+        "Tabblad": 1
+      },
+      {
+        "$id": "476",
+        "soort": "sein",
+        "Adres": 8,
+        "Stand": 0,
+        "GekoppeldBlok": {
+          "$ref": "153"
+        },
+        "Type": 0,
+        "HoekGraden": 0,
+        "IsRangeersein": false,
+        "GekoppeldeWisselstraat": null,
+        "X": 510.46309242345563,
+        "Y": 401.53690757654437,
+        "Tabblad": 1
+      },
+      {
+        "$id": "477",
+        "soort": "sein",
+        "Adres": 9,
+        "Stand": 0,
+        "GekoppeldBlok": {
+          "$ref": "166"
+        },
+        "Type": 0,
+        "HoekGraden": 0,
+        "IsRangeersein": false,
+        "GekoppeldeWisselstraat": null,
+        "X": 344,
+        "Y": 80,
+        "Tabblad": 1
+      },
+      {
+        "$id": "478",
+        "soort": "sein",
+        "Adres": 10,
+        "Stand": 0,
+        "GekoppeldBlok": {
+          "$ref": "176"
+        },
+        "Type": 0,
+        "HoekGraden": 0,
+        "IsRangeersein": false,
+        "GekoppeldeWisselstraat": null,
+        "X": 504,
+        "Y": 48,
+        "Tabblad": 1
+      },
+      {
+        "$id": "479",
+        "soort": "sein",
+        "Adres": 11,
+        "Stand": 0,
+        "GekoppeldBlok": {
+          "$ref": "182"
+        },
+        "Type": 0,
+        "HoekGraden": 0,
+        "IsRangeersein": false,
+        "GekoppeldeWisselstraat": null,
+        "X": 808,
+        "Y": 48,
+        "Tabblad": 1
+      },
+      {
+        "$id": "791",
+        "soort": "lijn",
+        "Punten": {
+          "$id": "792",
+          "$values": [
+            {
+              "X": 432,
+              "Y": 656
+            },
+            {
+              "X": 560,
+              "Y": 656
+            }
+          ]
+        },
+        "GekoppeldBlok": null,
+        "PuntBlokAnkers": {
+          "$id": "793",
+          "$values": [
+            {
+              "$ref": "27"
+            },
+            null
+          ]
+        },
+        "PuntWisselAnkers": {
+          "$id": "794",
+          "$values": [
+            null,
+            {
+              "$ref": "300"
+            }
+          ]
+        },
+        "PuntLijnAnkers": {
+          "$id": "795",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkerIndex": {
+          "$id": "796",
+          "$values": [
+            -1,
+            -1
+          ]
+        },
+        "PuntKruiswisselAnkers": {
+          "$id": "797",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntKruiswisselAnkerIndex": {
+          "$id": "798",
+          "$values": [
+            -1,
+            -1
+          ]
+        },
+        "Volgnummer": 5,
+        "X": 432,
+        "Y": 656,
+        "Tabblad": 1
+      },
+      {
+        "$id": "799",
+        "soort": "lijn",
+        "Punten": {
+          "$id": "800",
+          "$values": [
+            {
+              "X": 576,
+              "Y": 656
+            },
+            {
+              "X": 608,
+              "Y": 656
+            },
+            {
+              "X": 640,
+              "Y": 624
+            },
+            {
+              "X": 640,
+              "Y": 592
+            }
+          ]
+        },
+        "GekoppeldBlok": null,
+        "PuntBlokAnkers": {
+          "$id": "801",
+          "$values": [
+            null,
+            null,
+            null,
+            {
+              "$ref": "37"
+            }
+          ]
+        },
+        "PuntWisselAnkers": {
+          "$id": "802",
+          "$values": [
+            {
+              "$ref": "300"
+            },
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkers": {
+          "$id": "803",
+          "$values": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkerIndex": {
+          "$id": "804",
+          "$values": [
+            -1,
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "PuntKruiswisselAnkers": {
+          "$id": "805",
+          "$values": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntKruiswisselAnkerIndex": {
+          "$id": "806",
+          "$values": [
+            -1,
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "Volgnummer": 6,
+        "X": 576,
+        "Y": 656,
+        "Tabblad": 1
+      },
+      {
+        "$id": "807",
+        "soort": "lijn",
+        "Punten": {
+          "$id": "808",
+          "$values": [
+            {
+              "X": 640,
+              "Y": 560
+            },
+            {
+              "X": 640,
+              "Y": 512
+            }
+          ]
+        },
+        "GekoppeldBlok": null,
+        "PuntBlokAnkers": {
+          "$id": "809",
+          "$values": [
+            {
+              "$ref": "37"
+            },
+            null
+          ]
+        },
+        "PuntWisselAnkers": {
+          "$id": "810",
+          "$values": [
+            null,
+            {
+              "$ref": "414"
+            }
+          ]
+        },
+        "PuntLijnAnkers": {
+          "$id": "811",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkerIndex": {
+          "$id": "812",
+          "$values": [
+            -1,
+            -1
+          ]
+        },
+        "PuntKruiswisselAnkers": {
+          "$id": "813",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntKruiswisselAnkerIndex": {
+          "$id": "814",
+          "$values": [
+            -1,
+            -1
+          ]
+        },
+        "Volgnummer": 7,
+        "X": 640,
+        "Y": 560,
+        "Tabblad": 1
+      },
+      {
+        "$id": "815",
+        "soort": "lijn",
+        "Punten": {
+          "$id": "816",
+          "$values": [
+            {
+              "X": 640,
+              "Y": 496
+            },
+            {
+              "X": 640,
+              "Y": 416
+            }
+          ]
+        },
+        "GekoppeldBlok": null,
+        "PuntBlokAnkers": {
+          "$id": "817",
+          "$values": [
+            null,
+            {
+              "$ref": "79"
+            }
+          ]
+        },
+        "PuntWisselAnkers": {
+          "$id": "818",
+          "$values": [
+            {
+              "$ref": "414"
+            },
+            null
+          ]
+        },
+        "PuntLijnAnkers": {
+          "$id": "819",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkerIndex": {
+          "$id": "820",
+          "$values": [
+            -1,
+            -1
+          ]
+        },
+        "PuntKruiswisselAnkers": {
+          "$id": "821",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntKruiswisselAnkerIndex": {
+          "$id": "822",
+          "$values": [
+            -1,
+            -1
+          ]
+        },
+        "Volgnummer": 8,
+        "X": 640,
+        "Y": 496,
+        "Tabblad": 1
+      },
+      {
+        "$id": "823",
+        "soort": "lijn",
+        "Punten": {
+          "$id": "824",
+          "$values": [
+            {
+              "X": 640,
+              "Y": 384
+            },
+            {
+              "X": 640,
+              "Y": 304
+            }
+          ]
+        },
+        "GekoppeldBlok": null,
+        "PuntBlokAnkers": {
+          "$id": "825",
+          "$values": [
+            {
+              "$ref": "79"
+            },
+            {
+              "$ref": "89"
+            }
+          ]
+        },
+        "PuntWisselAnkers": {
+          "$id": "826",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkers": {
+          "$id": "827",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkerIndex": {
+          "$id": "828",
+          "$values": [
+            -1,
+            -1
+          ]
+        },
+        "PuntKruiswisselAnkers": {
+          "$id": "829",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntKruiswisselAnkerIndex": {
+          "$id": "830",
+          "$values": [
+            -1,
+            -1
+          ]
+        },
+        "Volgnummer": 9,
+        "X": 640,
+        "Y": 384,
+        "Tabblad": 1
+      },
+      {
+        "$id": "831",
+        "soort": "lijn",
+        "Punten": {
+          "$id": "832",
+          "$values": [
+            {
+              "X": 640,
+              "Y": 272
+            },
+            {
+              "X": 640,
+              "Y": 208
+            },
+            {
+              "X": 608,
+              "Y": 176
+            },
+            {
+              "X": 512,
+              "Y": 176
+            }
+          ]
+        },
+        "GekoppeldBlok": null,
+        "PuntBlokAnkers": {
+          "$id": "833",
+          "$values": [
+            {
+              "$ref": "89"
+            },
+            null,
+            null,
+            {
+              "$ref": "99"
+            }
+          ]
+        },
+        "PuntWisselAnkers": {
+          "$id": "834",
+          "$values": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkers": {
+          "$id": "835",
+          "$values": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkerIndex": {
+          "$id": "836",
+          "$values": [
+            -1,
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "PuntKruiswisselAnkers": {
+          "$id": "837",
+          "$values": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntKruiswisselAnkerIndex": {
+          "$id": "838",
+          "$values": [
+            -1,
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "Volgnummer": 10,
+        "X": 640,
+        "Y": 272,
+        "Tabblad": 1
+      },
+      {
+        "$id": "839",
+        "soort": "lijn",
+        "Punten": {
+          "$id": "840",
+          "$values": [
+            {
+              "X": 496,
+              "Y": 192
+            },
+            {
+              "X": 496,
+              "Y": 224
+            },
+            {
+              "X": 464,
+              "Y": 256
+            },
+            {
+              "X": 464,
+              "Y": 272
+            }
+          ]
+        },
+        "GekoppeldBlok": null,
+        "PuntBlokAnkers": {
+          "$id": "841",
+          "$values": [
+            {
+              "$ref": "99"
+            },
+            null,
+            null,
+            {
+              "$ref": "109"
+            }
+          ]
+        },
+        "PuntWisselAnkers": {
+          "$id": "842",
+          "$values": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkers": {
+          "$id": "843",
+          "$values": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkerIndex": {
+          "$id": "844",
+          "$values": [
+            -1,
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "PuntKruiswisselAnkers": {
+          "$id": "845",
+          "$values": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntKruiswisselAnkerIndex": {
+          "$id": "846",
+          "$values": [
+            -1,
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "Volgnummer": 11,
+        "X": 496,
+        "Y": 192,
+        "Tabblad": 1
+      },
+      {
+        "$id": "847",
+        "soort": "lijn",
+        "Punten": {
+          "$id": "848",
+          "$values": [
+            {
+              "X": 448,
+              "Y": 288
+            },
+            {
+              "X": 448,
+              "Y": 304
+            },
+            {
+              "X": 432,
+              "Y": 320
+            },
+            {
+              "X": 412.72792206135784,
+              "Y": 339.27207793864216
+            }
+          ]
+        },
+        "GekoppeldBlok": null,
+        "PuntBlokAnkers": {
+          "$id": "849",
+          "$values": [
+            {
+              "$ref": "109"
+            },
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntWisselAnkers": {
+          "$id": "850",
+          "$values": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkers": {
+          "$id": "851",
+          "$values": [
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkerIndex": {
+          "$id": "852",
+          "$values": [
+            -1,
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "PuntKruiswisselAnkers": {
+          "$id": "853",
+          "$values": [
+            null,
+            null,
+            null,
+            {
+              "$ref": "459"
+            }
+          ]
+        },
+        "PuntKruiswisselAnkerIndex": {
+          "$id": "854",
+          "$values": [
+            -1,
+            -1,
+            -1,
+            0
+          ]
+        },
+        "Volgnummer": 12,
+        "X": 448,
+        "Y": 288,
+        "Tabblad": 1
+      },
+      {
+        "$id": "855",
+        "soort": "lijn",
+        "Punten": {
+          "$id": "856",
+          "$values": [
+            {
+              "X": 387.27207793864216,
+              "Y": 364.72792206135784
+            },
+            {
+              "X": 368,
+              "Y": 384
+            },
+            {
+              "X": 368,
+              "Y": 544
+            }
+          ]
+        },
+        "GekoppeldBlok": null,
+        "PuntBlokAnkers": {
+          "$id": "857",
+          "$values": [
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntWisselAnkers": {
+          "$id": "858",
+          "$values": [
+            null,
+            null,
+            {
+              "$ref": "368"
+            }
+          ]
+        },
+        "PuntLijnAnkers": {
+          "$id": "859",
+          "$values": [
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkerIndex": {
+          "$id": "860",
+          "$values": [
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "PuntKruiswisselAnkers": {
+          "$id": "861",
+          "$values": [
+            {
+              "$ref": "459"
+            },
+            null,
+            null
+          ]
+        },
+        "PuntKruiswisselAnkerIndex": {
+          "$id": "862",
+          "$values": [
+            1,
+            -1,
+            -1
+          ]
+        },
+        "Volgnummer": 13,
+        "X": 387.27207793864216,
+        "Y": 364.72792206135784,
+        "Tabblad": 1
+      },
+      {
+        "$id": "863",
+        "soort": "lijn",
+        "Punten": {
+          "$id": "864",
+          "$values": [
+            {
+              "X": 368,
+              "Y": 560
+            },
+            {
+              "X": 368,
+              "Y": 624
+            },
+            {
+              "X": 400,
+              "Y": 656
+            }
+          ]
+        },
+        "GekoppeldBlok": null,
+        "PuntBlokAnkers": {
+          "$id": "865",
+          "$values": [
+            null,
+            null,
+            {
+              "$ref": "27"
+            }
+          ]
+        },
+        "PuntWisselAnkers": {
+          "$id": "866",
+          "$values": [
+            {
+              "$ref": "368"
+            },
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkers": {
+          "$id": "867",
+          "$values": [
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkerIndex": {
+          "$id": "868",
+          "$values": [
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "PuntKruiswisselAnkers": {
+          "$id": "869",
+          "$values": [
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntKruiswisselAnkerIndex": {
+          "$id": "870",
+          "$values": [
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "Volgnummer": 14,
+        "X": 368,
+        "Y": 560,
+        "Tabblad": 1
+      },
+      {
+        "$id": "871",
+        "soort": "lijn",
+        "Punten": {
+          "$id": "872",
+          "$values": [
+            {
+              "X": 576,
+              "Y": 640
+            },
+            {
+              "X": 576,
+              "Y": 496
+            },
+            {
+              "X": 544,
+              "Y": 464
+            }
+          ]
+        },
+        "GekoppeldBlok": null,
+        "PuntBlokAnkers": {
+          "$id": "873",
+          "$values": [
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntWisselAnkers": {
+          "$id": "874",
+          "$values": [
+            {
+              "$ref": "300"
+            },
+            null,
+            {
+              "$ref": "317"
+            }
+          ]
+        },
+        "PuntLijnAnkers": {
+          "$id": "875",
+          "$values": [
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkerIndex": {
+          "$id": "876",
+          "$values": [
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "PuntKruiswisselAnkers": {
+          "$id": "877",
+          "$values": [
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntKruiswisselAnkerIndex": {
+          "$id": "878",
+          "$values": [
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "Volgnummer": 15,
+        "X": 576,
+        "Y": 640,
+        "Tabblad": 1
+      },
+      {
+        "$id": "879",
+        "soort": "lijn",
+        "Punten": {
+          "$id": "880",
+          "$values": [
+            {
+              "X": 528,
+              "Y": 336
+            },
+            {
+              "X": 528,
+              "Y": 448
+            }
+          ]
+        },
+        "GekoppeldBlok": null,
+        "PuntBlokAnkers": {
+          "$id": "881",
+          "$values": [
+            {
+              "$ref": "14"
+            },
+            null
+          ]
+        },
+        "PuntWisselAnkers": {
+          "$id": "882",
+          "$values": [
+            null,
+            {
+              "$ref": "317"
+            }
+          ]
+        },
+        "PuntLijnAnkers": {
+          "$id": "883",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkerIndex": {
+          "$id": "884",
+          "$values": [
+            -1,
+            -1
+          ]
+        },
+        "PuntKruiswisselAnkers": {
+          "$id": "885",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntKruiswisselAnkerIndex": {
+          "$id": "886",
+          "$values": [
+            -1,
+            -1
+          ]
+        },
+        "Volgnummer": 16,
+        "X": 528,
+        "Y": 336,
+        "Tabblad": 1
+      },
+      {
+        "$id": "887",
+        "soort": "lijn",
+        "Punten": {
+          "$id": "888",
+          "$values": [
+            {
+              "X": 528,
+              "Y": 464
+            },
+            {
+              "X": 528,
+              "Y": 544
+            }
+          ]
+        },
+        "GekoppeldBlok": null,
+        "PuntBlokAnkers": {
+          "$id": "889",
+          "$values": [
+            null,
+            {
+              "$ref": "3"
+            }
+          ]
+        },
+        "PuntWisselAnkers": {
+          "$id": "890",
+          "$values": [
+            {
+              "$ref": "317"
+            },
+            null
+          ]
+        },
+        "PuntLijnAnkers": {
+          "$id": "891",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkerIndex": {
+          "$id": "892",
+          "$values": [
+            -1,
+            -1
+          ]
+        },
+        "PuntKruiswisselAnkers": {
+          "$id": "893",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntKruiswisselAnkerIndex": {
+          "$id": "894",
+          "$values": [
+            -1,
+            -1
+          ]
+        },
+        "Volgnummer": 17,
+        "X": 528,
+        "Y": 464,
+        "Tabblad": 1
+      },
+      {
+        "$id": "895",
+        "soort": "lijn",
+        "Punten": {
+          "$id": "896",
+          "$values": [
+            {
+              "X": 512,
+              "Y": 560
+            },
+            {
+              "X": 480,
+              "Y": 528
+            },
+            {
+              "X": 480,
+              "Y": 480
+            }
+          ]
+        },
+        "GekoppeldBlok": null,
+        "PuntBlokAnkers": {
+          "$id": "897",
+          "$values": [
+            {
+              "$ref": "3"
+            },
+            null,
+            null
+          ]
+        },
+        "PuntWisselAnkers": {
+          "$id": "898",
+          "$values": [
+            null,
+            null,
+            {
+              "$ref": "358"
+            }
+          ]
+        },
+        "PuntLijnAnkers": {
+          "$id": "899",
+          "$values": [
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkerIndex": {
+          "$id": "900",
+          "$values": [
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "PuntKruiswisselAnkers": {
+          "$id": "901",
+          "$values": [
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntKruiswisselAnkerIndex": {
+          "$id": "902",
+          "$values": [
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "Volgnummer": 18,
+        "X": 512,
+        "Y": 560,
+        "Tabblad": 1
+      },
+      {
+        "$id": "903",
+        "soort": "lijn",
+        "Punten": {
+          "$id": "904",
+          "$values": [
+            {
+              "X": 480,
+              "Y": 464
+            },
+            {
+              "X": 480,
+              "Y": 448
+            }
+          ]
+        },
+        "GekoppeldBlok": null,
+        "PuntBlokAnkers": {
+          "$id": "905",
+          "$values": [
+            null,
+            {
+              "$ref": "153"
+            }
+          ]
+        },
+        "PuntWisselAnkers": {
+          "$id": "906",
+          "$values": [
+            {
+              "$ref": "358"
+            },
+            null
+          ]
+        },
+        "PuntLijnAnkers": {
+          "$id": "907",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkerIndex": {
+          "$id": "908",
+          "$values": [
+            -1,
+            -1
+          ]
+        },
+        "PuntKruiswisselAnkers": {
+          "$id": "909",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntKruiswisselAnkerIndex": {
+          "$id": "910",
+          "$values": [
+            -1,
+            -1
+          ]
+        },
+        "Volgnummer": 19,
+        "X": 480,
+        "Y": 464,
+        "Tabblad": 1
+      },
+      {
+        "$id": "911",
+        "soort": "lijn",
+        "Punten": {
+          "$id": "912",
+          "$values": [
+            {
+              "X": 464,
+              "Y": 480
+            },
+            {
+              "X": 448,
+              "Y": 480
+            },
+            {
+              "X": 384,
+              "Y": 544
+            }
+          ]
+        },
+        "GekoppeldBlok": null,
+        "PuntBlokAnkers": {
+          "$id": "913",
+          "$values": [
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntWisselAnkers": {
+          "$id": "914",
+          "$values": [
+            {
+              "$ref": "358"
+            },
+            null,
+            {
+              "$ref": "368"
+            }
+          ]
+        },
+        "PuntLijnAnkers": {
+          "$id": "915",
+          "$values": [
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkerIndex": {
+          "$id": "916",
+          "$values": [
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "PuntKruiswisselAnkers": {
+          "$id": "917",
+          "$values": [
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntKruiswisselAnkerIndex": {
+          "$id": "918",
+          "$values": [
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "Volgnummer": 20,
+        "X": 464,
+        "Y": 480,
+        "Tabblad": 1
+      },
+      {
+        "$id": "919",
+        "soort": "lijn",
+        "Punten": {
+          "$id": "920",
+          "$values": [
+            {
+              "X": 480,
+              "Y": 416
+            },
+            {
+              "X": 480,
+              "Y": 400
+            }
+          ]
+        },
+        "GekoppeldBlok": null,
+        "PuntBlokAnkers": {
+          "$id": "921",
+          "$values": [
+            {
+              "$ref": "153"
+            },
+            null
+          ]
+        },
+        "PuntWisselAnkers": {
+          "$id": "922",
+          "$values": [
+            null,
+            {
+              "$ref": "367"
+            }
+          ]
+        },
+        "PuntLijnAnkers": {
+          "$id": "923",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkerIndex": {
+          "$id": "924",
+          "$values": [
+            -1,
+            -1
+          ]
+        },
+        "PuntKruiswisselAnkers": {
+          "$id": "925",
+          "$values": [
+            null,
+            null
+          ]
+        },
+        "PuntKruiswisselAnkerIndex": {
+          "$id": "926",
+          "$values": [
+            -1,
+            -1
+          ]
+        },
+        "Volgnummer": 21,
+        "X": 480,
+        "Y": 416,
+        "Tabblad": 1
+      },
+      {
+        "$id": "927",
+        "soort": "lijn",
+        "Punten": {
+          "$id": "928",
+          "$values": [
+            {
+              "X": 480,
+              "Y": 384
+            },
+            {
+              "X": 480,
+              "Y": 352
+            },
+            {
+              "X": 512,
+              "Y": 320
+            }
+          ]
+        },
+        "GekoppeldBlok": null,
+        "PuntBlokAnkers": {
+          "$id": "929",
+          "$values": [
+            null,
+            null,
+            {
+              "$ref": "14"
+            }
+          ]
+        },
+        "PuntWisselAnkers": {
+          "$id": "930",
+          "$values": [
+            {
+              "$ref": "367"
+            },
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkers": {
+          "$id": "931",
+          "$values": [
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkerIndex": {
+          "$id": "932",
+          "$values": [
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "PuntKruiswisselAnkers": {
+          "$id": "933",
+          "$values": [
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntKruiswisselAnkerIndex": {
+          "$id": "934",
+          "$values": [
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "Volgnummer": 22,
+        "X": 480,
+        "Y": 384,
+        "Tabblad": 1
+      },
+      {
+        "$id": "935",
+        "soort": "lijn",
+        "Punten": {
+          "$id": "936",
+          "$values": [
+            {
+              "X": 464,
+              "Y": 384
+            },
+            {
+              "X": 432,
+              "Y": 352
+            },
+            {
+              "X": 418.0,
+              "Y": 352.0
+            }
+          ]
+        },
+        "GekoppeldBlok": null,
+        "PuntBlokAnkers": {
+          "$id": "937",
+          "$values": [
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntWisselAnkers": {
+          "$id": "938",
+          "$values": [
+            {
+              "$ref": "367"
+            },
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkers": {
+          "$id": "939",
+          "$values": [
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkerIndex": {
+          "$id": "940",
+          "$values": [
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "PuntKruiswisselAnkers": {
+          "$id": "941",
+          "$values": [
+            null,
+            null,
+            {
+              "$ref": "459"
+            }
+          ]
+        },
+        "PuntKruiswisselAnkerIndex": {
+          "$id": "942",
+          "$values": [
+            -1,
+            -1,
+            2
+          ]
+        },
+        "Volgnummer": 23,
+        "X": 464,
+        "Y": 384,
+        "Tabblad": 1
+      },
+      {
+        "$id": "943",
+        "soort": "lijn",
+        "Punten": {
+          "$id": "944",
+          "$values": [
+            {
+              "X": 656,
+              "Y": 496
+            },
+            {
+              "X": 672,
+              "Y": 480
+            },
+            {
+              "X": 704,
+              "Y": 480
+            },
+            {
+              "X": 704,
+              "Y": 704
+            },
+            {
+              "X": 336,
+              "Y": 704
+            },
+            {
+              "X": 336,
+              "Y": 384
+            },
+            {
+              "X": 368,
+              "Y": 352
+            },
+            {
+              "X": 382.0,
+              "Y": 352.0
+            }
+          ]
+        },
+        "GekoppeldBlok": null,
+        "PuntBlokAnkers": {
+          "$id": "945",
+          "$values": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntWisselAnkers": {
+          "$id": "946",
+          "$values": [
+            {
+              "$ref": "414"
+            },
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkers": {
+          "$id": "947",
+          "$values": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "PuntLijnAnkerIndex": {
+          "$id": "948",
+          "$values": [
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "PuntKruiswisselAnkers": {
+          "$id": "949",
+          "$values": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            {
+              "$ref": "459"
+            }
+          ]
+        },
+        "PuntKruiswisselAnkerIndex": {
+          "$id": "950",
+          "$values": [
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            3
+          ]
+        },
+        "Volgnummer": 24,
+        "X": 656,
+        "Y": 496,
+        "Tabblad": 1
+      }
+    ]
+  },
+  "BlokPosities": {
+    "$id": "480",
+    "$values": [
+      {
+        "$id": "481",
+        "BlokNummer": 10,
+        "X": 279,
+        "Y": 39,
+        "Tabblad": 1
+      },
+      {
+        "$id": "482",
+        "BlokNummer": 11,
+        "X": 519,
+        "Y": 39,
+        "Tabblad": 1
+      },
+      {
+        "$id": "483",
+        "BlokNummer": 12,
+        "X": 823,
+        "Y": 39,
+        "Tabblad": 1
+      },
+      {
+        "$id": "484",
+        "BlokNummer": 1,
+        "X": 503,
+        "Y": 535,
+        "Tabblad": 1
+      },
+      {
+        "$id": "485",
+        "BlokNummer": 2,
+        "X": 503,
+        "Y": 295,
+        "Tabblad": 1
+      },
+      {
+        "$id": "486",
+        "BlokNummer": 9,
+        "X": 455,
+        "Y": 407,
+        "Tabblad": 1
+      },
+      {
+        "$id": "487",
+        "BlokNummer": 3,
+        "X": 391,
+        "Y": 631,
+        "Tabblad": 1
+      },
+      {
+        "$id": "488",
+        "BlokNummer": 4,
+        "X": 615,
+        "Y": 551,
+        "Tabblad": 1
+      },
+      {
+        "$id": "489",
+        "BlokNummer": 5,
+        "X": 615,
+        "Y": 375,
+        "Tabblad": 1
+      },
+      {
+        "$id": "490",
+        "BlokNummer": 6,
+        "X": 615,
+        "Y": 263,
+        "Tabblad": 1
+      },
+      {
+        "$id": "491",
+        "BlokNummer": 7,
+        "X": 471,
+        "Y": 151,
+        "Tabblad": 1
+      },
+      {
+        "$id": "492",
+        "BlokNummer": 8,
+        "X": 439,
+        "Y": 263,
+        "Tabblad": 1
+      }
+    ]
+  },
+  "LocPosities": {
+    "$id": "493",
+    "$values": [
+      {
+        "$id": "494",
+        "BlokNummer": 3,
+        "DecoderAdres": 5408,
+        "TreinOmschrijving": "Groene Belgische Testlocomotief"
+      }
+    ]
+  },
+  "Wisselstraten": {
+    "$id": "495",
+    "$values": [
+      {
+        "$id": "951",
+        "Van": {
+          "$ref": "3"
+        },
+        "Naar": {
+          "$ref": "14"
+        },
+        "Volgnummer": 1,
+        "Wissels": {
+          "$id": "952",
+          "$values": [
+            {
+              "$id": "953",
+              "Wissel": {
+                "$ref": "317"
+              },
+              "GewensteStand": 0
+            },
+            {
+              "$id": "954",
+              "Wissel": {
+                "$ref": "300"
+              },
+              "GewensteStand": 0
+            }
+          ]
+        },
+        "Kruiswisselstanden": {
+          "$id": "955",
+          "$values": []
+        },
+        "ViaBlok": null,
+        "Lijnen": {
+          "$id": "956",
+          "$values": []
+        }
+      },
+      {
+        "$id": "957",
+        "Van": {
+          "$ref": "3"
+        },
+        "Naar": {
+          "$ref": "153"
+        },
+        "Volgnummer": 1,
+        "Wissels": {
+          "$id": "958",
+          "$values": [
+            {
+              "$id": "959",
+              "Wissel": {
+                "$ref": "358"
+              },
+              "GewensteStand": 0
+            },
+            {
+              "$id": "960",
+              "Wissel": {
+                "$ref": "368"
+              },
+              "GewensteStand": 0
+            }
+          ]
+        },
+        "Kruiswisselstanden": {
+          "$id": "961",
+          "$values": []
+        },
+        "ViaBlok": null,
+        "Lijnen": {
+          "$id": "962",
+          "$values": []
+        }
+      },
+      {
+        "$id": "963",
+        "Van": {
+          "$ref": "14"
+        },
+        "Naar": {
+          "$ref": "3"
+        },
+        "Volgnummer": 1,
+        "Wissels": {
+          "$id": "964",
+          "$values": [
+            {
+              "$id": "965",
+              "Wissel": {
+                "$ref": "317"
+              },
+              "GewensteStand": 0
+            },
+            {
+              "$id": "966",
+              "Wissel": {
+                "$ref": "300"
+              },
+              "GewensteStand": 0
+            }
+          ]
+        },
+        "Kruiswisselstanden": {
+          "$id": "967",
+          "$values": []
+        },
+        "ViaBlok": null,
+        "Lijnen": {
+          "$id": "968",
+          "$values": []
+        }
+      },
+      {
+        "$id": "969",
+        "Van": {
+          "$ref": "14"
+        },
+        "Naar": {
+          "$ref": "27"
+        },
+        "Volgnummer": 1,
+        "Wissels": {
+          "$id": "970",
+          "$values": [
+            {
+              "$id": "971",
+              "Wissel": {
+                "$ref": "317"
+              },
+              "GewensteStand": 1
+            },
+            {
+              "$id": "972",
+              "Wissel": {
+                "$ref": "300"
+              },
+              "GewensteStand": 1
+            }
+          ]
+        },
+        "Kruiswisselstanden": {
+          "$id": "973",
+          "$values": []
+        },
+        "ViaBlok": null,
+        "Lijnen": {
+          "$id": "974",
+          "$values": []
+        }
+      },
+      {
+        "$id": "975",
+        "Van": {
+          "$ref": "14"
+        },
+        "Naar": {
+          "$ref": "153"
+        },
+        "Volgnummer": 1,
+        "Wissels": {
+          "$id": "976",
+          "$values": [
+            {
+              "$id": "977",
+              "Wissel": {
+                "$ref": "367"
+              },
+              "GewensteStand": 0
+            }
+          ]
+        },
+        "Kruiswisselstanden": {
+          "$id": "978",
+          "$values": []
+        },
+        "ViaBlok": null,
+        "Lijnen": {
+          "$id": "979",
+          "$values": []
+        }
+      },
+      {
+        "$id": "980",
+        "Van": {
+          "$ref": "27"
+        },
+        "Naar": {
+          "$ref": "14"
+        },
+        "Volgnummer": 1,
+        "Wissels": {
+          "$id": "981",
+          "$values": [
+            {
+              "$id": "982",
+              "Wissel": {
+                "$ref": "317"
+              },
+              "GewensteStand": 1
+            },
+            {
+              "$id": "983",
+              "Wissel": {
+                "$ref": "300"
+              },
+              "GewensteStand": 1
+            }
+          ]
+        },
+        "Kruiswisselstanden": {
+          "$id": "984",
+          "$values": []
+        },
+        "ViaBlok": null,
+        "Lijnen": {
+          "$id": "985",
+          "$values": []
+        }
+      },
+      {
+        "$id": "986",
+        "Van": {
+          "$ref": "27"
+        },
+        "Naar": {
+          "$ref": "37"
+        },
+        "Volgnummer": 1,
+        "Wissels": {
+          "$id": "987",
+          "$values": [
+            {
+              "$id": "988",
+              "Wissel": {
+                "$ref": "317"
+              },
+              "GewensteStand": 0
+            },
+            {
+              "$id": "989",
+              "Wissel": {
+                "$ref": "300"
+              },
+              "GewensteStand": 0
+            }
+          ]
+        },
+        "Kruiswisselstanden": {
+          "$id": "990",
+          "$values": []
+        },
+        "ViaBlok": null,
+        "Lijnen": {
+          "$id": "991",
+          "$values": []
+        }
+      },
+      {
+        "$id": "992",
+        "Van": {
+          "$ref": "27"
+        },
+        "Naar": {
+          "$ref": "109"
+        },
+        "Volgnummer": 1,
+        "Wissels": {
+          "$id": "993",
+          "$values": [
+            {
+              "$id": "994",
+              "Wissel": {
+                "$ref": "368"
+              },
+              "GewensteStand": 0
+            },
+            {
+              "$id": "995",
+              "Wissel": {
+                "$ref": "358"
+              },
+              "GewensteStand": 0
+            }
+          ]
+        },
+        "Kruiswisselstanden": {
+          "$id": "996",
+          "$values": [
+            {
+              "$id": "997",
+              "Kruiswissel": {
+                "$ref": "459"
+              },
+              "StandAdres": 0,
+              "StandAdres2": 0
+            }
+          ]
+        },
+        "ViaBlok": null,
+        "Lijnen": {
+          "$id": "998",
+          "$values": []
+        }
+      },
+      {
+        "$id": "999",
+        "Van": {
+          "$ref": "27"
+        },
+        "Naar": {
+          "$ref": "153"
+        },
+        "Volgnummer": 1,
+        "Wissels": {
+          "$id": "1000",
+          "$values": [
+            {
+              "$id": "1001",
+              "Wissel": {
+                "$ref": "368"
+              },
+              "GewensteStand": 1
+            },
+            {
+              "$id": "1002",
+              "Wissel": {
+                "$ref": "358"
+              },
+              "GewensteStand": 1
+            }
+          ]
+        },
+        "Kruiswisselstanden": {
+          "$id": "1003",
+          "$values": []
+        },
+        "ViaBlok": null,
+        "Lijnen": {
+          "$id": "1004",
+          "$values": []
+        }
+      },
+      {
+        "$id": "1005",
+        "Van": {
+          "$ref": "37"
+        },
+        "Naar": {
+          "$ref": "27"
+        },
+        "Volgnummer": 1,
+        "Wissels": {
+          "$id": "1006",
+          "$values": [
+            {
+              "$id": "1007",
+              "Wissel": {
+                "$ref": "317"
+              },
+              "GewensteStand": 0
+            },
+            {
+              "$id": "1008",
+              "Wissel": {
+                "$ref": "300"
+              },
+              "GewensteStand": 0
+            }
+          ]
+        },
+        "Kruiswisselstanden": {
+          "$id": "1009",
+          "$values": []
+        },
+        "ViaBlok": null,
+        "Lijnen": {
+          "$id": "1010",
+          "$values": []
+        }
+      },
+      {
+        "$id": "1011",
+        "Van": {
+          "$ref": "37"
+        },
+        "Naar": {
+          "$ref": "79"
+        },
+        "Volgnummer": 1,
+        "Wissels": {
+          "$id": "1012",
+          "$values": [
+            {
+              "$id": "1013",
+              "Wissel": {
+                "$ref": "414"
+              },
+              "GewensteStand": 0
+            }
+          ]
+        },
+        "Kruiswisselstanden": {
+          "$id": "1014",
+          "$values": []
+        },
+        "ViaBlok": null,
+        "Lijnen": {
+          "$id": "1015",
+          "$values": []
+        }
+      },
+      {
+        "$id": "1016",
+        "Van": {
+          "$ref": "79"
+        },
+        "Naar": {
+          "$ref": "37"
+        },
+        "Volgnummer": 1,
+        "Wissels": {
+          "$id": "1017",
+          "$values": [
+            {
+              "$id": "1018",
+              "Wissel": {
+                "$ref": "414"
+              },
+              "GewensteStand": 0
+            }
+          ]
+        },
+        "Kruiswisselstanden": {
+          "$id": "1019",
+          "$values": []
+        },
+        "ViaBlok": null,
+        "Lijnen": {
+          "$id": "1020",
+          "$values": []
+        }
+      },
+      {
+        "$id": "1021",
+        "Van": {
+          "$ref": "99"
+        },
+        "Naar": {
+          "$ref": "109"
+        },
+        "Volgnummer": 1,
+        "Wissels": {
+          "$id": "1022",
+          "$values": []
+        },
+        "Kruiswisselstanden": {
+          "$id": "1023",
+          "$values": [
+            {
+              "$id": "1024",
+              "Kruiswissel": {
+                "$ref": "459"
+              },
+              "StandAdres": 0,
+              "StandAdres2": 0
+            }
+          ]
+        },
+        "ViaBlok": null,
+        "Lijnen": {
+          "$id": "1025",
+          "$values": []
+        }
+      },
+      {
+        "$id": "1026",
+        "Van": {
+          "$ref": "109"
+        },
+        "Naar": {
+          "$ref": "27"
+        },
+        "Volgnummer": 1,
+        "Wissels": {
+          "$id": "1027",
+          "$values": [
+            {
+              "$id": "1028",
+              "Wissel": {
+                "$ref": "368"
+              },
+              "GewensteStand": 0
+            },
+            {
+              "$id": "1029",
+              "Wissel": {
+                "$ref": "358"
+              },
+              "GewensteStand": 0
+            }
+          ]
+        },
+        "Kruiswisselstanden": {
+          "$id": "1030",
+          "$values": [
+            {
+              "$id": "1031",
+              "Kruiswissel": {
+                "$ref": "459"
+              },
+              "StandAdres": 0,
+              "StandAdres2": 0
+            }
+          ]
+        },
+        "ViaBlok": null,
+        "Lijnen": {
+          "$id": "1032",
+          "$values": []
+        }
+      },
+      {
+        "$id": "1033",
+        "Van": {
+          "$ref": "109"
+        },
+        "Naar": {
+          "$ref": "99"
+        },
+        "Volgnummer": 1,
+        "Wissels": {
+          "$id": "1034",
+          "$values": []
+        },
+        "Kruiswisselstanden": {
+          "$id": "1035",
+          "$values": [
+            {
+              "$id": "1036",
+              "Kruiswissel": {
+                "$ref": "459"
+              },
+              "StandAdres": 0,
+              "StandAdres2": 0
+            }
+          ]
+        },
+        "ViaBlok": null,
+        "Lijnen": {
+          "$id": "1037",
+          "$values": []
+        }
+      },
+      {
+        "$id": "1038",
+        "Van": {
+          "$ref": "109"
+        },
+        "Naar": {
+          "$ref": "153"
+        },
+        "Volgnummer": 1,
+        "Wissels": {
+          "$id": "1039",
+          "$values": [
+            {
+              "$id": "1040",
+              "Wissel": {
+                "$ref": "367"
+              },
+              "GewensteStand": 1
+            }
+          ]
+        },
+        "Kruiswisselstanden": {
+          "$id": "1041",
+          "$values": [
+            {
+              "$id": "1042",
+              "Kruiswissel": {
+                "$ref": "459"
+              },
+              "StandAdres": 1,
+              "StandAdres2": 0
+            }
+          ]
+        },
+        "ViaBlok": null,
+        "Lijnen": {
+          "$id": "1043",
+          "$values": []
+        }
+      },
+      {
+        "$id": "1044",
+        "Van": {
+          "$ref": "153"
+        },
+        "Naar": {
+          "$ref": "3"
+        },
+        "Volgnummer": 1,
+        "Wissels": {
+          "$id": "1045",
+          "$values": [
+            {
+              "$id": "1046",
+              "Wissel": {
+                "$ref": "358"
+              },
+              "GewensteStand": 0
+            },
+            {
+              "$id": "1047",
+              "Wissel": {
+                "$ref": "368"
+              },
+              "GewensteStand": 0
+            }
+          ]
+        },
+        "Kruiswisselstanden": {
+          "$id": "1048",
+          "$values": []
+        },
+        "ViaBlok": null,
+        "Lijnen": {
+          "$id": "1049",
+          "$values": []
+        }
+      },
+      {
+        "$id": "1050",
+        "Van": {
+          "$ref": "153"
+        },
+        "Naar": {
+          "$ref": "14"
+        },
+        "Volgnummer": 1,
+        "Wissels": {
+          "$id": "1051",
+          "$values": [
+            {
+              "$id": "1052",
+              "Wissel": {
+                "$ref": "367"
+              },
+              "GewensteStand": 0
+            }
+          ]
+        },
+        "Kruiswisselstanden": {
+          "$id": "1053",
+          "$values": []
+        },
+        "ViaBlok": null,
+        "Lijnen": {
+          "$id": "1054",
+          "$values": []
+        }
+      },
+      {
+        "$id": "1055",
+        "Van": {
+          "$ref": "153"
+        },
+        "Naar": {
+          "$ref": "27"
+        },
+        "Volgnummer": 1,
+        "Wissels": {
+          "$id": "1056",
+          "$values": [
+            {
+              "$id": "1057",
+              "Wissel": {
+                "$ref": "368"
+              },
+              "GewensteStand": 1
+            },
+            {
+              "$id": "1058",
+              "Wissel": {
+                "$ref": "358"
+              },
+              "GewensteStand": 1
+            }
+          ]
+        },
+        "Kruiswisselstanden": {
+          "$id": "1059",
+          "$values": []
+        },
+        "ViaBlok": null,
+        "Lijnen": {
+          "$id": "1060",
+          "$values": []
+        }
+      },
+      {
+        "$id": "1061",
+        "Van": {
+          "$ref": "153"
+        },
+        "Naar": {
+          "$ref": "109"
+        },
+        "Volgnummer": 1,
+        "Wissels": {
+          "$id": "1062",
+          "$values": [
+            {
+              "$id": "1063",
+              "Wissel": {
+                "$ref": "367"
+              },
+              "GewensteStand": 1
+            }
+          ]
+        },
+        "Kruiswisselstanden": {
+          "$id": "1064",
+          "$values": [
+            {
+              "$id": "1065",
+              "Kruiswissel": {
+                "$ref": "459"
+              },
+              "StandAdres": 1,
+              "StandAdres2": 0
+            }
+          ]
+        },
+        "ViaBlok": null,
+        "Lijnen": {
+          "$id": "1066",
+          "$values": []
+        }
+      },
+      {
+        "$id": "1067",
+        "Van": {
+          "$ref": "109"
+        },
+        "Naar": {
+          "$ref": "99"
+        },
+        "Volgnummer": 1,
+        "Wissels": {
+          "$id": "1068",
+          "$values": []
+        },
+        "Kruiswisselstanden": {
+          "$id": "1069",
+          "$values": [
+            {
+              "$id": "1070",
+              "Kruiswissel": {
+                "$ref": "459"
+              },
+              "StandAdres": 0,
+              "StandAdres2": 0
+            }
+          ]
+        },
+        "ViaBlok": {
+          "$ref": "27"
+        },
+        "Lijnen": {
+          "$id": "1071",
+          "$values": []
+        }
+      },
+      {
+        "$id": "1072",
+        "Van": {
+          "$ref": "109"
+        },
+        "Naar": {
+          "$ref": "27"
+        },
+        "Volgnummer": 1,
+        "Wissels": {
+          "$id": "1073",
+          "$values": [
+            {
+              "$id": "1074",
+              "Wissel": {
+                "$ref": "368"
+              },
+              "GewensteStand": 0
+            },
+            {
+              "$id": "1075",
+              "Wissel": {
+                "$ref": "358"
+              },
+              "GewensteStand": 0
+            }
+          ]
+        },
+        "Kruiswisselstanden": {
+          "$id": "1076",
+          "$values": [
+            {
+              "$id": "1077",
+              "Kruiswissel": {
+                "$ref": "459"
+              },
+              "StandAdres": 0,
+              "StandAdres2": 0
+            }
+          ]
+        },
+        "ViaBlok": {
+          "$ref": "99"
+        },
+        "Lijnen": {
+          "$id": "1078",
+          "$values": []
+        }
+      },
+      {
+        "$id": "1079",
+        "Van": {
+          "$ref": "109"
+        },
+        "Naar": {
+          "$ref": "153"
+        },
+        "Volgnummer": 1,
+        "Wissels": {
+          "$id": "1080",
+          "$values": [
+            {
+              "$id": "1081",
+              "Wissel": {
+                "$ref": "367"
+              },
+              "GewensteStand": 1
+            }
+          ]
+        },
+        "Kruiswisselstanden": {
+          "$id": "1082",
+          "$values": [
+            {
+              "$id": "1083",
+              "Kruiswissel": {
+                "$ref": "459"
+              },
+              "StandAdres": 1,
+              "StandAdres2": 0
+            }
+          ]
+        },
+        "ViaBlok": {
+          "$ref": "99"
+        },
+        "Lijnen": {
+          "$id": "1084",
+          "$values": []
+        }
+      },
+      {
+        "$id": "1085",
+        "Van": {
+          "$ref": "109"
+        },
+        "Naar": {
+          "$ref": "99"
+        },
+        "Volgnummer": 1,
+        "Wissels": {
+          "$id": "1086",
+          "$values": []
+        },
+        "Kruiswisselstanden": {
+          "$id": "1087",
+          "$values": [
+            {
+              "$id": "1088",
+              "Kruiswissel": {
+                "$ref": "459"
+              },
+              "StandAdres": 1,
+              "StandAdres2": 0
+            }
+          ]
+        },
+        "ViaBlok": {
+          "$ref": "153"
+        },
+        "Lijnen": {
+          "$id": "1089",
+          "$values": []
+        }
+      }
+    ]
+  },
+  "Treinroutes": {
+    "$id": "536",
+    "$values": [
+      {
+        "$id": "537",
+        "Omschrijving": "Automatisch vanaf blok 1 (Baanverkenner)",
+        "Startblok": {
+          "$ref": "3"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "538",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "539",
+          "$values": []
+        },
+        "Treintype": null,
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "Automatisch aangemaakt door de baankaart-import. Geen vertrektijd ingesteld.",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "540",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "541",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "542",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "543",
+        "Omschrijving": "Automatisch vanaf blok 2 (Baanverkenner)",
+        "Startblok": {
+          "$ref": "14"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "544",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "545",
+          "$values": []
+        },
+        "Treintype": null,
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "Automatisch aangemaakt door de baankaart-import. Geen vertrektijd ingesteld.",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "546",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "547",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "548",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "549",
+        "Omschrijving": "Automatisch vanaf blok 3 (Baanverkenner)",
+        "Startblok": {
+          "$ref": "27"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "550",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "551",
+          "$values": []
+        },
+        "Treintype": null,
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "Automatisch aangemaakt door de baankaart-import. Geen vertrektijd ingesteld.",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "552",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "553",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "554",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "555",
+        "Omschrijving": "Automatisch vanaf blok 4 (Baanverkenner)",
+        "Startblok": {
+          "$ref": "37"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "556",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "557",
+          "$values": []
+        },
+        "Treintype": null,
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "Automatisch aangemaakt door de baankaart-import. Geen vertrektijd ingesteld.",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "558",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "559",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "560",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "561",
+        "Omschrijving": "Automatisch vanaf blok 5 (Baanverkenner)",
+        "Startblok": {
+          "$ref": "79"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "562",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "563",
+          "$values": []
+        },
+        "Treintype": null,
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "Automatisch aangemaakt door de baankaart-import. Geen vertrektijd ingesteld.",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "564",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "565",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "566",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "567",
+        "Omschrijving": "Automatisch vanaf blok 6 (Baanverkenner)",
+        "Startblok": {
+          "$ref": "89"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "568",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "569",
+          "$values": []
+        },
+        "Treintype": null,
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "Automatisch aangemaakt door de baankaart-import. Geen vertrektijd ingesteld.",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "570",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "571",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "572",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "573",
+        "Omschrijving": "Automatisch vanaf blok 7 (Baanverkenner)",
+        "Startblok": {
+          "$ref": "99"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "574",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "575",
+          "$values": []
+        },
+        "Treintype": null,
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "Automatisch aangemaakt door de baankaart-import. Geen vertrektijd ingesteld.",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "576",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "577",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "578",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "579",
+        "Omschrijving": "Automatisch vanaf blok 8 (Baanverkenner)",
+        "Startblok": {
+          "$ref": "109"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "580",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "581",
+          "$values": []
+        },
+        "Treintype": null,
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "Automatisch aangemaakt door de baankaart-import. Geen vertrektijd ingesteld.",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "582",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "583",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "584",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "585",
+        "Omschrijving": "Automatisch vanaf blok 9 (Baanverkenner)",
+        "Startblok": {
+          "$ref": "153"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "586",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "587",
+          "$values": []
+        },
+        "Treintype": null,
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "Automatisch aangemaakt door de baankaart-import. Geen vertrektijd ingesteld.",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "588",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "589",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "590",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "591",
+        "Omschrijving": "Automatisch vanaf blok 10 (Baanverkenner)",
+        "Startblok": {
+          "$ref": "166"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "592",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "593",
+          "$values": []
+        },
+        "Treintype": null,
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "Automatisch aangemaakt door de baankaart-import. Geen vertrektijd ingesteld.",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "594",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "595",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "596",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "597",
+        "Omschrijving": "Automatisch vanaf blok 11 (Baanverkenner)",
+        "Startblok": {
+          "$ref": "176"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "598",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "599",
+          "$values": []
+        },
+        "Treintype": null,
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "Automatisch aangemaakt door de baankaart-import. Geen vertrektijd ingesteld.",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "600",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "601",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "602",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "603",
+        "Omschrijving": "Automatisch vanaf blok 12 (Baanverkenner)",
+        "Startblok": {
+          "$ref": "182"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "604",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "605",
+          "$values": []
+        },
+        "Treintype": null,
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "Automatisch aangemaakt door de baankaart-import. Geen vertrektijd ingesteld.",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "606",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "607",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "608",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "609",
+        "Omschrijving": "Automatisch rijden: Groene Belgische Testlocomotief vanaf blok 12",
+        "Startblok": {
+          "$ref": "182"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "610",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "611",
+          "$values": []
+        },
+        "Treintype": null,
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "612",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "613",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "614",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "615",
+        "Omschrijving": "Automatisch rijden: Groene Belgische Testlocomotief vanaf blok 12",
+        "Startblok": {
+          "$ref": "182"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "616",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "617",
+          "$values": []
+        },
+        "Treintype": null,
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "618",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "619",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "620",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "621",
+        "Omschrijving": "Automatisch rijden: Groene Belgische Testlocomotief vanaf blok 10",
+        "Startblok": {
+          "$ref": "166"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "622",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "623",
+          "$values": []
+        },
+        "Treintype": {
+          "$ref": "48"
+        },
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "624",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "625",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "626",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "627",
+        "Omschrijving": "Automatisch rijden: Groene Belgische Testlocomotief vanaf blok 11",
+        "Startblok": {
+          "$ref": "176"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "628",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "629",
+          "$values": []
+        },
+        "Treintype": {
+          "$ref": "48"
+        },
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "630",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "631",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "632",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "633",
+        "Omschrijving": "Automatisch rijden: Groene Belgische Testlocomotief vanaf blok 10",
+        "Startblok": {
+          "$ref": "166"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "634",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "635",
+          "$values": []
+        },
+        "Treintype": {
+          "$ref": "48"
+        },
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "636",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "637",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "638",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "639",
+        "Omschrijving": "Automatisch rijden: Groene Belgische Testlocomotief vanaf blok 10",
+        "Startblok": {
+          "$ref": "166"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "640",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "641",
+          "$values": []
+        },
+        "Treintype": {
+          "$ref": "48"
+        },
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "642",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "643",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "644",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "645",
+        "Omschrijving": "Automatisch rijden: Groene Belgische Testlocomotief vanaf blok 12",
+        "Startblok": {
+          "$ref": "182"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "646",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "647",
+          "$values": []
+        },
+        "Treintype": {
+          "$ref": "48"
+        },
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "648",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "649",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "650",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "651",
+        "Omschrijving": "Automatisch rijden: Groene Belgische Testlocomotief vanaf blok 3",
+        "Startblok": {
+          "$ref": "27"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "652",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "653",
+          "$values": []
+        },
+        "Treintype": {
+          "$ref": "48"
+        },
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "654",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "655",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "656",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "657",
+        "Omschrijving": "Automatisch rijden: Groene Belgische Testlocomotief vanaf blok 8",
+        "Startblok": {
+          "$ref": "109"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "658",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "659",
+          "$values": []
+        },
+        "Treintype": {
+          "$ref": "48"
+        },
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "660",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "661",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "662",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "663",
+        "Omschrijving": "Automatisch rijden: Groene Belgische Testlocomotief vanaf blok 8",
+        "Startblok": {
+          "$ref": "109"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "664",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "665",
+          "$values": []
+        },
+        "Treintype": {
+          "$ref": "48"
+        },
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "666",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "667",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "668",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "669",
+        "Omschrijving": "Automatisch rijden: Groene Belgische Testlocomotief vanaf blok 3",
+        "Startblok": {
+          "$ref": "27"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "670",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "671",
+          "$values": []
+        },
+        "Treintype": {
+          "$ref": "48"
+        },
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "672",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "673",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "674",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "675",
+        "Omschrijving": "Automatisch rijden: Groene Belgische Testlocomotief vanaf blok 3",
+        "Startblok": {
+          "$ref": "27"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "676",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "677",
+          "$values": []
+        },
+        "Treintype": {
+          "$ref": "48"
+        },
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "678",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "679",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "680",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "681",
+        "Omschrijving": "Automatisch rijden: Groene Belgische Testlocomotief vanaf blok 5",
+        "Startblok": {
+          "$ref": "79"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "682",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "683",
+          "$values": []
+        },
+        "Treintype": {
+          "$ref": "48"
+        },
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "684",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "685",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "686",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "687",
+        "Omschrijving": "Automatisch rijden: Groene Belgische Testlocomotief vanaf blok 5",
+        "Startblok": {
+          "$ref": "79"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "688",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "689",
+          "$values": []
+        },
+        "Treintype": {
+          "$ref": "48"
+        },
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "690",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "691",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "692",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "693",
+        "Omschrijving": "Automatisch rijden: Groene Belgische Testlocomotief vanaf blok 3",
+        "Startblok": {
+          "$ref": "27"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "694",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "695",
+          "$values": []
+        },
+        "Treintype": {
+          "$ref": "48"
+        },
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "696",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "697",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "698",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "699",
+        "Omschrijving": "Automatisch rijden: Groene Belgische Testlocomotief vanaf blok 7",
+        "Startblok": {
+          "$ref": "99"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "700",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "701",
+          "$values": []
+        },
+        "Treintype": {
+          "$ref": "48"
+        },
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "702",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "703",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "704",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "705",
+        "Omschrijving": "Automatisch rijden: Groene Belgische Testlocomotief vanaf blok 7",
+        "Startblok": {
+          "$ref": "99"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "706",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "707",
+          "$values": []
+        },
+        "Treintype": {
+          "$ref": "48"
+        },
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "708",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "709",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "710",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "711",
+        "Omschrijving": "Automatisch rijden: Groene Belgische Testlocomotief vanaf blok 6",
+        "Startblok": {
+          "$ref": "89"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "712",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "713",
+          "$values": []
+        },
+        "Treintype": {
+          "$ref": "48"
+        },
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "714",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "715",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "716",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "717",
+        "Omschrijving": "Automatisch rijden: Groene Belgische Testlocomotief vanaf blok 7",
+        "Startblok": {
+          "$ref": "99"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "718",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "719",
+          "$values": []
+        },
+        "Treintype": {
+          "$ref": "48"
+        },
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "720",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "721",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "722",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "723",
+        "Omschrijving": "Automatisch rijden: Groene Belgische Testlocomotief vanaf blok 3",
+        "Startblok": {
+          "$ref": "27"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "724",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "725",
+          "$values": []
+        },
+        "Treintype": {
+          "$ref": "48"
+        },
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "726",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "727",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "728",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "729",
+        "Omschrijving": "Automatisch rijden: Groene Belgische Testlocomotief vanaf blok 3",
+        "Startblok": {
+          "$ref": "27"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "730",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "731",
+          "$values": []
+        },
+        "Treintype": {
+          "$ref": "48"
+        },
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "732",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "733",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "734",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      },
+      {
+        "$id": "735",
+        "Omschrijving": "Automatisch rijden: Groene Belgische Testlocomotief vanaf blok 3",
+        "Startblok": {
+          "$ref": "27"
+        },
+        "AlternatieveStartblokken": {
+          "$id": "736",
+          "$values": []
+        },
+        "Keuzeblokken": {
+          "$id": "737",
+          "$values": []
+        },
+        "Treintype": {
+          "$ref": "48"
+        },
+        "MaxSnelheid": 0,
+        "BlijfWachtenInBestemming": false,
+        "HogePrioriteit": false,
+        "DagdeelGeldigheid": 0,
+        "GeplandeVertrektijd": null,
+        "Bestemmingsblok": null,
+        "Automatisch": true,
+        "Info": "",
+        "Geldigheid": 3,
+        "GeldigeTreintypes": {
+          "$id": "738",
+          "$values": []
+        },
+        "GeldigeTreinen": {
+          "$id": "739",
+          "$values": []
+        },
+        "UitgeslotenWissels": {
+          "$id": "740",
+          "$values": []
+        },
+        "Herhalen": false,
+        "IsAutomatischeTerugrit": false,
+        "OorspronkelijkeRoute": null
+      }
+    ]
+  },
+  "Treintypes": {
+    "$id": "741",
+    "$values": [
+      {
+        "$ref": "48"
+      },
+      {
+        "$id": "742",
+        "Omschrijving": "Goederentrein licht",
+        "MaxSnelheid": 80,
+        "GemiddeldeSnelheid": 60,
+        "MinimumSnelheid": 20,
+        "AccelaratieVan0Naar50Seconden": 8,
+        "RemVan50Naar0Seconden": 4,
+        "WachttijdBijKerenSeconden": 10,
+        "VertrekvertragingSeconden": 2,
+        "StopkansPercentBijNormaalBlok": 0,
+        "MinWachttijdBijStopSeconden": 5,
+        "MaxWachttijdBijStopSeconden": 20,
+        "BloktypeGedrag": {
+          "$id": "743",
+          "$values": []
+        }
+      },
+      {
+        "$id": "744",
+        "Omschrijving": "Goederentrein zwaar",
+        "MaxSnelheid": 60,
+        "GemiddeldeSnelheid": 40,
+        "MinimumSnelheid": 15,
+        "AccelaratieVan0Naar50Seconden": 8,
+        "RemVan50Naar0Seconden": 4,
+        "WachttijdBijKerenSeconden": 10,
+        "VertrekvertragingSeconden": 2,
+        "StopkansPercentBijNormaalBlok": 0,
+        "MinWachttijdBijStopSeconden": 5,
+        "MaxWachttijdBijStopSeconden": 20,
+        "BloktypeGedrag": {
+          "$id": "745",
+          "$values": []
+        }
+      },
+      {
+        "$id": "746",
+        "Omschrijving": "Intercity",
+        "MaxSnelheid": 140,
+        "GemiddeldeSnelheid": 100,
+        "MinimumSnelheid": 30,
+        "AccelaratieVan0Naar50Seconden": 8,
+        "RemVan50Naar0Seconden": 4,
+        "WachttijdBijKerenSeconden": 10,
+        "VertrekvertragingSeconden": 2,
+        "StopkansPercentBijNormaalBlok": 0,
+        "MinWachttijdBijStopSeconden": 5,
+        "MaxWachttijdBijStopSeconden": 20,
+        "BloktypeGedrag": {
+          "$id": "747",
+          "$values": []
+        }
+      },
+      {
+        "$id": "748",
+        "Omschrijving": "Personentrein",
+        "MaxSnelheid": 100,
+        "GemiddeldeSnelheid": 70,
+        "MinimumSnelheid": 20,
+        "AccelaratieVan0Naar50Seconden": 8,
+        "RemVan50Naar0Seconden": 4,
+        "WachttijdBijKerenSeconden": 10,
+        "VertrekvertragingSeconden": 2,
+        "StopkansPercentBijNormaalBlok": 0,
+        "MinWachttijdBijStopSeconden": 5,
+        "MaxWachttijdBijStopSeconden": 20,
+        "BloktypeGedrag": {
+          "$id": "749",
+          "$values": []
+        }
+      }
+    ]
+  },
+  "RangeerTreintype": {
+    "$ref": "48"
+  },
+  "Treinen": {
+    "$id": "750",
+    "$values": [
+      {
+        "$ref": "47"
+      },
+      {
+        "$id": "751",
+        "Omschrijving": "Loc 6703 ACTS Blauw",
+        "Treintype": null,
+        "DecoderAdres": 6703,
+        "DecoderStappen": 28,
+        "OmgekeerdeRijrichting": false,
+        "IsAnaloog": false,
+        "LaatsteRichtingVooruit": null,
+        "LaatsteRichtingBlokNummer": null,
+        "FotoPad": null,
+        "Rangeren": false,
+        "GekoppeldeKnecht": null,
+        "GebruikGeijkteSnelheid": true,
+        "Stappentabel": {
+          "$id": "752",
+          "$values": [
+            {
+              "$id": "753",
+              "Stap": 0,
+              "KmPerUur": 0
+            },
+            {
+              "$id": "754",
+              "Stap": 2,
+              "KmPerUur": 10.6
+            },
+            {
+              "$id": "755",
+              "Stap": 3,
+              "KmPerUur": 19
+            },
+            {
+              "$id": "756",
+              "Stap": 4,
+              "KmPerUur": 27.4
+            },
+            {
+              "$id": "757",
+              "Stap": 5,
+              "KmPerUur": 36.1
+            },
+            {
+              "$id": "758",
+              "Stap": 6,
+              "KmPerUur": 44.5
+            },
+            {
+              "$id": "759",
+              "Stap": 7,
+              "KmPerUur": 54.4
+            },
+            {
+              "$id": "760",
+              "Stap": 8,
+              "KmPerUur": 62.6
+            },
+            {
+              "$id": "761",
+              "Stap": 9,
+              "KmPerUur": 72.1
+            },
+            {
+              "$id": "762",
+              "Stap": 10,
+              "KmPerUur": 81.1
+            },
+            {
+              "$id": "763",
+              "Stap": 11,
+              "KmPerUur": 89
+            },
+            {
+              "$id": "764",
+              "Stap": 12,
+              "KmPerUur": 100
+            },
+            {
+              "$id": "765",
+              "Stap": 13,
+              "KmPerUur": 112.9
+            },
+            {
+              "$id": "766",
+              "Stap": 14,
+              "KmPerUur": 131.9
+            },
+            {
+              "$id": "767",
+              "Stap": 15,
+              "KmPerUur": 136.4
+            },
+            {
+              "$id": "768",
+              "Stap": 16,
+              "KmPerUur": 142.1
+            },
+            {
+              "$id": "769",
+              "Stap": 17,
+              "KmPerUur": 146.5
+            },
+            {
+              "$id": "770",
+              "Stap": 18,
+              "KmPerUur": 148.6
+            },
+            {
+              "$id": "771",
+              "Stap": 19,
+              "KmPerUur": 151
+            },
+            {
+              "$id": "772",
+              "Stap": 20,
+              "KmPerUur": 150.8
+            },
+            {
+              "$id": "773",
+              "Stap": 21,
+              "KmPerUur": 147.4
+            },
+            {
+              "$id": "774",
+              "Stap": 22,
+              "KmPerUur": 146.5
+            },
+            {
+              "$id": "775",
+              "Stap": 23,
+              "KmPerUur": 142.1
+            },
+            {
+              "$id": "776",
+              "Stap": 24,
+              "KmPerUur": 144.2
+            },
+            {
+              "$id": "777",
+              "Stap": 25,
+              "KmPerUur": 148.9
+            },
+            {
+              "$id": "778",
+              "Stap": 26,
+              "KmPerUur": 139.2
+            },
+            {
+              "$id": "779",
+              "Stap": 27,
+              "KmPerUur": 142.6
+            },
+            {
+              "$id": "780",
+              "Stap": 28,
+              "KmPerUur": 142.2
+            }
+          ]
+        },
+        "StappentabelSchaal": 87,
+        "TotaleRijtijdSeconden": 0,
+        "TotaleAfgelegdeAfstandCm": 0,
+        "OnderhoudDrempelUren": 0,
+        "MagNietKeren": false,
+        "DraaischijfAfstand": 0,
+        "AccelaratieVan0Naar50Seconden": 0,
+        "RemVan50Naar0Seconden": 0,
+        "Lengte": 0,
+        "IsTreinstel": false,
+        "Functies": {
+          "$id": "781",
+          "$values": []
+        }
+      }
+    ]
+  },
+  "Richtingsverboden": {
+    "$id": "782",
+    "$values": []
+  },
+  "StopverbodenBlokken": {
+    "$id": "783",
+    "$values": []
+  },
+  "StopverbodenStilstand": {
+    "$id": "784",
+    "$values": []
+  },
+  "Gebruikers": {
+    "$id": "785",
+    "$values": [
+      {
+        "$id": "786",
+        "Naam": "kerch001",
+        "WachtwoordHash": "h9WYTFX5l1bpJvxqo1jMYcioUNxPeGfzfHLC5qF/rTQ=",
+        "WachtwoordSalt": "2BnbPG/n+uvNe8yVS3nL9A==",
+        "IsAdmin": true
+      }
+    ]
+  },
+  "Acties": {
+    "$id": "787",
+    "$values": []
+  },
+  "OnderhoudsRecords": {
+    "$id": "788",
+    "$values": []
+  },
+  "SnelleKlok": {
+    "$id": "789",
+    "HuidigeTijd": "08:00:00",
+    "SecondenPerModelMinuut": 10,
+    "Actief": false
+  },
+  "StandaardUitrolSeconden": 0,
+  "WisselRustpauzeMilliseconden": 100,
+  "SnelheidsMeting": {
+    "$id": "790",
+    "MeldernNummer1": 136,
+    "MeldernNummer2": 132,
+    "LengteTrajectMm": 0,
+    "Modelschaal": 87,
+    "ManierVanMeten": 0
+  }
+}

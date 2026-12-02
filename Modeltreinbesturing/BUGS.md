@@ -4457,3 +4457,71 @@ Simulatie module 2: gelijk aan #419.
   Bij het verbinden werden de wissels geïnitialiseerd met de stand uit de tekening. Dinamo meldde om 16:41:18-20: wissel 2 afbuigend en wissel 1
   afbuigend, dus de overloop. De loc reed van melder 5 (blok 3) naar melder 12 (blok 2). Aan de tekening moet Marco nog iets doen (zie antwoord).
 - WPF-controle OK. Nog niet getest op de baan.
+
+## #483 Wissel "ligt in blok": niet omzetten als daar een andere loc staat (Marco 2-12 08:55 "wissel 2 bevindt zich in blok 4, maar ik kan geen wissel tekenen in het blok")
+- In de tekening staat een wissel altijd tussen twee blokken. Op de baan kan hij binnen de melder van een blok liggen (wissel 2 in blok 4).
+- Nieuw: Wissel.LigtInBlokNummer (Shift+dubbelklik op de wissel, derde vraag; 0 = niet ingesteld).
+- Een wissel (of zijn overloop-partner) die om moet, wordt niet omgezet als zijn blok bezet of gereserveerd is. Uitzondering: het vertrekblok en
+  het doelblok van de rit zelf. PadIsFysiekHaalbaar geeft dan "niet haalbaar": de trein wacht of kiest een ander blok. Dat wordt hoogstens eens per
+  30 s gelogd. ZetWisselsTussenBlokken slaat de wissel als vangnet ook over, met een waarschuwing.
+- Gedacht voor twee locs: loc A staat in blok 4 op wissel 2, terwijl loc B over de overloop 2 -> 3 wil. Ook de staart van de eigen trein telt.
+- In Marco's gecorrigeerde tekening: wissel 2 = blok 4 (Marco), wissel 1 = blok 2 (logs: wissel 1 ligt in melder 12).
+- WPF-controle OK. Nog niet getest op de baan.
+
+## #484 Wisselstraat-import: Dinamo-stand dubbel omgedraaid bij een omgekeerd bedrade wissel (gevonden 2-12 bij het nalopen van de tekening)
+- De voorstellen van de verkenning zijn Dinamo-commando's ("wissel 6 afbuigend" = op de baan rechtdoor). Een wisselstraat bewaart de stand op de baan.
+  Bij het rijden draait het programma het commando voor een wissel met "omgekeerd bedraad" zelf om. Stond wissel 6 (of 9) in het baanontwerp op
+  omgekeerd, dan werd het commando dus twee keer omgedraaid, en dat is fout.
+- Opgelost: WisselstraatImporter.NaarBaanstand484 draait de stand om voor wissels met OmgekeerdePolariteit. Test Import484Test (ALLEEN_484): met 6 en 9
+  omgekeerd blijft elk Dinamo-commando gelijk aan dat van de verkenning, en 5+6 staan gelijk op de baan.
+
+## #485 Tekening controleren tegen de baankaart (Marco 2-12 08:51 spookmelding blok 2, "alle gevonden punten oplossen")
+- Oorzaak van de spookmelding: in de tekening kwamen de lijn van blok 3 en die van blok 4 los samen, zonder wissel. De wisselzoeker gaf voor
+  3 -> 4 "wissels []", dus wissel 2 bleef naar de overloop staan en de loc reed blok 2 in.
+- Nieuw TekeningKaartControle (zit in "Controleer mijn baan" en in "Baankaart vergelijken"). Controleert:
+  - dubbele wisseladressen, wisselpoten zonder lijn, losse lijnuiteinden;
+  - tegen de nieuwste baankaart (BaankaartOverdracht.LaatsteKaart: voor_import of voortgang.json):
+    - omgekeerd bedraad anders dan de verkenning;
+    - overloopsets die niet gekoppeld zijn;
+    - adressen die de verkenning niet getest heeft;
+    - per blokpaar: loopt de weg in de tekening over de wissels die de verkenning daar gezien heeft, en in de goede stand.
+- Puur signalerend. Test Tekening485Test (ALLEEN_485). De oude tekening van 08:51 geeft de fout bij 3 -> 4, wissel 2 omgekeerd, 1+2 en 5+6 niet
+  gekoppeld, en adres 15. De gecorrigeerde tekening geeft geen enkele melding, en elke rit loopt over de juiste wissels.
+- Hulpmiddel: TEKENING485=project.json,kaart-of-voortgang.json toont de controle en het pad per relatie. Met TEKENING485_WS=uit.json schrijft het ook
+  de wisselstraten uit de kaart.
+- Gecorrigeerde tekening voor Marco (Testbaan Miniworld gecorrigeerd 2-12.json), opgebouwd uit de autosave van 08:51 en de kaart van 30-11:
+  - wissel 2 tussen blok 3 en 4, afbuigend naar wissel 1 (overloop 1+2 gekoppeld, niet omgekeerd);
+  - wissel 14 tussen blok 4 en 5, afbuigend naar de vierde poot van de kruiswissel (buitenom);
+  - Marco's "15" is wissel 5 (blok 3 - kruiswissel - overloop naar 6);
+  - Marco's "5" is wissel 9 (blok 9 - blok 2 - kruiswissel, omgekeerd);
+  - wissel 6 omgekeerd, 5+6 gekoppeld;
+  - blok 8 (de kruiswissel) staat tussen de kruiswissel en blok 7;
+  - wisselstraten uit de kaart, aangevuld uit de tekening (#488). De lege wisselstraten "geen wissel nodig" zijn weg: daar beslist de tekening
+    (1 -> 9 had zo nooit wissel 6 gezet).
+- Nog niet getest op de baan.
+
+## #486 Lijnpunt precies op een wisselpoot, maar niet vastgeklikt, telde niet als verbonden (tekening 2-12: lijn 15 op wissel 1, lijn 23 op wissel 5)
+- Op het scherm leek het verbonden, maar de wisselzoeker liep er dood. Waarschijnlijk na het ongedaan maken van een verwijderde wissel: bij het
+  verwijderen worden de ankers leeggemaakt, en die komen bij ongedaan maken niet terug.
+- Opgelost: BaanOntwerpBeheerder.WisselsOpCoordinaat. Een lijnpunt zonder anker dat binnen 0,5 px op een wisselpoot ligt, telt als verbonden. Dit
+  geldt in de wisselzoeker en in de tekeningcontrole, net als eerder voor lijnen en kruiswissels. De kleuring in het baanontwerp (VindCorridor) is
+  niet aangepast.
+
+## #487 Spook-kruiswissel: lijnankers naar een verwijderde kruiswissel (tekening 2-12)
+- Een lijn naar de kruiswissel wees naar een oude, verwijderde kruiswissel (adres 0, niet Engels, op dezelfde plek). Die is onzichtbaar, maar de
+  wisselzoeker reed er wel overheen. De echte kruiswissel 10/13 kwam zo niet in de paden.
+- Opgelost:
+  - VerwijderSymbool ruimt nu ook de ankers van een kruiswissel op.
+  - Bij het laden koppelt HerstelVerweesdeAnkers ankers naar een niet-getekende (kruis)wissel aan de getekende op dezelfde plek, of maakt ze leeg.
+  - De wisselzoeker negeert een verweesd kruiswisselanker.
+- Test in Tekening485Test.
+
+## #488 Wisselstraat-import vult aan uit de tekening (gevonden 2-12 bij het maken van de wisselstraten voor de gecorrigeerde tekening)
+- De verkenning noemt alleen wissels waarvan ze gezien heeft dat ze ertoe doen:
+  - 9 -> 8 had alleen "motor 10 afbuigend", maar vanaf blok 9 rijdt de loc tegen de punt van wissel 9 in. Die moet afbuigend liggen, anders gaat de
+    loc naar blok 2.
+  - 8 -> 9 had wissel 5 of 6 "aangenomen", terwijl die weg daar niet overheen gaat.
+  Een wisselstraat gaat bij het rijden vóór de tekening, dus zo'n ontbrekende wissel werd nooit gezet.
+- Opgelost: Importeer(..., tekening) en AanvullenUitTekening488. Wissels op de weg in de tekening (met overloop-partner) komen erbij. "Aangenomen"
+  wissels die niet op die weg liggen gaan eruit. Spreekt de tekening een bewezen eis tegen, dan wordt niets aangevuld. MainWindow geeft de tekening mee.
+- Test in Tekening485Test. Nog niet getest op de baan.

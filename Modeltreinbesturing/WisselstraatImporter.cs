@@ -19,7 +19,7 @@ public class WisselstraatImporter
     }
 
     public Resultaat Importeer(Baankaart kaart, BlokBeheerder bb, IReadOnlyList<Wissel> wissels, IReadOnlyList<Kruiswissel> kruiswissels,
-        IReadOnlyList<Wisselstraat> bestaand)
+        IReadOnlyList<Wisselstraat> bestaand, BaanOntwerpBeheerder? tekening = null)
     {
         var res = new Resultaat();
         if (kaart.Wisselstraatvoorstellen.Count == 0)
@@ -80,6 +80,8 @@ public class WisselstraatImporter
                 var straat = Bouw(v, van, naar, wisselVanAdres, KruisVan, res);
                 if (straat is null) continue;
                 VulOverloopAan462(straat, paren462, wisselVanAdres, res);
+                NaarBaanstand484(straat);
+                if (tekening is not null) AanvullenUitTekening488(straat, v, tekening, res);
                 string inhoud = string.Join("|", straat.Wissels.OrderBy(w => w.Wissel.Adres).Select(w => $"{w.Wissel.Adres}{w.GewensteStand}"))
                     + "#" + string.Join("|", straat.Kruiswisselstanden.OrderBy(k => k.Kruiswissel.Adres).Select(k => $"{k.Kruiswissel.Adres}{k.StandAdres}{k.StandAdres2}"));
                 if (!gezien.Add(inhoud)) continue;
@@ -160,6 +162,13 @@ public class WisselstraatImporter
     /// WAAROM (kaart 29-11 18:43): de wisselstraat 8 -> 9 had "wissel 5 afbuigend" zonder wissel 6, en een tweede met "wissel 6 afbuigend" zonder wissel 5.
     /// In de Baanverkenner schakelt de partner vanzelf mee; Modeltreinbesturing weet dat niet en zou de helft van de overloop laten staan (kortsluiting).
     /// </summary>
+    /// <summary>BUG #485: de overloopsets volgens de kaart (of afgeleid uit de voorstellen), voor de tekeningcontrole. Kruiswisselmotoren tellen niet mee.</summary>
+    public static List<GekoppeldWisselpaar> Overloopsets(Baankaart kaart)
+    {
+        var kruis = (kaart.KruisMotoren ?? "").Split('+', ',', ' ').Select(x => int.TryParse(x.Trim(), out var a) ? a : 0).Where(a => a > 0).ToHashSet();
+        return Overloopsets462(kaart, a => !kruis.Contains(a), new Resultaat());
+    }
+
     private static List<GekoppeldWisselpaar> Overloopsets462(Baankaart kaart, Func<int, bool> gewoneWissel, Resultaat res)
     {
         if (kaart.GekoppeldeWissels.Count > 0) return kaart.GekoppeldeWissels;
@@ -211,6 +220,54 @@ public class WisselstraatImporter
                 : aanwezig.GewensteStand;
             straat.Wissels.Add(new WisselInWisselstraat { Wissel = w, GewensteStand = stand });
             res.Meldingen.Add(new BaanControleMelding("Info", $"Wisselstraat {straat.Van.Nummer} -> {straat.Naar.Nummer}: wissel {ander} erbij ({(stand == WisselStand.Afbuigend ? "afbuigend" : "rechtdoor")}), omdat hij met wissel {aanwezig.Wissel.Adres} een overloopset vormt (BUG #462)."));
+        }
+    }
+
+    /// <summary>WAT (BUG #484): zet de standen van de wisselstraat om van Dinamo-commando naar stand op de baan voor wissels die in het baanontwerp
+    /// "omgekeerd bedraad" hebben.
+    /// WAAROM: de voorstellen van de verkenning zijn Dinamo-commando's ("wissel 6 afbuigend" = op de baan rechtdoor). Een wisselstraat bewaart de
+    /// stand op de baan: bij het rijden draait Modeltreinbesturing het commando voor een omgekeerde wissel zelf om. Zonder deze omzetting werd
+    /// het commando voor zo'n wissel twee keer omgedraaid, dus verkeerd (gezien 2-12 bij het nalopen van Marco's tekening, wissel 6 omgekeerd).</summary>
+    private static void NaarBaanstand484(Wisselstraat straat)
+    {
+        foreach (var w in straat.Wissels.Where(x => x.Wissel.OmgekeerdePolariteit))
+            w.GewensteStand = w.GewensteStand == WisselStand.Afbuigend ? WisselStand.Rechtdoor : WisselStand.Afbuigend;
+    }
+
+    /// <summary>WAT (BUG #488): vult de wisselstraat aan met de wissels die volgens de tekening op de weg liggen, en haalt "aangenomen" wissels
+    /// weg die niet op die weg liggen. Alleen als de tekening voor dit blokpaar een weg vindt die niet tegenspreekt wat de verkenning bewezen heeft.
+    /// WAAROM (tekening Marco 2-12): de verkenning noemt alleen wissels waarvan ze gezien heeft dat ze ertoe doen. Voor 9 -> 8 stond alleen
+    /// "motor 10 afbuigend" in het voorstel, maar de loc rijdt vanaf blok 9 tegen de punt van wissel 9 in: die moet afbuigend liggen, anders gaat
+    /// hij naar blok 2. Een wisselstraat gaat bij het rijden vóór de tekening, dus zo'n ontbrekende wissel werd nooit gezet. En voor 8 -> 9 stonden
+    /// wissel 5 en 6 erin ("aangenomen"), terwijl die weg er niet overheen gaat.</summary>
+    private static void AanvullenUitTekening488(Wisselstraat straat, WisselstraatVoorstel v, BaanOntwerpBeheerder tekening, Resultaat res)
+    {
+        var pad = tekening.VindPadMetWisselstanden(straat.Van, straat.Naar);
+        if (pad is null) return;
+        var opPad = pad.Value.Wisselstanden.ToList();
+        foreach (var (w, st) in pad.Value.Wisselstanden.ToList())
+            if (w.GekoppeldeOverloopwissel is Wissel partner && !opPad.Any(t => t.Wissel == partner)) opPad.Add((partner, st));
+        // tegenspraak met een bewezen eis: dan de tekening niet vertrouwen (de tekeningcontrole meldt dat apart)
+        foreach (var x in straat.Wissels)
+        {
+            var t = opPad.FirstOrDefault(q => q.Wissel == x.Wissel);
+            bool bewezen = v.Eisen.Any(e => e.Adres == x.Wissel.Adres && e.Bron != EisBron.Aangenomen);
+            if (t.Wissel is not null && t.BenodigdeStand != x.GewensteStand && bewezen) return;
+        }
+        foreach (var x in straat.Wissels.ToList())
+        {
+            bool aangenomen = !v.Eisen.Any(e => e.Adres == x.Wissel.Adres && e.Bron != EisBron.Aangenomen);
+            if (aangenomen && !opPad.Any(q => q.Wissel == x.Wissel))
+            {
+                straat.Wissels.Remove(x);
+                res.Meldingen.Add(new BaanControleMelding("Info", $"Wisselstraat {straat.Van.Nummer} -> {straat.Naar.Nummer}: wissel {x.Wissel.Adres} weggelaten (aangenomen, en volgens de tekening ligt hij niet op deze weg; BUG #488)."));
+            }
+        }
+        foreach (var (w, st) in opPad)
+        {
+            if (straat.Wissels.Any(x => x.Wissel == w)) continue;
+            straat.Wissels.Add(new WisselInWisselstraat { Wissel = w, GewensteStand = st });
+            res.Meldingen.Add(new BaanControleMelding("Info", $"Wisselstraat {straat.Van.Nummer} -> {straat.Naar.Nummer}: wissel {w.Adres} {(st == WisselStand.Afbuigend ? "afbuigend" : "rechtdoor")} erbij uit de tekening (ligt op de weg; BUG #488)."));
         }
     }
 

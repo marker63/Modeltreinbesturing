@@ -4178,6 +4178,141 @@ public static class Tests
                 Console.WriteLine($"  {w.Van.Nummer}->{w.Naar.Nummer} via {w.ViaBlok?.Nummer}: {string.Join(" ", w.Wissels.Select(x => $"{x.Wissel.Adres}{(x.GewensteStand == WisselStand.Afbuigend ? "a" : "r")}"))} | kruis {string.Join(" ", w.Kruiswisselstanden.Select(k => $"{k.StandAdres}/{k.StandAdres2}"))}");
     }
 
+    /// <summary>BUG #484: wisselstraat-import met in het baanontwerp omgekeerd bedrade wissels (6 en 9): de wisselstraat bevat de stand op de baan.</summary>
+    static void Import484Test()
+    {
+        var kaart = Laad("baankaart_2026-11-29_1843.json");
+        var bb = new BlokBeheerder();
+        new BaankaartImporter { BeideRichtingen = true }.Importeer(kaart, bb);
+        var wissels = new[] { 1, 2, 5, 6, 9, 14 }.Select(a => new Wissel { Adres = a, OmgekeerdePolariteit = a == 6 || a == 9 }).ToList();
+        var kruis = new List<Kruiswissel> { new Kruiswissel { Adres = 13, Adres2 = 10, IsEngels = true } };
+        var ws = new WisselstraatImporter().Importeer(kaart, bb, wissels, kruis, new List<Wisselstraat>());
+        var gewoon = VervangNaspelen456(kaart).Ws;
+        string Sl(Wisselstraat w) => $"{w.Van.Nummer}>{w.Naar.Nummer}>{w.ViaBlok?.Nummer}>{w.Volgnummer}";
+        bool ok = ws.Nieuw.Count == gewoon.Nieuw.Count && ws.Nieuw.Count > 0;
+        int vergeleken = 0;
+        foreach (var w in ws.Nieuw)
+        {
+            var g = gewoon.Nieuw.FirstOrDefault(x => Sl(x) == Sl(w));
+            if (g is null) { ok = false; continue; }
+            foreach (var x in w.Wissels)
+            {
+                var y = g.Wissels.First(q => q.Wissel.Adres == x.Wissel.Adres);
+                bool omgedraaid = x.GewensteStand != y.GewensteStand;
+                if (omgedraaid != x.Wissel.OmgekeerdePolariteit) ok = false;
+                // het Dinamo-commando bij het rijden (stand, omgedraaid voor een omgekeerde wissel) moet gelijk zijn aan dat van de verkenning
+                bool dinamoAfb = x.Wissel.OmgekeerdePolariteit ? x.GewensteStand != WisselStand.Afbuigend : x.GewensteStand == WisselStand.Afbuigend;
+                if (dinamoAfb != (y.GewensteStand == WisselStand.Afbuigend)) ok = false;
+                vergeleken++;
+            }
+            var w5 = w.Wissels.FirstOrDefault(q => q.Wissel.Adres == 5); var w6 = w.Wissels.FirstOrDefault(q => q.Wissel.Adres == 6);
+            if (w5 is not null && w6 is not null && w5.GewensteStand != w6.GewensteStand) ok = false;   // overloopset 5+6: zelfde stand op de baan
+        }
+        Eis(ok && vergeleken > 5, $"wisselstraat-import #484: bij wissel 6 en 9 omgekeerd bedraad bevat de wisselstraat de stand op de baan (Dinamo-commando blijft gelijk, 5+6 gelijk op de baan; {vergeleken} wissels vergeleken)");
+    }
+
+    /// <summary>BUG #485: deel van een projectbestand (blokken, relaties, tekening, wisselstraten) om de tekening te controleren.</summary>
+    internal sealed class TekeningDeel485
+    {
+        public List<Blok> Blokken { get; set; } = new();
+        public List<BlokRelatie> Relaties { get; set; } = new();
+        public List<BaanSymbool> Symbolen { get; set; } = new();
+        public List<Wisselstraat> Wisselstraten { get; set; } = new();
+        public List<BlokPos485> BlokPosities { get; set; } = new();
+    }
+    internal sealed class BlokPos485 { public int BlokNummer { get; set; } public double X { get; set; } public double Y { get; set; } public int Tabblad { get; set; } = 1; }
+
+    internal static (BlokBeheerder Bb, BaanOntwerpBeheerder Ontwerp, List<Wisselstraat> Straten) LaadTekening485(string pad, bool herstel = true)
+    {
+        var opt = new System.Text.Json.JsonSerializerOptions { ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.Preserve };
+        var t = System.Text.Json.JsonSerializer.Deserialize<TekeningDeel485>(File.ReadAllText(pad), opt)!;
+        var bb = new BlokBeheerder();
+        bb.Blokken.AddRange(t.Blokken); bb.Relaties.AddRange(t.Relaties);
+        var o = new BaanOntwerpBeheerder();
+        foreach (var s in t.Symbolen) { if (s is Lijn l) l.HerstelAnkerLijstenLengte(); o.VoegSymboolToe(s); }
+        foreach (var p in t.BlokPosities) if (bb.Blokken.FirstOrDefault(b => b.Nummer == p.BlokNummer) is Blok b) o.HerstelBlokPositie(b, new System.Windows.Point(p.X, p.Y), p.Tabblad);
+        int hersteld = herstel ? o.HerstelVerweesdeAnkers() : 0;   // zoals ProjectOpslag.Laad (BUG #487)
+        if (hersteld > 0) Console.WriteLine($"  (BUG #487: {hersteld} verweesd(e) anker(s) hersteld)");
+        return (bb, o, t.Wisselstraten);
+    }
+
+    /// <summary>BUG #485-#488: Marco's tekening van 2-12 08:51 (spookmelding blok 2) en de gecorrigeerde tekening naast de kaart van 30-11.</summary>
+    static void Tekening485Test()
+    {
+        string Td(string f) => Path.Combine(AppContext.BaseDirectory, "testdata", f);
+        var kaart = Laad("baankaart_2026-11-30_1428.json");
+        string Pad(BaanOntwerpBeheerder o, BlokBeheerder bb, int van, int naar)
+        {
+            var p = o.VindPadMetWisselstanden(bb.Blokken.First(b => b.Nummer == van), bb.Blokken.First(b => b.Nummer == naar));
+            return p is null ? "geen" : string.Join(" ", p.Value.Wisselstanden.Select(x => $"{x.Wissel.Adres}{(x.BenodigdeStand == WisselStand.Afbuigend ? "a" : "r")}"));
+        }
+        // oud: precies wat er misging
+        var (bbO, oO, wsO) = LaadTekening485(Td("tekening_marco_2026-12-02_0851.json"), herstel: false);
+        int hersteld = oO.HerstelVerweesdeAnkers();
+        Eis(hersteld > 0 && oO.Symbolen.OfType<Lijn>().All(l => l.PuntKruiswisselAnkers.All(k => k is null || oO.Symbolen.Contains(k))),
+            $"tekening #487: lijnankers naar een verwijderde kruiswissel hersteld ({hersteld})");
+        var mO = TekeningKaartControle.Controleer(bbO, oO, kaart, wsO);
+        bool Heeft(List<BaanControleMelding> m, string a, string b) => m.Any(x => x.Ernst == "Waarschuwing" && x.Omschrijving.Contains(a) && x.Omschrijving.Contains(b));
+        Eis(Pad(oO, bbO, 3, 4) == "" && Heeft(mO, "blok 3 -> 4", "niet over wissel 2"), "tekening #485: oude tekening 3 -> 4 zonder wissel (de spookmelding van 08:51) wordt gemeld");
+        Eis(Heeft(mO, "wissel 2 staat op omgekeerd", "NIET omgekeerd") && Heeft(mO, "wissel 1 en 2", "overloopset") && Heeft(mO, "wissel 5 en 6", "overloopset"),
+            "tekening #485: omgekeerd bedraad (wissel 2) en niet gekoppelde overloopsets (1+2, 5+6) gemeld");
+        Eis(mO.Any(x => x.Omschrijving.Contains("wissel 15 valt buiten")), "tekening #485: wisseladres 15 (niet getest door de verkenning) gemeld");
+        // nieuw: alles klopt
+        var (bb, o, ws) = LaadTekening485(Td("tekening_gecorrigeerd_2026-12-02.json"));
+        var m = TekeningKaartControle.Controleer(bb, o, kaart, ws);
+        Eis(m.Count == 0, "tekening #485: gecorrigeerde tekening zonder meldingen (" + string.Join(" | ", m.Select(x => x.Omschrijving)) + ")");
+        var verwacht = new Dictionary<(int, int), string> { [(3, 4)] = "2r", [(4, 3)] = "2r", [(3, 2)] = "2a 1a", [(2, 3)] = "1a 2a", [(1, 2)] = "1r", [(4, 5)] = "14r",
+            [(3, 9)] = "5a 6a", [(9, 3)] = "6a 5a", [(1, 9)] = "6r", [(2, 9)] = "9r", [(9, 8)] = "9a", [(3, 8)] = "5r", [(6, 7)] = "" };
+        var fout = verwacht.Where(kv => Pad(o, bb, kv.Key.Item1, kv.Key.Item2) != kv.Value).Select(kv => $"{kv.Key.Item1}->{kv.Key.Item2}: {Pad(o, bb, kv.Key.Item1, kv.Key.Item2)}").ToList();
+        Eis(fout.Count == 0, "tekening #485: gecorrigeerde tekening, elke rit over de juiste wissels (" + string.Join("; ", fout) + ")");
+        Eis(o.Symbolen.OfType<Wissel>().First(w => w.Adres == 2).LigtInBlokNummer == 4, "tekening #483: wissel 2 ligt in blok 4 (Marco 2-12)");
+        // #488: import met de tekening vult de wissels aan die de verkenning niet noemt
+        var imp = new WisselstraatImporter().Importeer(kaart, bb, o.Symbolen.OfType<Wissel>().ToList(), o.Symbolen.OfType<Kruiswissel>().ToList(), new List<Wisselstraat>(), o);
+        string W(int van, int naar) => string.Join(" ", imp.Nieuw.First(w => w.Van.Nummer == van && w.Naar.Nummer == naar && w.ViaBlok is null).Wissels.OrderBy(x => x.Wissel.Adres).Select(x => $"{x.Wissel.Adres}{(x.GewensteStand == WisselStand.Afbuigend ? "a" : "r")}"));
+        Eis(W(9, 8) == "9a" && W(8, 9) == "9a" && W(1, 9) == "5r 6r" && W(3, 4) == "1r 2r" && W(3, 8) == "5r 6r",
+            $"wisselstraat-import #488: aangevuld uit de tekening (9->8 {W(9, 8)}, 8->9 {W(8, 9)}, 1->9 {W(1, 9)}, 3->4 {W(3, 4)}, 3->8 {W(3, 8)})");
+    }
+
+    /// <summary>BUG #485: TEKENING485=project.json[,kaart.json of voortgang.json] = tekeningcontrole en het pad per relatie tonen.</summary>
+    internal static void Tekening485(string arg)
+    {
+        var delen = arg.Split(',');
+        var (bb, o, straten) = LaadTekening485(delen[0]);
+        Baankaart? kaart = null;
+        if (delen.Length > 1)
+        {
+            var tekst = File.ReadAllText(delen[1]);
+            using var doc = System.Text.Json.JsonDocument.Parse(tekst);
+            kaart = Baankaart.VanJson(doc.RootElement.TryGetProperty("Kaart", out var k) ? k.GetRawText() : tekst);
+        }
+        if (Environment.GetEnvironmentVariable("TEKENING485_DEBUG") == "1")
+            foreach (var s in o.Symbolen)
+                if (s is Wissel w) Console.WriteLine($"  sym wissel {w.Adres} ({w.X},{w.Y}) hr {w.HoofdrichtingGraden} links {w.AfbuigingLinksom} hash {System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(w)}");
+                else if (s is Lijn l) Console.WriteLine($"  sym lijn {l.Volgnummer}: {string.Join(" ", l.Punten.Select((p, i) => $"({p.X},{p.Y}){(l.PuntWisselAnkers[i] is Wissel aw ? $"W{aw.Adres}#{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(aw)}" : "")}{(l.PuntBlokAnkers[i] is Blok ab ? $"B{ab.Nummer}" : "")}"))}");
+        foreach (var m in TekeningKaartControle.Controleer(bb, o, kaart, straten)) Console.WriteLine($"  [{m.Ernst}] {m.Omschrijving}");
+        if (kaart is not null && Environment.GetEnvironmentVariable("TEKENING485_WS") is string wsUit && wsUit.Length > 0)
+        {
+            // wisselstraten uit de kaart voor deze tekening (lege = "geen wissel nodig" weggelaten: dan beslist de tekening, zie BUG #485)
+            var imp = new WisselstraatImporter().Importeer(kaart, bb, o.Symbolen.OfType<Wissel>().ToList(), o.Symbolen.OfType<Kruiswissel>().ToList(), new List<Wisselstraat>(), o);
+            foreach (var mm in imp.Meldingen) Console.WriteLine($"  import: [{mm.Ernst}] {mm.Omschrijving}");
+            var spec = imp.Nieuw.Where(w => w.Wissels.Count + w.Kruiswisselstanden.Count > 0).Select(w => new
+            {
+                Van = w.Van.Nummer, Naar = w.Naar.Nummer, Via = w.ViaBlok?.Nummer, w.Volgnummer,
+                Wissels = w.Wissels.Select(x => new object[] { x.Wissel.Adres, (int)x.GewensteStand }).ToList(),
+                Kruis = w.Kruiswisselstanden.Select(k => new[] { (int)k.StandAdres, (int)k.StandAdres2 }).ToList()
+            }).ToList();
+            File.WriteAllText(wsUit, System.Text.Json.JsonSerializer.Serialize(spec));
+            straten = imp.Nieuw.Where(w => w.Wissels.Count + w.Kruiswisselstanden.Count > 0).ToList();
+        }
+        foreach (var r in bb.Relaties.OrderBy(r => r.Van.Nummer).ThenBy(r => r.Naar.Nummer))
+        {
+            var pad = o.VindPadMetWisselstanden(r.Van, r.Naar);
+            var ws = straten.FirstOrDefault(w => w.Van == r.Van && w.Naar == r.Naar);
+            Console.WriteLine($"  pad {r.Van.Nummer} -> {r.Naar.Nummer}: " + (pad is null ? "GEEN" : $"wissels [{string.Join(" ", pad.Value.Wisselstanden.Select(x => $"{x.Wissel.Adres}{(x.BenodigdeStand == WisselStand.Afbuigend ? "a" : "r")}"))}] kruis [{string.Join(" ", pad.Value.Kruiswisselstanden.Select(x => $"{x.Kruiswissel.Adres}/{x.Kruiswissel.Adres2}={x.BenodigdeStand}"))}]")
+                + (ws is null ? "" : $"  | wisselstraat: {string.Join(" ", ws.Wissels.Select(x => $"{x.Wissel.Adres}{(x.GewensteStand == WisselStand.Afbuigend ? "a" : "r")}"))} kruis {string.Join(" ", ws.Kruiswisselstanden.Select(k => $"{k.StandAdres}/{k.StandAdres2}"))}"));
+        }
+    }
+
     /// <summary>BUG #449: IMPORT449=project.json,baankaart.json = de import naspelen zoals Marco hem deed en alles tonen.</summary>
     internal static void Import449(string project, string kaartPad)
     {
@@ -4885,6 +5020,9 @@ public static class Tests
             Console.WriteLine(Sectielengtes.Bereken(dg, ijk, "schatting uit log", DateTime.Now).AlsTekst());
             return 0;
         }
+        if (Environment.GetEnvironmentVariable("TEKENING485") is string t485 && t485.Length > 0) { Tekening485(t485); return 0; }
+        if (Environment.GetEnvironmentVariable("ALLEEN_485") == "1") { Tekening485Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
+        if (Environment.GetEnvironmentVariable("ALLEEN_484") == "1") { Import484Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_456") == "1") { Kruis456Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_475") == "1") { StootjukTest475(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_471") == "1") { TreinlengteTest471(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
@@ -5075,6 +5213,8 @@ public static class Tests
         StootjukTest475();
         Import449Test();
         Kruis456Test();
+        Import484Test();
+        Tekening485Test();
         Analoog458Test();
         SnelheidsijkingTest();
         AnaloogIjkTest();

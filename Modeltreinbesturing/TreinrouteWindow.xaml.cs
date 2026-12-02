@@ -1090,6 +1090,35 @@ public partial class TreinrouteWindow : Window
     /// gebruikt voor vaste routes), dan wordt die nu ALTIJD verkozen boven de automatische
     /// zoekfunctie - dat geeft volledige, expliciete controle. Geen Wisselstraat
     /// gedefinieerd? Dan verandert er niets: gewoon de bestaande zoekfunctie.</summary>
+    /// <summary>WAT (BUG #483): geeft het blok terug dat het omzetten van deze wissel nu verbiedt, of null als omzetten mag.
+    /// Een wissel (of zijn overloop-partner) met "ligt in blok" mag niet om als dat blok bezet of gereserveerd is, tenzij het het
+    /// vertrekblok of het doelblok van deze rit is. Staat de wissel al goed, dan hoeft er niets om en is er ook geen bezwaar.
+    /// WAAROM (Marco 2-12): wissel 2 ligt op de baan in blok 4. In de tekening staat hij tussen twee blokken, dus het programma wist niet dat
+    /// een loc in blok 4 (of de staart van de eigen trein) op die wissel kan staan.</summary>
+    private Blok? WisselOmzettenVerboden483(Wissel wissel, WisselStand nodig, Blok van, Blok naar)
+    {
+        if (wissel.Stand == nodig) return null;
+        foreach (var w in new[] { wissel, wissel.GekoppeldeOverloopwissel })
+        {
+            if (w is null || w.LigtInBlokNummer <= 0) continue;
+            var blok = _blokBeheerder.Blokken.FirstOrDefault(b => b.Nummer == w.LigtInBlokNummer);
+            if (blok is null || blok == van || blok == naar) continue;
+            if (_blokBeheerder.IsBezet(blok) || _blokBeheerder.IsGereserveerd(blok)) return blok;
+        }
+        return null;
+    }
+
+    private readonly Dictionary<string, DateTime> _gelogd483 = new();
+
+    /// <summary>Logt de weigering van #483 hoogstens eens per 30 s per wissel/blok (PadIsFysiekHaalbaar wordt vaak aangeroepen).</summary>
+    private void LogWisselVerboden483(Wissel wissel, Blok blok, Blok van, Blok naar)
+    {
+        string sleutel = $"{wissel.Adres}>{blok.Nummer}>{van.Nummer}>{naar.Nummer}";
+        if (_gelogd483.TryGetValue(sleutel, out var t) && (DateTime.Now - t).TotalSeconds < 30) return;
+        _gelogd483[sleutel] = DateTime.Now;
+        Log($"Blok {van.Nummer} -> {naar.Nummer}: wissel {wissel.Adres} moet om, maar hij ligt in blok {blok.Nummer} en dat blok is bezet of gereserveerd. Er wordt gewacht (BUG #483, nog niet getest op de baan).");
+    }
+
     private bool PadIsFysiekHaalbaar(Blok van, Blok naar)
     {
         var wisselstraat = _wisselstraatBeheerder.WisselstratenTussen(van, naar).FirstOrDefault();
@@ -1099,6 +1128,11 @@ public partial class TreinrouteWindow : Window
             {
                 var wisselCheck = ActueleWissel(wisselInfo.Wissel); // zie ActueleWissel - de wisselstraat-kopie kan verouderd zijn
                 if (wisselCheck.IsDefect && wisselCheck.Stand != wisselInfo.GewensteStand) return false;
+                if (WisselOmzettenVerboden483(wisselCheck, wisselInfo.GewensteStand, van, naar) is Blok verbodenBlok)
+                {
+                    LogWisselVerboden483(wisselCheck, verbodenBlok, van, naar);
+                    return false;
+                }
             }
             // GEVONDEN GAT (gebruikerswaarneming: "er komen lijntjes bij in plaats van dat de
             // wisseltongen paars worden" - de Wisselstraat-tool kende een Kruiswissel/Engelse
@@ -1123,6 +1157,11 @@ public partial class TreinrouteWindow : Window
         foreach (var (wissel, benodigdeStand) in resultaat.Value.Wisselstanden)
         {
             if (wissel.IsDefect && wissel.Stand != benodigdeStand) return false;
+            if (WisselOmzettenVerboden483(wissel, benodigdeStand, van, naar) is Blok verbodenBlok)
+            {
+                LogWisselVerboden483(wissel, verbodenBlok, van, naar);
+                return false;
+            }
         }
         foreach (var (kruiswissel, benodigdeStand) in resultaat.Value.Kruiswisselstanden)
         {
@@ -1178,6 +1217,12 @@ public partial class TreinrouteWindow : Window
             {
                 var wissel = ActueleWissel(wisselInfo.Wissel); // zie ActueleWissel - de wisselstraat-kopie kan verouderd zijn, dus NOOIT direct wisselInfo.Wissel bijwerken
                 if (wissel.IsDefect) continue;
+                // BUG #483: vangnet - ligt de wissel in een bezet/gereserveerd blok (niet van/naar), dan niet omzetten.
+                if (WisselOmzettenVerboden483(wissel, wisselInfo.GewensteStand, van, naar) is Blok verbodenBlok)
+                {
+                    Log($"WAARSCHUWING (BUG #483): wissel {wissel.Adres} NIET omgezet voor blok {van.Nummer} -> {naar.Nummer}: hij ligt in blok {verbodenBlok.Nummer} en dat is bezet of gereserveerd. Nog niet getest op de baan.");
+                    continue;
+                }
                 // GEBRUIKERSCORRECTIE (veiligheid: "ik zie wissel 2 direct achter de loc
                 // omschakelen, als er wagons achter hangen dan ontsporen die - dit hebben we
                 // al eerder gehad"): hieronder stond voorheen ALTIJD een hardwarecommando,
@@ -1254,6 +1299,12 @@ public partial class TreinrouteWindow : Window
         foreach (var (wissel, benodigdeStand) in resultaat.Value.Wisselstanden)
         {
             if (wissel.IsDefect) continue;
+            // BUG #483: zelfde vangnet als in de wisselstraat-tak hierboven.
+            if (WisselOmzettenVerboden483(wissel, benodigdeStand, van, naar) is Blok verbodenBlok)
+            {
+                Log($"WAARSCHUWING (BUG #483): wissel {wissel.Adres} NIET omgezet voor blok {van.Nummer} -> {naar.Nummer}: hij ligt in blok {verbodenBlok.Nummer} en dat is bezet of gereserveerd. Nog niet getest op de baan.");
+                continue;
+            }
             // Zie de toelichting hierboven bij de wisselstraat-tak: alleen sturen bij een
             // ECHTE standwijziging, nooit "voor de zekerheid" een wissel opnieuw aansturen
             // die al goed staat - dat kan een trein die er nog overheen rijdt raken.

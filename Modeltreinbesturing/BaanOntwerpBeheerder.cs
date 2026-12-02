@@ -98,6 +98,48 @@ public class BaanOntwerpBeheerder
     {
         Symbolen.Remove(symbool);
         if (symbool is Wissel wissel) VergeetWissel(wissel);
+        // BUG #487: ook de lijnankers van een verwijderde kruiswissel opruimen (anders blijft er een onzichtbare "spook"-kruiswissel achter
+        // waar de wisselzoeker overheen rijdt, zonder adres).
+        if (symbool is Kruiswissel kruiswissel)
+            foreach (var lijn in Symbolen.OfType<Lijn>())
+                for (int i = 0; i < lijn.PuntKruiswisselAnkers.Count; i++)
+                    if (lijn.PuntKruiswisselAnkers[i] == kruiswissel) { lijn.PuntKruiswisselAnkers[i] = null; if (i < lijn.PuntKruiswisselAnkerIndex.Count) lijn.PuntKruiswisselAnkerIndex[i] = -1; }
+    }
+
+    /// <summary>WAT (BUG #487): lijnankers die naar een wissel of kruiswissel wijzen die niet (meer) in de tekening staat, opnieuw koppelen aan de
+    /// getekende (kruis)wissel op dezelfde plek, of leegmaken. Geeft het aantal herstelde ankers terug.
+    /// WAAROM (Marco's tekening 2-12): een lijn naar de kruiswissel wees naar een oude, verwijderde kruiswissel (zonder adres, niet 'Engels').
+    /// Die is onzichtbaar, maar de wisselzoeker reed er wel overheen: de echte kruiswissel 10/13 kwam zo nooit in een pad.</summary>
+    public int HerstelVerweesdeAnkers()
+    {
+        int n = 0;
+        var wissels = Symbolen.OfType<Wissel>().ToHashSet();
+        var kruizen = Symbolen.OfType<Kruiswissel>().ToHashSet();
+        foreach (var lijn in Symbolen.OfType<Lijn>())
+        {
+            lijn.HerstelAnkerLijstenLengte();
+            for (int i = 0; i < lijn.Punten.Count; i++)
+            {
+                var p = lijn.Punten[i];
+                if (lijn.PuntWisselAnkers[i] is Wissel w && !wissels.Contains(w))
+                {
+                    lijn.PuntWisselAnkers[i] = wissels.FirstOrDefault(x => WisselAnkerpunten(x).Any(q => (q - p).Length < 0.5));
+                    n++;
+                }
+                if (lijn.PuntKruiswisselAnkers[i] is Kruiswissel k && !kruizen.Contains(k))
+                {
+                    lijn.PuntKruiswisselAnkers[i] = null; lijn.PuntKruiswisselAnkerIndex[i] = -1;
+                    foreach (var echte in kruizen)
+                    {
+                        var hoeken = KruiswisselAnkerpunten(echte).ToList();
+                        int idx = hoeken.FindIndex(q => (q - p).Length < 0.5);
+                        if (idx >= 0) { lijn.PuntKruiswisselAnkers[i] = echte; lijn.PuntKruiswisselAnkerIndex[i] = idx; break; }
+                    }
+                    n++;
+                }
+            }
+        }
+        return n;
     }
 
     /// <summary>Koppelen/loskoppelen van een symbool (lijn of sein) aan een blok - klik-aan/klik-uit,
@@ -167,6 +209,9 @@ public class BaanOntwerpBeheerder
     /// door VindPadMetWisselstanden om lijnen die coördinaat-gewijs op een hoekpunt
     /// eindigen te herkennen, ook als de PuntKruiswisselAnkers-verwijzing zelf ontbreekt
     /// (zie de toelichting daar).</summary>
+    /// <summary>BUG #485: de 4 hoekpunten van een kruiswissel, voor de tekeningcontrole (TekeningKaartControle).</summary>
+    public static IEnumerable<Point> KruiswisselHoekpunten(Kruiswissel kruiswissel) => KruiswisselAnkerpunten(kruiswissel);
+
     private static IEnumerable<Point> KruiswisselAnkerpunten(Kruiswissel kruiswissel)
     {
         const double halveLengte = 20 * 0.9;
@@ -304,6 +349,14 @@ public class BaanOntwerpBeheerder
             }
         }
 
+        // BUG #486 (tekening Marco 2-12): een lijnpunt dat precies op een wisselpoot ligt maar niet "vastgeklikt" is (geen PuntWisselAnkers),
+        // telde niet als verbonden: de weg liep daar dood, terwijl het op het scherm verbonden lijkt (lijn 15 op de afbuigpoot van wissel 1,
+        // lijn 23 op de instroom van wissel 5). Zelfde oplossing als hierboven bij lijnen en kruiswissels: ook op coördinaat herkennen.
+        var wisselOpCoordinaat = WisselsOpCoordinaat(Symbolen);
+        Wissel? WisselOp(Lijn l, int idx) =>
+            idx < l.PuntWisselAnkers.Count && l.PuntWisselAnkers[idx] is Wissel w ? w
+            : wisselOpCoordinaat.TryGetValue((l, idx), out var c) ? c : null;
+
         var bezochteLijnen = new HashSet<Lijn>();
         var wachtrij = new Queue<(Lijn Lijn, int StartIndex, int Richting,
             List<(Wissel Wissel, WisselStand Stand)> PadWisselstanden,
@@ -323,7 +376,7 @@ public class BaanOntwerpBeheerder
         // terugvallen op de coördinaat-tabel.
         bool KruiswisselOpPunt(Lijn l, int idx, Dictionary<(Lijn, int), (Kruiswissel, int)> tabel, out Kruiswissel gevonden, out int hoekIndex)
         {
-            if (idx < l.PuntKruiswisselAnkers.Count && l.PuntKruiswisselAnkers[idx] is Kruiswissel expliciet)
+            if (idx < l.PuntKruiswisselAnkers.Count && l.PuntKruiswisselAnkers[idx] is Kruiswissel expliciet && Symbolen.Contains(expliciet))   // BUG #487: geen verweesde kruiswissel
             {
                 gevonden = expliciet;
                 hoekIndex = l.PuntKruiswisselAnkerIndex[idx];
@@ -362,7 +415,7 @@ public class BaanOntwerpBeheerder
                 if (i < lijn.PuntBlokAnkers.Count && lijn.PuntBlokAnkers[i] == naar)
                     return (padWisselstandenTotNu, padKruiswisselstandenTotNu, padLijnen);
 
-                if (i < lijn.PuntWisselAnkers.Count && lijn.PuntWisselAnkers[i] is Wissel wissel)
+                if (WisselOp(lijn, i) is Wissel wissel)
                 {
                     var wisselpunten = WisselAnkerpunten(wissel).ToList();
                     int binnenkomstIndex = DichtstbijzijndWisselpunt(wisselpunten, lijn.Punten[i]);
@@ -370,9 +423,9 @@ public class BaanOntwerpBeheerder
                     foreach (var anderelijn in alleLijnen)
                     {
                         if (bezochteLijnen.Contains(anderelijn)) continue;
-                        for (int j = 0; j < anderelijn.PuntWisselAnkers.Count && j < anderelijn.Punten.Count; j++)
+                        for (int j = 0; j < anderelijn.Punten.Count; j++)
                         {
-                            if (anderelijn.PuntWisselAnkers[j] != wissel) continue;
+                            if (WisselOp(anderelijn, j) != wissel) continue;
                             int uitgangIndex = DichtstbijzijndWisselpunt(wisselpunten, anderelijn.Punten[j]);
                             // Instroom(0)<->rechtdoor(1) vereist Rechtdoor; instroom(0)<->
                             // afbuigend(2) vereist Afbuigend. Rechtdoor<->afbuigend zonder via
@@ -429,6 +482,25 @@ public class BaanOntwerpBeheerder
             }
         }
         return null;
+    }
+
+    /// <summary>WAT (BUG #486): lijnpunten zonder enig anker die precies (binnen 0,5 px) op een wisselpoot liggen, met die wissel.
+    /// WAAROM: zo'n punt ziet er op het scherm verbonden uit; de wisselzoeker en de tekeningcontrole zien het nu ook zo.</summary>
+    public static Dictionary<(Lijn, int), Wissel> WisselsOpCoordinaat(IEnumerable<BaanSymbool> symbolen)
+    {
+        var res = new Dictionary<(Lijn, int), Wissel>();
+        var lijst = symbolen.ToList();
+        var poten = lijst.OfType<Wissel>().SelectMany(w => WisselAnkerpunten(w).Select(p => (W: w, P: p))).ToList();
+        foreach (var l in lijst.OfType<Lijn>())
+            for (int i = 0; i < l.Punten.Count; i++)
+            {
+                bool heeftAnker = (i < l.PuntWisselAnkers.Count && l.PuntWisselAnkers[i] is not null) || (i < l.PuntBlokAnkers.Count && l.PuntBlokAnkers[i] is not null)
+                    || (i < l.PuntKruiswisselAnkers.Count && l.PuntKruiswisselAnkers[i] is not null);
+                if (heeftAnker) continue;
+                var treffer = poten.Where(t => (t.P - l.Punten[i]).Length < 0.5).Select(t => t.W).Distinct().ToList();
+                if (treffer.Count == 1) res[(l, i)] = treffer[0];
+            }
+        return res;
     }
 
     /// <summary>Wist het hele baanontwerp - gebruikt bij "Nieuw project".</summary>

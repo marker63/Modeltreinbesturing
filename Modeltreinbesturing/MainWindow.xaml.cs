@@ -1714,6 +1714,7 @@ public partial class MainWindow : Window
         }
 
         var meldingen = new BaankaartVergelijker().Vergelijk(kaart, _beheerder, _baanBeheerder);
+        meldingen.AddRange(TekeningKaartControle.Controleer(_beheerder, _baanBeheerder, kaart, _wisselstraatBeheerder.Wisselstraten));   // BUG #485
         // BUG #53: rijrichting per blokrelatie uit de verkenner (alleen leeg invullen, nooit overschrijven).
         var richtingen = new RijrichtingImporter().Bepaal(kaart, _beheerder);
         meldingen.AddRange(richtingen.Meldingen);
@@ -2028,7 +2029,7 @@ public partial class MainWindow : Window
         if (kaart.Wisselstraatvoorstellen.Count == 0) return;
         var res = new WisselstraatImporter().Importeer(kaart, _beheerder,
             _baanBeheerder.Symbolen.OfType<Wissel>().ToList(), _baanBeheerder.Symbolen.OfType<Kruiswissel>().ToList(),
-            _wisselstraatBeheerder.Wisselstraten);
+            _wisselstraatBeheerder.Wisselstraten, _baanBeheerder);   // BUG #488: aanvullen met de wissels uit de tekening
         new BaanControleDialog("Wisselstraten uit de verkenning",
             $"{res.Nieuw.Count} nieuwe wisselstra(a)t(en) mogelijk. Hierna kun je kiezen of je ze wilt toevoegen.", res.Meldingen) { Owner = this }.ShowDialog();
         if (res.IsLeeg)

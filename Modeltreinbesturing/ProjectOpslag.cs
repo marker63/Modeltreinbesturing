@@ -68,6 +68,7 @@ public static class ProjectOpslag
 
         baanBeheerder.Symbolen.Clear();
         baanBeheerder.Symbolen.AddRange(bestand.Symbolen);
+        baanBeheerder.HerstelVerweesdeAnkers();   // BUG #487: ankers naar verwijderde (kruis)wissels herstellen
 
         // Oudere baanbestanden (van vóór PuntLijnAnkers/PuntLijnAnkerIndex bestonden) kunnen
         // ankerlijsten hebben die korter zijn dan Punten - hier gelijktrekken zodat niets

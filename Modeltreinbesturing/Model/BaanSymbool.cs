@@ -176,6 +176,12 @@ public class Wissel : BaanSymbool
     /// TekenSymbool (het getekende rechtdoor/afbuigend-symbool) kijkt hiernaar.</summary>
     public bool OmgekeerdeWeergave { get; set; }
 
+    /// <summary>WAT (BUG #483): het blok waarin deze wissel op de baan ligt (0 = niet ingesteld). In de tekening staat een wissel altijd
+    /// tussen twee blokken, maar op de baan kan hij binnen de melder van een blok liggen (Marco 2-12: wissel 2 ligt in blok 4).
+    /// WAAROM: zolang er in dat blok een (andere) loc staat of het blok gereserveerd is, mag de wissel niet omgezet worden: de loc of
+    /// zijn wagens kunnen er dan op staan. Het blok waar de rit zelf vertrekt en het doelblok tellen niet mee (die horen bij deze rit).</summary>
+    public int LigtInBlokNummer { get; set; }
+
     public override string ToString() => $"Wissel {Adres}";
 }
 

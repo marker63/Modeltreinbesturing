@@ -1213,6 +1213,16 @@ public partial class BaanontwerpWindow : Window
                 string? omgekeerdWissel = InputDialog.Vraag(this, "Wissel eigenschappen", "Staat deze wisselmotor fysiek omgekeerd bedraad? (j/n):", dubbelklikWissel.OmgekeerdePolariteit ? "j" : "n");
                 if (omgekeerdWissel != null)
                     dubbelklikWissel.OmgekeerdePolariteit = omgekeerdWissel.Trim().ToLowerInvariant().StartsWith("j");
+                // BUG #483: in welk blok ligt de wissel op de baan (bijv. binnen de melder van een blok)? Dan wordt hij niet omgezet
+                // zolang daar een andere loc staat of dat blok gereserveerd is. 0 = niet ingesteld.
+                string? ligtInBlok = InputDialog.Vraag(this, "Wissel eigenschappen", "Ligt deze wissel op de baan binnen een blok? Bloknummer (0 = nee / weet niet):", dubbelklikWissel.LigtInBlokNummer.ToString());
+                if (ligtInBlok != null)
+                {
+                    if (int.TryParse(ligtInBlok.Trim(), out int ligtNr) && ligtNr >= 0 && (ligtNr == 0 || _blokBeheerder.Blokken.Any(b => b.Nummer == ligtNr)))
+                        dubbelklikWissel.LigtInBlokNummer = ligtNr;
+                    else
+                        StatusTekst.Text = $"Blok '{ligtInBlok}' bestaat niet - 'ligt in blok' niet aangepast.";
+                }
                 Redraw();
                 return;
             }
