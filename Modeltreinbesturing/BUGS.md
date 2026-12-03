@@ -4525,3 +4525,27 @@ Simulatie module 2: gelijk aan #419.
 - Opgelost: Importeer(..., tekening) en AanvullenUitTekening488. Wissels op de weg in de tekening (met overloop-partner) komen erbij. "Aangenomen"
   wissels die niet op die weg liggen gaan eruit. Spreekt de tekening een bewezen eis tegen, dan wordt niets aangevuld. MainWindow geeft de tekening mee.
 - Test in Tekening485Test. Nog niet getest op de baan.
+
+## #489 Ijken: analoge loc kwam op een lage stap niet vooruit, de ijking bleef eindeloos hangen (Marco 3-12 09:14)
+- Marco: "de analoge loc rijdt dusdanig langzaam dat hij niet vooruit komt. Kan je een ontsnapping inbouwen dat als de loc extreem lang over een blok doet
+  bij het ijken, hij automatisch de hogere stappen gaat doen, want nu staat hij in een soort oneindigheid die heel veel tijd kost en niets oplevert."
+- Oorzaak (hardwarelog Baanverkenner 3-12 08:30-09:18, loc 2296 analoog, automatisch vanaf stap 24 omlaag, stapgrootte 1):
+  - stap 6 kwam net boven de ondergrens van 10 km/u, dus ging de ijking door naar stap 5. Daar stotterde de loc in melder 140 (266 cm): de melder
+    knipperde 18 minuten lang vrij/bezet (08:58-09:17).
+  - Elke nieuwe 'bezet' van die melder (de sectie waar de loc al in stond) liet in Snelheidsijking.Rit de wachttijd per sectie (177 s) opnieuw
+    beginnen. Die grens werd daardoor nooit bereikt. Bij het kruipen (Parkeer) zat dezelfde fout.
+- Oplossing (Baanverkenner.Kern/Snelheidsijking.cs):
+  - Per sectie geldt één vaste eindtijd, die pas opnieuw begint als de loc echt de volgende melder bereikt. Geknipper telt niet meer als vooruitgang
+    (in Rit en in Parkeer).
+  - Extra grens "komt niet vooruit" (VastgelopenNa): 3x de verwachte tijd uit de snelheid die de loc in deze rit al reed, of 4x met de snelheid van de
+    dichtstbijzijnde gemeten stap (minstens 20 s). Wordt die grens overschreden, dan stopt de rit (IjkRit.Vastgelopen).
+  - Een vastgelopen of te langzame rit wordt niet nog een keer gereden (geen tweede rit op dezelfde stap).
+  - Automatisch omlaag: is de loc vastgelopen, dan meteen verder met de hogere stappen ("lager is niet gemeten, verder met de hogere stappen").
+  - Kruipen naar het eind: komt de loc op de kruipstap niet vooruit, dan wordt de kruipstap verhoogd (analoog +2, DCC +1; hoogstens 6 keer, analoog
+    tot 40) in plaats van na minuten de hele ijking af te breken. Kwam de loc bij een meetrit niet vooruit op een stap boven de kruipstap, dan gaat de
+    kruipstap eerst boven die stap. Alles staat in het logboek en in de opmerkingen van het verslag.
+- Tests (Tools/CompileCheck, StotterIjkTest en KruipVastTest): Marco's traject (139-140-132-133-136-144-143) en instellingen, een analoge loc die op
+  stap 5 stottert (de melder van zijn sectie knippert elke 4 s):
+  - langste meetrit 238 s (was 1000 s in de simulatie), op stap 5 maar één rit, daarna automatisch alle stappen tot en met 63;
+  - kruipstap 14 te laag (loc komt niet vooruit): verhoogd naar 16 en de ijking loopt door tot 63 (was: ijking afgebroken met een foutmelding).
+- Nog niet getest op de baan.

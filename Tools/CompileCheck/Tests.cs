@@ -4687,6 +4687,114 @@ public static class Tests
             "analoog ijken: zonder blok per sectie wordt geweigerd");
     }
 
+    // BUG #489 (Marco 3-12 09:14, hardwarelog 08:30-09:18 met analoge loc 2296): op de lage stappen stottert de loc; de melder van zijn eigen sectie
+    // knippert dan vrij/bezet. Eerder begon de wachttijd bij elke knippering opnieuw: 18 minuten op stap 5 in sectie 140 (266 cm).
+    private sealed class KnipperHw : Modeltreinbesturing.Hardware.IHardwareInterface
+    {
+        private readonly Baanverkenner.Kern.Simulatie.SimulatieBaan _sim;
+        private readonly HashSet<int> _bezet = new();
+        private DateTime _volgende = DateTime.MinValue;
+        public Func<bool> Stottert { get; set; } = () => false;
+        public KnipperHw(Baanverkenner.Kern.Simulatie.SimulatieBaan sim, IKlok klok)
+        {
+            _sim = sim;
+            sim.BezetmeldingGewijzigd += (m, b) => { if (b) _bezet.Add(m); else _bezet.Remove(m); BezetmeldingGewijzigd?.Invoke(m, b); };
+            sim.KortsluitingStatusGewijzigd += k => KortsluitingStatusGewijzigd?.Invoke(k);
+            // elke 4 s knipperen de bezette melders even (vrij en weer bezet) zolang de loc stottert
+            klok.Getikt += nu =>
+            {
+                if (_volgende == DateTime.MinValue) _volgende = nu;
+                if (nu < _volgende) return;
+                _volgende = nu + TimeSpan.FromSeconds(4);
+                if (!Stottert()) return;
+                foreach (var m in _bezet.ToList()) { BezetmeldingGewijzigd?.Invoke(m, false); BezetmeldingGewijzigd?.Invoke(m, true); }
+            };
+        }
+        private Modeltreinbesturing.Hardware.IHardwareInterface H => _sim;
+        public bool Verbonden => _sim.Verbonden;
+        public string Naam => _sim.Naam;
+        public bool OndersteuntAnaloog => true;
+        public void ZetAnaloogSnelheid(int b, int s, bool p, bool u = false) => _sim.ZetAnaloogSnelheid(b, s, p, u);
+        public void ZetAnaloogLicht(int b, bool aan) => _sim.ZetAnaloogLicht(b, aan);
+        public bool LocCommandoVereistBlok => H.LocCommandoVereistBlok;
+        public bool KanMelderStatusOpvragen => H.KanMelderStatusOpvragen;
+        public void VraagMelderStatusOp(int m) => H.VraagMelderStatusOp(m);
+        public void HerhaalBekendeMelderStanden() => H.HerhaalBekendeMelderStanden();
+        public Task VerbindenAsync(string comPoort) => _sim.VerbindenAsync(comPoort);
+        public void Ontkoppelen() => _sim.Ontkoppelen();
+        public void ZetWissel(int adres, bool afbuigend) => _sim.ZetWissel(adres, afbuigend);
+        public void ZetSein(int adres, bool onveiligRood) { }
+        public void ZetLocSnelheid(int d, int stap, bool vooruit, int blok = 0, int stappen = 126) => _sim.ZetLocSnelheid(d, stap, vooruit, blok, stappen);
+        public void ZetFunctie(int d, int f, bool aan, int blok = 0) { }
+        public void Noodstop() => _sim.Noodstop();
+        public event Action<int, bool>? BezetmeldingGewijzigd;
+        public event Action<string>? StatusBericht { add { } remove { } }
+        public event Action<bool>? KortsluitingStatusGewijzigd;
+    }
+
+    internal static (IjkResultaat Res, TimeSpan Duur, double LangsteSectieS, VerkenLog Log) StotterIjkRun(Func<int, double> curve, bool aanloopZoeken = true)
+    {
+        // Marco's ijktraject en instellingen van 3-12 (ijken.json): analoog, beginstap 24, stapgrootte 1, ondergrens 10 km/u, kruipstap 14
+        double[] l = { 60, 266, 40, 170, 40, 280, 60 };
+        int[] melders = { 139, 140, 132, 133, 136, 144, 143 }; int[] blokken = { 10, 10, 10, 11, 12, 12, 12 };
+        var sim = new Baanverkenner.Kern.Simulatie.SimulatieBaan { DinamoGedrag = true, StaatStilZonderBlokcommando = true, StilstaanRemtOpGrens = true, LocAdres = 2296, MeldBlokAlarm = true,
+            SnelheidBijStap = curve, AnaloogLoc = true };
+        var A = Baanverkenner.Kern.Simulatie.SimulatieBaan.Eind.A; var B = Baanverkenner.Kern.Simulatie.SimulatieBaan.Eind.B;
+        var secties = melders.Select((m, i) => sim.NieuweSectie(m, l[i], blokken[i])).ToList();
+        for (int i = 0; i + 1 < secties.Count; i++) sim.Verbind(secties[i], B, secties[i + 1], A);
+        sim.PlaatsLoc(secties[5], 140, +1);
+        sim.VerbindenAsync("SIM").GetAwaiter().GetResult();
+        var klok = new VirtueleKlok(); klok.Getikt += sim.Tik;
+        var log = new VerkenLog(klok);
+        var hw = new KnipperHw(sim, klok);
+        int huidig = 0;
+        hw.Stottert = () => huidig > 0 && curve(huidig) < 2.0;   // onder 2 cm/s stottert de loc
+        var ins = new IjkInstellingen { Blokken = "10-12", Analoog = true, Automatisch = true, BeginStap = 24, StapGrootte = 1, Kruipstap = 14, MinKmh = 10, AanloopZoeken = aanloopZoeken,
+            Secties = melders.Select((m, i) => new IjkSectie { Melder = m, Blok = blokken[i], LengteCm = l[i] }).ToList() };
+        var ij = new Snelheidsijking(hw, klok, log, 2296, 28, ins);
+        // de stap van de lopende rit volgen (uit het logboek: "Meetrit stap N")
+        var begin = klok.Nu;
+        klok.Getikt += _ => { var r = log.Regels.LastOrDefault(x => x.Tekst.StartsWith("Meetrit stap ")); if (r is not null && int.TryParse(r.Tekst.Split(' ')[2], out int st)) huidig = st; };
+        IjkResultaat res;
+        try { res = ij.VoerUit(CancellationToken.None).GetAwaiter().GetResult(); }
+        catch (Exception ex) { res = ij.Resultaat; res.Opmerkingen.Add("FOUT: " + ex.Message); }
+        double langste = 0;
+        var regels = log.Regels.ToList();
+        for (int i = 0; i < regels.Count; i++)
+            if (regels[i].Tekst.StartsWith("Meetrit stap "))
+            {
+                var eind = regels.Skip(i + 1).FirstOrDefault(x => x.Tekst.StartsWith("Meetrit stap ") || x.Tekst.StartsWith("Naar het"))?.Tijd ?? klok.Nu;
+                langste = Math.Max(langste, (eind - regels[i].Tijd).TotalSeconds);
+            }
+        if (Environment.GetEnvironmentVariable("MARCO_LOG") is { Length: > 0 } lp) File.WriteAllLines(lp + "_ijk_stotter.txt", log.Regels.Select(x => x.Tijd.ToString("HH:mm:ss.f") + "  " + x.Tekst).Append(res.AlsTekst()));
+        return (res, klok.Nu - begin, langste, log);
+    }
+
+    private static void StotterIjkTest()
+    {
+        // ongeveer zoals loc 2296 op 3-12: stap 6 = 10 km/u op schaal (3,2 cm/s), stap 5 = 0,8 cm/s (komt nauwelijks vooruit), lager staat hij stil
+        Func<int, double> curve = s => s < 5 ? 0 : s == 5 ? 0.8 : 3.4 + (s - 6) * 0.6;
+        var (r, duur, langste, log) = StotterIjkRun(curve);
+        string waar = $"duur {duur.TotalMinutes:0} min, langste rit {langste:0} s | " + string.Join(" | ", r.Opmerkingen) + " :: " + string.Join(" ", r.Stappen.Select(x => $"{x.Stap}:{x.Gemiddeld:0.0}"));
+        Eis(!r.Opmerkingen.Any(x => x.StartsWith("FOUT")), $"ijken #489: stotterende analoge loc, geen fout ({waar})");
+        Eis(langste < 400, $"ijken #489: geen rit langer dan 400 s, ook niet als de melder van de eigen sectie knippert ({waar})");
+        Eis(r.Ritten.Count(x => x.Stap <= 5) <= 1, $"ijken #489: op de stap waarop de loc niet vooruitkomt maar één rit ({waar})");
+        Eis(r.Stappen.Any(x => x.Stap == 63 && x.Gemiddeld is not null) && r.Stappen.Count(x => x.Gemiddeld is not null && x.Stap > 24) >= 35,
+            $"ijken #489: daarna automatisch door met de hogere stappen tot en met 63 ({waar})");
+        // de kruipstap ligt (14) ruim boven stap 5: niet verhoogd
+        Eis(!r.Opmerkingen.Any(x => x.StartsWith("Kruipstap verhoogd")), $"ijken #489: kruipstap niet onnodig verhoogd ({waar})");
+    }
+
+    private static void KruipVastTest()
+    {
+        // kruipstap (14) te laag: de loc komt op 14 nauwelijks vooruit; vanaf 16 rijdt hij wel. Parkeren moet de kruipstap zelf verhogen.
+        Func<int, double> curve = s => s < 12 ? 0 : s <= 15 ? 0.3 : 3.0 + (s - 16) * 0.6;
+        var (r, duur, langste, log) = StotterIjkRun(curve, aanloopZoeken: false);
+        string waar = $"duur {duur.TotalMinutes:0} min | " + string.Join(" | ", r.Opmerkingen) + " :: " + string.Join(" ", r.Stappen.Select(x => $"{x.Stap}:{x.Gemiddeld:0.0}"));
+        Eis(!r.Opmerkingen.Any(x => x.StartsWith("FOUT")) && r.Stappen.Any(x => x.Stap == 63 && x.Gemiddeld is not null) && r.Opmerkingen.Any(x => x.StartsWith("Kruipstap verhoogd")),
+            $"ijken #489: te lage kruipstap -> verhoogd en de ijking loopt door tot 63 ({waar})");
+    }
+
     // BUG #463: ijking overnemen in de locinstellingen (stappentabel, geijkt aan, analoog/digitaal mee)
     /// <summary>
     /// BUG #471: treinlengte meten met een geijkte loc. (1) de regels per rit, (2) een rekensimulatie met de Dinamo-cyclus van 0,2 s (willekeurige fase),
@@ -4995,7 +5103,7 @@ public static class Tests
         if (Environment.GetEnvironmentVariable("MARCO2_ECHT") is { Length: > 0 } echtPad) { Marco2EchteControle(echtPad); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO2_HERVAT") == "1") { Marco2HervatBench(double.Parse(Environment.GetEnvironmentVariable("MARCO_MIN") ?? "40"), start: int.Parse(Environment.GetEnvironmentVariable("MARCO2_START") ?? "13"), realistisch: Environment.GetEnvironmentVariable("MARCO2_HERVAT_REALISTISCH") == "1"); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO_HERVAT") == "1") { foreach (var mn in (Environment.GetEnvironmentVariable("MARCO_MIN") ?? "40").Split(',')) MarcoHervatBench(double.Parse(mn)); return 0; }
-        if (Environment.GetEnvironmentVariable("ALLEEN_IJK") == "1") { SnelheidsijkingTest(); AnaloogIjkTest(); IjkingOvernameTest(); RemplannerTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
+        if (Environment.GetEnvironmentVariable("ALLEEN_IJK") == "1") { SnelheidsijkingTest(); AnaloogIjkTest(); StotterIjkTest(); KruipVastTest(); IjkingOvernameTest(); RemplannerTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("IMPORT449") is { Length: > 0 } i449) { var d = i449.Split(','); Import449(d[0], d[1]); return 0; }
         if (Environment.GetEnvironmentVariable("KB456") is { Length: > 0 } kb456)
         {
@@ -5217,6 +5325,8 @@ public static class Tests
         Tekening485Test();
         Analoog458Test();
         SnelheidsijkingTest();
+        StotterIjkTest();
+        KruipVastTest();
         AnaloogIjkTest();
         IjkingOvernameTest();
         RemplannerTest();

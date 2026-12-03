@@ -189,6 +189,9 @@ public sealed class IjkRit
     public bool TeLangzaam { get; set; }
     /// <summary>BUG #476: de loc is in de voorlaatste sectie direct stilgezet (noodstop) in plaats van geleidelijk afgeremd.</summary>
     public bool SnelGestopt { get; set; }
+    /// <summary>BUG #489: de loc deed extreem lang over een sectie (veel langer dan verwacht uit zijn eigen snelheid): hij kwam niet vooruit. De rit is
+    /// afgebroken; deze stap wordt niet nog eens gereden.</summary>
+    public bool Vastgelopen { get; set; }
 }
 
 public sealed class IjkSectieMeting
@@ -519,6 +522,10 @@ public sealed class Snelheidsijking
                     ritten.Add(rit);
                     Resultaat.Ritten.Add(rit);
                     if (_kortsluiting) { Resultaat.Opmerkingen.Add($"Kortsluiting tijdens de rit met stap {stap}: ijking gestopt."); Resultaat.Afgebroken = true; klaar = true; break; }
+                    // WAT (BUG #489): kwam de loc op deze stap niet vooruit, dan eerst de kruipstap boven deze stap zetten, en dan pas naar het eind kruipen.
+                    // WAAROM: de kruipstap ligt lager dan deze stap; rijdt de loc hier al niet vooruit, dan op de kruipstap zeker niet, en dan zou het
+                    // parkeren net zo lang blijven hangen.
+                    if (rit.Vastgelopen) VerhoogKruip(stap, $"de loc kwam op stap {stap} niet vooruit");
                     await Parkeer(vooruit, token);
                     vooruit = !vooruit;
                     if (rit.AfremmenTeKort)
@@ -533,6 +540,8 @@ public sealed class Snelheidsijking
                         else Resultaat.Opmerkingen.Add($"Vanaf stap {stap}: de loc remt traag af; het afremmen begint voortaan een sectie eerder.");
                     }
                     if (rit.Fout is not null && rit.Metingen.Count == 0 && rit.NaStopIngereden.Count == 0 && rit.StopBijMelder == 0) break;   // loc reed niet: volgende stap
+                    // WAT (BUG #489): vastgelopen of te langzaam: deze stap niet nog een keer rijden. WAAROM: de tweede rit duurt net zo lang en levert niets op.
+                    if (rit.Vastgelopen || rit.TeLangzaam) break;
                 }
                 Resultaat.Stappen.Add(Samenvatten(stap, ritten));
                 Bijgewerkt?.Invoke(Resultaat);
@@ -554,6 +563,14 @@ public sealed class Snelheidsijking
                 {
                     if (await Meet(stap)) { gestopt = true; break; }
                     var r = Resultaat.Stappen[^1];
+                    // WAT (BUG #489, Marco 3-12 09:14): kwam de loc op deze stap niet vooruit (extreem lang over een sectie), dan niet nog lager meten maar
+                    // meteen door met de hogere stappen. WAAROM: lager rijdt hij nog langzamer; dat kost veel tijd en levert niets op.
+                    if (Resultaat.Ritten.Any(x => x.Stap == stap && x.Vastgelopen))
+                    {
+                        Resultaat.Opmerkingen.Add($"Bij stap {stap} kwam de loc niet vooruit (extreem lang over een sectie): lager is niet gemeten, verder met de hogere stappen.");
+                        _log.Waarschuwing($"Stap {stap}: de loc kwam niet vooruit; verder met de hogere stappen.");
+                        break;
+                    }
                     if (r.Gemiddeld is null)
                     {
                         bool reed = Resultaat.Ritten.Any(x => x.Stap == stap && x.TeLangzaam);
@@ -795,6 +812,47 @@ public sealed class Snelheidsijking
         return TimeSpan.FromSeconds(Math.Max(_ins.MaxSecondenPerSectie, lengte / vMin + 10));
     }
 
+    /// <summary>
+    /// WAT (BUG #489): na hoeveel tijd we zeggen dat de loc op sectie <paramref name="melder"/> niet vooruitkomt. Is de snelheid in deze rit al gemeten
+    /// (<paramref name="ritCmPerS"/>), dan 3x de verwachte tijd; anders 4x de tijd met de snelheid van de dichtstbijzijnde stap die al gemeten is. Altijd
+    /// minstens 20 s. null = nog niets bekend (dan geldt alleen <see cref="MaxTijdOver"/>).
+    /// WAAROM (Marco 3-12 09:14): "de analoge loc rijdt dusdanig langzaam dat hij niet vooruit komt ... nu staat hij in een soort oneindigheid die heel veel
+    /// tijd kost en niets oplevert". De vaste grens (MaxTijdOver) is ruim, omdat een loc die echt langzaam rijdt wel gemeten moet worden; maar een loc die
+    /// veel langzamer gaat dan hij zelf net nog reed, rijdt niet meer echt (een analoge loc blijft op een lage spanning hangen).
+    /// </summary>
+    private TimeSpan? VastgelopenNa(int melder, double? ritCmPerS, int stap)
+    {
+        double lengte = _index.TryGetValue(melder, out var i) ? _s[i].LengteCm : 0;
+        if (lengte <= 0) return null;
+        double? v = ritCmPerS; double factor = 3;
+        if (v is null)
+        {
+            // dichtstbijzijnde stap met een gemeten snelheid (bij een lagere stap is de loc langzamer, dus dan is de grens ruim)
+            var refRit = Resultaat.Ritten.Where(r => r.CmPerSeconde is > 0).OrderBy(r => Math.Abs(r.Stap - stap)).ThenByDescending(r => r.Stap).FirstOrDefault();
+            if (refRit is null) return null;
+            v = refRit.CmPerSeconde; factor = 4;
+        }
+        if (v is not > 0) return null;
+        return TimeSpan.FromSeconds(Math.Max(20, factor * lengte / v.Value));
+    }
+
+    /// <summary>WAT (BUG #489): de hoogste kruipstap waarheen automatisch verhoogd wordt (analoog 40, net als bij het zoeken; DCC een derde van de stappen).</summary>
+    private int MaxKruip => _analoog ? 40 : Math.Max(_ins.Kruipstap + 4, _locStappen / 3);
+
+    /// <summary>WAT (BUG #489): de kruipstap verhogen tot boven <paramref name="bovenStap"/> (analoog +2, DCC +1), niet hoger dan <see cref="MaxKruip"/>.
+    /// Geeft true als hij echt hoger werd. WAAROM: op een kruipstap waarop de loc niet vooruitkomt, blijft het parkeren hangen.</summary>
+    private bool VerhoogKruip(int bovenStap, string reden)
+    {
+        // ligt de kruipstap al boven de stap waarop de loc niet vooruitkwam, dan hoeft hij niet hoger
+        int nieuw = Math.Min(MaxKruip, Math.Max(_kruip, bovenStap + (_analoog ? 2 : 1)));
+        if (nieuw <= _kruip) return false;
+        _log.Waarschuwing($"Kruipstap {_kruip} -> {nieuw}: {reden} (BUG #489).");
+        Resultaat.Opmerkingen.Add($"Kruipstap verhoogd van {_kruip} naar {nieuw}: {reden}.");
+        _kruip = nieuw;
+        _kruipCmPerS = null;   // de oude kruipsnelheid geldt niet meer
+        return true;
+    }
+
     /// <summary>WAT: wacht tot de loc een nieuwe melder binnenrijdt; geeft die melder en de tijd, of null na <paramref name="max"/>.</summary>
     private async Task<(int Melder, DateTime Tijd)?> WachtOpBinnen(int vanaf, TimeSpan max, CancellationToken token)
     {
@@ -944,20 +1002,39 @@ public sealed class Snelheidsijking
             return v.Count == 0 ? null : IjkResultaat.Mediaan(v);
         }
         int verwacht = start + 1;
+        // WAT (BUG #489): de wachttijd per sectie is één vaste eindtijd, die pas opnieuw begint als de loc echt de volgende melder bereikt.
+        // WAAROM (hardwarelog 3-12 08:59-09:17, analoge loc 2296 op stap 5): melder 140 (266 cm) knipperde steeds vrij/bezet, omdat de loc op die lage
+        // spanning stotterde. Elke nieuwe 'bezet' van die melder (achter de loc) liet de wachttijd opnieuw beginnen, zodat de grens van 177 s nooit
+        // bereikt werd: 18 minuten in één sectie.
+        int deadlineVoor = -1; DateTime deadline = DateTime.MinValue; TimeSpan maxTijd = TimeSpan.Zero, wacht = TimeSpan.Zero; bool vastGrens = false; int vrij0 = 0;
         while (verwacht <= eindPos)
         {
-            var maxTijd = MaxTijdOver(volg[verwacht - 1]);
-            int vrij0 = _vrijGezien;
-            var b = await WachtOpBinnen(n0 + tijden.Count, maxTijd, token);
+            if (deadlineVoor != verwacht)
+            {
+                maxTijd = MaxTijdOver(volg[verwacht - 1]);
+                // WAT (BUG #489): vóór het afremmen ook een kortere grens uit de snelheid die de loc zelf al reed (deze rit, of anders de dichtstbijzijnde
+                // gemeten stap). Duurt de sectie veel langer dan dat, dan komt de loc niet vooruit en stopt de rit meteen.
+                // WAAROM (Marco 3-12 09:14): de analoge loc reed zo langzaam dat hij niet vooruit kwam; de ijking bleef dan minutenlang per sectie wachten.
+                var vastNa = verwacht <= stopPos ? VastgelopenNa(volg[verwacht - 1], SnelheidTotNu(), stap) : null;
+                vastGrens = vastNa is TimeSpan vn && vn < maxTijd;
+                wacht = vastGrens ? vastNa!.Value : maxTijd;
+                deadline = _klok.Nu + wacht; deadlineVoor = verwacht; vrij0 = _vrijGezien;
+            }
+            var rest = deadline - _klok.Nu;
+            var b = await WachtOpBinnen(n0 + tijden.Count, rest > TimeSpan.FromMilliseconds(50) ? rest : TimeSpan.FromMilliseconds(50), token);
             if (b is null)
             {
                 bool reed = _vrijGezien > vrij0 || tijden.Count > 0;
                 if (verwacht <= stopPos)
                 {
-                    rit.Fout = _kortsluiting ? "kortsluiting" : reed
+                    rit.Fout = _kortsluiting ? "kortsluiting" : vastGrens
+                        ? $"melder {volg[verwacht]} niet bereikt binnen {wacht.TotalSeconds:0} s, veel langer dan verwacht: de loc komt niet vooruit (BUG #489)"
+                        : reed
                         ? $"melder {volg[verwacht]} niet bereikt binnen {maxTijd.TotalSeconds:0} s: de loc rijdt wel, maar langzamer dan de ondergrens"
                         : $"melder {volg[verwacht]} niet bereikt binnen {maxTijd.TotalSeconds:0} s (rijdt de loc met stap {stap}?)";
-                    rit.TeLangzaam = reed;
+                    rit.TeLangzaam = reed && !vastGrens;
+                    rit.Vastgelopen = vastGrens && !_kortsluiting;
+                    if (rit.Vastgelopen) _log.Waarschuwing($"Stap {stap}: de loc deed langer dan {wacht.TotalSeconds:0} s over sectie {volg[verwacht - 1]} en komt niet vooruit; rit afgebroken.");
                 }
                 Rij(0, vooruit, urgent: true);
                 break;
@@ -1039,19 +1116,47 @@ public sealed class Snelheidsijking
         int n0 = Binnen();
         Rij(_kruip, vooruit);
         DateTime? vorigeTijd = null; int vorigePos = -1;
+        int verhoogd = 0;
+        // WAT (BUG #489): één vaste eindtijd per sectie; die begint pas opnieuw als de loc echt een sectie verder komt (of de kruipstap omhoog gaat).
+        // WAAROM: een stotterende loc laat de melder van zijn eigen sectie vrij/bezet knipperen; dat telde eerder als 'iets gebeurd' en liet de
+        // wachttijd steeds opnieuw beginnen (zie de meetrit hierboven).
+        DateTime deadline = DateTime.MinValue; bool nieuweSectie = true, magVerhogen = false;
         while (true)
         {
-            var b = await WachtOpBinnen(n0, MaxTijdOver(vorigePos >= 0 ? volg[vorigePos] : volg[Math.Max(0, pos)]) * 2, token);
+            if (nieuweSectie)
+            {
+                int sectie = vorigePos >= 0 ? volg[vorigePos] : volg[Math.Max(0, pos)];
+                var max = MaxTijdOver(sectie) * 2;
+                // WAT (BUG #489): komt de loc op de kruipstap niet vooruit, dan de kruipstap verhogen en verder kruipen, in plaats van minutenlang te
+                // wachten en daarna de hele ijking af te breken. Grens: 4x de tijd met de gemeten kruipsnelheid; nog niet gemeten = de gewone grens
+                // (zonder de x2).
+                var vast = _kruipCmPerS is double kv && kv > 0 && _index.TryGetValue(sectie, out var si)
+                    ? TimeSpan.FromSeconds(Math.Max(20, 4 * _s[si].LengteCm / kv)) : MaxTijdOver(sectie);
+                magVerhogen = verhoogd < 6 && _kruip < MaxKruip;
+                deadline = _klok.Nu + (magVerhogen && vast < max ? vast : max);
+                nieuweSectie = false;
+            }
+            var rest = deadline - _klok.Nu;
+            var b = await WachtOpBinnen(n0, rest > TimeSpan.FromMilliseconds(50) ? rest : TimeSpan.FromMilliseconds(50), token);
+            if (b is null && magVerhogen && !_kortsluiting && VerhoogKruip(_kruip, $"de loc kwam bij het kruipen naar melder {volg[eind]} niet vooruit"))
+            {
+                verhoogd++;
+                nieuweSectie = true;
+                Rij(_kruip, vooruit);   // naar alle blokken van het traject: de loc kan tussen twee blokken staan
+                continue;
+            }
             if (b is null) { Rij(0, vooruit, urgent: true); throw new InvalidOperationException(_kortsluiting ? "Kortsluiting tijdens het kruipen naar het eind van het ijktraject." : $"De loc bereikte melder {volg[eind]} niet op de kruipstap {_kruip}. Staat de loc goed, en rijdt hij op deze stap?"); }
             n0++;
             int bp = volg.IndexOf(b.Value.Melder);
             if (bp < 0) continue;
+            // BUG #489: een melder achter (of gelijk aan) de vorige is geknipper, geen vooruitgang: de eindtijd blijft staan.
+            if (vorigePos >= 0 && bp <= vorigePos) continue;
             if (vorigeTijd is DateTime vt && bp == vorigePos + 1)
             {
                 double sec = (b.Value.Tijd - vt).TotalSeconds;
                 if (sec > 0) _kruipCmPerS = Sectie(volg[vorigePos]).LengteCm / sec;
             }
-            vorigeTijd = b.Value.Tijd; vorigePos = bp;
+            vorigeTijd = b.Value.Tijd; vorigePos = bp; nieuweSectie = true;
             // Marco 29-11 11:25: in de voorlaatste sectie langzaam afremmen, in de laatste sectie direct stoppen (niet meer doorkruipen naar het stootjuk).
             if (bp >= eind) break;
             if (bp == eind - 1) { Rij(_huidigeStap, vooruit, dichtbij: true); StartAfremmen(ParkeerStap, Sectie(volg[bp]).LengteCm, _huidigeStap == _kruip ? _kruipCmPerS : null); }
