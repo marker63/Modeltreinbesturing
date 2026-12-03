@@ -18,6 +18,8 @@ niet) en `Modeltreinbesturing/BLOKKENSCHEMA.md`.
 - Hardware: Dinamo op COM10, 19200, odd parity. Sessielogs staan automatisch in
   `%AppData%\Modeltreinbesturing\Logs`.
 - Levering: commit + push, sync project2, zip (bin/obj/.git uitgesloten) naar Marco sturen.
+  De zip ALTIJD ook zelf in `C:\Marco` op Marco's pc zetten (device_commit_files, map via device_request_folder_access), naam
+  `Modeltreinbesturing_<bugnummer>.zip` (Marco 3-12 09:38: "voortaan weer automatisch in de bekende directory").
 - Commitberichten eindigen met de Co-Authored-By/Claude-Session regels.
 - Compile-controle zonder NuGet: `dotnet run --project Tools/CompileCheck` (dotnet-sdk-8.0 via apt) draait de
   regressietests op Kern/Hardware/importers met stubs.
