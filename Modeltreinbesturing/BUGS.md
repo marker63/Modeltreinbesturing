@@ -4549,3 +4549,20 @@ Simulatie module 2: gelijk aan #419.
   - langste meetrit 238 s (was 1000 s in de simulatie), op stap 5 maar één rit, daarna automatisch alle stappen tot en met 63;
   - kruipstap 14 te laag (loc komt niet vooruit): verhoogd naar 16 en de ijking loopt door tot 63 (was: ijking afgebroken met een foutmelding).
 - Nog niet getest op de baan.
+
+## #490 Ijken analoog: "de loc remde nauwelijks af", ijking stopte bij stap 33 (Marco 3-12 10:17, ijking loc 2296 van 09:41)
+- Marco: "Check de logfile van deze meetsessie, want er staan meldingen dat de trein nauwelijks afremt."
+- Oorzaak (logboek snelheidsijking_loc2296_2026-12-03_0941):
+  - De aanloop-zoektocht vond stap 14 (in 8 s een melder verlaten) en zette de kruipstap op 16. De meting omlaag liet daarna zien dat de loc al vanaf
+    stap 6 reed (19 km/u); stap 16 is 112 km/u op schaal.
+  - Bij analoog wordt naar de kruipstap afgeremd. Het afremmen ging dus van 165 naar 112 km/u. De controle "remt nauwelijks af" eiste dat de
+    afremsectie minstens 1,3x zo lang duurt als op volle snelheid; dat kan met zo'n doel niet. Bij stap 32 en 33 begon het afremmen daardoor steeds
+    een sectie eerder en bij stap 33 stopte de ijking ("Hogere stappen zijn niet gemeten"). Stap 34-63 zijn nooit gemeten.
+- Oplossing (Baanverkenner.Kern/Snelheidsijking.cs):
+  - Analoog, automatisch omlaag: rijdt de loc op een stap goed in beide richtingen (niet vastgelopen, niet te langzaam), dan worden kruipen en afremmen
+    voortaan naar die stap + 1 gedaan, als dat lager is. Bij loc 2296 wordt dat stap 7 in plaats van 16. Staat in het logboek en het verslag.
+  - De controle "remt nauwelijks af" houdt rekening met de doelsnelheid: doel minstens 2x zo langzaam = 1,3x (zoals altijd), doel bijna even snel =
+    geen eis meer (je kunt dan niet zien of de loc goed remt).
+- Test AnaloogKruipOmlaagTest (traject en instellingen van Marco, curve zoals gemeten): kruipstap 16 -> 7, afremmen naar stap 7, alle stappen tot en
+  met 63 gemeten. Met de oude code: afremmen naar stap 16 en de ijking stopte voortijdig (zoals bij Marco).
+- Nog niet getest op de baan.

@@ -558,11 +558,23 @@ public sealed class Snelheidsijking
                 // analoog: niet onder de aanloopstap beginnen (daar rijdt de loc niet)
                 if (_analoog && Resultaat.AanloopStap > begin) begin = Math.Min(_locStappen, Resultaat.AanloopStap);
                 bool gestopt = false;
+                int kruipVoorOmlaag = _kruip;
                 // omlaag: tot de loc op schaal MinKmh of langzamer rijdt, of niet meer rijdt
                 for (int stap = begin; stap >= 1; stap -= d)
                 {
                     if (await Meet(stap)) { gestopt = true; break; }
                     var r = Resultaat.Stappen[^1];
+                    // WAT (BUG #490, analoog): reed de loc op deze stap goed in beide richtingen, dan wordt de kruipstap (en dus ook de stap waarnaar
+                    // afgeremd wordt) deze stap + 1, als dat lager is dan nu. WAAROM (ijking loc 2296, 3-12 09:41): de aanloop-zoektocht vond stap 14
+                    // (kruipen op 16), maar de meting omlaag liet zien dat de loc al op stap 6 reed. Stap 16 is 112 km/u op schaal: het afremmen ging
+                    // van 165 naar 112 km/u ("remt nauwelijks af"), en bij stap 33 stopte de ijking daardoor ten onrechte.
+                    if (_analoog && r.Vooruit is not null && r.Achteruit is not null && stap + 1 < _kruip
+                        && !Resultaat.Ritten.Any(x => x.Stap == stap && (x.Vastgelopen || x.TeLangzaam)))
+                    {
+                        _log.Info($"Analoge loc reed op stap {stap} goed in beide richtingen: kruipen en afremmen voortaan naar stap {stap + 1} (was {_kruip}, BUG #490).");
+                        _kruip = stap + 1;
+                        _kruipCmPerS = null;   // wordt bij het volgende kruipen opnieuw gemeten
+                    }
                     // WAT (BUG #489, Marco 3-12 09:14): kwam de loc op deze stap niet vooruit (extreem lang over een sectie), dan niet nog lager meten maar
                     // meteen door met de hogere stappen. WAAROM: lager rijdt hij nog langzamer; dat kost veel tijd en levert niets op.
                     if (Resultaat.Ritten.Any(x => x.Stap == stap && x.Vastgelopen))
@@ -580,6 +592,8 @@ public sealed class Snelheidsijking
                     }
                     if (r.KmhOpSchaal(_ins.Schaal) <= _ins.MinKmh) { Resultaat.Opmerkingen.Add($"Stap {stap} = {r.KmhOpSchaal(_ins.Schaal):0} km/u op schaal (ondergrens {_ins.MinKmh:0} km/u): lager is niet gemeten."); break; }
                 }
+                if (_kruip < kruipVoorOmlaag)
+                    Resultaat.Opmerkingen.Add($"Analoge loc: kruipen en afremmen gingen na de meting omlaag naar stap {_kruip} (was {kruipVoorOmlaag}, de stap uit de aanloop-zoektocht).");
                 // omhoog: vanaf de beginstap tot de hoogste stap (de hoogste altijd meten)
                 if (!gestopt)
                 {
@@ -1093,7 +1107,13 @@ public sealed class Snelheidsijking
             // WAT: op volle snelheid zou de loc over de afremsectie(s) L/v doen. Met het remplan duurt het (ook met de vertraging van Dinamo) bijna 2x zo lang;
             // minder dan 1,3x zo lang = de decoder remt veel trager af dan gevraagd (grote remvertraging, CV4) en de loc rijdt de laatste sectie te snel in.
             double vol = rit.CmPerSeconde is double v && v > 0 ? AfstandTotEind(volg.IndexOf(rit.StopBijMelder)) / v : double.MaxValue;
-            rit.AfremmenTeKort = rit.SecondenAfremsectie < 1.3 * vol;
+            // WAT (BUG #490): de grens hangt af van hoeveel langzamer de stap is waarnaar afgeremd wordt. Is die stap zelf al bijna even snel (bijv. 112
+            // tegen 165 km/u), dan duurt de afremsectie ook bij perfect remmen maar weinig langer dan op volle snelheid; dan is 1,3x geen eerlijke eis.
+            // Doel minstens 2x zo langzaam: 1,3 (zoals altijd); doel even snel: 1,0 (nooit 'te traag'). Doelsnelheid onbekend: 1,3.
+            double? vDoel = ParkeerStap == _kruip && _kruipCmPerS is > 0 ? _kruipCmPerS
+                : Resultaat.Ritten.Where(x => x.Stap == ParkeerStap && x.CmPerSeconde is > 0).Select(x => x.CmPerSeconde!.Value).DefaultIfEmpty(0).Average() is double gem && gem > 0 ? gem : null;
+            double factor = rit.CmPerSeconde is double vr && vr > 0 && vDoel is double vd ? 1 + 0.3 * Math.Clamp(vr / vd - 1, 0, 1) : 1.3;
+            rit.AfremmenTeKort = rit.SecondenAfremsectie < factor * vol;
             if (rit.AfremmenTeKort) _log.Waarschuwing($"De loc remde in de afremsectie (melder {rit.StopBijMelder}) nauwelijks af voordat hij de laatste sectie inreed.");
         }
         await WachtTotStil(TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(30), token);

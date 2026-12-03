@@ -4795,6 +4795,22 @@ public static class Tests
             $"ijken #489: te lage kruipstap -> verhoogd en de ijking loopt door tot 63 ({waar})");
     }
 
+    // BUG #490 (ijking loc 2296, 3-12 09:41): de aanloop-zoektocht vond stap 14 (kruipen op 16 = 112 km/u), terwijl de loc al vanaf stap 6 reed.
+    // Afremmen ging daardoor naar 112 km/u ("remt nauwelijks af") en bij stap 33 stopte de ijking. Curve ongeveer zoals gemeten.
+    private static void AnaloogKruipOmlaagTest()
+    {
+        Func<int, double> curve = s => s < 5 ? 0 : s == 5 ? 0.8 : s <= 16 ? 6 + (s - 6) * 3.0 : 36 + (s - 16) * 0.9;
+        var (r, duur, langste, log) = StotterIjkRun(curve);
+        string waar = $"duur {duur.TotalMinutes:0} min | " + string.Join(" | ", r.Opmerkingen) + " :: " + string.Join(" ", r.Stappen.Select(x => $"{x.Stap}:{x.Gemiddeld:0.0}"));
+        var regels = log.Regels.ToList();
+        int laatste490 = regels.FindLastIndex(y => y.Tekst.Contains("BUG #490"));
+        var afrem = regels.Skip(laatste490 + 1).Where(x => x.Tekst.StartsWith("Afremmen over")).Select(x => x.Tekst).ToList();
+        Eis(r.Opmerkingen.Any(x => x.Contains("kruipen en afremmen gingen na de meting omlaag naar stap 7")), $"ijken #490: analoge kruipstap na de meting omlaag 7 (stap 6 reed goed) ({waar})");
+        Eis(afrem.Count > 0 && afrem.All(x => x.Contains("naar stap 7 ")), $"ijken #490: daarna afremmen naar stap 7 ({string.Join(" / ", afrem.Take(2))})");
+        Eis(!r.Opmerkingen.Any(x => x.Contains("Hogere stappen zijn niet gemeten")) && r.Stappen.Any(x => x.Stap == 63 && x.Gemiddeld is not null),
+            $"ijken #490: niet meer ten onrechte gestopt met 'remt te traag af', alle stappen tot 63 ({waar})");
+    }
+
     // BUG #463: ijking overnemen in de locinstellingen (stappentabel, geijkt aan, analoog/digitaal mee)
     /// <summary>
     /// BUG #471: treinlengte meten met een geijkte loc. (1) de regels per rit, (2) een rekensimulatie met de Dinamo-cyclus van 0,2 s (willekeurige fase),
@@ -5103,7 +5119,7 @@ public static class Tests
         if (Environment.GetEnvironmentVariable("MARCO2_ECHT") is { Length: > 0 } echtPad) { Marco2EchteControle(echtPad); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO2_HERVAT") == "1") { Marco2HervatBench(double.Parse(Environment.GetEnvironmentVariable("MARCO_MIN") ?? "40"), start: int.Parse(Environment.GetEnvironmentVariable("MARCO2_START") ?? "13"), realistisch: Environment.GetEnvironmentVariable("MARCO2_HERVAT_REALISTISCH") == "1"); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO_HERVAT") == "1") { foreach (var mn in (Environment.GetEnvironmentVariable("MARCO_MIN") ?? "40").Split(',')) MarcoHervatBench(double.Parse(mn)); return 0; }
-        if (Environment.GetEnvironmentVariable("ALLEEN_IJK") == "1") { SnelheidsijkingTest(); AnaloogIjkTest(); StotterIjkTest(); KruipVastTest(); IjkingOvernameTest(); RemplannerTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
+        if (Environment.GetEnvironmentVariable("ALLEEN_IJK") == "1") { SnelheidsijkingTest(); AnaloogIjkTest(); StotterIjkTest(); KruipVastTest(); AnaloogKruipOmlaagTest(); IjkingOvernameTest(); RemplannerTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("IMPORT449") is { Length: > 0 } i449) { var d = i449.Split(','); Import449(d[0], d[1]); return 0; }
         if (Environment.GetEnvironmentVariable("KB456") is { Length: > 0 } kb456)
         {
@@ -5327,6 +5343,7 @@ public static class Tests
         SnelheidsijkingTest();
         StotterIjkTest();
         KruipVastTest();
+        AnaloogKruipOmlaagTest();
         AnaloogIjkTest();
         IjkingOvernameTest();
         RemplannerTest();
