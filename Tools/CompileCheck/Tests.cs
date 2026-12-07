@@ -4963,6 +4963,58 @@ public static class Tests
     }
 
     // BUG #464: vroeg remmen met de geijkte stappen (Marco 30-11 15:29: in blok 10 en 12 tegen het stootjuk)
+
+    /// <summary>BUG #505: meetrit voor sectielengtes op Marco's blokkenschema (7-12): één rijrichting, nooit keren, stopt als alles gemeten is.</summary>
+    private static void Meetrit505Test()
+    {
+        var bb = new Modeltreinbesturing.BlokBeheerder();
+        var melders = new Dictionary<int, int[]> { [1] = new[] { 1, 9, 10 }, [2] = new[] { 4, 11, 12 }, [3] = new[] { 5, 13, 14 }, [4] = new[] { 8, 15, 16 }, [5] = new[] { 26, 25, 17 },
+            [6] = new[] { 20, 27, 28 }, [7] = new[] { 21, 29, 30 }, [8] = new[] { 24 }, [9] = new[] { 129 }, [10] = new[] { 139, 140, 132 }, [11] = new[] { 133 }, [12] = new[] { 136, 144, 143 } };
+        var blok = new Dictionary<int, Modeltreinbesturing.Model.Blok>();
+        foreach (var (nr, ms) in melders)
+        {
+            var b = new Modeltreinbesturing.Model.Blok { Nummer = nr };
+            foreach (var m in ms) b.Bezetmeldpunten.Add(new() { MeldernNummer = m });
+            blok[nr] = b;
+            bb.Blokken.Add(b);
+        }
+        // relaties met de vastgelegde rijrichting zoals in Marco's project 'eigen vorm 7-12 v3'
+        var rel = new (int, int, bool)[] { (1,2,false),(2,9,false),(3,2,false),(3,4,false),(4,5,false),(1,9,true),(2,1,true),(2,3,true),(3,8,true),(3,9,true),(4,3,true),(5,4,true),
+            (6,7,false),(7,8,false),(8,3,false),(8,7,true),(8,9,false),(5,6,false),(6,5,true),(7,6,true),(9,2,true),(9,1,false),(9,3,false),(9,8,true),(10,11,true),(11,10,false),(11,12,true),(12,11,false) };
+        foreach (var (v, n, r) in rel) bb.Relaties.Add(new Modeltreinbesturing.Model.BlokRelatie { Van = blok[v], Naar = blok[n], RijrichtingVooruit = r });
+        var rnd = new Random(505);
+        var echt = melders.Values.SelectMany(x => x).ToDictionary(m => m, m => 30.0 + rnd.Next(0, 250));
+        blok[4].Bezetmeldpunten[1].LengteCm = 77;   // door Marco ingevuld: blijft staan
+        var planner = new Modeltreinbesturing.MeetritPlanner505(bb, rijdtVooruit: true);
+        var bereikbaar = planner.Bereikbaar(blok[3]).Select(b => b.Nummer).OrderBy(x => x).ToList();
+        Eis(bereikbaar.SequenceEqual(Enumerable.Range(1, 9)), $"meetrit #505: bereikbaar vooruit vanaf blok 3 = {string.Join(",", bereikbaar)} (10-12 niet)");
+        Modeltreinbesturing.Model.Blok? vorig = null, huidig = blok[3];
+        Modeltreinbesturing.Model.Bezetmeldpunt? laatste = null;
+        int stappen = 0; bool fout = false; var pad = new List<int> { 3 };
+        while (!planner.AllesGemeten(blok[3]) && stappen < 300)
+        {
+            // de loc rijdt door het huidige blok: elke melder meldt, de vorige sectie is dan gemeten
+            foreach (var m in huidig.Bezetmeldpunten)
+            {
+                if (laatste != null) Modeltreinbesturing.SectielengteLeerder.Verwerk(laatste, echt[laatste.MeldernNummer] * (1 + (rnd.NextDouble() - 0.5) * 0.06));
+                laatste = m;
+            }
+            var volgend = planner.KiesVolgend(vorig, huidig);
+            if (volgend is null) { fout = true; break; }
+            var r = bb.Relaties.First(x => x.Van == huidig && x.Naar == volgend);
+            if (r.RijrichtingVooruit != true || volgend == vorig) fout = true;
+            planner.Bezocht(volgend);
+            vorig = huidig; huidig = volgend; pad.Add(huidig.Nummer); stappen++;
+        }
+        var afwijking = blok.Values.Where(b => b.Nummer <= 9).SelectMany(b => b.Bezetmeldpunten)
+            .Where(m => !(m.MeldernNummer == 15) && Math.Abs(m.LengteCm - echt[m.MeldernNummer]) > 0.05 * echt[m.MeldernNummer]).Select(m => m.MeldernNummer).ToList();
+        Eis(!fout && stappen < 300 && afwijking.Count == 0 && blok[4].Bezetmeldpunten[1].LengteCm == 77 && blok[10].Bezetmeldpunten.All(m => m.LengteCm == 0),
+            $"meetrit #505: alle secties van blok 1-9 gemeten in {stappen} blokken zonder keren, ingevulde lengte blijft staan (afwijkend: {string.Join(",", afwijking)}); pad {string.Join("-", pad.Take(40))}");
+        var achteruit = new Modeltreinbesturing.MeetritPlanner505(bb, rijdtVooruit: false);
+        Eis(achteruit.KiesVolgend(null, blok[3]) is { Nummer: 2 or 4 } && achteruit.KiesVolgend(blok[4], blok[3]) is { Nummer: 2 },
+            "meetrit #505: achteruit vanaf blok 3 alleen naar 2 of 4, en nooit terug naar waar hij vandaan kwam");
+    }
+
     private static void RemplannerTest()
     {
         var ijk = IjkResultaat.VanJson(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "testdata", "snelheidsijking_loc5408_30-11.json")))!;
@@ -5355,6 +5407,7 @@ public static class Tests
         AnaloogIjkTest();
         IjkingOvernameTest();
         RemplannerTest();
+        Meetrit505Test();
         RijregelaarTest();
         Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)");
         return _fouten == 0 ? 0 : 1;

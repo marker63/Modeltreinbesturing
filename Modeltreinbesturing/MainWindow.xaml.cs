@@ -232,6 +232,14 @@ public partial class MainWindow : Window
             if (blok is null) return;
             _beheerder.RegistreerMelderStatus(meldernummer, bezet);
 
+            // BUG #505: tijdens de meetrit voor sectielengtes gaan de melders rechtstreeks naar de meetrit (geen gewone rit, dus ook geen spookmelding).
+            if (_treinrouteWindow?.Meetrit505Actief == true)
+            {
+                _beheerder.ZetBezet(blok, blok.Bezetmeldpunten.Any(m => _beheerder.MelderIsBezet(m.MeldernNummer) == true));
+                _treinrouteWindow.Meetrit505Melder(meldernummer, bezet);
+                return;
+            }
+
             // Zie TreinrouteWindow.ProbeerVroegeAankomstBevestiging: een trein met een
             // fysieke lengte kan, tijdens de overgang naar het volgende blok, dat blok al
             // fysiek bereiken vóórdat de software het als kandidaat gekozen/gereserveerd
@@ -811,6 +819,7 @@ public partial class MainWindow : Window
             _baanoverzichtKijkWindow.AlleTreinenOpstellenGevraagd += AlleTreinenOpstellen;
             _baanoverzichtKijkWindow.AlleTreinenStoppenGevraagd += AlleTreinenStoppenOpBestemming;
             _baanoverzichtKijkWindow.AlleTreinenRustigStoppenGevraagd += () => { _treinrouteWindow?.AlleTreinenRustigStoppen(); };
+            _baanoverzichtKijkWindow.SectielengtesMetenGevraagd += SectielengtesMeten505;
             _baanoverzichtKijkWindow.LocVerwijderdGevraagd += LocVerwijderdGevraagd_Verwerken;
             // Deze drie werken rechtstreeks op TreinrouteWindow (indien het al bestaat -
             // een trein kan alleen "actief" zijn als er al ooit een rit gestart is, dus
@@ -889,8 +898,50 @@ public partial class MainWindow : Window
     /// vervolgblok kiezen, precies zoals "automatisch rijden" dat al doet, tot een
     /// noodstop/handmatige stop), en (2) elke trein die al reed maar op dit moment wacht
     /// (bijv. bij een station) mag zijn wachttijd overslaan.</summary>
+    /// <summary>
+    /// WAT (BUG #505): menu "Sectielengtes meten..." in het kijkscherm. Loopt er een meetrit, dan vragen of hij moet stoppen. Anders een klein venster:
+    /// welke (geijkte, geplaatste) loc, welke stap en welke rijrichting; daarna start de meetrit in het rijvenster (TreinrouteWindow.StartMeetrit505).
+    /// WAAROM (Marco 7-12 16:37): "de loc op 1 vaste snelheid in 1 richting laten doorrijden tot je alle secties van het (deel)traject hebt gemeten".
+    /// </summary>
+    private void SectielengtesMeten505()
+    {
+        Window eigenaar = _baanoverzichtKijkWindow ?? (Window)this;
+        if (_treinrouteWindow?.Meetrit505Actief == true)
+        {
+            if (MessageBox.Show(eigenaar, "Er loopt een meetrit. Stoppen?", "Sectielengtes meten", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+                _treinrouteWindow.StopMeetrit505("gestopt door de gebruiker");
+            return;
+        }
+        var kandidaten = _treinBeheerder.Treinen.Where(t => t.DecoderAdres > 0 && _beheerder.BlokVanLoc(t) != null).ToList();
+        if (kandidaten.Count == 0)
+        {
+            MessageBox.Show(eigenaar, "Er staat geen loc met een decoderadres op de baan. Zet eerst een (geijkte) loc in een blok.", "Sectielengtes meten", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var keuze = Meetrit505Dialoog.Vraag(eigenaar, kandidaten, t => _beheerder.BlokVanLoc(t)!);
+        if (keuze is null) return;
+        ZorgVoorOpenTreinrouteWindow();
+        var tw = _treinrouteWindow!;
+        tw.Meetrit505Klaar -= Meetrit505Klaar;
+        tw.Meetrit505Klaar += Meetrit505Klaar;
+        string? fout = tw.StartMeetrit505(keuze.Value.Loc, _beheerder.BlokVanLoc(keuze.Value.Loc)!, keuze.Value.Stap, keuze.Value.Vooruit);
+        if (fout != null) MessageBox.Show(eigenaar, fout, "Sectielengtes meten", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    /// <summary>BUG #505: de meetrit is klaar: samenvatting tonen (niet-blokkerend voor de melderverwerking: via BeginInvoke).</summary>
+    private void Meetrit505Klaar(string samenvatting) => Dispatcher.BeginInvoke(new Action(() =>
+    {
+        Redraw();
+        MessageBox.Show(_baanoverzichtKijkWindow ?? (Window)this, samenvatting, "Sectielengtes meten", MessageBoxButton.OK, MessageBoxImage.Information);
+    }));
+
     public void AlleTreinenGaanRijden()
     {
+        if (_treinrouteWindow?.Meetrit505Actief == true)   // BUG #505: tijdens de meetrit rijdt alleen de meetloc
+        {
+            MessageBox.Show(_baanoverzichtKijkWindow ?? (Window)this, "Er loopt een meetrit voor de sectielengtes. Stop die eerst (menu 'Sectielengtes meten...').", "Modeltreinbesturing", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
         _goWeigeringen481.Clear();
         int nieuweRitten = StartNieuweRittenVoorStilstaandeLocs();
         int hervat = _treinrouteWindow != null ? _treinrouteWindow.GaAlleTreinen() : 0;

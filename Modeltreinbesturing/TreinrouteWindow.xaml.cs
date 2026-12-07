@@ -4356,6 +4356,8 @@ public partial class TreinrouteWindow : Window
 
     public void VoerNoodstopUit(string? reden = null)
     {
+        StopMeetrit505($"noodstop{(reden != null ? $" ({reden})" : "")}");   // BUG #505: een lopende meetrit stopt ook
+
         // Het hardware-signaal altijd sturen, ook als de software geen enkele trein als
         // actief bijhoudt - er kan altijd iets fysieks rijden dat de software niet volgt
         // (handmatig gestart, een resterend commando, etc.). Dit is precies waarom een

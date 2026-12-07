@@ -4720,3 +4720,19 @@ Simulatie module 2: gelijk aan #419.
 - Oplossing: de eerste stap wacht nu hoogstens 90 s op de wissels (WisselsNogBezig). Met #503 duurt de initialisatie na een foutstatus niet meer zo lang.
 - De sectielengte-meetrit (Marco 16:37) wordt #505.
 - WPF-controle OK. Nog niet getest op de baan.
+
+## #505 Sectielengtes meten: één vaste snelheid, één richting, doorrijden tot alles gemeten is (Marco 7-12 16:37)
+- Nieuw in het kijkscherm: menu "Sectielengtes meten...". Kies een geplaatste, geijkte loc, een vaste stap (standaard de stap het dichtst bij 15 cm/s, de
+  snelheid uit de ijking staat erbij) en de rijrichting. Nog een keer op het menu = stoppen.
+- De meetrit (TreinrouteWindow.Meetrit505.cs) is geen gewone rit: de loc krijgt de vaste stap op alle blokken en kruiswissel-rijstroomadressen (er rijdt
+  maar één loc) en stopt niet per blok. Tijdens de meetrit stuurt MainWindow de melders rechtstreeks naar de meetrit (geen spookmeldingen); Go is dan uit.
+- Routekeuze (MeetritPlanner505.cs, apart testbaar): alleen relaties met dezelfde vastgelegde rijrichting (#49), nooit terug, geen Keer, niet doodlopend,
+  geen wissel die anders moet staan dan op de heenweg; voorkeur voor de weg (3 blokken vooruit) met de meeste ongemeten secties, daarna het minst bezochte
+  blok. Bij elk nieuw blok worden de wissels naar het volgende blok gezet; is dat een wisselblok (9, #502) of het kruiswisselblok (8, #456), dan meteen
+  ook het blok erna. De loc stopt nooit op zo'n blok.
+- Meten: melder A -> aangrenzende melder B (Aangrenzend469), pas 3 s na het optrekken: lengte A = snelheid x tijd -> SectielengteLeerder (na 3 metingen
+  die goed overeenkomen ingevuld; een zelf ingevulde lengte blijft staan). Elke meting staat in het log ("[Meetrit] Sectie melder ...").
+- Stopt vanzelf: alle secties van de bereikbare blokken gemeten, geen vrij vervolgblok zonder keren, 30 s geen melder, onverwachte melder, 30 minuten,
+  noodstop/kortsluiting. Daarna een samenvatting (ingevulde lengtes, nog niet gemeten melders).
+- Test Meetrit505Test (Marco's blokkenschema van 7-12): vooruit vanaf blok 3 bereikbaar 1-9 (10-12 niet); alle secties van 1-9 gemeten in 32 blokken zonder
+  keren; ingevulde lengte blijft staan; achteruit nooit terug. WPF-controle OK, CompileCheck OK. Nog niet getest op de baan.

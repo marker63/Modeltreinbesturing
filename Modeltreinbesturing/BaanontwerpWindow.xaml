@@ -64,6 +64,7 @@
             </MenuItem>
             <MenuItem Header="Incidenten en wijzigingen" Click="OnderhoudVanuitKijkscherm_Click"
                       ToolTip="Bekijk de onderhoudslog per object, of meld zelf een incident/wijziging - geen inloggen nodig."/>
+            <MenuItem Header="Sectielengtes _meten..." Click="SectielengtesMeten_Click" ToolTip="Een geijkte loc op één vaste snelheid in één richting laten doorrijden tot alle secties gemeten zijn (BUG #505). Nog een keer klikken = stoppen."/>
             <MenuItem Header="_Rijregelaar" Click="Rijregelaar_Click" ToolTip="Een loc met de hand laten rijden en de locfuncties schakelen (BUG #468)."/>
             <MenuItem Header="Dashboard" Click="DashboardVanuitKijkscherm_Click"/>
             <MenuItem Header="Exporteer als afbeelding" Click="Exporteren_Click"/>

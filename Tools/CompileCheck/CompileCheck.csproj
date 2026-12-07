@@ -24,6 +24,7 @@
     <Compile Include="../../Modeltreinbesturing/IjkingOvername.cs" />
     <Compile Include="../../Modeltreinbesturing/Remplanner.cs" />
     <Compile Include="../../Modeltreinbesturing/SectielengteLeerder.cs" />
+    <Compile Include="../../Modeltreinbesturing/MeetritPlanner505.cs" />
     <Compile Include="../../Modeltreinbesturing/BaanOntwerpBeheerder.cs" />
     <Compile Include="../../Modeltreinbesturing/TekeningKaartControle.cs" />
     <None Include="testdata/*.json" CopyToOutputDirectory="PreserveNewest" />

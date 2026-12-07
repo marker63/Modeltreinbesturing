@@ -103,6 +103,8 @@ public partial class BaanontwerpWindow : Window
     /// van AlleTreinenStoppenGevraagd hierboven (dat is inmiddels de acute noodstop) - dit
     /// is de nette variant.</summary>
     public Action? AlleTreinenRustigStoppenGevraagd;
+    /// <summary>BUG #505: menu 'Sectielengtes meten...' (de meetrit starten of stoppen, zie MainWindow.SectielengtesMeten505).</summary>
+    public Action? SectielengtesMetenGevraagd;
 
     /// <summary>Loc uit zijn blok halen (bijv. defect) - werkt op de in LocLijst
     /// GESELECTEERDE trein. Alleen de blok-koppeling verdwijnt, de trein zelf blijft
@@ -732,6 +734,7 @@ public partial class BaanontwerpWindow : Window
 
     private void AlleTreinenStoppen_Click(object sender, RoutedEventArgs e) => AlleTreinenStoppenGevraagd?.Invoke();
     private void AlleTreinenRustigStoppen_Click(object sender, RoutedEventArgs e) => AlleTreinenRustigStoppenGevraagd?.Invoke();
+    private void SectielengtesMeten_Click(object sender, RoutedEventArgs e) => SectielengtesMetenGevraagd?.Invoke();
 
     /// <summary>Simulatiesnelheid aanpassen - werkt direct door, ook terwijl er al treinen
     /// rijden (de nieuwe factor geldt vanaf de eerstvolgende timer die gestart wordt; een
