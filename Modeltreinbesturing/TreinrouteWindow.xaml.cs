@@ -2179,12 +2179,13 @@ public partial class TreinrouteWindow : Window
         var huidig = trein.HuidigBlok!;
 
         // WAT (BUG #499): de eerste stap van een rit wacht tot alle wissels klaar zijn met schakelen (bijvoorbeeld de initialisatie na het laden
-        // of verbinden), hoogstens 20 s. WAAROM (Marco 7-12 14:45): "eerst alle wissels initialiseren en dan pas de loc laten rijden, nu reed hij
+        // of verbinden), hoogstens 90 s (BUG #504: was 20 s; Marco 7-12 16:39 duurde de initialisatie van alle wissels 28 s en vertrok de loc
+        // na 20 s toch, tussen schakelende wissels door: spookmelding blok 2). WAAROM (Marco 7-12 14:45): "eerst alle wissels initialiseren en dan pas de loc laten rijden, nu reed hij
         // terwijl de wissels nog schakelden".
         if (!trein.EersteStapGedaan499)
         {
             trein.WachtOpWisselsSinds499 ??= DateTime.Now;
-            if (_hardwareBeheerder.WisselsNogBezig && (DateTime.Now - trein.WachtOpWisselsSinds499.Value).TotalSeconds < 20)
+            if (_hardwareBeheerder.WisselsNogBezig && (DateTime.Now - trein.WachtOpWisselsSinds499.Value).TotalSeconds < 90)
             {
                 if (!trein.WisselWachtGelogd499)
                 {

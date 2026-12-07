@@ -4713,3 +4713,10 @@ Simulatie module 2: gelijk aan #419.
     WAARSCHUWING in het log en een oranje banner in het kijkscherm ("De Dinamo voert de wisselcommando's niet uit ... controleer de voeding van de
     TMH's"). Zodra er weer een terugmelding komt verdwijnt de banner.
 - WPF-controle OK, CompileCheck OK. Nog niet getest op de baan.
+
+## #504 Loc vertrok toch tijdens de wissel-initialisatie (log 7-12 16:39)
+- Na het herstarten (16:39:00) duurde de initialisatie van alle wissels tot 16:39:30 (terugmeldingen). #499 wachtte hoogstens 20 s en liet de loc om 16:39:25
+  vertrekken terwijl de wissels nog schakelden; 16:39:31 spookmelding blok 2 en noodstop.
+- Oplossing: de eerste stap wacht nu hoogstens 90 s op de wissels (WisselsNogBezig). Met #503 duurt de initialisatie na een foutstatus niet meer zo lang.
+- De sectielengte-meetrit (Marco 16:37) wordt #505.
+- WPF-controle OK. Nog niet getest op de baan.
