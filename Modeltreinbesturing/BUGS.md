@@ -4566,3 +4566,15 @@ Simulatie module 2: gelijk aan #419.
 - Test AnaloogKruipOmlaagTest (traject en instellingen van Marco, curve zoals gemeten): kruipstap 16 -> 7, afremmen naar stap 7, alle stappen tot en
   met 63 gemeten. Met de oude code: afremmen naar stap 16 en de ijking stopte voortijdig (zoals bij Marco).
 - Nog niet getest op de baan.
+
+## #491 Projectbestand als baankaart geïmporteerd: blokkenschema leeg, "Er zijn geen geplaatste locs" (Marco 7-12 08:39/08:41)
+- Het gecorrigeerde projectbestand (Testbaan Miniworld gecorrigeerd 2-12.json) werd via "Baankaart importeren" -> Vervangen ingelezen in plaats van
+  via Bestand > Laden.
+- Het las als een lege baankaart (0 melders, bijgewerkt 01-01-0001). Vervangen haalde daardoor 12 blokken, 28 relaties, 10 wisselstraten en 37 routes
+  weg, en maakte niets nieuws. De loc stond daarna in geen enkel blok, dus Go meldde "geen geplaatste locs".
+- Opgelost:
+  - Is het gekozen bestand een projectbestand ("Symbolen"/"BlokPosities" bovenaan), dan wordt er niet geïmporteerd. Het programma biedt aan het als
+    project te openen.
+  - Een baankaart zonder melders wordt altijd geweigerd.
+- Herstel bij Marco: Bestand > Laden en het gecorrigeerde bestand kiezen. De backup van vóór de import staat in de map Backups.
+- WPF-controle OK. Nog niet getest op de baan.

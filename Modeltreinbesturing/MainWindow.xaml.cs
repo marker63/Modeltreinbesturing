@@ -1739,7 +1739,20 @@ public partial class MainWindow : Window
     /// <summary>BUG #56: laadt een door de Baanverkenner geleerde baankaart in dit project: blokken met
     /// melders, relaties en rijrichting per relatie. Bestaande gegevens worden nooit overschreven; na
     /// het tonen van het verslag kan alles ongedaan gemaakt worden (Nee = herstel).</summary>
-    private void BaankaartImporteren_Click(object sender, RoutedEventArgs e)
+    /// <summary>BUG #491: herkent een projectbestand van Modeltreinbesturing (heeft "Symbolen" of "BlokPosities" bovenaan), zodat het niet als baankaart
+    /// geïmporteerd wordt.</summary>
+    private static bool IsProjectbestand491(string pad)
+    {
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(pad));
+            return doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object &&
+                   (doc.RootElement.TryGetProperty("Symbolen", out _) || doc.RootElement.TryGetProperty("BlokPosities", out _));
+        }
+        catch { return false; }
+    }
+
+        private void BaankaartImporteren_Click(object sender, RoutedEventArgs e)
     {
         // De Baanverkenner zet via "Importeren in Modeltreinbesturing" een baankaart klaar: die eerst aanbieden.
         string? bestand = null;
@@ -1763,6 +1776,21 @@ public partial class MainWindow : Window
             bestand = kies.FileName;
         }
 
+        // WAT (BUG #491): is het gekozen bestand een PROJECT (tekening, blokken) in plaats van een baankaart, dan niet importeren maar aanbieden het
+        // als project te openen. Een baankaart zonder melders wordt geweigerd.
+        // WAAROM (Marco 7-12 08:39): het gecorrigeerde projectbestand werd via "Baankaart importeren" -> Vervangen ingelezen. Dat las als een lege
+        // baankaart (0 melders) en haalde alle 12 blokken, 28 relaties, 10 wisselstraten en 37 routes weg; daarna "geen geplaatste locs".
+        if (IsProjectbestand491(bestand))
+        {
+            if (MessageBox.Show(this, "Dit bestand is een projectbestand van Modeltreinbesturing (met tekening en blokken), geen baankaart van de Baanverkenner.\n\n" +
+                    "Importeren zou je blokkenschema leeg maken. Wil je het in plaats daarvan als project OPENEN (zoals Bestand > Laden)?",
+                    "Baankaart importeren", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+            {
+                try { LaadBestandEnVerversAlles(bestand); }
+                catch (Exception ex) { MessageBox.Show(this, $"Laden mislukt: {ex.Message}", "Modeltreinbesturing", MessageBoxButton.OK, MessageBoxImage.Error); }
+            }
+            return;
+        }
         Baanverkenner.Kern.Baankaart? kaart;
         try
         {
@@ -1776,6 +1804,11 @@ public partial class MainWindow : Window
         if (kaart is null)
         {
             MessageBox.Show(this, "Het bestand is leeg.", "Baankaart importeren", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (kaart.Melders.Count == 0)   // BUG #491: niets om te importeren; Vervangen zou alles weghalen
+        {
+            MessageBox.Show(this, "Dit bestand bevat geen enkele melder: het is geen (bruikbare) baankaart van de Baanverkenner. Er is niets geïmporteerd.", "Baankaart importeren", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
