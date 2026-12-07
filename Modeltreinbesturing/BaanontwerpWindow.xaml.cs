@@ -284,6 +284,12 @@ public partial class BaanontwerpWindow : Window
             KortsluitingBanner.Visibility = actief ? Visibility.Visible : Visibility.Collapsed);
         _hardwareBeheerder.KortsluitingStatusGewijzigd += kortsluitingHandler;
         Closed += (_, _) => _hardwareBeheerder.KortsluitingStatusGewijzigd -= kortsluitingHandler;
+        // BUG #503: oranje banner zolang de Dinamo wisselcommando's niet meer terugmeldt (Marco 7-12 16:33: "lampjes op de TMH's allemaal uit").
+        Action<bool> wisselUitvalHandler = uitval => Dispatcher.BeginInvoke(() =>
+            WisselUitvalBanner.Visibility = uitval ? Visibility.Visible : Visibility.Collapsed);
+        _hardwareBeheerder.WisselUitvalGewijzigd += wisselUitvalHandler;
+        Closed += (_, _) => _hardwareBeheerder.WisselUitvalGewijzigd -= wisselUitvalHandler;
+        if (_hardwareBeheerder.WisselUitval503) WisselUitvalBanner.Visibility = Visibility.Visible;
 
         // Zorg dat bestaande tabbladen (bijvoorbeeld uit een geladen baanbestand) niet
         // onbereikbaar worden - het hoogste al gebruikte tabbladnummer wordt het maximum.

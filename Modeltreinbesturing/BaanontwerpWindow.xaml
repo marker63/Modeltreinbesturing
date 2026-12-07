@@ -79,6 +79,11 @@
         <Border x:Name="KortsluitingBanner" DockPanel.Dock="Top" Background="#C0392B" Padding="10,6" Margin="6,0,6,6" Visibility="Collapsed">
             <TextBlock Text="⚠ Dinamo meldt een fout op het spoor (mogelijk kortsluiting) - dit is puur informatief, Dinamo blijft gewoon rijspanning geven en alle treinen rijden door." Foreground="White" FontWeight="Bold" TextWrapping="Wrap"/>
         </Border>
+        <!-- BUG #503: de Dinamo meldt verstuurde wisselcommando's al 15 s niet terug (wisseldecoders/TMH's zonder voeding, of de Dinamo voert niets uit).
+             Zie HardwareBeheerder.WisselUitvalGewijzigd. -->
+        <Border x:Name="WisselUitvalBanner" DockPanel.Dock="Top" Background="#D35400" Padding="10,6" Margin="6,0,6,6" Visibility="Collapsed">
+            <TextBlock Text="⚠ De Dinamo voert de wisselcommando's niet uit: al 15 seconden geen enkele terugmelding van een wissel. Controleer de voeding van de wisseldecoders (lampjes op de TMH's) en de Dinamo. Rijd niet verder voordat de wissels weer reageren." Foreground="White" FontWeight="Bold" TextWrapping="Wrap"/>
+        </Border>
         <StackPanel x:Name="TabbladenBalk" DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,6,6"/>
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,6,6">
             <TextBlock Text="Ga naar blok:" VerticalAlignment="Center" Margin="0,0,6,0"/>

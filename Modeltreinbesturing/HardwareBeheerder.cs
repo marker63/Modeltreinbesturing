@@ -102,29 +102,35 @@ public class HardwareBeheerder
     /// gedesynchroniseerde wissel de enige praktische manier om software en fysieke baan
     /// weer in lijn te krijgen zonder dat de gebruiker zelf iedere wissel met de hand moet
     /// natrekken.</summary>
-    public int HerinitialiseerAlleWissels(BaanOntwerpBeheerder baanBeheerder)
+    /// <param name="metTegenstand">BUG #503: true = eerst de tegenovergestelde stand en dan de gewenste (de wissel beweegt zeker, alleen bij laden/verbinden,
+    /// als er geen loc rijdt). false = alleen de gewenste stand: een wissel die al goed ligt beweegt dan niet. Na een Dinamo-foutstatus (midden in een rit)
+    /// altijd false: Marco 7-12 16:26-16:32 werden na elke foutstatus alle 7 wissels heen en weer gezet terwijl de loc reed (en ~100 datagrammen extra:
+    /// Dinamo's buffers vol, HOLD + F-bit, en dus weer een foutstatus).</param>
+    public int HerinitialiseerAlleWissels(BaanOntwerpBeheerder baanBeheerder, bool metTegenstand = true)
     {
+        void Stuur(int adres, bool gewenst)
+        {
+            if (metTegenstand) StuurWisselCommando(adres, !gewenst);
+            StuurWisselCommando(adres, gewenst);
+        }
         var alleWissels = baanBeheerder.Symbolen.OfType<Wissel>().ToList();
         foreach (var wissel in alleWissels)
         {
             bool gewenstAfbuigend = wissel.Stand == WisselStand.Afbuigend;
             bool voorHardware = wissel.OmgekeerdePolariteit ? !gewenstAfbuigend : gewenstAfbuigend;
-            StuurWisselCommando(wissel.Adres, !voorHardware);
-            StuurWisselCommando(wissel.Adres, voorHardware);
+            Stuur(wissel.Adres, voorHardware);
             if (wissel.GekoppeldeOverloopwissel != null)
             {
                 var overloop = wissel.GekoppeldeOverloopwissel;
                 bool overloopVoorHardware = overloop.OmgekeerdePolariteit ? !gewenstAfbuigend : gewenstAfbuigend;
-                StuurWisselCommando(overloop.Adres, !overloopVoorHardware);
-                StuurWisselCommando(overloop.Adres, overloopVoorHardware);
+                Stuur(overloop.Adres, overloopVoorHardware);
             }
         }
         var alleDriewegwissels = baanBeheerder.Symbolen.OfType<Driewegwissel>().ToList();
         foreach (var driewegwissel in alleDriewegwissels)
         {
             bool gewenstAfbuigend = driewegwissel.Stand != DriewegwisselStand.Rechtdoor;
-            StuurWisselCommando(driewegwissel.Adres, !gewenstAfbuigend);
-            StuurWisselCommando(driewegwissel.Adres, gewenstAfbuigend);
+            Stuur(driewegwissel.Adres, gewenstAfbuigend);
         }
         var alleKruiswissels = baanBeheerder.Symbolen.OfType<Kruiswissel>().Where(k => k.IsEngels).ToList();
         foreach (var kruiswissel in alleKruiswissels)
@@ -133,13 +139,11 @@ public class HardwareBeheerder
             bool afbuigend2 = kruiswissel.StandAdres2 == WisselStand.Afbuigend;
             if (kruiswissel.Adres > 0)
             {
-                StuurWisselCommando(kruiswissel.Adres, !afbuigend1);
-                StuurWisselCommando(kruiswissel.Adres, afbuigend1);
+                Stuur(kruiswissel.Adres, afbuigend1);
             }
             if (kruiswissel.Adres2 > 0)
             {
-                StuurWisselCommando(kruiswissel.Adres2, !afbuigend2);
-                StuurWisselCommando(kruiswissel.Adres2, afbuigend2);
+                Stuur(kruiswissel.Adres2, afbuigend2);
             }
         }
         return alleWissels.Count + alleDriewegwissels.Count + alleKruiswissels.Count;
@@ -151,6 +155,9 @@ public class HardwareBeheerder
         Huidige.KortsluitingStatusGewijzigd -= DoorgevenKortsluitingStatus;
         if (Huidige is IBlokAlarmBron oudeBron) oudeBron.BlokAlarmGewijzigd -= DoorgevenBlokAlarm;
         Huidige = nieuw;
+        _laatsteBevestigingen503 = -1;   // BUG #503: nieuwe hardware, nieuwe teller
+        _eersteOnbevestigd503 = null;
+        if (WisselUitval503) { WisselUitval503 = false; WisselUitvalGewijzigd?.Invoke(false); }
         Huidige.StatusBericht += DoorsturenNaarLog;
         Huidige.KortsluitingStatusGewijzigd += DoorgevenKortsluitingStatus;
         if (Huidige is IBlokAlarmBron nieuweBron) nieuweBron.BlokAlarmGewijzigd += DoorgevenBlokAlarm;
@@ -210,8 +217,64 @@ public class HardwareBeheerder
 
     public void StuurWisselCommando(int adres, bool afbuigend)
     {
-        InPrioriteitsWachtrijZetten(() => Huidige.ZetWissel(adres, afbuigend));
+        InPrioriteitsWachtrijZetten(() => { Huidige.ZetWissel(adres, afbuigend); OnthoudWisselVerstuurd503(); });
         WisselStandGewijzigd?.Invoke();
+    }
+
+    // ---------------- BUG #503: wisselcommando's worden niet meer uitgevoerd ----------------
+
+    /// <summary>WAT (BUG #503): true = er zijn wisselcommando's naar de Dinamo gestuurd, maar er komt al minstens <see cref="UitvalSeconden503"/> s
+    /// geen enkele terugmelding meer: de Dinamo (of de wisseldecoders/TMH's) voeren de wisselcommando's niet uit. Het kijkscherm toont dan een banner.
+    /// WAAROM (Marco 7-12 16:33): "het lijkt of de Dinamo niet meer reageert op wisselcommando's, de lampjes op de TMH's zijn allemaal uit. Kan je
+    /// zorgen dat dit gedetecteerd wordt en er een melding van komt in het scherm". Alleen voor hardware die terugmeldt (IWisselBevestiging = Dinamo).</summary>
+    public bool WisselUitval503 { get; private set; }
+    /// <summary>BUG #503: (true) wisselcommando's worden niet meer teruggemeld / (false) er komt weer een terugmelding. Komt op de UI-thread (DispatcherTimer).</summary>
+    public event Action<bool>? WisselUitvalGewijzigd;
+    private const double UitvalSeconden503 = 15;
+    private DateTime? _eersteOnbevestigd503;
+    private long _laatsteBevestigingen503 = -1;
+    private DispatcherTimer? _uitvalTimer503;
+
+    /// <summary>BUG #503: een wisselcommando is echt naar de hardware gegaan; vanaf het eerste onbevestigde commando loopt de klok.</summary>
+    private void OnthoudWisselVerstuurd503()
+    {
+        if (Huidige is not IWisselBevestiging wb) return;
+        if (_laatsteBevestigingen503 < 0) _laatsteBevestigingen503 = wb.AantalWisselBevestigingen;   // nulpunt vóór de eerste terugmelding
+        _eersteOnbevestigd503 ??= DateTime.Now;
+        if (_uitvalTimer503 is null)
+        {
+            _uitvalTimer503 = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            _uitvalTimer503.Tick += (_, _) => ControleerWisselUitval503();
+            _uitvalTimer503.Start();
+        }
+    }
+
+    /// <summary>BUG #503: elke seconde: is er sinds het eerste onbevestigde commando een terugmelding gekomen? Zo ja: alles in orde (en een eerdere
+    /// uitval opgeheven). Zo nee en al 15 s: uitval melden (log + banner). Wachtende commando's in de eigen wachtrij tellen niet als 'onbevestigd'
+    /// zolang ze niet verstuurd zijn, zodat een lange initialisatie geen valse melding geeft.</summary>
+    private void ControleerWisselUitval503()
+    {
+        if (Huidige is not IWisselBevestiging b) return;
+        long n = b.AantalWisselBevestigingen;
+        if (n != _laatsteBevestigingen503)
+        {
+            _laatsteBevestigingen503 = n;
+            _eersteOnbevestigd503 = null;   // er is teruggemeld: alles wat tot nu toe verstuurd is telt als uitgevoerd
+            if (WisselUitval503)
+            {
+                WisselUitval503 = false;
+                HardwareCommunicatieLog.Log("Info", "De Dinamo meldt wisselcommando's weer terug: wissels werken weer (BUG #503).");
+                WisselUitvalGewijzigd?.Invoke(false);
+            }
+            return;
+        }
+        if (WisselUitval503 || _eersteOnbevestigd503 is not DateTime sinds) return;
+        if ((DateTime.Now - sinds).TotalSeconds < UitvalSeconden503) return;
+        WisselUitval503 = true;
+        string reden = $"al {(DateTime.Now - sinds).TotalSeconds:0} s geen enkele terugmelding van een wisselcommando (BUG #503)";
+        HardwareCommunicatieLog.Log("Info", $"WAARSCHUWING: de Dinamo voert de wisselcommando's niet uit: {reden}. Controleer de voeding van de wisseldecoders (TMH's) en de Dinamo.");
+        b.LogWisselUitval(reden);
+        WisselUitvalGewijzigd?.Invoke(true);
     }
 
     public void StuurSeinCommando(int adres, bool onveiligRood) => InPrioriteitsWachtrijZetten(() => Huidige.ZetSein(adres, onveiligRood));

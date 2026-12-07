@@ -436,6 +436,7 @@ public class DinamoHardware : IHardwareInterface, IBlokAlarmBron, IVerbindingsBr
     /// (zie hieronder) - zodat de verbinding ook herstelt van een latere, ECHTE Dinamo-
     /// fout (bijv. kortsluiting), niet alleen van de opstartstatus.</summary>
     private void StuurResetFault() => VerstuurDatagram(new byte[] { 0x01, 0x00 }, urgent: true);
+    private long _laatsteResetFault503;   // BUG #503: tijdstip (Stopwatch) van de laatste automatische Reset Fault bij een ontvangen F-bit
 
     /// <summary>Magneetartikel-commando (§3.3): "(0010CMM) (mmmmmmm) [(tijd)]" - zet een
     /// puls op een wisselspoel. MMmmmmmmm (9 bits, 0..511) is het spoelnummer, C is de
@@ -1290,10 +1291,18 @@ public class DinamoHardware : IHardwareInterface, IBlokAlarmBron, IVerbindingsBr
                     // ZELF het F-bit zet via Noodstop() hieronder, niet wat Dinamo's EIGEN,
                     // door Dinamo gedetecteerde foutmelding betekent). Onze software stuurt
                     // hier ook geen enkel stop-commando naartoe - dit is puur informatief.
-                    StatusBericht?.Invoke("Dinamo meldt zelf een foutstatus (F-bit, bijv. kortsluiting op het spoor) - stuur automatisch een Reset Fault-commando. Dit is puur informatief: Dinamo blijft gewoon rijspanning geven, treinen rijden door.");
+                    StatusBericht?.Invoke("Dinamo meldt zelf een foutstatus (F-bit, bijv. kortsluiting op het spoor) - stuur automatisch een Reset Fault-commando. Dit is puur informatief: Dinamo blijft gewoon rijspanning geven, treinen rijden door."
+                        + (_dinamoHold ? " Tegelijk staat het HOLD-bit aan: de buffers van de Dinamo zijn vol (te veel commando's tegelijk); dan is het vaak geen echte kortsluiting (BUG #503)." : ""));
                     KortsluitingStatusGewijzigd?.Invoke(true);
                 }
-                StuurResetFault();
+                // BUG #503: hoogstens één Reset Fault per seconde. WAAROM: Marco 7-12 16:26 werden er bij elke ontvangen F-bit opnieuw een gestuurd
+                // (~30 in 6 s); samen met de wissels liepen Dinamo's buffers vol (HOLD-bit) en kwam de foutstatus steeds terug.
+                long nu503 = System.Diagnostics.Stopwatch.GetTimestamp();
+                if (System.Diagnostics.Stopwatch.GetElapsedTime(_laatsteResetFault503, nu503).TotalMilliseconds >= 1000)
+                {
+                    _laatsteResetFault503 = nu503;
+                    StuurResetFault();
+                }
             }
             else if (wasFout)
             {

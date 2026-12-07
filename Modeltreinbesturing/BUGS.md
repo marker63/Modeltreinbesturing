@@ -4698,3 +4698,18 @@ Simulatie module 2: gelijk aan #419.
   - Een wisselblok wordt alleen als volgend blok gekozen als er daarna een uitgang vrij is; anders wacht de loc in het blok ervoor.
   - #479-keren: rijdt de loc nog en remt er niets, dan wordt hij nu eerst gestopt (alle blokken op 0).
 - WPF-controle OK, CompileCheck OK (de ritlogica zit niet in de simulatie). Nog niet getest op de baan.
+
+## #503 Steeds "kortsluiting/foutstatus" zonder kortsluiting, wissels reageren niet meer (Marco 7-12 16:32/16:33)
+- Log 15:59, 16:25:55-16:32: de Dinamo meldde om de paar seconden zijn foutstatus (F-bit), vaak samen met het HOLD-bit (buffers vol).
+  Na elke "foutstatus opgeheven" stuurde het programma (#28) ALLE 7 wissels eerst de verkeerde en dan de goede stand (~100 datagrammen),
+  terwijl de loc reed, plus ~30 Reset Faults in 6 s. 5316 verstuurde datagrammen in 7,5 minuut (normaal ~900 in 5 min). Daarna antwoordde de Dinamo
+  nauwelijks nog; Marco: "de lampjes op de TMH's zijn allemaal uit".
+- Oplossing:
+  - Na een foutstatus worden de wissels alleen nog in hun gewenste stand gestuurd (geen heen-en-weer; een wissel die goed ligt beweegt niet) en
+    hoogstens eens per minuut (HerinitialiseerAlleWissels(metTegenstand: false)). Bij laden/verbinden blijft het heen-en-weer (dan rijdt er niets).
+  - Automatische Reset Fault hoogstens eens per seconde.
+  - De logregel van de foutstatus zegt erbij als tegelijk het HOLD-bit aan staat (buffers vol, vaak geen echte kortsluiting).
+  - Nieuw (Marco 16:33): bewaking van de wisselcommando's. Komt er na een verstuurd wisselcommando 15 s lang geen enkele terugmelding, dan komt er een
+    WAARSCHUWING in het log en een oranje banner in het kijkscherm ("De Dinamo voert de wisselcommando's niet uit ... controleer de voeding van de
+    TMH's"). Zodra er weer een terugmelding komt verdwijnt de banner.
+- WPF-controle OK, CompileCheck OK. Nog niet getest op de baan.

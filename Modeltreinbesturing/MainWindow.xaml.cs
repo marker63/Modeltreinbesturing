@@ -30,6 +30,7 @@ public partial class MainWindow : Window
     private readonly OnderhoudsBeheerder _onderhoudsBeheerder = new();
     private readonly SnelleKlokBeheerder _snelleKlokBeheerder = new();
     private readonly DispatcherTimer _autosaveTimer470 = new() { Interval = TimeSpan.FromSeconds(30) };
+    private DateTime _laatsteHerinit503 = DateTime.MinValue;   // BUG #503: wanneer de wissels na een foutstatus voor het laatst opnieuw gestuurd zijn
     private string? _autosaveHandtekening470;   // eerste tik bewaart altijd: dan staat de juiste stand er meteen
     private readonly DispatcherTimer _beursModusTimer = new() { Interval = TimeSpan.FromSeconds(15) };
     private Gebruiker? _ingelogdeGebruiker;
@@ -123,9 +124,18 @@ public partial class MainWindow : Window
             // BUG #45: BeginInvoke i.p.v. Invoke - de seriële thread mag nooit op de UI-thread wachten.
             Dispatcher.BeginInvoke(new Action(() =>
             {
-                int aantal = _hardwareBeheerder.HerinitialiseerAlleWissels(_baanBeheerder);
+                // BUG #503: alleen de gewenste stand (geen heen-en-weer: er kan een loc op een wissel staan) en hoogstens eens per minuut.
+                // WAAROM: Marco 7-12 16:26-16:32 kwam de foutstatus om de paar seconden terug; elke keer gingen alle wissels heen en weer
+                // (~100 datagrammen), Dinamo's buffers liepen vol en gaven zelf weer een foutstatus.
+                if ((DateTime.Now - _laatsteHerinit503).TotalSeconds < 60)
+                {
+                    HardwareCommunicatieLog.Log("Info", "Foutstatus opgeheven - wissels deze keer NIET opnieuw gestuurd (minder dan een minuut geleden al gedaan) (BUG #503).");
+                    return;
+                }
+                _laatsteHerinit503 = DateTime.Now;
+                int aantal = _hardwareBeheerder.HerinitialiseerAlleWissels(_baanBeheerder, metTegenstand: false);
                 if (aantal > 0)
-                    HardwareCommunicatieLog.Log("Info", $"Kortsluiting/foutstatus opgeheven - voor de zekerheid {aantal} wissel(s)/driewegwissel(s)/kruiswissel(s) opnieuw hun stand gestuurd (zie BUG #28).");
+                    HardwareCommunicatieLog.Log("Info", $"Kortsluiting/foutstatus opgeheven - voor de zekerheid {aantal} wissel(s)/driewegwissel(s)/kruiswissel(s) opnieuw hun stand gestuurd, alleen de gewenste stand (zie BUG #28/#503).");
             }));
         };
 
