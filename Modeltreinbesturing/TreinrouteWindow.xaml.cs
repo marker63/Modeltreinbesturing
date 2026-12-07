@@ -3316,10 +3316,12 @@ public partial class TreinrouteWindow : Window
         // alvast naar kruipsnelheid. Anders wordt pas bij de stopmelder geremd, en een loc die op 15 aankomt rolt een korte stopmelder (melder 28
         // in blok 6) voorbij tot in het volgende blok. Kruipen over de hele voorlaatste melder kost een paar seconden, maar is veilig.
         int plek496 = volgorde.IndexOf(melderNu);
+        bool onbekendeLengte500 = false;
         if (afstand is null && plek496 >= 0 && plek496 + 1 < volgorde.Count && volgorde[plek496 + 1] == stopMelder)
         {
-            Log($"[Route '{trein.Route.Omschrijving}'] Blok {blok.Nummer}: lengte van melder {melderNu} onbekend, maar melder {stopMelder} is de volgende (de stopmelder): alvast naar kruipsnelheid (BUG #496, nog niet getest op de baan).");
+            Log($"[Route '{trein.Route.Omschrijving}'] Blok {blok.Nummer}: lengte van melder {melderNu} onbekend, maar melder {stopMelder} is de volgende (de stopmelder): alvast afremmen naar ongeveer 10 cm/s (BUG #496/#500, nog niet getest op de baan).");
             afstand = 1;   // "meteen remmen" in de Remplanner (0 geeft geen plan)
+            onbekendeLengte500 = true;
         }
         if (afstand is null)
         {
@@ -3330,6 +3332,16 @@ public partial class TreinrouteWindow : Window
         double minInterval = 1.0 / (2.2 / Math.Max(1, actieveRamps));
         var plan = Remplanner.Bereken(loc.Stappentabel, loc.StappentabelSchaal, trein.HuidigeSnelheidStap, afstand.Value, minInterval);
         if (plan is null) return;   // al op kruipsnelheid
+        // BUG #500 (Marco 7-12 14:46, "check waar hij nu staat": loc stond stil op melder 27 in blok 6): bij een onbekende lengte niet naar de
+        // kruipstap (~3 cm/s; melder 25 van 189 cm duurde zo 39 s en op melder 27 bleef de loc staan, "melder 20 niet ontvangen binnen 38 s"), maar
+        // naar de laagste stap die nog ongeveer 10 cm/s rijdt. Vanaf daar is de loc bij de stopmelder binnen enkele centimeters stil.
+        if (onbekendeLengte500)
+        {
+            int stap10 = loc.Stappentabel.Where(x => x.KmPerUur > 0 && x.Stap > 0).OrderBy(x => x.Stap)
+                .Select(x => x.Stap).FirstOrDefault(st => Remplanner.CmPerSeconde(loc.Stappentabel, loc.StappentabelSchaal, st) >= 10.0);
+            if (stap10 > plan.KruipStap && stap10 < trein.HuidigeSnelheidStap) plan = plan with { KruipStap = stap10 };
+            else if (stap10 >= trein.HuidigeSnelheidStap) return;   // rijdt al langzaam genoeg
+        }
         StopVroegRemmen464(trein);
         void Rem()
         {

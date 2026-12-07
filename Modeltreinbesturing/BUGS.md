@@ -4666,3 +4666,10 @@ Simulatie module 2: gelijk aan #419.
   - het laatste wisselcommando of de laatste wisselterugmelding minder dan 1 s oud is.
 - Alleen voor automatisch rijden.
 - WPF-controle OK. Nog niet getest op de baan.
+
+## #500 Na #496 bleef de loc kruipend stilstaan op de voorlaatste melder (Marco 7-12 14:46, loc stil op melder 27 in blok 6)
+- #496 remde bij een onbekende sectielengte op de voorlaatste melder af tot de kruipstap (stap 5, ongeveer 3 cm/s). Melder 25 (189 cm) duurde zo
+  39 s. Op melder 27 bleef de loc staan, en na 38 s werd de rit gepauzeerd ("melder 20 niet ontvangen").
+- Opgelost: bij een onbekende lengte niet naar de kruipstap, maar naar de laagste geijkte stap die nog ongeveer 10 cm/s rijdt. Rijdt de loc al zo
+  langzaam, dan wordt er niet geremd. Bij de stopmelder is hij vanaf die snelheid binnen een paar centimeter stil.
+- WPF-controle OK. Nog niet getest op de baan.
