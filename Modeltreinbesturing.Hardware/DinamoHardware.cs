@@ -95,6 +95,19 @@ public class DinamoHardware : IHardwareInterface, IBlokAlarmBron, IVerbindingsBr
     // vóór de gewone snelheids-/functiecommando's - zo hoeft een wisselcommando nooit meer
     // achter een snelheidsrefresh-backlog te wachten.
     private readonly Queue<byte[]> _teVersturenPrioriteit = new();
+    /// <summary>BUG #499: aantal wissel-/seindatagrammen dat nog verstuurd moet worden (0 = alle wissels zijn de deur uit).</summary>
+    /// <summary>WAT (BUG #499): true zolang wissels nog aan het schakelen zijn: er wachten nog wisseldatagrammen, of het laatste wisselcommando of
+    /// de laatste terugmelding van een wissel is minder dan 1 s oud (de Dinamo voert elk datagram als aparte puls uit, #352).</summary>
+    public bool WisselsNogBezig
+    {
+        get
+        {
+            lock (_vergrendeling) if (_teVersturenPrioriteit.Count > 0) return true;
+            lock (_recenteWisselCommandos) if (_recenteWisselCommandos.Count > 0 && SecondenSinds(_recenteWisselCommandos[^1].Ticks) < 1.0) return true;
+            lock (_laatsteTerugmeldingen) if (_laatsteTerugmeldingen.Count > 0 && SecondenSinds(_laatsteTerugmeldingen.Values.Max(v => v.Ticks)) < 1.0) return true;
+            return false;
+        }
+    }
     private readonly object _vergrendeling = new();
 
     // BUG #81: tijdstip (Stopwatch-ticks) van het laatste ontvangen bericht, keepalives meegeteld

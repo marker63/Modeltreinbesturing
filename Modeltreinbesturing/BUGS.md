@@ -4656,3 +4656,13 @@ Simulatie module 2: gelijk aan #419.
   - De tekeningcontrole meldt botsende seinadressen.
   - In Marco's tekening (eigen vorm, versie 3) hebben alle seinen adres 0.
 - WPF-controle OK. Nog niet getest op de baan.
+
+## #499 Loc vertrok terwijl de wissels nog schakelden (Marco 7-12 14:45, "eerst alle wissels initialiseren en dan pas de loc laten rijden")
+- Na het laden of verbinden worden alle wissels geïnitialiseerd: per wissel eerst de andere stand en dan de goede, en de Dinamo voert elk datagram
+  als aparte puls uit (#352). De rit startte meteen, dus de loc reed al terwijl de wissels nog schakelden.
+- Opgelost: AutomatischeStapProberen laat de eerste stap van een automatische rit wachten zolang HardwareBeheerder.WisselsNogBezig waar is, met een
+  maximum van 20 s; dat staat één keer in het log. WisselsNogBezig is waar als:
+  - er nog wisselcommando's in de wachtrij van het programma of van de Dinamo staan, of
+  - het laatste wisselcommando of de laatste wisselterugmelding minder dan 1 s oud is.
+- Alleen voor automatisch rijden.
+- WPF-controle OK. Nog niet getest op de baan.

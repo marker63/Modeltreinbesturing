@@ -42,6 +42,9 @@ public partial class TreinrouteWindow : Window
         /// <summary>BUG #493: buurblok waar de loc bij de start nog half in staat (melder bezet, geen andere loc); krijgt dezelfde rijstroom
         /// zolang de loc nog in het startblok is en die melder bezet is. Null = geen.</summary>
         public Blok? StartBuurBlok493;
+        public bool EersteStapGedaan499;
+        public bool WisselWachtGelogd499;
+        public DateTime? WachtOpWisselsSinds499;
         public Blok? StartBlok493;
         public bool IsOpstelrit;
         public DispatcherTimer? Timer;
@@ -2120,6 +2123,27 @@ public partial class TreinrouteWindow : Window
     {
         trein.Timer?.Stop();
         var huidig = trein.HuidigBlok!;
+
+        // WAT (BUG #499): de eerste stap van een rit wacht tot alle wissels klaar zijn met schakelen (bijvoorbeeld de initialisatie na het laden
+        // of verbinden), hoogstens 20 s. WAAROM (Marco 7-12 14:45): "eerst alle wissels initialiseren en dan pas de loc laten rijden, nu reed hij
+        // terwijl de wissels nog schakelden".
+        if (!trein.EersteStapGedaan499)
+        {
+            trein.WachtOpWisselsSinds499 ??= DateTime.Now;
+            if (_hardwareBeheerder.WisselsNogBezig && (DateTime.Now - trein.WachtOpWisselsSinds499.Value).TotalSeconds < 20)
+            {
+                if (!trein.WisselWachtGelogd499)
+                {
+                    trein.WisselWachtGelogd499 = true;
+                    Log($"[Route '{trein.Route.Omschrijving}'] Eerst wachten tot alle wissels klaar zijn met schakelen, daarna pas vertrekken (BUG #499, nog niet getest op de baan).");
+                }
+                trein.Timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(0.5) };
+                trein.Timer.Tick += (_, _) => { if (_actieveTreinen.Contains(trein)) AutomatischeStapProberen(trein); };
+                trein.Timer.Start();
+                return;
+            }
+            trein.EersteStapGedaan499 = true;
+        }
 
         var kandidaten = _blokBeheerder.VolgendeBlokken(huidig)
             .Where(b => _routeBeheerder.IsOvergangToegestaan(trein.VorigBlok, huidig, b, trein.EffectiefTreintype))

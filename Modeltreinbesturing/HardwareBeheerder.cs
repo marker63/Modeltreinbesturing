@@ -201,6 +201,10 @@ public class HardwareBeheerder
     // (WisselRustpauzeMilliseconden) blijft gelden, alleen de VOLGORDE waarin de twee
     // soorten verkeer aan de beurt komen is nu niet meer puur FIFO.
     private readonly Queue<Action> _prioriteitsWachtrij = new();
+    /// <summary>WAT (BUG #499): true zolang er nog wisselcommando's wachten (in deze wachtrij of in die van de Dinamo).
+    /// WAAROM (Marco 7-12 14:45): na het laden of verbinden worden alle wissels geïnitialiseerd (~7 wissels x 2 standen x 0,2 s); de loc mag pas
+    /// rijden als dat klaar is, anders rijdt hij over wissels die nog schakelen.</summary>
+    public bool WisselsNogBezig => _prioriteitsWachtrij.Count > 0 || (Huidige is Modeltreinbesturing.Hardware.DinamoHardware d && d.WisselsNogBezig);
     private readonly Queue<Action> _commandoWachtrij = new();
     private readonly DispatcherTimer _wachtrijTimer = new();
 
