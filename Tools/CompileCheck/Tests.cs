@@ -4266,6 +4266,14 @@ public static class Tests
         var fout = verwacht.Where(kv => Pad(o, bb, kv.Key.Item1, kv.Key.Item2) != kv.Value).Select(kv => $"{kv.Key.Item1}->{kv.Key.Item2}: {Pad(o, bb, kv.Key.Item1, kv.Key.Item2)}").ToList();
         Eis(fout.Count == 0, "tekening #485: gecorrigeerde tekening, elke rit over de juiste wissels (" + string.Join("; ", fout) + ")");
         Eis(o.Symbolen.OfType<Wissel>().First(w => w.Adres == 2).LigtInBlokNummer == 4, "tekening #483: wissel 2 ligt in blok 4 (Marco 2-12)");
+        // Marco 7-12: zijn eigen vorm behouden, alleen wissels/aansluitingen gecorrigeerd + wisselstraten
+        var (bbM, oM, wsM) = LaadTekening485(Td("tekening_marco_vorm_2026-12-07.json"));
+        var mM = TekeningKaartControle.Controleer(bbM, oM, kaart, wsM);
+        var verwachtM = new Dictionary<(int, int), string> { [(3, 4)] = "2r", [(2, 3)] = "1a 2a", [(1, 2)] = "1r", [(4, 5)] = "14r", [(3, 9)] = "5a 6a", [(1, 9)] = "6r", [(2, 9)] = "9r", [(9, 8)] = "9a" };
+        var foutM = verwachtM.Where(kv => Pad(oM, bbM, kv.Key.Item1, kv.Key.Item2) != kv.Value).Select(kv => $"{kv.Key.Item1}->{kv.Key.Item2}: {Pad(oM, bbM, kv.Key.Item1, kv.Key.Item2)}").ToList();
+        Eis(!mM.Any(x => x.Ernst == "Waarschuwing") && foutM.Count == 0 && wsM.Count >= 20,
+            "tekening (Marco's vorm, 7-12): geen waarschuwingen, ritten over de juiste wissels, wisselstraten aanwezig (" + string.Join("; ", foutM.Concat(mM.Select(x => x.Omschrijving))) + ")");
+
         // #488: import met de tekening vult de wissels aan die de verkenning niet noemt
         var imp = new WisselstraatImporter().Importeer(kaart, bb, o.Symbolen.OfType<Wissel>().ToList(), o.Symbolen.OfType<Kruiswissel>().ToList(), new List<Wisselstraat>(), o);
         string W(int van, int naar) => string.Join(" ", imp.Nieuw.First(w => w.Van.Nummer == van && w.Naar.Nummer == naar && w.ViaBlok is null).Wissels.OrderBy(x => x.Wissel.Adres).Select(x => $"{x.Wissel.Adres}{(x.GewensteStand == WisselStand.Afbuigend ? "a" : "r")}"));

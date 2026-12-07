@@ -2803,7 +2803,10 @@ public partial class TreinrouteWindow : Window
             trein.GeobserveerdeMeldersTijdensWachten.Clear();
             trein.WachtOpStopmelderVoorKerenWachttijd = wachttijdNaAankomst;
             // BUG #464: moet de trein hier stoppen (kopspoor/keren/station), dan al vooraf afremmen zodat hij bij de stopmelder op kruipsnelheid is
-            trein.VroegRemDoel464 = moetKerenBijAankomst || volgendBlok.Type == BlokType.Station;
+            // BUG #492 (Marco 7-12 08:53, blok 6): ook bij een gewone stop. In automatisch rijden stopt de trein bij ELKE stopmelder (daarna pas wordt
+            // het volgende blok gekozen, en dat kan keren zijn). Werd er pas bij de stopmelder geremd, dan rolde de loc in blok 6 van melder 28 door
+            // tot melder 26 van blok 5: spookmelding en noodstop. Nu wordt vooraf geremd zodra de trein bij deze stopmelder stil moet staan.
+            trein.VroegRemDoel464 = moetKerenBijAankomst || volgendBlok.Type == BlokType.Station || trein.Route.Automatisch || wachttijdNaAankomst > 0;
             trein.VroegGeremd464 = false;
             if (trein.VroegRemDoel464 && aankomstMelderVoorVergelijking != null)
                 PlanVroegRemmen464(trein, aankomstMelderVoorVergelijking.MeldernNummer);

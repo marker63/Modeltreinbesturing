@@ -4578,3 +4578,25 @@ Simulatie module 2: gelijk aan #419.
   - Een baankaart zonder melders wordt altijd geweigerd.
 - Herstel bij Marco: Bestand > Laden en het gecorrigeerde bestand kiezen. De backup van vóór de import staat in de map Backups.
 - WPF-controle OK. Nog niet getest op de baan.
+
+## #492 Loc rolt bij een gewone stop door naar het volgende blok (spookmelding blok 5, Marco 7-12 08:53:59)
+- In automatisch rijden stopt de trein bij elke stopmelder; daarna kiest het programma pas het volgende blok, en dat kan keren zijn.
+- Vroeg remmen (#464) gebeurde alleen als bij de aankomst al bekend was dat hij moest keren, of bij een station. In blok 6 werd daarom pas bij
+  melder 28 geremd (15 -> 11 -> 7 -> 3): de loc rolde door tot melder 26 van blok 5.
+- Opgelost: vroeg remmen ook bij elke stop in automatisch rijden en bij elke stop met wachttijd. Dat werkt alleen met een geijkte loc en bekende
+  sectielengtes; anders blijft het oude gedrag en staat dat in het log.
+- WPF-controle OK. Nog niet getest op de baan.
+
+## Tekening met Marco's eigen vorm (Marco 7-12 09:11 "ga van mijn baantekening uit, corrigeer de wisselstanden maar behoud de vorm")
+- Basis: de backup van 7-12 08:39, van vóór de import. Alle blokken, de kruiswissel en de lijnen staan op Marco's plek.
+- Wissels:
+  - "15" is wissel 5;
+  - "5" is wissel 9 (omgekeerd);
+  - "2" tussen blok 4 en 5 is wissel 14 (afbuigend via een lijn langs blok 5/6 naar de kruiswissel);
+  - de bovenste "14" is weg (blok 7 -> 6 zonder wissel);
+  - nieuw: wissel 2 op de schuine lijn tussen blok 3 en 4 (ligt in blok 4), afbuigend recht omhoog naar wissel 1;
+  - wissel 6 met dezelfde poten, rechtdoor naar blok 1, omgekeerd;
+  - overloopsets 1+2 en 5+6 gekoppeld.
+- Wisselstraten uit de kaart, aangevuld (#488). De bedrading van de kruiswissel in de tekening is van Marco en blijft zo; de kruiswisselstanden
+  komen uit de wisselstraten.
+- Test in Tekening485Test (testdata/tekening_marco_vorm_2026-12-07.json).
