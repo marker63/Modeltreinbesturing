@@ -2401,7 +2401,7 @@
         },
         "OmgekeerdePolariteit": false,
         "OmgekeerdeWeergave": false,
-        "LigtInBlokNummer": 2,
+        "LigtInBlokNummer": 0,
         "X": 576,
         "Y": 448,
         "Tabblad": 1
@@ -2651,7 +2651,7 @@
               "GekoppeldeOverloopwissel": null,
               "OmgekeerdePolariteit": true,
               "OmgekeerdeWeergave": false,
-              "LigtInBlokNummer": 0,
+              "LigtInBlokNummer": 9,
               "X": 480,
               "Y": 400,
               "Tabblad": 1
@@ -2722,7 +2722,7 @@
         },
         "OmgekeerdePolariteit": true,
         "OmgekeerdeWeergave": false,
-        "LigtInBlokNummer": 0,
+        "LigtInBlokNummer": 9,
         "X": 480,
         "Y": 464,
         "Tabblad": 1

@@ -4607,3 +4607,25 @@ Simulatie module 2: gelijk aan #419.
 - Opgelost: bij de start kijkt ZoekStartBuurBlok493 of er precies één buurblok (via een relatie) is met een bezette melder, zonder loc en niet
   gereserveerd. Dat blok krijgt dan dezelfde snelheidsopdrachten, zolang de loc nog in het startblok is en die melder bezet is. Dit staat in het log.
 - WPF-controle OK. Nog niet getest op de baan.
+
+## #494 Gekoppelde overloopwissel kreeg geen commando (Marco 7-12 13:56:57, "wissel 2 op afbuigend maar wissel 1 niet, kortsluiting")
+- Rit 3 -> 4 met de wisselstraat "1 rechtdoor, 2 rechtdoor". Wissel 1 kreeg een commando. Daarna zette het programma de stand van partner 2 alleen in
+  de software op rechtdoor. Bij de beurt van wissel 2 leek die al goed te staan, dus er ging niets naar de Dinamo. Op de baan bleef wissel 2
+  afbuigend: de loc reed van melder 5 naar 12 (blok 2), met een spookmelding en een kortsluiting.
+- De partner is een aparte motor met een eigen adres; hij beweegt niet vanzelf mee. Opgelost met ZetOverlooppartner494: de partner krijgt een
+  eigen commando (met zijn eigen polariteit) als hij nog niet goed staat. Geldt in alle drie de plekken waar wissels voor een rit gezet worden
+  (wisselstraat, pad uit de tekening, vaste route).
+- WPF-controle OK. Nog niet getest op de baan.
+
+## #495 Wissel omgezet terwijl de loc er nog op stond, bij keren (Marco 7-12 13:56:03, kortsluiting blok 9)
+- De loc kwam van blok 2 over wissel 9 (rechtdoor) blok 9 in; melder 129 bestaat uit wissel 6 en 9. Het programma koos daarna 9 -> 8, de andere kant
+  op, en zette wissel 9 meteen om naar afbuigend. Melder 4 van blok 2 was nog bezet, dus de loc stond nog op de wissel: kortsluiting.
+- Opgelost met WisselNogOnderLoc495 in AutomatischeStapProberen. Een volgend blok wordt nu niet gekozen als daarvoor een wissel om moet die de loc
+  net bereden heeft, terwijl:
+  - de staart nog in het vorige blok staat (een melder daar is nog bezet), of
+  - de wissel in het huidige blok ligt ("ligt in blok").
+- In Marco's tekening (eigen vorm, versie 2):
+  - wissel 6 en 9: "ligt in blok 9";
+  - wissel 1: niet meer "ligt in blok 2" (de loc stopt in blok 2 nooit op wissel 1; anders zou 1 -> 2 -> 3 nooit meer kunnen);
+  - wissel 2 blijft "ligt in blok 4".
+- WPF-controle OK. Nog niet getest op de baan.

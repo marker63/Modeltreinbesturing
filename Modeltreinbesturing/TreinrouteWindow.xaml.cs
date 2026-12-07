@@ -1095,6 +1095,66 @@ public partial class TreinrouteWindow : Window
     /// gebruikt voor vaste routes), dan wordt die nu ALTIJD verkozen boven de automatische
     /// zoekfunctie - dat geeft volledige, expliciete controle. Geen Wisselstraat
     /// gedefinieerd? Dan verandert er niets: gewoon de bestaande zoekfunctie.</summary>
+    /// <summary>De wissels (met overloop-partner) en hun stand op de weg van blok a naar blok b: uit de wisselstraat als die er is, anders uit de tekening.</summary>
+    private List<(Wissel Wissel, WisselStand Stand)> WisselsOpWeg495(Blok a, Blok b)
+    {
+        var res = new List<(Wissel, WisselStand)>();
+        var straat = _wisselstraatBeheerder.KiesWisselstraat(a, b, null);
+        if (straat != null) res.AddRange(straat.Wissels.Select(w => (ActueleWissel(w.Wissel), w.GewensteStand)));
+        else if (_baanBeheerder.VindPadMetWisselstanden(a, b) is { } pad) res.AddRange(pad.Wisselstanden.Select(w => (w.Wissel, w.BenodigdeStand)));
+        foreach (var (w, st) in res.ToList())
+            if (w.GekoppeldeOverloopwissel is Wissel p && !res.Any(x => x.Item1 == p)) res.Add((p, st));
+        return res;
+    }
+
+    private readonly Dictionary<string, DateTime> _gelogd495 = new();
+
+    /// <summary>WAT (BUG #495): true als de rit huidig -> naar een wissel anders moet zetten die de loc net bereden heeft (op de weg vorig -> huidig)
+    /// terwijl de loc er nog op kan staan: de staart staat nog in het vorige blok (een melder daar is nog bezet), of de wissel ligt in het huidige
+    /// blok ("ligt in blok", #483). Dat blok wordt dan nu niet als volgend blok gekozen.
+    /// WAAROM (Marco 7-12 13:56:03, kortsluiting blok 9): de loc kwam van blok 2 over wissel 9 (rechtdoor) blok 9 (melder 129 = wissel 6 en 9) in.
+    /// Het programma koos daarna 9 -> 8, de andere kant op, en zette wissel 9 meteen om naar afbuigend. Melder 4 van blok 2 was nog bezet, en de loc
+    /// stond nog op wissel 9: kortsluiting.</summary>
+    private bool WisselNogOnderLoc495(RijdendeTrein trein, Blok huidig, Blok naar)
+    {
+        if (trein.VorigBlok is not Blok vorig || vorig == huidig) return false;
+        bool staartInVorig = vorig.Bezetmeldpunten.Any(m => m.MeldernNummer > 0 && _blokBeheerder.MelderIsBezet(m.MeldernNummer) == true);
+        var bereden = WisselsOpWeg495(vorig, huidig);
+        foreach (var (w, st) in WisselsOpWeg495(huidig, naar))
+        {
+            var eerder = bereden.FirstOrDefault(x => x.Wissel == w);
+            if (eerder.Wissel is null || eerder.Stand == st || w.Stand == st) continue;
+            if (!staartInVorig && w.LigtInBlokNummer != huidig.Nummer) continue;
+            string sleutel = $"{w.Adres}>{huidig.Nummer}>{naar.Nummer}";
+            if (!_gelogd495.TryGetValue(sleutel, out var t) || (DateTime.Now - t).TotalSeconds > 30)
+            {
+                _gelogd495[sleutel] = DateTime.Now;
+                Log($"[Route '{trein.Route.Omschrijving}'] Blok {huidig.Nummer} -> {naar.Nummer} nu niet gekozen: wissel {w.Adres} zou om moeten, maar de loc is er net overheen gereden en kan er nog op staan " +
+                    (staartInVorig ? $"(melder van blok {vorig.Nummer} nog bezet)." : $"(de wissel ligt in blok {huidig.Nummer}).") + " (BUG #495, nog niet getest op de baan)");
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>WAT (BUG #494): zet de gekoppelde overloopwissel (partner) in dezelfde stand op de baan, en stuurt daarvoor ook echt een
+    /// commando naar de Dinamo als hij nog niet goed stond. Geeft 1 terug als er een commando verstuurd is, anders 0.
+    /// WAAROM (Marco 7-12 13:56, "wissel 2 op afbuigend maar wissel 1 niet, kortsluiting"): bij een wisselstraat met wissel 1 en 2 kreeg wissel 1
+    /// een commando, en daarna werd de stand van partner 2 alleen in de software op "rechtdoor" gezet. Bij de beurt van wissel 2 dacht het programma
+    /// dat hij al goed stond en stuurde niets. Op de baan bleef wissel 2 afbuigend, en de loc reed van blok 3 naar blok 2 in plaats van naar blok 4.
+    /// De partner is een aparte motor met een eigen adres (eigen terugmelding); hij beweegt dus niet vanzelf mee.</summary>
+    private int ZetOverlooppartner494(Wissel wissel, WisselStand stand, bool forceer)
+    {
+        if (wissel.GekoppeldeOverloopwissel is not Wissel partner || partner.IsDefect) return 0;
+        bool moet = forceer || partner.Stand != stand;
+        partner.Stand = stand;
+        if (!moet) return 0;
+        OnthoudGeschakeld(partner);   // BUG #400
+        bool afb = stand == WisselStand.Afbuigend;
+        _hardwareBeheerder.StuurWisselCommando(partner.Adres, partner.OmgekeerdePolariteit ? !afb : afb);
+        return 1;
+    }
+
     /// <summary>WAT (BUG #493): kijkt bij de start of de loc nog half in een aangrenzend blok staat: een buurblok (via een relatie) met een bezette
     /// melder, waar geen andere loc staat en dat niet gereserveerd is. Is er precies één, dan krijgt dat blok bij de start dezelfde rijstroom.
     /// WAAROM (Marco 7-12 08:54): na een doorrol-spookmelding stond de loc op de grens van blok 6 (melder 28) en blok 5 (melder 26). Het programma
@@ -1264,7 +1324,7 @@ public partial class TreinrouteWindow : Window
                 bool moetSchakelen = forceer || wissel.Stand != wisselInfo.GewensteStand;
                 if (moetSchakelen) OnthoudGeschakeld(wissel);   // BUG #400
                 wissel.Stand = wisselInfo.GewensteStand;
-                if (wissel.GekoppeldeOverloopwissel != null) wissel.GekoppeldeOverloopwissel.Stand = wisselInfo.GewensteStand;
+                viaWisselstraat += ZetOverlooppartner494(wissel, wisselInfo.GewensteStand, forceer);
                 if (!moetSchakelen) continue;
                 bool afbuigendGewenst = wisselInfo.GewensteStand == WisselStand.Afbuigend;
                 // Zie Model.Wissel.OmgekeerdePolariteit - zelfde principe als bij
@@ -1335,7 +1395,7 @@ public partial class TreinrouteWindow : Window
             bool moetSchakelen = forceer || wissel.Stand != benodigdeStand;
             if (moetSchakelen) OnthoudGeschakeld(wissel);   // BUG #400
             wissel.Stand = benodigdeStand;
-            if (wissel.GekoppeldeOverloopwissel != null) wissel.GekoppeldeOverloopwissel.Stand = benodigdeStand;
+            aantalGezet += ZetOverlooppartner494(wissel, benodigdeStand, forceer);
             if (!moetSchakelen) continue;
             bool afbuigendGewenst = benodigdeStand == WisselStand.Afbuigend;
             _hardwareBeheerder.StuurWisselCommando(wissel.Adres, wissel.OmgekeerdePolariteit ? !afbuigendGewenst : afbuigendGewenst);
@@ -1665,8 +1725,7 @@ public partial class TreinrouteWindow : Window
                 wissel.Stand = wisselInfo.GewensteStand;
                 // Overloopwissel: de gekoppelde partner altijd meebewegen, ook tijdens
                 // automatisch ingestelde wisselstraten - net als een echte fysieke koppeling.
-                if (wissel.GekoppeldeOverloopwissel != null)
-                    wissel.GekoppeldeOverloopwissel.Stand = wisselInfo.GewensteStand;
+                totaalGezet += ZetOverlooppartner494(wissel, wisselInfo.GewensteStand, forceer);
                 if (!moetSchakelen) continue;
                 bool afbuigendGewenst = wisselInfo.GewensteStand == WisselStand.Afbuigend;
                 _hardwareBeheerder.StuurWisselCommando(wissel.Adres, wissel.OmgekeerdePolariteit ? !afbuigendGewenst : afbuigendGewenst);
@@ -2066,6 +2125,7 @@ public partial class TreinrouteWindow : Window
             .Where(b => _stopverbodBeheerder.IsStoppenToegestaan(b, trein.EffectiefTreintype))
             .Where(b => !_blokBeheerder.IsGeblokkeerdVoorRit(b))
             .Where(b => PadIsFysiekHaalbaar(huidig, b))
+            .Where(b => !WisselNogOnderLoc495(trein, huidig, b))
             .ToList();
 
         // Treinlengte: een blok met MagNietStoppen voor deze trein telt niet mee als kandidaat.
