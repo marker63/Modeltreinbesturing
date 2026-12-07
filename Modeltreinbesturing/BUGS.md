@@ -4600,3 +4600,10 @@ Simulatie module 2: gelijk aan #419.
 - Wisselstraten uit de kaart, aangevuld (#488). De bedrading van de kruiswissel in de tekening is van Marco en blijft zo; de kruiswisselstanden
   komen uit de wisselstraten.
 - Test in Tekening485Test (testdata/tekening_marco_vorm_2026-12-07.json).
+
+## #493 Loc op de grens van twee blokken rijdt bij de start niet weg (Marco 7-12 08:54-09:03)
+- Na de doorrol-spookmelding (#492) stond de loc op de grens van blok 6 (melder 28) en blok 5 (melder 26). Het programma zette hem in blok 5 en gaf
+  alleen blok 5 en 4 rijstroom. Blok 6 bleef op "stop", en de loc kwam 8 minuten niet van zijn plek ("melder 8 niet ontvangen binnen 30 sec").
+- Opgelost: bij de start kijkt ZoekStartBuurBlok493 of er precies één buurblok (via een relatie) is met een bezette melder, zonder loc en niet
+  gereserveerd. Dat blok krijgt dan dezelfde snelheidsopdrachten, zolang de loc nog in het startblok is en die melder bezet is. Dit staat in het log.
+- WPF-controle OK. Nog niet getest op de baan.

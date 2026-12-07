@@ -39,6 +39,10 @@ public partial class TreinrouteWindow : Window
         public int GebeurtenisIndex;
         public Blok? HuidigBlok;
         public Blok? VorigBlok; // voor Richtingsverbod bij automatisch rijden
+        /// <summary>BUG #493: buurblok waar de loc bij de start nog half in staat (melder bezet, geen andere loc); krijgt dezelfde rijstroom
+        /// zolang de loc nog in het startblok is en die melder bezet is. Null = geen.</summary>
+        public Blok? StartBuurBlok493;
+        public Blok? StartBlok493;
         public bool IsOpstelrit;
         public DispatcherTimer? Timer;
         public Trein? Trein;
@@ -770,6 +774,7 @@ public partial class TreinrouteWindow : Window
                 // Zie Blok.GeleerdeStartrichtingVooruit - dit IS de verse-start-situatie
                 // (route.Startblok, nog geen stap gezet) waar dat voor bedoeld is.
                 BepaalStartrichting(autoTrein, route.Startblok);
+                ZoekStartBuurBlok493(autoTrein, route.Startblok);
                 // Was dit blok "handmatig bezet" (een net geplaatste loc, zie BaanCanvas_Drop
                 // e.a.) - dat wordt het nu een GEWONE bezetting door deze automatische rit,
                 // dezelfde overgang als bij elke volgende stap onderweg.
@@ -1090,6 +1095,25 @@ public partial class TreinrouteWindow : Window
     /// gebruikt voor vaste routes), dan wordt die nu ALTIJD verkozen boven de automatische
     /// zoekfunctie - dat geeft volledige, expliciete controle. Geen Wisselstraat
     /// gedefinieerd? Dan verandert er niets: gewoon de bestaande zoekfunctie.</summary>
+    /// <summary>WAT (BUG #493): kijkt bij de start of de loc nog half in een aangrenzend blok staat: een buurblok (via een relatie) met een bezette
+    /// melder, waar geen andere loc staat en dat niet gereserveerd is. Is er precies één, dan krijgt dat blok bij de start dezelfde rijstroom.
+    /// WAAROM (Marco 7-12 08:54): na een doorrol-spookmelding stond de loc op de grens van blok 6 (melder 28) en blok 5 (melder 26). Het programma
+    /// gaf alleen blok 5 en 4 rijstroom; blok 6 bleef op "stop" en de loc kwam 8 minuten niet van zijn plek.</summary>
+    private void ZoekStartBuurBlok493(RijdendeTrein trein, Blok start)
+    {
+        trein.StartBlok493 = start;
+        trein.StartBuurBlok493 = null;
+        var buren = _blokBeheerder.Relaties.Where(r => r.Van == start).Select(r => r.Naar)
+            .Concat(_blokBeheerder.Relaties.Where(r => r.Naar == start).Select(r => r.Van)).Distinct()
+            .Where(b => b != start && _blokBeheerder.LocOpBlok(b) is null && !_blokBeheerder.IsGereserveerd(b)
+                        && b.Bezetmeldpunten.Any(m => m.MeldernNummer > 0 && _blokBeheerder.MelderIsBezet(m.MeldernNummer) == true)
+                        && !_actieveTreinen.Any(t => t != trein && (t.HuidigBlok == b || t.VorigBlok == b)))
+            .ToList();
+        if (buren.Count != 1) return;
+        trein.StartBuurBlok493 = buren[0];
+        Log($"[Route '{trein.Route.Omschrijving}'] De loc staat bij de start nog half in blok {buren[0].Nummer} (melder {string.Join(", ", buren[0].Bezetmeldpunten.Where(m => _blokBeheerder.MelderIsBezet(m.MeldernNummer) == true).Select(m => m.MeldernNummer))} bezet): dat blok krijgt ook rijstroom tot hij eruit is (BUG #493, nog niet getest op de baan).");
+    }
+
     /// <summary>WAT (BUG #483): geeft het blok terug dat het omzetten van deze wissel nu verbiedt, of null als omzetten mag.
     /// Een wissel (of zijn overloop-partner) met "ligt in blok" mag niet om als dat blok bezet of gereserveerd is, tenzij het het
     /// vertrekblok of het doelblok van deze rit is. Staat de wissel al goed, dan hoeft er niets om en is er ook geen bezwaar.
@@ -3012,6 +3036,15 @@ public partial class TreinrouteWindow : Window
                 _hardwareBeheerder.StuurLocSnelheidCommando(decoderAdres, stap, vooruit, voorbezetBlokNummer.Value, stappen);
             foreach (int kruiswisselAdres in kruiswisselAdressen)
                 _hardwareBeheerder.StuurLocSnelheidCommando(decoderAdres, stap, vooruit, kruiswisselAdres, stappen);
+            // BUG #493: staat de loc bij de start nog half in een buurblok, dan dat blok dezelfde opdracht geven (anders krijgt de loc daar
+            // "stop" en in het startblok "rijden" tegelijk, en rijdt hij niet weg). Alleen zolang hij nog in het startblok is en daar een melder bezet is.
+            if (trein.StartBuurBlok493 is Blok buur)
+            {
+                bool nogNodig = trein.HuidigBlok == trein.StartBlok493 && buur.Bezetmeldpunten.Any(m => m.MeldernNummer > 0 && _blokBeheerder.MelderIsBezet(m.MeldernNummer) == true);
+                if (!nogNodig) trein.StartBuurBlok493 = null;
+                else if (buur.Nummer != blokNummer && buur.Nummer != voorbezetBlokNummer)
+                    _hardwareBeheerder.StuurLocSnelheidCommando(decoderAdres, stap, vooruit, buur.Nummer, stappen);
+            }
             trein.LaatstGebruikteBlokVoorSnelheid = blokNummer;
         }
 
