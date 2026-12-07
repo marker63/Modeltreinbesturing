@@ -4673,3 +4673,14 @@ Simulatie module 2: gelijk aan #419.
 - Opgelost: bij een onbekende lengte niet naar de kruipstap, maar naar de laagste geijkte stap die nog ongeveer 10 cm/s rijdt. Rijdt de loc al zo
   langzaam, dan wordt er niet geremd. Bij de stopmelder is hij vanaf die snelheid binnen een paar centimeter stil.
 - WPF-controle OK. Nog niet getest op de baan.
+
+## #501 "Er zijn geen geplaatste locs om te laten rijden" na een vastgelopen rit (Marco 7-12 15:21, eerder ook 2-12)
+- Om 14:46 liep de rit vast ("melder 20 niet ontvangen binnen 38 sec. Rit gepauzeerd"). De loc stond nog in de lijst van rijdende treinen, dus
+  Go startte er geen nieuwe rit voor. De gepauzeerde rit zelf liet Go ook niet verder gaan, want die wachtte op een echte melding. Gevolg:
+  "Er zijn geen geplaatste locs om te laten rijden"; alleen opnieuw opstarten hielp.
+- Opgelost:
+  - Een vastgelopen rit krijgt nu een kenmerk (Vastgelopen501 = blok en melder). Dat gaat weg zodra de rit weer een stap doet.
+  - Kan Go niets starten, dan noemt het programma de vastgelopen loc(s) met blok en melder en vraagt het: "Rit stoppen en de loc(s) opnieuw laten
+    rijden vanaf dat blok?". Bij Ja wordt de rit gestopt (de loc blijft in zijn blok), de foutmelding op dat blok opgeheven en een nieuwe rit
+    gestart. Dit staat in het log.
+- WPF-controle OK. Nog niet getest op de baan.

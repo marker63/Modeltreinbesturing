@@ -42,6 +42,8 @@ public partial class TreinrouteWindow : Window
         /// <summary>BUG #493: buurblok waar de loc bij de start nog half in staat (melder bezet, geen andere loc); krijgt dezelfde rijstroom
         /// zolang de loc nog in het startblok is en die melder bezet is. Null = geen.</summary>
         public Blok? StartBuurBlok493;
+        /// <summary>BUG #501: gezet als de rit vastliep ("melder X niet ontvangen binnen N sec, rit gepauzeerd"): blok en melder.</summary>
+        public (Blok? Blok, int Melder)? Vastgelopen501;
         public bool EersteStapGedaan499;
         public bool WisselWachtGelogd499;
         public DateTime? WachtOpWisselsSinds499;
@@ -2122,6 +2124,7 @@ public partial class TreinrouteWindow : Window
     private void AutomatischeStapProberen(RijdendeTrein trein)
     {
         trein.Timer?.Stop();
+        trein.Vastgelopen501 = null;   // BUG #501: de rit loopt weer
         var huidig = trein.HuidigBlok!;
 
         // WAT (BUG #499): de eerste stap van een rit wacht tot alle wissels klaar zijn met schakelen (bijvoorbeeld de initialisatie na het laden
@@ -3488,6 +3491,7 @@ public partial class TreinrouteWindow : Window
         string bericht = $"FOUT: trein '{trein.Trein?.Omschrijving}' staat stil in {blokTekst} - melder {meldernummer} niet ontvangen binnen {gewachtSeconden:0} sec. Rit gepauzeerd, geen blok verder als bezet aangenomen. Controleer de loc/bezetmelder/bekabeling.";
         Log($"[Route '{trein.Route.Omschrijving}'] {bericht}");
         StatusTekst.Text = bericht;
+        trein.Vastgelopen501 = (trein.HuidigBlok, meldernummer);   // BUG #501: Go kan deze rit later opnieuw starten
         if (trein.HuidigBlok != null) _blokBeheerder.ZetFoutmelding(trein.HuidigBlok, true);
         Redraw();
     }
@@ -3495,6 +3499,7 @@ public partial class TreinrouteWindow : Window
     private void PlanVolgendeGebeurtenis(RijdendeTrein trein)
     {
         trein.Timer?.Stop();
+        trein.Vastgelopen501 = null;   // BUG #501: de rit loopt weer
         trein.WachtOpMeldernNummer = null;
         trein.WachtBegonnenOp = null;
         trein.GeobserveerdeMeldersTijdensWachten.Clear();
@@ -5519,6 +5524,25 @@ public partial class TreinrouteWindow : Window
     /// voor het kijkscherm's "Loc verwijderen"-knop: een loc die stiekem nog "aan het
     /// rijden" is terwijl je 'm net van de baan hebt gehaald (bijv. omdat hij defect is)
     /// zou anders bij de eerstvolgende stap gewoon weer ergens op de baan verschijnen.</summary>
+    /// <summary>WAT (BUG #501): de locs waarvan de rit vastgelopen en gepauzeerd is (melder niet ontvangen), met blok en melder.
+    /// WAAROM (Marco 7-12 15:21, "weer de melding dat er geen loc aanwezig is, maar hij staat er echt wel"): zo'n loc telt nog als "rijdend",
+    /// dus Go startte er geen nieuwe rit voor, en de gepauzeerde rit liet Go ook niet verder gaan (die wacht op een echte melding).
+    /// Gevolg: "Er zijn geen geplaatste locs om te laten rijden". Alleen opnieuw opstarten hielp.</summary>
+    public List<(Trein Trein, Blok? Blok, int Melder)> VastgelopenTreinen501() =>
+        _actieveTreinen.Where(t => t.Trein != null && t.Vastgelopen501 != null)
+            .Select(t => (t.Trein!, t.Vastgelopen501!.Value.Blok, t.Vastgelopen501!.Value.Melder)).ToList();
+
+    /// <summary>BUG #501: stopt de vastgelopen rit van deze loc (de loc blijft in zijn blok staan) en heft de foutmelding op dat blok op,
+    /// zodat Go er een nieuwe rit voor kan starten.</summary>
+    public void StopVastgelopenTrein501(Trein trein)
+    {
+        var rit = _actieveTreinen.FirstOrDefault(t => t.Trein == trein && t.Vastgelopen501 != null);
+        if (rit is null) return;
+        var blok = rit.HuidigBlok;
+        StopTrein(rit, $"Vastgelopen rit van '{trein.Omschrijving}' gestopt om opnieuw te laten rijden (Go, BUG #501).", magHerhalen: false);
+        if (blok != null) _blokBeheerder.ZetFoutmelding(blok, false);
+    }
+
     public void StopTreinIndienActief(Trein trein)
     {
         var actieveRit = _actieveTreinen.FirstOrDefault(t => t.Trein == trein);

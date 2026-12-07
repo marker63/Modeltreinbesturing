@@ -918,6 +918,26 @@ public partial class MainWindow : Window
                 return;
             }
         }
+        // BUG #501: een loc met een vastgelopen (gepauzeerde) rit telt als "rijdend": aanbieden die rit te stoppen en opnieuw te laten rijden.
+        if (nieuweRitten == 0 && hervat == 0 && _treinrouteWindow?.VastgelopenTreinen501() is { Count: > 0 } vast)
+        {
+            string lijst = string.Join(Environment.NewLine, vast.Select(v => $"- '{v.Trein.Omschrijving}' in blok {v.Blok?.Nummer.ToString() ?? "?"} (melder {v.Melder} niet ontvangen)"));
+            if (MessageBox.Show(this, "Deze loc(s) staan stil omdat hun rit vastliep:" + Environment.NewLine + lijst + Environment.NewLine + Environment.NewLine +
+                    "Controleer of de loc echt in dat blok staat. Rit stoppen en de loc(s) opnieuw laten rijden vanaf dat blok?", "Modeltreinbesturing",
+                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            foreach (var v in vast) _treinrouteWindow!.StopVastgelopenTrein501(v.Trein);
+            HardwareCommunicatieLog.Log("Info", $"Go: vastgelopen rit(ten) gestopt en opnieuw gestart door de gebruiker: {lijst.Replace(Environment.NewLine, " ")} (BUG #501).");
+            Redraw();
+            _goWeigeringen481.Clear();
+            nieuweRitten = StartNieuweRittenVoorStilstaandeLocs();
+            if (nieuweRitten > 0) return;
+            if (_goWeigeringen481.Count > 0)
+            {
+                MessageBox.Show(this, "Nog steeds kon geen enkele loc starten:" + Environment.NewLine + string.Join(Environment.NewLine, _goWeigeringen481.Select(w => $"- '{w.Trein.Omschrijving}' in blok {w.Blok.Nummer}: {w.Reden}")),
+                    "Modeltreinbesturing", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+        }
         if (nieuweRitten == 0 && hervat == 0)
             MessageBox.Show(this, "Er zijn geen geplaatste locs om te laten rijden.", "Modeltreinbesturing", MessageBoxButton.OK, MessageBoxImage.Information);
         else
