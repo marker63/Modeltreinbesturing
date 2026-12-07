@@ -3892,6 +3892,23 @@ public partial class TreinrouteWindow : Window
         }
     }
 
+    private readonly HashSet<Sein> _seinGewaarschuwd498 = new();
+
+    /// <summary>WAT (BUG #498): geeft een reden terug als het adres van dit sein niet naar de Dinamo gestuurd mag worden: adres 0 (geen sein op de baan)
+    /// of hetzelfde Dinamo-uitgangsnummer als een wissel of kruiswisselmotor. Anders null.
+    /// WAAROM (Marco 7-12 14:35, log): het sein bij blok 1 had adres 0, en de Dinamo maakt daar uitgang 1 van, net als bij wissel 1. Bij elke
+    /// seinwissel (rood/groen) ging wissel 1 dus ook om, midden in een rit. De seinen hadden automatisch de adressen 0 t/m 11 gekregen, en die
+    /// vallen samen met de wissels 1 t/m 12.</summary>
+    private string? SeinAdresBotst498(Sein sein)
+    {
+        if (sein.Adres <= 0) return "het sein heeft adres 0 (de Dinamo zou daar uitgang 1 van maken, en dat is wissel 1).";
+        var wissel = _baanBeheerder.Symbolen.OfType<Wissel>().FirstOrDefault(w => w.Adres == sein.Adres);
+        if (wissel != null) return $"adres {sein.Adres} is ook wissel {wissel.Adres}.";
+        var kruis = _baanBeheerder.Symbolen.OfType<Kruiswissel>().FirstOrDefault(k => k.Adres == sein.Adres || k.Adres2 == sein.Adres);
+        if (kruis != null) return $"adres {sein.Adres} is ook een motor van kruiswissel {kruis.Adres}/{kruis.Adres2}.";
+        return null;
+    }
+
     private void LogSeinenVoorBlok(Blok blok, bool bezet)
     {
         foreach (var sein in _baanBeheerder.Symbolen.OfType<Sein>().Where(s => s.GekoppeldBlok != null))
@@ -3907,6 +3924,12 @@ public partial class TreinrouteWindow : Window
                 _ => "groen (vrij)"
             };
             Log($"Sein gekoppeld aan blok {sein.GekoppeldBlok!.Nummer} (bewaakt blok {bewaakt.Nummer}) -> {aspectTekst}.");
+            if (SeinAdresBotst498(sein) is string reden)
+            {
+                if (_seinGewaarschuwd498.Add(sein))
+                    Log($"WAARSCHUWING (BUG #498): sein bij blok {sein.GekoppeldBlok!.Nummer} NIET naar de Dinamo gestuurd: {reden} Geef het sein een eigen, vrij adres (of 0 als het geen echt sein op de baan is). Deze melding komt één keer per sein.");
+                continue;
+            }
             _hardwareBeheerder.StuurSeinCommando(sein.Adres, aspect == SeinAspect.Rood);
         }
     }

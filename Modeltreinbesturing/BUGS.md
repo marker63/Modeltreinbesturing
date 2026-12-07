@@ -4638,3 +4638,21 @@ Simulatie module 2: gelijk aan #419.
   Het programma leert de lengtes intussen vanzelf (#469: 17 = 42 cm, 25 = 189 cm), en daarna wordt het gewone remplan gebruikt.
 - Ook: de #483-logregel noemt nu de wissel die echt in het blok ligt (bijvoorbeeld "wissel 2 (gekoppeld aan 1) ... ligt in blok 4").
 - WPF-controle OK. Nog niet getest op de baan.
+
+## #497 Na het laden van een project stuurde het programma de wisselstanden niet opnieuw (Marco 7-12 14:35, "na wissel 6 sta je ineens in blok 3 in plaats van blok 1")
+- Het project werd geladen terwijl de Dinamo al verbonden was. Het programma nam de standen uit het bestand over (wissel 5 en 6 rechtdoor), maar op
+  de baan lagen ze nog afbuigend van een eerdere rit. Voor 9 -> 1 leek wissel 6 al goed te staan, dus er ging geen commando uit, en de loc reed via
+  de overloop naar blok 3 (melder 14).
+- Opgelost: LaadBestandEnVerversAlles stuurt, als er verbinding is, alle wisselstanden opnieuw (HerinitialiseerAlleWissels, net als bij het
+  verbinden, #28).
+
+## #498 Seinen met hetzelfde Dinamo-adres als een wissel: elke seinwissel zette die wissel om (gevonden in het log van 7-12 14:35)
+- Het sein bij blok 1 had adres 0; de Dinamo maakt daar uitgang 1 van, net als bij wissel 1. Bij "sein -> rood" ging wissel 1 afbuigend, bij
+  "-> groen" rechtdoor, midden in een rit.
+- Oorzaak: HerstelDubbeleAdressen gaf alle seinen met adres 0 de nummers 1, 2, 3 ... (Marco's seinen: 0 t/m 11). Die vallen samen met de wissels.
+- Opgelost:
+  - Een sein met adres 0, of met het adres van een wissel of kruiswisselmotor, wordt niet naar de Dinamo gestuurd (één waarschuwing per sein).
+  - Adres 0 mag vaker voorkomen (= geen sein op de baan).
+  - De tekeningcontrole meldt botsende seinadressen.
+  - In Marco's tekening (eigen vorm, versie 3) hebben alle seinen adres 0.
+- WPF-controle OK. Nog niet getest op de baan.

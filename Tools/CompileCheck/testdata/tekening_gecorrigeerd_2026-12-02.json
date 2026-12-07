@@ -2364,7 +2364,7 @@
       {
         "$id": "469",
         "soort": "sein",
-        "Adres": 1,
+        "Adres": 0,
         "Stand": 0,
         "GekoppeldBlok": {
           "$ref": "14"
@@ -2380,7 +2380,7 @@
       {
         "$id": "470",
         "soort": "sein",
-        "Adres": 2,
+        "Adres": 0,
         "Stand": 0,
         "GekoppeldBlok": {
           "$ref": "27"
@@ -2396,7 +2396,7 @@
       {
         "$id": "471",
         "soort": "sein",
-        "Adres": 3,
+        "Adres": 0,
         "Stand": 0,
         "GekoppeldBlok": {
           "$ref": "37"
@@ -2412,7 +2412,7 @@
       {
         "$id": "472",
         "soort": "sein",
-        "Adres": 4,
+        "Adres": 0,
         "Stand": 0,
         "GekoppeldBlok": {
           "$ref": "79"
@@ -2428,7 +2428,7 @@
       {
         "$id": "473",
         "soort": "sein",
-        "Adres": 5,
+        "Adres": 0,
         "Stand": 0,
         "GekoppeldBlok": {
           "$ref": "89"
@@ -2444,7 +2444,7 @@
       {
         "$id": "474",
         "soort": "sein",
-        "Adres": 6,
+        "Adres": 0,
         "Stand": 0,
         "GekoppeldBlok": {
           "$ref": "99"
@@ -2460,7 +2460,7 @@
       {
         "$id": "475",
         "soort": "sein",
-        "Adres": 7,
+        "Adres": 0,
         "Stand": 0,
         "GekoppeldBlok": {
           "$ref": "109"
@@ -2476,7 +2476,7 @@
       {
         "$id": "476",
         "soort": "sein",
-        "Adres": 8,
+        "Adres": 0,
         "Stand": 0,
         "GekoppeldBlok": {
           "$ref": "153"
@@ -2492,7 +2492,7 @@
       {
         "$id": "477",
         "soort": "sein",
-        "Adres": 9,
+        "Adres": 0,
         "Stand": 0,
         "GekoppeldBlok": {
           "$ref": "166"
@@ -2508,7 +2508,7 @@
       {
         "$id": "478",
         "soort": "sein",
-        "Adres": 10,
+        "Adres": 0,
         "Stand": 0,
         "GekoppeldBlok": {
           "$ref": "176"
@@ -2524,7 +2524,7 @@
       {
         "$id": "479",
         "soort": "sein",
-        "Adres": 11,
+        "Adres": 0,
         "Stand": 0,
         "GekoppeldBlok": {
           "$ref": "182"

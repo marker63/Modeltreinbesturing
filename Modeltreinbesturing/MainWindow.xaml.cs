@@ -617,8 +617,10 @@ public partial class MainWindow : Window
         {
             var gezien = new HashSet<int>();
             int volgend = seinen.Max(s => s.Adres) + 1;
+            // BUG #498: adres 0 betekent "geen sein op de baan" (wordt nooit naar de Dinamo gestuurd) en mag dus vaker voorkomen. Vroeger
+            // kregen alle seinen met 0 hier een nummer 1, 2, 3 ... en die vielen samen met de wissels 1, 2, 3 ...
             foreach (var sein in seinen)
-                if (!gezien.Add(sein.Adres)) sein.Adres = volgend++;
+                if (sein.Adres > 0 && !gezien.Add(sein.Adres)) sein.Adres = volgend++;
         }
 
         var wissels = _baanBeheerder.Symbolen.OfType<Wissel>().ToList();
@@ -2310,6 +2312,18 @@ public partial class MainWindow : Window
         // Punten al wél gevuld is, wat een crash gaf bij het eerstvolgende verslepen van
         // zo'n lijnpunt (ArgumentOutOfRangeException). Trek dit voor ELKE lijn recht.
         foreach (var lijn in _baanBeheerder.Symbolen.OfType<Lijn>()) lijn.HerstelAnkerLijstenLengte();
+
+        // WAT (BUG #497): is er al verbinding met de Dinamo, dan na het laden alle wissels opnieuw hun stand uit het project sturen.
+        // WAAROM (Marco 7-12 14:35, "na wissel 6 sta je ineens in blok 3 in plaats van blok 1"): het project werd geladen terwijl de Dinamo al
+        // verbonden was. Het programma nam de standen uit het bestand over (wissel 5 en 6 rechtdoor), maar op de baan lagen ze nog afbuigend
+        // van een eerdere rit. Voor 9 -> 1 leek wissel 6 al goed te staan, dus er ging geen commando uit: de loc reed over de overloop naar blok 3.
+        // Bij het verbinden gebeurde dit al (#28); bij het laden niet.
+        if (_hardwareBeheerder.Huidige.Verbonden)
+        {
+            int aantal497 = _hardwareBeheerder.HerinitialiseerAlleWissels(_baanBeheerder);
+            if (aantal497 > 0)
+                HardwareCommunicatieLog.Log("Info", $"Project geladen terwijl de Dinamo verbonden is: {aantal497} wissel(s)/kruiswissel(s) opnieuw hun stand uit het project gestuurd (BUG #497).");
+        }
 
         // Als een van de andere vensters al open staat, laat de geladen gegevens correct
         // meekomen door ze opnieuw te openen in plaats van de oude stand te tonen.

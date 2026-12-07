@@ -29,6 +29,16 @@ public static class TekeningKaartControle
         foreach (var g in wissels.Where(w => w.Adres > 0).GroupBy(w => w.Adres).Where(g => g.Count() > 1))
             m.Add(new BaanControleMelding("Waarschuwing", $"Tekening: wisseladres {g.Key} staat {g.Count()} keer getekend. Geef elke wissel zijn eigen adres (Shift+dubbelklik op de wissel)."));
 
+        // 1b. BUG #498: seinen met een adres dat ook een wissel of kruiswisselmotor is (of 0): elke seinwissel zet dan die wissel om.
+        foreach (var sein in ontwerp.Symbolen.OfType<Sein>())
+        {
+            var w = wissels.FirstOrDefault(x => sein.Adres > 0 && x.Adres == sein.Adres);   // adres 0 = geen sein op de baan, wordt niet gestuurd
+            var k = ontwerp.Symbolen.OfType<Kruiswissel>().FirstOrDefault(x => sein.Adres > 0 && (x.Adres == sein.Adres || x.Adres2 == sein.Adres));
+            if (w != null || k != null)
+                m.Add(new BaanControleMelding("Waarschuwing", $"Sein bij blok {sein.GekoppeldBlok?.Nummer.ToString() ?? "?"} heeft adres {sein.Adres}: dat is op de Dinamo dezelfde uitgang als " +
+                    (w != null ? $"wissel {w.Adres}" : $"kruiswissel {k!.Adres}/{k.Adres2}") + ". Elke keer dat het sein van kleur wisselt, gaat die wissel om. Het programma stuurt zo'n sein niet meer (BUG #498); geef het een eigen vrij adres."));
+        }
+
         // 2. Wisselpoten zonder lijn: over die poot kan het programma nooit een weg vinden. Een lijnpunt dat precies op de poot ligt telt
         //    sinds BUG #486 ook als verbonden (ook als het niet vastgeklikt is).
         var opCoordinaat = BaanOntwerpBeheerder.WisselsOpCoordinaat(ontwerp.Symbolen);
