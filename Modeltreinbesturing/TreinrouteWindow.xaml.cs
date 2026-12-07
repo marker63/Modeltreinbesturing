@@ -1200,7 +1200,8 @@ public partial class TreinrouteWindow : Window
         string sleutel = $"{wissel.Adres}>{blok.Nummer}>{van.Nummer}>{naar.Nummer}";
         if (_gelogd483.TryGetValue(sleutel, out var t) && (DateTime.Now - t).TotalSeconds < 30) return;
         _gelogd483[sleutel] = DateTime.Now;
-        Log($"Blok {van.Nummer} -> {naar.Nummer}: wissel {wissel.Adres} moet om, maar hij ligt in blok {blok.Nummer} en dat blok is bezet of gereserveerd. Er wordt gewacht (BUG #483, nog niet getest op de baan).");
+        var echt = wissel.LigtInBlokNummer == blok.Nummer ? wissel : wissel.GekoppeldeOverloopwissel ?? wissel;
+        Log($"Blok {van.Nummer} -> {naar.Nummer}: wissel {echt.Adres}{(echt != wissel ? $" (gekoppeld aan {wissel.Adres})" : "")} moet om, maar hij ligt in blok {blok.Nummer} en dat blok is bezet of gereserveerd. Er wordt gewacht (BUG #483, nog niet getest op de baan).");
     }
 
     private bool PadIsFysiekHaalbaar(Blok van, Blok naar)
@@ -3286,6 +3287,15 @@ public partial class TreinrouteWindow : Window
                 lengtes = blok.Bezetmeldpunten.GroupBy(m => m.MeldernNummer).ToDictionary(g => g.Key, g => g.First().LengteCm);
                 afstand = Remplanner.AfstandTotStopmelder(volgorde, lengtes, melderNu, stopMelder);
             }
+        }
+        // BUG #496 (Marco 7-12 14:16:58, spookmelding blok 5): zijn de lengtes onbekend en is dit de melder vlak vóór de stopmelder, dan toch
+        // alvast naar kruipsnelheid. Anders wordt pas bij de stopmelder geremd, en een loc die op 15 aankomt rolt een korte stopmelder (melder 28
+        // in blok 6) voorbij tot in het volgende blok. Kruipen over de hele voorlaatste melder kost een paar seconden, maar is veilig.
+        int plek496 = volgorde.IndexOf(melderNu);
+        if (afstand is null && plek496 >= 0 && plek496 + 1 < volgorde.Count && volgorde[plek496 + 1] == stopMelder)
+        {
+            Log($"[Route '{trein.Route.Omschrijving}'] Blok {blok.Nummer}: lengte van melder {melderNu} onbekend, maar melder {stopMelder} is de volgende (de stopmelder): alvast naar kruipsnelheid (BUG #496, nog niet getest op de baan).");
+            afstand = 1;   // "meteen remmen" in de Remplanner (0 geeft geen plan)
         }
         if (afstand is null)
         {

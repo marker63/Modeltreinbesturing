@@ -4629,3 +4629,12 @@ Simulatie module 2: gelijk aan #419.
   - wissel 1: niet meer "ligt in blok 2" (de loc stopt in blok 2 nooit op wissel 1; anders zou 1 -> 2 -> 3 nooit meer kunnen);
   - wissel 2 blijft "ligt in blok 4".
 - WPF-controle OK. Nog niet getest op de baan.
+
+## #496 Loc rolt de stopmelder voorbij als de sectielengtes onbekend zijn (Marco 7-12 14:16:58, "blok 5 knippert, loc reed naar blok 7")
+- Rit 7 -> 6 en daarna keren naar 7. In blok 6 waren de lengtes van melder 20 en 27 nog onbekend, dus er was geen vroeg remmen (#464/#492): er werd
+  pas bij melder 28 geremd (15 -> 11 -> 7 -> 3). De loc rolde door tot melder 26 van blok 5, met een spookmelding blok 5 en een noodstop.
+  De loc staat op de grens van blok 6 en 5, niet in blok 7.
+- Opgelost: zijn de lengtes onbekend en komt de loc op de melder vlak vóór de stopmelder, dan remt hij daar alvast af naar kruipsnelheid.
+  Het programma leert de lengtes intussen vanzelf (#469: 17 = 42 cm, 25 = 189 cm), en daarna wordt het gewone remplan gebruikt.
+- Ook: de #483-logregel noemt nu de wissel die echt in het blok ligt (bijvoorbeeld "wissel 2 (gekoppeld aan 1) ... ligt in blok 4").
+- WPF-controle OK. Nog niet getest op de baan.
