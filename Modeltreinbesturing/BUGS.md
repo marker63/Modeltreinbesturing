@@ -4684,3 +4684,17 @@ Simulatie module 2: gelijk aan #419.
     rijden vanaf dat blok?". Bij Ja wordt de rit gestopt (de loc blijft in zijn blok), de foutmelding op dat blok opgeheven en een nieuwe rit
     gestart. Dit staat in het log.
 - WPF-controle OK. Nog niet getest op de baan.
+
+## #502 Ontsporing op wisselblok 9 en noodstop "spookmelding blok 2" (Marco 7-12 15:43 en 15:45)
+- Log 15:28, 15:42:36-39: de loc reed 1 -> 9 (blok 9 = alleen melder 129 = wissels 6 en 9). Pas toen hij op 129 stond werd 9 -> 8 gekozen en
+  wissel 9 omgezet, onder de loc: kortsluiting blok 9, ontsporing.
+- 15:44:40-43 (na Go): weer 1 -> 9. Verder naar 3 kan niet (terug langs wissel 6, #495), dus koos het programma terug naar 1. #479 wachtte "tot de
+  loc stilstaat", maar er was nooit afgeremd (129 was geen stopmelder): de loc reed op stap 15 rechtdoor over wissel 9 blok 2 in: spookmelding, noodstop.
+- Waarom hij na het terugzetten niet vanzelf reed: na een kortsluiting stopt de rit bewust (#400); Go start hem weer (15:43:58 werkte).
+- Oplossing:
+  - Wisselblok herkend (IsDoorrijblok502): één melder en er ligt een wissel in het blok (tekening "ligt in blok"). Niets vast gecodeerd.
+  - Bij het vertrek naar een wisselblok wordt de uitgang al gekozen en worden de wissels daarvoor al gezet (zelfde mechanisme als kruiswisselblok 8,
+    #456). Uitgangen zonder keren: niet terug naar het herkomstblok en geen wissel die anders moet staan dan op de heenweg (DoorrijUitgangen502).
+  - Een wisselblok wordt alleen als volgend blok gekozen als er daarna een uitgang vrij is; anders wacht de loc in het blok ervoor.
+  - #479-keren: rijdt de loc nog en remt er niets, dan wordt hij nu eerst gestopt (alle blokken op 0).
+- WPF-controle OK, CompileCheck OK (de ritlogica zit niet in de simulatie). Nog niet getest op de baan.

@@ -1432,6 +1432,34 @@ public partial class TreinrouteWindow : Window
         || (blok.Bezetmeldpunten.Count == 1 && _baanBeheerder.Symbolen.OfType<Kruiswissel>().Any(k => k.IsEngels && k.RijAdres > 0 && k.RijAdres == blok.Nummer));
 
     /// <summary>
+    /// WAT (BUG #502): is dit een "wisselblok": een blok met maar één melder waarin wissels liggen ("ligt in blok", #483)? Bij Marco blok 9 = melder 129
+    /// = wissels 6 en 9. De loc kan daar niet veilig stilstaan of keren en geen wissel mag daar om terwijl hij erop staat; hij rijdt er alleen doorheen.
+    /// Niets vast ingesteld: het volgt uit de tekening (ligt in blok) en het blokkenschema (aantal melders).
+    /// </summary>
+    private bool IsDoorrijblok502(Blok blok) =>
+        blok.Bezetmeldpunten.Count == 1
+        && _baanBeheerder.Symbolen.OfType<Wissel>().Any(w => w.LigtInBlokNummer == blok.Nummer);
+
+    /// <summary>
+    /// WAT (BUG #502): de blokken waar een loc die van <paramref name="huidig"/> het wisselblok <paramref name="blok"/> inrijdt daarna heen kan, zonder te
+    /// keren: niet terug naar 'huidig', vrij, toegestaan, en de wissels voor blok -> uitgang mogen niet anders moeten staan dan de wissels die hij op
+    /// huidig -> blok berijdt (anders is het terugrijden langs dezelfde wissel, zoals 1 -> 9 -> 3 over wissel 6).
+    /// WAAROM (Marco 7-12 15:42 kortsluiting/ontsporing en 15:44 noodstop): de uitgang werd pas op melder 129 gekozen; dan ging wissel 9 onder de loc om,
+    /// of koos het programma terug naar 1 en reed de loc op volle snelheid blok 2 in.
+    /// </summary>
+    private List<Blok> DoorrijUitgangen502(RijdendeTrein trein, Blok huidig, Blok blok)
+    {
+        var heen = WisselsOpWeg495(huidig, blok);
+        return _blokBeheerder.VolgendeBlokken(blok)
+            .Where(b => b != huidig && b != blok)
+            .Where(b => _routeBeheerder.IsOvergangToegestaan(huidig, blok, b, trein.EffectiefTreintype))
+            .Where(b => !_blokBeheerder.IsGeblokkeerdVoorRit(b))
+            .Where(b => PadIsFysiekHaalbaar(blok, b))
+            .Where(b => !WisselsOpWeg495(blok, b).Any(x => heen.Any(h => h.Wissel == x.Wissel && h.Stand != x.Stand)))
+            .ToList();
+    }
+
+    /// <summary>
     /// WAT (BUG #456): rijdt de trein van <paramref name="huidig"/> een kruiswisselblok in, dan nu al kiezen waar hij daarna heen gaat en de wissels
     /// en kruiswisselmotoren daarvoor zetten (de wisselstraat voor kruisblok -> uitgang, komend uit 'huidig'). Het gekozen blok wordt onthouden
     /// (KruisUitgang456) en straks, op de kruiswissel, als eerste gekozen.
@@ -1441,8 +1469,9 @@ public partial class TreinrouteWindow : Window
     /// </summary>
     private int ZetKruisUitgangVooruit456(RijdendeTrein trein, Blok huidig, Blok kruisblok)
     {
-        if (!IsKruisblok456(kruisblok)) return 0;
-        var kandidaten = _blokBeheerder.VolgendeBlokken(kruisblok)
+        bool doorrijblok502 = !IsKruisblok456(kruisblok) && IsDoorrijblok502(kruisblok);
+        if (!IsKruisblok456(kruisblok) && !doorrijblok502) return 0;
+        var kandidaten = doorrijblok502 ? DoorrijUitgangen502(trein, huidig, kruisblok) : _blokBeheerder.VolgendeBlokken(kruisblok)
             .Where(b => b != huidig && b != kruisblok)
             .Where(b => _routeBeheerder.IsOvergangToegestaan(huidig, kruisblok, b, trein.EffectiefTreintype))
             .Where(b => !_blokBeheerder.IsGeblokkeerdVoorRit(b))
@@ -1459,6 +1488,12 @@ public partial class TreinrouteWindow : Window
         var uitgang = KiesOptimaleKandidaat(kruisblok, kandidaten, trein.Trein?.Lengte ?? 0);
         trein.KruisUitgang456 = uitgang;
         int n = ZetWisselsTussenBlokken(kruisblok, uitgang, via: huidig);
+        if (doorrijblok502)
+        {
+            Log($"[Route '{trein.Route.Omschrijving}'] Wisselblok {kruisblok.Nummer}: wissels alvast gezet voor {huidig.Nummer} -> {kruisblok.Nummer} -> {uitgang.Nummer} ({n} commando('s)), " +
+                $"zodat er geen wissel omgaat terwijl de loc op blok {kruisblok.Nummer} staat (BUG #502, nog niet getest op de baan).");
+            return n;
+        }
         Log($"[Route '{trein.Route.Omschrijving}'] Kruiswisselblok {kruisblok.Nummer}: wissels en kruiswissel alvast gezet voor {huidig.Nummer} -> {kruisblok.Nummer} -> {uitgang.Nummer} ({n} commando('s)), zodat er niets omgaat terwijl de loc op de kruiswissel staat (BUG #456, nog niet getest op de baan).");
         return n;
     }
@@ -1623,6 +1658,22 @@ public partial class TreinrouteWindow : Window
         Log($"[Route '{trein.Route.Omschrijving}'] Volgende stap {huidig.Nummer} -> {volgendBlok.Nummer} is de andere kant op: eerst wachten tot de loc stilstaat (afremmen afmaken + {uitrol:0.#} s uitrollen) (BUG #479, nog niet getest op de baan).");
         var start = DateTime.Now;
         bool hardGestopt = false;
+        // WAT (BUG #502): rijdt de loc nog en remt er niets (geen lopende ramp), dan hem nu meteen stoppen, op alle blokken.
+        // WAAROM (Marco 7-12 15:44:41): op wisselblok 9 werd "eerst wachten tot de loc stilstaat" gelogd, maar er was nooit afgeremd (melder 129 was
+        // geen stopmelder). De loc reed op stap 15 door tot in blok 2: spookmelding en noodstop. Wachten zonder remmen wacht eeuwig.
+        if (trein.ActieveSnelheidsRampTimer is null && trein.HuidigeSnelheidStap > 0 && trein.Trein is { DecoderAdres: > 0 } t502)
+        {
+            hardGestopt = true;
+            _hardwareBeheerder.VerwijderWachtendeSnelheidscommandosVoor(t502.DecoderAdres);
+            bool vooruitHw = t502.OmgekeerdeRijrichting ? !trein.RijdtVooruit : trein.RijdtVooruit;
+            foreach (var blok in _blokBeheerder.Blokken)
+                _hardwareBeheerder.StuurLocSnelheidCommando(t502.DecoderAdres, 0, vooruitHw, blok.Nummer, t502.DecoderStappen);
+            foreach (int kruiswisselAdres in AlleKruiswisselRijAdressen())
+                _hardwareBeheerder.StuurLocSnelheidCommando(t502.DecoderAdres, 0, vooruitHw, kruiswisselAdres, t502.DecoderStappen);
+            trein.HuidigeSnelheidStap = 0;
+            trein.SnelheidGewijzigdOp469 = DateTime.Now;
+            Log($"[Route '{trein.Route.Omschrijving}'] De loc reed nog en er werd niet afgeremd: nu gestopt vóór het keren (BUG #502, nog niet getest op de baan).");
+        }
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         timer.Tick += (_, _) =>
         {
@@ -2154,6 +2205,8 @@ public partial class TreinrouteWindow : Window
             .Where(b => !_blokBeheerder.IsGeblokkeerdVoorRit(b))
             .Where(b => PadIsFysiekHaalbaar(huidig, b))
             .Where(b => !WisselNogOnderLoc495(trein, huidig, b))
+            // BUG #502: een wisselblok (bijv. blok 9 = wissels 6+9) alleen inrijden als er daarna een uitgang vrij is; die wordt bij het vertrek al gezet
+            .Where(b => !IsDoorrijblok502(b) || IsKruisblok456(b) || DoorrijUitgangen502(trein, huidig, b).Count > 0)
             .ToList();
 
         // Treinlengte: een blok met MagNietStoppen voor deze trein telt niet mee als kandidaat.
