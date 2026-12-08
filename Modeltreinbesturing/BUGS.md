@@ -4765,3 +4765,17 @@ Simulatie module 2: gelijk aan #419.
   (staart), of waar een andere geplaatste loc staat, wordt nooit als vroege aankomst overgenomen en nooit als volgend blok gekozen.
   Logregel "... dat is niet deze trein; geen vroege aankomst (BUG #508)".
 - WPF-controle OK, CompileCheck OK (de ritlogica met twee locs zit niet in de simulatie). Nog niet getest op de baan.
+
+## #509 Duizenden noodstops bij een blijvende kortsluiting (log 8-12 14:44-15:32)
+- Na #508 (twee locs in blok 3) bleef de kortsluiting in blok 3 48 minuten staan; de Dinamo probeert het blok om de ~1,5 s opnieuw en meldt dan
+  steeds weer KORTSLUITING. Elke melding gaf een volledige noodstop (~30 stopcommando's): 1651 noodstops, ~40.000 datagrammen (zie #503).
+- Oplossing: rijdt er niets, dan hoogstens één volledige noodstop per 30 s per Dinamo-blok, en tussendoor één logregel per minuut
+  ("De kortsluiting in Dinamo-blok N blijft terugkomen ... (BUG #509)"). Met een actieve rit blijft elke kortsluiting meteen een noodstop geven.
+
+## #510 Loc naar een blok slepen: daarheen rijden en daarna automatisch verder (Marco 8-12)
+- Slepen (vanuit het Overzicht locomotieven of Ctrl+sleep van een blok met een loc) startte al een rit naar het doelblok, maar daar stopte de loc.
+- Nu: de sleeproute krijgt DaarnaAutomatisch510; bij aankomst (RondRitAf) start MainWindow na 2 s een gewone automatische rit (HervatEenTrein,
+  zoals Go voor één loc) en ruimt de eenmalige sleeproute op. Heeft de loc al een rit en staat hij stil in zijn blok, dan wordt die rit eerst
+  gestopt; is hij onderweg tussen twee blokken, dan een melding (niet onderbreken: wissel onder de loc / twee locs in één blok). Lukt het starten
+  niet, dan een melding met de reden.
+- WPF-controle OK, CompileCheck OK. Nog niet getest op de baan.

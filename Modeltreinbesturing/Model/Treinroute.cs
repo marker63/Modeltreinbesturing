@@ -9,6 +9,11 @@ namespace Modeltreinbesturing.Model;
 public class Treinroute
 {
     public string Omschrijving { get; set; } = "Route";
+
+    /// <summary>BUG #510: true = na aankomst op het bestemmingsblok gaat de loc daarna gewoon automatisch verder rijden (een loc die in het kijkscherm
+    /// naar een blok gesleept is). Niet opgeslagen: zo'n route is eenmalig.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool DaarnaAutomatisch510 { get; set; }
     public required Blok Startblok { get; set; }
 
     /// <summary>Koploper: "soms is het handig als een vaste treinroute vanuit meerdere

@@ -3018,6 +3018,9 @@ public partial class TreinrouteWindow : Window
         {
             StopTrein(trein, aankomstBericht);
         }
+        // BUG #510: een gesleepte loc is op zijn doelblok aangekomen: MainWindow maakt er een gewone automatische rit van.
+        if (trein.Route.DaarnaAutomatisch510 && trein.Trein != null && eindblok == trein.Route.Bestemmingsblok)
+            GesleeptAangekomen510?.Invoke(trein.Trein, trein.Route);
     }
 
     /// <summary>Logt de stapsgewijze snelheidsopbouw/-afbouw zoals de echte Koploper doet
@@ -5175,6 +5178,14 @@ public partial class TreinrouteWindow : Window
     /// door MainWindow om te bepalen welke geplaatste locs nog een NIEUWE rit nodig hebben
     /// bij de "Go (alle treinen)"-knop.</summary>
     public bool IsTreinActief(Trein trein) => _actieveTreinen.Any(t => t.Trein == trein);
+
+    /// <summary>BUG #510: een in het kijkscherm gesleepte loc is op zijn doelblok aangekomen (route met DaarnaAutomatisch510).</summary>
+    public event Action<Trein, Treinroute>? GesleeptAangekomen510;
+
+    /// <summary>BUG #510: true als deze loc een rit heeft die op dit moment tussen twee blokken onderweg is (al een volgend blok gekozen of
+    /// gereserveerd, of rijdend). Dan wordt hij voor een gesleept doel niet onderbroken.</summary>
+    public bool IsOnderweg510(Trein trein) => _actieveTreinen.Any(t => t.Trein == trein
+        && (t.GereserveerdVolgendBlok != null || t.WachtOpMeldernNummer != null || t.HuidigeSnelheidStap > 0));
 
     /// <summary>GEVONDEN ARCHITECTUURGAT (gebruikersinzicht, letterlijk correct doorzien:
     /// "een loc staat tijdelijk in meerdere blokken tegelijk doordat hij een bepaalde

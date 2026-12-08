@@ -33,6 +33,8 @@ public partial class MainWindow : Window
     private DateTime _laatsteHerinit503 = DateTime.MinValue;
     /// <summary>BUG #507: tijdstip van de laatste kortsluitmelding (of opheffing) van een Dinamo-blok. Melders die vlak daarna bezet melden zijn geen
     /// spookmelding: tijdens/na een kortsluiting geven de bezetmelders van die blokken vaak kort een valse bezetmelding.</summary>
+    private readonly Dictionary<int, DateTime> _laatsteNoodstop509 = new();   // BUG #509: laatste volledige noodstop per Dinamo-blok
+    private DateTime _laatsteHerhaalLog509 = DateTime.MinValue;
     private long _laatsteBlokAlarm507Ticks;   // via Interlocked: de Dinamo meldt op de seriële thread
     private DateTime _laatsteBlokAlarm507
     {
@@ -157,6 +159,21 @@ public partial class MainWindow : Window
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 string reden = $"kortsluiting in Dinamo-blok {blok}";
+                // WAT (BUG #509): blijft een kortsluiting in hetzelfde blok terugkomen terwijl er geen enkele rit actief is (de Dinamo probeert het blok
+                // om de ~1,5 s opnieuw), dan niet telkens opnieuw een volledige noodstop (~30 stopcommando's) sturen: hoogstens eens per 30 s, en
+                // tussendoor één logregel per minuut. WAAROM (Marco 8-12 14:44-15:32): twee locs stonden in blok 3; de kortsluiting bleef 48 minuten
+                // staan en het programma stuurde 1651 noodstops, ~40.000 datagrammen. Dat overbelast de Dinamo (zoals #503).
+                bool ritActief = _treinrouteWindow?.HeeftActieveTreinen == true;
+                if (!ritActief && _laatsteNoodstop509.TryGetValue(blok, out var vorige) && (DateTime.Now - vorige).TotalSeconds < 30)
+                {
+                    if ((DateTime.Now - _laatsteHerhaalLog509).TotalSeconds >= 60)
+                    {
+                        _laatsteHerhaalLog509 = DateTime.Now;
+                        HardwareCommunicatieLog.Log("Info", $"De kortsluiting in Dinamo-blok {blok} blijft terugkomen (er rijdt niets). Controleer blok {blok} op de baan: staat er een loc of wagon verkeerd, of liggen er twee locs? (BUG #509)");
+                    }
+                    return;
+                }
+                _laatsteNoodstop509[blok] = DateTime.Now;
                 if (_treinrouteWindow != null) _treinrouteWindow.VoerNoodstopUit(reden);
                 else _hardwareBeheerder.Huidige.Noodstop();
                 var terug = _treinrouteWindow?.ZetRecenteWisselsTerug(TimeSpan.FromSeconds(3)) ?? new List<int>();
@@ -1431,6 +1448,20 @@ public partial class MainWindow : Window
     {
         var huidigBlok = _beheerder.BlokVanLoc(trein);
         if (huidigBlok is null) return;
+        Window eigenaar510 = _baanoverzichtKijkWindow ?? (Window)this;
+
+        // BUG #510 (Marco 8-12): "als ik een loc sleep naar een volgend blok dat hij daar automatisch naartoe rijdt en daarna weer volledig
+        // automatisch verder gaat rijden". Heeft de loc al een rit: staat hij stil in zijn blok, dan die rit stoppen en de gesleepte rit starten;
+        // is hij onderweg tussen twee blokken, dan niet onderbreken (dat kan een wissel onder de loc of twee locs in één blok geven).
+        if (_treinrouteWindow?.IsTreinActief(trein) == true)
+        {
+            if (_treinrouteWindow.IsOnderweg510(trein))
+            {
+                MessageBox.Show(eigenaar510, $"'{trein.Omschrijving}' is onderweg. Sleep hem opnieuw als hij in een blok stilstaat, of pauzeer hem eerst.", "Modeltreinbesturing", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            _treinrouteWindow.StopTreinIndienActief(trein);
+        }
 
         var route = _routeBeheerder.VindPadNaarBlok(huidigBlok, doelBlok, _beheerder, trein.Treintype);
         if (route is null)
@@ -1440,6 +1471,7 @@ public partial class MainWindow : Window
         }
         route.Omschrijving = $"Loc {trein.Omschrijving}: blok {huidigBlok.Nummer} -> blok {doelBlok.Nummer}";
         route.Treintype = trein.Treintype;
+        route.DaarnaAutomatisch510 = true;   // BUG #510: na aankomst automatisch verder
         _routeBeheerder.Treinroutes.Add(route);
 
         // WindowStartupLocation.CenterOwner NIET gebruiken hier: dit kan ook vanuit het
@@ -1452,7 +1484,28 @@ public partial class MainWindow : Window
         // op het scherm laten verschijnen. De simulatie draait prima door zonder dat het
         // venster ooit zichtbaar wordt; alleen de expliciete, login-gated
         // OpenTreinroutes_Click mag het venster echt tonen.
-        _treinrouteWindow!.StartAutomatischeRoute(route, trein);
+        _treinrouteWindow!.GesleeptAangekomen510 -= GesleeptAangekomen510;
+        _treinrouteWindow.GesleeptAangekomen510 += GesleeptAangekomen510;
+        if (!_treinrouteWindow.StartAutomatischeRoute(route, trein))
+        {
+            _routeBeheerder.Treinroutes.Remove(route);
+            MessageBox.Show(eigenaar510, $"'{trein.Omschrijving}' kan nu niet naar blok {doelBlok.Nummer} rijden: {_treinrouteWindow.LaatsteWeigering ?? "onbekende reden"}.", "Modeltreinbesturing", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+    }
+
+    /// <summary>WAT (BUG #510): de gesleepte loc is aangekomen: de eenmalige sleeproute opruimen en na 2 s een gewone automatische rit starten
+    /// (dezelfde als Go voor één loc, HervatEenTrein). De 2 s: de rit is net gestopt; eerst de afremming en de staart van het vorige blok laten afronden.</summary>
+    private void GesleeptAangekomen510(Trein trein, Treinroute route)
+    {
+        _routeBeheerder.Treinroutes.Remove(route);
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            bool ok = HervatEenTrein(trein);
+            _treinrouteWindow?.Log($"[Slepen] '{trein.Omschrijving}' is op het gesleepte blok aangekomen; {(ok ? "rijdt nu weer automatisch verder" : "automatisch verder rijden lukte niet: " + (_treinrouteWindow?.LaatsteWeigering ?? "onbekend"))} (BUG #510, nog niet getest op de baan).");
+        };
+        timer.Start();
     }
 
     /// <summary>Één gedeeld Help-venster - net als bij Baanontwerp/Treinroutes wordt een
