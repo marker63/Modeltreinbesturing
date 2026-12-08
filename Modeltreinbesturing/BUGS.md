@@ -4755,3 +4755,13 @@ Simulatie module 2: gelijk aan #419.
 - Oorzaak van de kortsluiting zelf: niet in de software. Vandaag 10 keer de overgang 129 <-> 14 (blok 9 <-> 3) gereden, 2 keer kortsluiting, met
   dezelfde wisselstanden als bij de goede ritten. Wijst op de baan bij de overgang blok 3/9 (wissel 5/6, puntstuk/isolatie), net als 7-12 16:01
   op de overgang 8/9. WPF-controle OK. Nog niet getest op de baan.
+
+## #508 Twee locs tegelijk in blok 3 (Marco 8-12 14:44, testrit met twee geijkte locs)
+- Log 14:40: de 1005 reed 4 -> 3 en meldde zich om 14:44:11.7 op melder 5 (blok 3 bezet voor de 1005). De Groene Belgische stond op dat moment in
+  blok 2 en had nog geen volgend blok gekozen. De "vroege aankomst" (ProbeerVroegeAankomstBevestiging: een lange trein staat al deels in het
+  volgende blok) zag blok 3 als buurblok van blok 2 en nam de bezetmelding voor de Groene Belgische over: blok 3 gereserveerd, wissels gezet (1 en 2
+  werden geweigerd, #483) en de loc reed blok 3 in. 14:44:29 keerde hij in blok 3 naar 4; 14:44:37 kortsluiting blok 3 (beide locs in blok 3).
+- Oplossing: BlokVanAndereLoc508: een blok waar een andere actieve rit in staat, naartoe rijdt (gereserveerd/kruisuitgang), net uit vertrokken is
+  (staart), of waar een andere geplaatste loc staat, wordt nooit als vroege aankomst overgenomen en nooit als volgend blok gekozen.
+  Logregel "... dat is niet deze trein; geen vroege aankomst (BUG #508)".
+- WPF-controle OK, CompileCheck OK (de ritlogica met twee locs zit niet in de simulatie). Nog niet getest op de baan.

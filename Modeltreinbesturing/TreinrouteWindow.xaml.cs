@@ -2206,6 +2206,7 @@ public partial class TreinrouteWindow : Window
             .Where(b => !_blokBeheerder.IsGeblokkeerdVoorRit(b))
             .Where(b => PadIsFysiekHaalbaar(huidig, b))
             .Where(b => !WisselNogOnderLoc495(trein, huidig, b))
+            .Where(b => BlokVanAndereLoc508(trein, b) is null)   // BUG #508: nooit een blok van een andere loc kiezen
             // BUG #502: een wisselblok (bijv. blok 9 = wissels 6+9) alleen inrijden als er daarna een uitgang vrij is; die wordt bij het vertrek al gezet
             .Where(b => !IsDoorrijblok502(b) || IsKruisblok456(b) || DoorrijUitgangen502(trein, huidig, b).Count > 0)
             .ToList();
@@ -5205,6 +5206,29 @@ public partial class TreinrouteWindow : Window
         => meldernummer > 0 && _actieveTreinen.Any(t => t.HuidigBlok != null && t.HuidigBlok != blok
                && t.HuidigBlok.Bezetmeldpunten.Any(m => m.MeldernNummer == meldernummer));
 
+    /// <summary>
+    /// WAT (BUG #508): is 'blok' van een andere loc dan die van 'trein'? Geeft dan een korte omschrijving (voor het log), anders null.
+    /// Telt: een andere actieve rit staat erin, heeft het als volgende blok gereserveerd, of is er net uit vertrokken (staart), of er staat een andere
+    /// geplaatste loc in het blok.
+    /// WAAROM (Marco 8-12 14:44, twee geijkte locs): de 1005 reed 4 -> 3 en meldde zich op melder 5. De Groene Belgische stond in blok 2 en had nog geen
+    /// volgend blok gekozen; de "vroege aankomst" (een lange trein die al deels in het volgende blok staat) nam de bezetmelding van blok 3 voor hem over en liet hem blok 3 inrijden:
+    /// twee locs in één blok. Marco 29-11: in één blok mogen NOOIT meerdere locs tegelijk staan.
+    /// </summary>
+    private string? BlokVanAndereLoc508(RijdendeTrein trein, Blok blok)
+    {
+        foreach (var t in _actieveTreinen)
+        {
+            if (t == trein || t.Trein == trein.Trein) continue;
+            string naam = t.Trein?.Omschrijving ?? t.Route.Omschrijving;
+            if (t.HuidigBlok == blok) return $"staat '{naam}'";
+            if (t.GereserveerdVolgendBlok == blok || t.KruisUitgang456 == blok) return $"rijdt '{naam}' naartoe";
+            if (t.VorigBlok == blok && _blokBeheerder.IsStaart(blok)) return $"is '{naam}' net uit vertrokken";
+        }
+        var loc = _blokBeheerder.LocOpBlok(blok);
+        if (loc != null && loc != trein.Trein) return $"staat '{loc.Omschrijving}'";
+        return null;
+    }
+
     public bool ProbeerVroegeAankomstBevestiging(Blok blok, bool bezet, int meldernummer = 0)
     {
         if (!bezet) return false;
@@ -5223,6 +5247,12 @@ public partial class TreinrouteWindow : Window
             }
             if (blok == trein.VorigBlok && VereistKeren(trein.HuidigBlok, blok)) continue; // een terugrit naar een ECHT keerpunt is GEEN "vroege bevestiging" - laat VindTreinDieMogelijkTerugrijdt dit als rijrichting-signaal oppikken. Bij een lus (VereistKeren=false, zie VertrekVanBlokUitvoeren) is dit gewoon een normale, voorwaartse ronde - die WEL als vroege bevestiging mag gelden.
             if (!_blokBeheerder.VolgendeBlokken(trein.HuidigBlok).Contains(blok)) continue;
+            // BUG #508: staat of rijdt er een ANDERE loc in dit blok, dan is de bezetmelding van die loc en niet van deze trein: nooit overnemen.
+            if (BlokVanAndereLoc508(trein, blok) is string andere)
+            {
+                Log($"[Route '{trein.Route.Omschrijving}'] Blok {blok.Nummer} meldt bezet, maar daar {andere}: dat is niet deze trein; geen vroege aankomst (BUG #508, nog niet getest op de baan).");
+                continue;
+            }
 
             var huidig = trein.HuidigBlok;
             _blokBeheerder.ZetGereserveerd(blok, true);
