@@ -4744,3 +4744,14 @@ Simulatie module 2: gelijk aan #419.
   gemeten met aantal metingen en spreiding) en de metingen, en onderaan de secties zonder lengte.
 - Test LengteRapport506Test; LENGTERAPPORT506=blokken.json,uit.html[,naam] maakt een rapport van een blokkenlijst (zo is het rapport van Marco's
   autosave van 8-12 08:44 gemaakt, als PDF in C:\Marco). WPF-controle OK, CompileCheck OK. Nog niet getest op Marco's pc.
+
+## #507 "Spookmelding blok 3" terwijl de loc in blok 9 stond (Marco 8-12)
+- Log 8-12 09:41:59: loc 3 -> 9 (keren in 3, wissel 9 vooraf gezet volgens #502, wissels 5+6 stonden al goed). 0,2 s nadat melder 129 bezet werd:
+  KORTSLUITING in blok 3, 1 s later in blok 9. Direct na de kortsluiting meldden melders 5 en 6 bezet: het programma maakte daar "spookmelding
+  blok 3" van, met een tweede noodstop. Zelfde om 09:26:32 (9 -> 3, kortsluiting 3 en 9, daarna melder 13 bezet -> "spookmelding blok 3").
+- De loc stond in blok 9; de melders van blok 3 meldden vals 'bezet' door de kortsluiting.
+- Oplossing: een onverwachte bezetmelding binnen 5 s na een kortsluitmelding (of opheffing) van een Dinamo-blok is geen spookmelding meer: alleen
+  een logregel, geen foutmelding en geen tweede noodstop.
+- Oorzaak van de kortsluiting zelf: niet in de software. Vandaag 10 keer de overgang 129 <-> 14 (blok 9 <-> 3) gereden, 2 keer kortsluiting, met
+  dezelfde wisselstanden als bij de goede ritten. Wijst op de baan bij de overgang blok 3/9 (wissel 5/6, puntstuk/isolatie), net als 7-12 16:01
+  op de overgang 8/9. WPF-controle OK. Nog niet getest op de baan.

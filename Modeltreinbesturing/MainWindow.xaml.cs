@@ -30,7 +30,15 @@ public partial class MainWindow : Window
     private readonly OnderhoudsBeheerder _onderhoudsBeheerder = new();
     private readonly SnelleKlokBeheerder _snelleKlokBeheerder = new();
     private readonly DispatcherTimer _autosaveTimer470 = new() { Interval = TimeSpan.FromSeconds(30) };
-    private DateTime _laatsteHerinit503 = DateTime.MinValue;   // BUG #503: wanneer de wissels na een foutstatus voor het laatst opnieuw gestuurd zijn
+    private DateTime _laatsteHerinit503 = DateTime.MinValue;
+    /// <summary>BUG #507: tijdstip van de laatste kortsluitmelding (of opheffing) van een Dinamo-blok. Melders die vlak daarna bezet melden zijn geen
+    /// spookmelding: tijdens/na een kortsluiting geven de bezetmelders van die blokken vaak kort een valse bezetmelding.</summary>
+    private long _laatsteBlokAlarm507Ticks;   // via Interlocked: de Dinamo meldt op de seriële thread
+    private DateTime _laatsteBlokAlarm507
+    {
+        get => new DateTime(System.Threading.Interlocked.Read(ref _laatsteBlokAlarm507Ticks));
+        set => System.Threading.Interlocked.Exchange(ref _laatsteBlokAlarm507Ticks, value.Ticks);
+    }   // BUG #503: wanneer de wissels na een foutstatus voor het laatst opnieuw gestuurd zijn
     private string? _autosaveHandtekening470;   // eerste tik bewaart altijd: dan staat de juiste stand er meteen
     private readonly DispatcherTimer _beursModusTimer = new() { Interval = TimeSpan.FromSeconds(15) };
     private Gebruiker? _ingelogdeGebruiker;
@@ -144,6 +152,7 @@ public partial class MainWindow : Window
         // in de laatste 3 seconden voor de rit zijn omgezet terugzetten (zo'n wissel lag meestal onder de loc). De rit start niet vanzelf weer.
         _hardwareBeheerder.BlokAlarmGewijzigd += (blok, actief) =>
         {
+            _laatsteBlokAlarm507 = DateTime.Now;   // BUG #507: ook bij 'opgeheven' (melders kunnen nog even nastuiteren)
             if (!actief) return;
             Dispatcher.BeginInvoke(new Action(() =>
             {
@@ -341,6 +350,16 @@ public partial class MainWindow : Window
             // pop-up tonen - een storende sensor kan anders continu meldingen blijven geven,
             // en dan zou een venster-per-melding het scherm blokkeren. Het blinkende blok
             // (Foutmelding) blijft daarna gewoon zichtbaar totdat je 'm zelf opheft.
+            // WAT (BUG #507): een onverwachte bezetmelding binnen 5 s na een kortsluitmelding van de Dinamo is geen spookmelding: de loc is dan al
+            // gestopt (noodstop door de kortsluiting) en de melders van de betrokken blokken melden tijdens/na een kortsluiting vaak even 'bezet'.
+            // WAAROM (Marco 8-12 09:42 en 09:26): na de kortsluiting op de overgang blok 3/9 meldden melders 5 en 6 (resp. 13) bezet; het programma
+            // meldde "spookmelding blok 3" met een tweede noodstop, terwijl de loc gewoon in blok 9 stond. Alleen een logregel, geen foutmelding.
+            if (onverwacht && (DateTime.Now - _laatsteBlokAlarm507).TotalSeconds < 5)
+            {
+                _treinrouteWindow?.Log($"Melder {meldernummer} (blok {blok.Nummer}) meldt bezet vlak na een kortsluitmelding van de Dinamo: genegeerd, geen spookmelding (BUG #507).");
+                _beheerder.ZetBezet(blok, bezet);
+                return;
+            }
             if (onverwacht && !_beheerder.IsFoutmelding(blok))
             {
                 _beheerder.ZetFoutmelding(blok, true);
