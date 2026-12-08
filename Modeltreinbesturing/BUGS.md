@@ -4736,3 +4736,11 @@ Simulatie module 2: gelijk aan #419.
   noodstop/kortsluiting. Daarna een samenvatting (ingevulde lengtes, nog niet gemeten melders).
 - Test Meetrit505Test (Marco's blokkenschema van 7-12): vooruit vanaf blok 3 bereikbaar 1-9 (10-12 niet); alle secties van 1-9 gemeten in 32 blokken zonder
   keren; ingevulde lengte blijft staan; achteruit nooit terug. WPF-controle OK, CompileCheck OK. Nog niet getest op de baan.
+
+## #506 Afdrukbaar rapport met alle sectie- en bloklengtes (Marco 8-12 08:43)
+- Nieuw in het kijkscherm: menu "Rapport lengtes (afdrukken)...". Maakt LengteRapport506 (HTML, A4) in %AppData%\Modeltreinbesturing\Rapporten
+  (lengtes_<datum>_<tijd>.html, oudere rapporten blijven staan) en opent het in de browser, met een knop "Afdrukken" (of als PDF opslaan).
+- Inhoud: overzicht per blok (aantal secties, som van de secties, ingevulde bloklengte), per blok de secties met lengte, bron (ingevuld/ijktraject of
+  gemeten met aantal metingen en spreiding) en de metingen, en onderaan de secties zonder lengte.
+- Test LengteRapport506Test; LENGTERAPPORT506=blokken.json,uit.html[,naam] maakt een rapport van een blokkenlijst (zo is het rapport van Marco's
+  autosave van 8-12 08:44 gemaakt, als PDF in C:\Marco). WPF-controle OK, CompileCheck OK. Nog niet getest op Marco's pc.

@@ -820,6 +820,7 @@ public partial class MainWindow : Window
             _baanoverzichtKijkWindow.AlleTreinenStoppenGevraagd += AlleTreinenStoppenOpBestemming;
             _baanoverzichtKijkWindow.AlleTreinenRustigStoppenGevraagd += () => { _treinrouteWindow?.AlleTreinenRustigStoppen(); };
             _baanoverzichtKijkWindow.SectielengtesMetenGevraagd += SectielengtesMeten505;
+            _baanoverzichtKijkWindow.LengteRapportGevraagd += LengteRapport506;
             _baanoverzichtKijkWindow.LocVerwijderdGevraagd += LocVerwijderdGevraagd_Verwerken;
             // Deze drie werken rechtstreeks op TreinrouteWindow (indien het al bestaat -
             // een trein kan alleen "actief" zijn als er al ooit een rit gestart is, dus
@@ -934,6 +935,29 @@ public partial class MainWindow : Window
         Redraw();
         MessageBox.Show(_baanoverzichtKijkWindow ?? (Window)this, samenvatting, "Sectielengtes meten", MessageBoxButton.OK, MessageBoxImage.Information);
     }));
+
+    /// <summary>
+    /// WAT (BUG #506): maakt het rapport met alle sectie- en bloklengtes (LengteRapport506), bewaart het in %AppData%\Modeltreinbesturing\Rapporten
+    /// (met datum en tijd in de naam, zodat oudere rapporten blijven staan) en opent het in de browser; daar staat een knop "Afdrukken".
+    /// WAAROM (Marco 8-12 08:43): "een rapport dat ik kan printen met alle sectielengtes en bloklengtes zodat ik dat kan bewaren".
+    /// </summary>
+    private void LengteRapport506()
+    {
+        Window eigenaar = _baanoverzichtKijkWindow ?? (Window)this;
+        try
+        {
+            string map = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Modeltreinbesturing", "Rapporten");
+            System.IO.Directory.CreateDirectory(map);
+            string pad = System.IO.Path.Combine(map, $"lengtes_{DateTime.Now:yyyy-MM-dd_HHmm}.html");
+            string naam = HuidigProject.Pad != null ? System.IO.Path.GetFileNameWithoutExtension(HuidigProject.Pad) : "baan";
+            System.IO.File.WriteAllText(pad, Modeltreinbesturing.LengteRapport506.Maak(_beheerder.Blokken, naam, DateTime.Now), System.Text.Encoding.UTF8);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(pad) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(eigenaar, $"Het rapport kon niet gemaakt of geopend worden: {ex.Message}", "Rapport lengtes", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
 
     public void AlleTreinenGaanRijden()
     {

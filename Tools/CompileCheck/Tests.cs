@@ -5015,6 +5015,26 @@ public static class Tests
             "meetrit #505: achteruit vanaf blok 3 alleen naar 2 of 4, en nooit terug naar waar hij vandaan kwam");
     }
 
+
+    /// <summary>BUG #506: afdrukbaar rapport met sectie- en bloklengtes. LENGTERAPPORT506=blokken.json,uit.html maakt het rapport van een blokkenlijst.</summary>
+    private static void LengteRapport506Test()
+    {
+        var b1 = new Modeltreinbesturing.Model.Blok { Nummer = 1, Omschrijving = "Station <A>", LengteCm = 300, Bezetmeldpunten = {
+            new() { MeldernNummer = 1, LengteCm = 120 }, new() { MeldernNummer = 9, LengteCm = 95, LengteGeleerd = true, LengteMetingen = { 93, 95, 97 } }, new() { MeldernNummer = 10 } } };
+        var b9 = new Modeltreinbesturing.Model.Blok { Nummer = 9, Bezetmeldpunten = { new() { MeldernNummer = 129, LengteCm = 31, LengteGeleerd = true, LengteMetingen = { 30, 31, 32 } } } };
+        string html = Modeltreinbesturing.LengteRapport506.Maak(new[] { b9, b1 }, "Testbaan", new DateTime(2026, 12, 8, 9, 0, 0));
+        Eis(html.Contains("Station &lt;A&gt;") && html.Contains("215 cm") && html.Contains("niet alle secties bekend") && html.Contains("gemeten (3 metingen, spreiding 4%)")
+            && html.Contains("ingevuld (of ijktraject)") && html.Contains("melder 10 (blok 1)") && html.IndexOf("Blok 1 –") < html.IndexOf("Blok 9<") && html.Contains("window.print()"),
+            "lengterapport #506: secties, bron, som, ingevulde bloklengte, ontbrekende secties, blokken op volgorde, HTML veilig");
+        if (Environment.GetEnvironmentVariable("LENGTERAPPORT506") is { Length: > 0 } arg)
+        {
+            var delen = arg.Split(',');
+            var blokken = System.Text.Json.JsonSerializer.Deserialize<List<Modeltreinbesturing.Model.Blok>>(File.ReadAllText(delen[0]))!;
+            File.WriteAllText(delen[1], Modeltreinbesturing.LengteRapport506.Maak(blokken, delen.Length > 2 ? delen[2] : "baan", DateTime.Now));
+            Console.WriteLine($"lengterapport geschreven: {delen[1]}");
+        }
+    }
+
     private static void RemplannerTest()
     {
         var ijk = IjkResultaat.VanJson(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "testdata", "snelheidsijking_loc5408_30-11.json")))!;
@@ -5408,6 +5428,7 @@ public static class Tests
         IjkingOvernameTest();
         RemplannerTest();
         Meetrit505Test();
+        LengteRapport506Test();
         RijregelaarTest();
         Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)");
         return _fouten == 0 ? 0 : 1;
