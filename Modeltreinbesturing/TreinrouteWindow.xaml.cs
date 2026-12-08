@@ -108,6 +108,9 @@ public partial class TreinrouteWindow : Window
 
         /// <summary>BUG #456: bij het inrijden van een kruiswisselblok gekozen uitgang (de kruiswissel is daar al voor gezet). Null = geen.</summary>
         public Blok? KruisUitgang456;
+        /// <summary>BUG #512: blokken die deze trein vooruit "geclaimd" heeft voor een doorgang door korte blokken (wisselblok 9 -> kruiswisselblok 8 ->
+        /// uitgang): andere locs kiezen ze niet (BlokVanAndereLoc508). Leeg zodra de trein weer een gewoon blok reserveert of stopt.</summary>
+        public List<Blok> Geclaimd512 = new();
 
         /// <summary>ALLEEN relevant bij ECHTE hardware verbonden (niet Simulatie): het
         /// meldernummer waar deze rit OP DIT MOMENT op wacht voor de eerstvolgende stap -
@@ -1456,7 +1459,54 @@ public partial class TreinrouteWindow : Window
             .Where(b => !_blokBeheerder.IsGeblokkeerdVoorRit(b))
             .Where(b => PadIsFysiekHaalbaar(blok, b))
             .Where(b => !WisselsOpWeg495(blok, b).Any(x => heen.Any(h => h.Wissel == x.Wissel && h.Stand != x.Stand)))
+            .Where(b => BlokVanAndereLoc508(trein, b) is null)   // BUG #512
             .ToList();
+    }
+
+    /// <summary>BUG #512: de uitgangen van een kort blok (wisselblok, #502, of kruiswisselblok, #456) voor een trein die er vanuit 'van' inrijdt.
+    /// Dezelfde keuze als ZetKruisUitgangVooruit456, plus: niet naar een blok van een andere loc.</summary>
+    private List<Blok> KortBlokUitgangen512(RijdendeTrein trein, Blok van, Blok kort)
+    {
+        if (!IsKruisblok456(kort)) return DoorrijUitgangen502(trein, van, kort);
+        var kandidaten = _blokBeheerder.VolgendeBlokken(kort)
+            .Where(b => b != van && b != kort)
+            .Where(b => _routeBeheerder.IsOvergangToegestaan(van, kort, b, trein.EffectiefTreintype))
+            .Where(b => !_blokBeheerder.IsGeblokkeerdVoorRit(b) || trein.Geclaimd512.Contains(b))
+            .Where(b => PadIsFysiekHaalbaar(kort, b))
+            .Where(b => BlokVanAndereLoc508(trein, b) is null)
+            .ToList();
+        var gereden = kandidaten.Where(b => _wisselstraatBeheerder.WisselstratenTussen(kort, b).Any(w => w.ViaBlok == van)).ToList();
+        return gereden.Count > 0 ? gereden : kandidaten;
+    }
+
+    /// <summary>
+    /// WAT (BUG #512): kan een trein die vanuit 'van' blok 'blok' inrijdt daar ook weer uit? Een gewoon blok: ja (daar kan hij stoppen). Een kort blok
+    /// (wisselblok 9, kruiswisselblok 8; daar kan en mag hij niet stoppen): alleen als er een vrije uitgang is die zelf ook weer doorgang heeft
+    /// (hoogstens 'diepte' blokken vooruit).
+    /// WAAROM (Marco 8-12 16:13, loc 5408 stond in blok 7 voor de kruiswissel): 5408 reed 3 -> 9 -> 8 terwijl de 1005 net blok 7 inreed. Kruiswisselblok 8
+    /// had geen vrije uitgang meer; de loc reed over de kruiswissel door tot in blok 7 (bij de 1005) en bleef daar staan.
+    /// </summary>
+    private bool HeeftDoorgang512(RijdendeTrein trein, Blok van, Blok blok, int diepte)
+    {
+        if (!IsKruisblok456(blok) && !IsDoorrijblok502(blok)) return true;
+        if (diepte <= 0) return false;
+        return KortBlokUitgangen512(trein, van, blok).Any(u => HeeftDoorgang512(trein, blok, u, diepte - 1));
+    }
+
+    /// <summary>BUG #512: claimt de doorgang door een keten van korte blokken vanaf 'van' via 'kort' (het eerste korte blok is al gekozen): per kort
+    /// blok de beste uitgang, tot en met het eerste gewone blok. Andere locs kiezen die blokken dan niet meer (BlokVanAndereLoc508).</summary>
+    private void ClaimDoorgang512(RijdendeTrein trein, Blok van, Blok kort)
+    {
+        for (int i = 0; i < 4 && (IsKruisblok456(kort) || IsDoorrijblok502(kort)); i++)
+        {
+            var uitgangen = KortBlokUitgangen512(trein, van, kort).Where(u => HeeftDoorgang512(trein, kort, u, 2)).ToList();
+            if (uitgangen.Count == 0) return;
+            var u = KiesOptimaleKandidaat(kort, uitgangen, trein.Trein?.Lengte ?? 0);
+            if (!trein.Geclaimd512.Contains(u)) trein.Geclaimd512.Add(u);
+            Log($"[Route '{trein.Route.Omschrijving}'] Doorgang door blok {kort.Nummer} vastgelegd: daarna naar blok {u.Nummer} (geclaimd voor deze loc, BUG #512, nog niet getest op de baan).");
+            van = kort;
+            kort = u;
+        }
     }
 
     /// <summary>
@@ -1471,15 +1521,10 @@ public partial class TreinrouteWindow : Window
     {
         bool doorrijblok502 = !IsKruisblok456(kruisblok) && IsDoorrijblok502(kruisblok);
         if (!IsKruisblok456(kruisblok) && !doorrijblok502) return 0;
-        var kandidaten = doorrijblok502 ? DoorrijUitgangen502(trein, huidig, kruisblok) : _blokBeheerder.VolgendeBlokken(kruisblok)
-            .Where(b => b != huidig && b != kruisblok)
-            .Where(b => _routeBeheerder.IsOvergangToegestaan(huidig, kruisblok, b, trein.EffectiefTreintype))
-            .Where(b => !_blokBeheerder.IsGeblokkeerdVoorRit(b))
-            .Where(b => PadIsFysiekHaalbaar(kruisblok, b))
-            .ToList();
-        // alleen uitgangen die vanaf deze kant echt gereden zijn (een wisselstraat voor deze herkomst), als die er zijn
-        var gereden = kandidaten.Where(b => _wisselstraatBeheerder.WisselstratenTussen(kruisblok, b).Any(w => w.ViaBlok == huidig)).ToList();
-        if (gereden.Count > 0) kandidaten = gereden;
+        // BUG #512: zelfde keuze als HeeftDoorgang512 (geen blok van een andere loc, en een kort blok erna moet zelf ook doorgang hebben)
+        var kandidaten = KortBlokUitgangen512(trein, huidig, kruisblok).Where(b => HeeftDoorgang512(trein, kruisblok, b, 2)).ToList();
+        var geclaimd = kandidaten.Where(trein.Geclaimd512.Contains).ToList();
+        if (geclaimd.Count > 0) kandidaten = geclaimd;   // de eerder vastgelegde doorgang (BUG #512)
         if (kandidaten.Count == 0)
         {
             Log($"[Route '{trein.Route.Omschrijving}'] WAARSCHUWING (BUG #456): trein rijdt kruiswisselblok {kruisblok.Nummer} in, maar er is nu geen vrij blok erna; de kruiswissel blijft zoals hij staat. Nog niet getest op de baan.");
@@ -2208,7 +2253,8 @@ public partial class TreinrouteWindow : Window
             .Where(b => !WisselNogOnderLoc495(trein, huidig, b))
             .Where(b => BlokVanAndereLoc508(trein, b) is null)   // BUG #508: nooit een blok van een andere loc kiezen
             // BUG #502: een wisselblok (bijv. blok 9 = wissels 6+9) alleen inrijden als er daarna een uitgang vrij is; die wordt bij het vertrek al gezet
-            .Where(b => !IsDoorrijblok502(b) || IsKruisblok456(b) || DoorrijUitgangen502(trein, huidig, b).Count > 0)
+            // BUG #512: ook het kruiswisselblok (8) en een keten van korte blokken (9 -> 8 -> 7): alleen inrijden als je er ook weer uit kunt
+            .Where(b => HeeftDoorgang512(trein, huidig, b, 3))
             .ToList();
 
         // Treinlengte: een blok met MagNietStoppen voor deze trein telt niet mee als kandidaat.
@@ -2465,6 +2511,10 @@ public partial class TreinrouteWindow : Window
         trein.KruisUitgang456 = null;
         _blokBeheerder.ZetGereserveerd(volgendBlok, true);
         trein.GereserveerdVolgendBlok = volgendBlok;
+        // BUG #512: een gewoon blok gereserveerd: oude claims vervallen; een kort blok: de hele doorgang tot het volgende gewone blok claimen
+        trein.Geclaimd512.Remove(volgendBlok);
+        if (IsKruisblok456(volgendBlok) || IsDoorrijblok502(volgendBlok)) ClaimDoorgang512(trein, huidig, volgendBlok);
+        else trein.Geclaimd512.Clear();
         int aantalWisselsGezet = ZetWisselsTussenBlokken(huidig, volgendBlok, forceer: trein.VorigBlok is null, via: trein.VorigBlok, locOpVan: true); // BUG #47, #456
         aantalWisselsGezet += ZetKruisUitgangVooruit456(trein, huidig, volgendBlok);
 
@@ -4480,6 +4530,7 @@ public partial class TreinrouteWindow : Window
     private void StopTrein(RijdendeTrein trein, string? bericht, bool magHerhalen = true, bool langzaamAfremmen = true)
     {
         StopVroegRemmen464(trein);
+        trein.Geclaimd512.Clear();   // BUG #512
         bool wasBezig = trein.Timer != null;
         trein.Timer?.Stop();
         trein.Timer = null;
@@ -5249,7 +5300,7 @@ public partial class TreinrouteWindow : Window
             if (t == trein || t.Trein == trein.Trein) continue;
             string naam = t.Trein?.Omschrijving ?? t.Route.Omschrijving;
             if (t.HuidigBlok == blok) return $"staat '{naam}'";
-            if (t.GereserveerdVolgendBlok == blok || t.KruisUitgang456 == blok) return $"rijdt '{naam}' naartoe";
+            if (t.GereserveerdVolgendBlok == blok || t.KruisUitgang456 == blok || t.Geclaimd512.Contains(blok)) return $"rijdt '{naam}' naartoe";
             if (t.VorigBlok == blok && _blokBeheerder.IsStaart(blok)) return $"is '{naam}' net uit vertrokken";
         }
         var loc = _blokBeheerder.LocOpBlok(blok);

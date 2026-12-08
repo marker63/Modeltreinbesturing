@@ -4789,3 +4789,16 @@ Simulatie module 2: gelijk aan #419.
   - Kijkscherm: rode balk bovenin met de melding (tijd, welke loc, welk blok, welke melder, wat te doen), blijft staan tot "Sluiten". Ook bij een
     kortsluiting-noodstop.
 - WPF-controle OK, CompileCheck OK. Nog niet getest op de baan.
+
+## #512 Loc 5408 reed over de kruiswissel door tot in blok 7, waar de 1005 stond (Marco 8-12 16:14)
+- Log 15:33, 16:13:31: 5408 vertrok 3 -> 9 met de wissels van wisselblok 9 al gezet voor 9 -> 8 (#502). Kruiswisselblok 8 had toen nog een vrije
+  uitgang (7), maar die werd niet vastgelegd; de 1005 reed blok 7 in. 16:13:51 op melder 129: "trein rijdt kruiswisselblok 8 in, maar er is nu geen
+  vrij blok erna" - de loc reed toch door, over melder 24 heen, tot in blok 7 (melder 21 bezet 16:13:58). Daarna keerde de software 8 -> 9 en stuurde
+  alleen blok 8/9 snelheid: de loc bleef stil in blok 7 staan, vlak voor de kruiswissel.
+- Oplossing:
+  - HeeftDoorgang512: een kort blok (wisselblok of kruiswisselblok, daar kan een loc niet stoppen) wordt alleen gekozen als er een vrije uitgang is die
+    zelf ook weer doorgang heeft (keten 9 -> 8 -> 7). Geldt nu ook voor het kruiswisselblok (was bij #502 uitgezonderd).
+  - ClaimDoorgang512: bij het kiezen van een kort blok wordt de hele doorgang tot het eerste gewone blok geclaimd (RijdendeTrein.Geclaimd512); andere
+    locs kiezen die blokken niet (BlokVanAndereLoc508). Claims vervallen bij het reserveren van een gewoon blok of bij stoppen.
+  - De uitgangen van korte blokken nooit naar een blok van een andere loc.
+- WPF-controle OK, CompileCheck OK. Nog niet getest op de baan.
