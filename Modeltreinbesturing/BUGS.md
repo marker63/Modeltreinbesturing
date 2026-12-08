@@ -4802,3 +4802,13 @@ Simulatie module 2: gelijk aan #419.
     locs kiezen die blokken niet (BlokVanAndereLoc508). Claims vervallen bij het reserveren van een gewoon blok of bij stoppen.
   - De uitgangen van korte blokken nooit naar een blok van een andere loc.
 - WPF-controle OK, CompileCheck OK. Nog niet getest op de baan.
+
+## #513 "Kortsluiting in blok 3" zonder loc in blok 3 (Marco 8-12 16:24)
+- Log 16:24:30: de melding komt van de Dinamo zelf (te veel stroom op rijstroomuitgang 3), drie keer: 16:24:37.5, 16:24:54.5 en 16:25:15.7.
+  Alle drie precies op het moment dat wissel 1 of 2 (overloopset 1+2) fysiek omliep (de terugmelding van wissel 2 kwam direct erna), en telkens na
+  ~2 s weer opgeheven. De software dacht dat de 1005 in blok 3 stond (onthouden positie); volgens Marco stond daar geen loc.
+- Bij de initialisatie werden de wissels één voor één heen en weer gezet: eerst 1 (twee keer, ook nog eens als partner van 2), dan pas 2. De
+  overloopset stond daardoor seconden lang half om.
+- Oplossing: HerinitialiseerAlleWissels zet een overloopset samen (beide tegenstand, dan beide de gewenste stand, direct na elkaar) en elke wissel
+  één keer. Waarschijnlijke oorzaak op de baan: puntstukpolarisatie/isolatie van overloop 1+2 die rijstroomblok 3 raakt tijdens het omlopen
+  (16:25:15 gebeurde het ook bij het gewoon omzetten tijdens een rit, 1 en 2 vlak na elkaar). Nog niet getest op de baan.

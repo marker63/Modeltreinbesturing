@@ -114,16 +114,32 @@ public class HardwareBeheerder
             StuurWisselCommando(adres, gewenst);
         }
         var alleWissels = baanBeheerder.Symbolen.OfType<Wissel>().ToList();
+        // WAT (BUG #513): een overloopset (bijv. 1+2, 5+6) wordt samen gezet: eerst beide de tegenstand, dan beide de gewenste stand, direct na elkaar.
+        // En elke wissel maar één keer (voorheen werd een gekoppelde wissel twee keer gestuurd: als zichzelf en als partner).
+        // WAAROM (Marco 8-12 16:24 "kortsluiting in blok 3 terwijl daar geen loc staat"): bij het initialiseren ging eerst wissel 1 heen en weer en
+        // pas daarna wissel 2. Tussendoor stond de overloopset half om (1 en 2 verschillend) en meldde de Dinamo precies op dat moment een
+        // kortsluiting in rijstroomblok 3 (3 keer, telkens bij het omlopen van wissel 1 of 2), zonder loc in dat blok.
+        var gehad = new HashSet<Wissel>();
         foreach (var wissel in alleWissels)
         {
+            if (!gehad.Add(wissel)) continue;
             bool gewenstAfbuigend = wissel.Stand == WisselStand.Afbuigend;
             bool voorHardware = wissel.OmgekeerdePolariteit ? !gewenstAfbuigend : gewenstAfbuigend;
-            Stuur(wissel.Adres, voorHardware);
-            if (wissel.GekoppeldeOverloopwissel != null)
+            var overloop = wissel.GekoppeldeOverloopwissel;
+            if (overloop != null && gehad.Add(overloop))
             {
-                var overloop = wissel.GekoppeldeOverloopwissel;
                 bool overloopVoorHardware = overloop.OmgekeerdePolariteit ? !gewenstAfbuigend : gewenstAfbuigend;
-                Stuur(overloop.Adres, overloopVoorHardware);
+                if (metTegenstand)
+                {
+                    StuurWisselCommando(wissel.Adres, !voorHardware);
+                    StuurWisselCommando(overloop.Adres, !overloopVoorHardware);
+                }
+                StuurWisselCommando(wissel.Adres, voorHardware);
+                StuurWisselCommando(overloop.Adres, overloopVoorHardware);
+            }
+            else
+            {
+                Stuur(wissel.Adres, voorHardware);
             }
         }
         var alleDriewegwissels = baanBeheerder.Symbolen.OfType<Driewegwissel>().ToList();
