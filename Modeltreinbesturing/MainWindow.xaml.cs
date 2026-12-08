@@ -180,6 +180,7 @@ public partial class MainWindow : Window
                 HardwareCommunicatieLog.Log("Info", $"NOODSTOP: {reden}." + (terug.Count > 0
                     ? $" Wissel(s) {string.Join(", ", terug)} vlak daarvoor omgezet en nu teruggezet (lag waarschijnlijk onder de loc). Controleer de baan en start de rit opnieuw."
                     : " Controleer de baan en start de rit opnieuw.") + " (BUG #400)");
+                _baanoverzichtKijkWindow?.ToonMelding511($"Kortsluiting in blok {blok}: alle locs gestopt (noodstop). Controleer blok {blok} op de baan en druk daarna op Go.");   // BUG #511
             }));
         };
 
@@ -1440,6 +1441,8 @@ public partial class MainWindow : Window
             // heeft), moet het veld weer op null - anders denkt de rest van de code dat er
             // nog een bruikbaar venster bestaat terwijl het al weg is.
             _treinrouteWindow.Closed += (_, _) => _treinrouteWindow = null;
+            // BUG #511: meldingen van het (onzichtbare) rijvenster in het kijkscherm tonen
+            _treinrouteWindow.TreinVastgelopen511 += tekst => Dispatcher.BeginInvoke(new Action(() => _baanoverzichtKijkWindow?.ToonMelding511(tekst)));
             _treinrouteWindow.ProgrammaAfsluitenGevraagd += () => Close();
         }
     }

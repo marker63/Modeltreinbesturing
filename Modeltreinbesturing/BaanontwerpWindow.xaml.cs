@@ -739,6 +739,24 @@ public partial class BaanontwerpWindow : Window
     private void SectielengtesMeten_Click(object sender, RoutedEventArgs e) => SectielengtesMetenGevraagd?.Invoke();
     private void LengteRapport_Click(object sender, RoutedEventArgs e) => LengteRapportGevraagd?.Invoke();
 
+    /// <summary>WAT (BUG #511): toont een melding in de rode balk bovenin het kijkscherm (met tijd); een nieuwe melding komt bovenaan erbij
+    /// (hoogstens 3 regels). WAAROM (Marco 8-12): "loc 1005 is gestopt maar ik zie geen melding waarom".</summary>
+    public void ToonMelding511(string tekst)
+    {
+        var regels = MeldingBanner511.Visibility == Visibility.Visible
+            ? (MeldingBanner511Tekst.Text ?? "").Split('\n').Where(r => r.Length > 0).Take(2).ToList()
+            : new List<string>();
+        regels.Insert(0, $"{DateTime.Now:HH:mm:ss}  {tekst}");
+        MeldingBanner511Tekst.Text = string.Join("\n", regels);
+        MeldingBanner511.Visibility = Visibility.Visible;
+    }
+
+    private void MeldingBanner511Sluiten_Click(object sender, RoutedEventArgs e)
+    {
+        MeldingBanner511.Visibility = Visibility.Collapsed;
+        MeldingBanner511Tekst.Text = "";
+    }
+
     /// <summary>Simulatiesnelheid aanpassen - werkt direct door, ook terwijl er al treinen
     /// rijden (de nieuwe factor geldt vanaf de eerstvolgende timer die gestart wordt; een
     /// al lopende wachttijd loopt nog op de oude snelheid af). Geen login nodig, net als de

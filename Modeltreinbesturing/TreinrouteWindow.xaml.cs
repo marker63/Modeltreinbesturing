@@ -3498,6 +3498,17 @@ public partial class TreinrouteWindow : Window
     /// foutmelding zelf op.</summary>
     private void MeldTreinVastgelopen(RijdendeTrein trein, int meldernummer, double gewachtSeconden)
     {
+        // WAT (BUG #511): is de loc nog aan het optrekken of afremmen (de snelheidsramp loopt nog), dan is hij niet vastgelopen: de wachttijd begint
+        // opnieuw. WAAROM (Marco 8-12 15:45): de 1005 keerde aan het eind van blok 5 (melder 26) en moest eerst het hele blok terug (25 en 17, ~2 m)
+        // naar melder 8 van blok 4. Het optrekken duurde 28 s (1,8 s per stap); na 30 s (precies toen hij op snelheid kwam) werd hij als vastgelopen
+        // gestopt, zonder melding in het kijkscherm.
+        if (trein.ActieveSnelheidsRampTimer != null && trein.HuidigeSnelheidStap > 0 && trein.Timer != null)
+        {
+            trein.Timer.Stop();
+            trein.Timer.Start();
+            Log($"[Route '{trein.Route.Omschrijving}'] Nog geen melder {meldernummer} na {gewachtSeconden:0} s, maar de loc is nog aan het optrekken/afremmen (stap {trein.HuidigeSnelheidStap}): de wachttijd begint opnieuw (BUG #511, nog niet getest op de baan).");
+            return;
+        }
         trein.Timer?.Stop();
         // GEVONDEN, ACUUT VEILIGHEIDSGAT (gebruikerswaarneming: "trein valt stil... terwijl
         // alle wissels al goed staan", plus rechtstreeks bewijs uit een hardware-log: alle
@@ -3549,6 +3560,9 @@ public partial class TreinrouteWindow : Window
         string bericht = $"FOUT: trein '{trein.Trein?.Omschrijving}' staat stil in {blokTekst} - melder {meldernummer} niet ontvangen binnen {gewachtSeconden:0} sec. Rit gepauzeerd, geen blok verder als bezet aangenomen. Controleer de loc/bezetmelder/bekabeling.";
         Log($"[Route '{trein.Route.Omschrijving}'] {bericht}");
         StatusTekst.Text = bericht;
+        // BUG #511: StatusTekst hoort bij het (onzichtbare) rijvenster; het kijkscherm toont de melding zelf (rode balk)
+        TreinVastgelopen511?.Invoke($"'{trein.Trein?.Omschrijving}' is gestopt in {blokTekst}: melder {meldernummer} kwam niet binnen {gewachtSeconden:0} s. " +
+            "Controleer of de loc rijdt en op de rails staat. Druk daarna op Go om verder te rijden.");
         trein.Vastgelopen501 = (trein.HuidigBlok, meldernummer);   // BUG #501: Go kan deze rit later opnieuw starten
         if (trein.HuidigBlok != null) _blokBeheerder.ZetFoutmelding(trein.HuidigBlok, true);
         Redraw();
@@ -5181,6 +5195,9 @@ public partial class TreinrouteWindow : Window
 
     /// <summary>BUG #510: een in het kijkscherm gesleepte loc is op zijn doelblok aangekomen (route met DaarnaAutomatisch510).</summary>
     public event Action<Trein, Treinroute>? GesleeptAangekomen510;
+
+    /// <summary>BUG #511: een rit is als vastgelopen gestopt (melder niet ontvangen); de tekst is voor het kijkscherm.</summary>
+    public event Action<string>? TreinVastgelopen511;
 
     /// <summary>BUG #510: true als deze loc een rit heeft die op dit moment tussen twee blokken onderweg is (al een volgend blok gekozen of
     /// gereserveerd, of rijdend). Dan wordt hij voor een gesleept doel niet onderbroken.</summary>

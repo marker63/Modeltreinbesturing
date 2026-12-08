@@ -4779,3 +4779,13 @@ Simulatie module 2: gelijk aan #419.
   gestopt; is hij onderweg tussen twee blokken, dan een melding (niet onderbreken: wissel onder de loc / twee locs in één blok). Lukt het starten
   niet, dan een melding met de reden.
 - WPF-controle OK, CompileCheck OK. Nog niet getest op de baan.
+
+## #511 Loc 1005 gestopt zonder melding (Marco 8-12 15:46)
+- Log 15:33, 15:45:25: de 1005 keerde aan het eind van blok 5 (melder 26) richting blok 4 en moest eerst het hele blok terug (25, 17; ~2 m) naar
+  melder 8. Het optrekken duurde 28 s (1,8 s per stap tot stap 16). Na 30 s (15:45:55, precies op het moment dat hij op snelheid was) werd hij als
+  vastgelopen gestopt ("melder 8 niet ontvangen binnen 30 sec"). Die melding stond alleen in het log en in het onzichtbare rijvenster.
+- Oplossing:
+  - MeldTreinVastgelopen: loopt de snelheidsramp nog (optrekken/afremmen), dan begint de wachttijd opnieuw in plaats van de loc te stoppen.
+  - Kijkscherm: rode balk bovenin met de melding (tijd, welke loc, welk blok, welke melder, wat te doen), blijft staan tot "Sluiten". Ook bij een
+    kortsluiting-noodstop.
+- WPF-controle OK, CompileCheck OK. Nog niet getest op de baan.
