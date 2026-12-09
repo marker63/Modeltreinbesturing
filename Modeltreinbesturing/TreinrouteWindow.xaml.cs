@@ -5325,6 +5325,26 @@ public partial class TreinrouteWindow : Window
     /// bij de "Go (alle treinen)"-knop.</summary>
     public bool IsTreinActief(Trein trein) => _actieveTreinen.Any(t => t.Trein == trein);
 
+    /// <summary>
+    /// WAT (BUG #515): kan een onverwachte bezetmelding in 'blok' van een rijdende trein komen? Ja als een actieve rit nu in dit blok of in een
+    /// buurblok staat (of er net uit vertrokken is) en rijdt of nog aan het optrekken/afremmen is: dan is het mogelijk een doorgeschoten loc of een
+    /// botsing (echte spookmelding, noodstop). Geeft de omschrijving van die trein, of null.
+    /// WAAROM (Marco 9-12): een nieuwe loc op de rails zetten gaf steeds een spookmelding met noodstop. Koploper stopt alleen als een onverwachte
+    /// bezetting een rijdende trein kan raken; een loc die je ergens neerzet waar niets rijdt is gewoon "bezet, nog geen loc toegewezen".
+    /// </summary>
+    public string? RijdendeTreinBij515(Blok blok)
+    {
+        foreach (var t in _actieveTreinen)
+        {
+            bool rijdt = t.HuidigeSnelheidStap > 0 || t.ActieveSnelheidsRampTimer != null || t.GereserveerdVolgendBlok != null;
+            if (!rijdt) continue;
+            foreach (var b in new[] { t.HuidigBlok, t.VorigBlok, t.GereserveerdVolgendBlok })
+                if (b != null && (b == blok || _blokBeheerder.VolgendeBlokken(b).Contains(blok) || _blokBeheerder.VolgendeBlokken(blok).Contains(b)))
+                    return t.Trein?.Omschrijving ?? t.Route.Omschrijving;
+        }
+        return null;
+    }
+
     /// <summary>BUG #510: een in het kijkscherm gesleepte loc is op zijn doelblok aangekomen (route met DaarnaAutomatisch510).</summary>
     public event Action<Trein, Treinroute>? GesleeptAangekomen510;
 

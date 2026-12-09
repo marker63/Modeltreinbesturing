@@ -378,6 +378,16 @@ public partial class MainWindow : Window
                 _beheerder.ZetBezet(blok, bezet);
                 return;
             }
+            // WAT (BUG #515): zoals Koploper: een onverwachte bezetting is alleen een spookmelding (noodstop) als er een rijdende trein in of naast dit
+            // blok is. Rijdt daar niets (bijv. Marco zet een nieuwe loc op de rails), dan wordt het blok gewoon bezet getoond met een melding om de
+            // loc erheen te slepen; geen noodstop, geen pop-up. WAAROM (Marco 9-12): "je geeft een spookmelding als ik een nieuwe trein op de rails zet".
+            if (onverwacht && !_beheerder.IsFoutmelding(blok) && _treinrouteWindow?.RijdendeTreinBij515(blok) is null)
+            {
+                _beheerder.ZetBezet(blok, true);
+                _treinrouteWindow?.Log($"Blok {blok.Nummer} (melder {meldernummer}) meldt bezet zonder bekende loc; er rijdt niets in of naast dit blok, dus geen spookmelding/noodstop. Sleep de loc naar blok {blok.Nummer} om hem toe te wijzen (BUG #515).");
+                _baanoverzichtKijkWindow?.ToonMelding511($"Blok {blok.Nummer} is bezet, maar er is geen loc aan toegewezen. Zet je daar een loc neer? Sleep hem dan vanuit het Overzicht locomotieven naar blok {blok.Nummer}.");
+                return;
+            }
             if (onverwacht && !_beheerder.IsFoutmelding(blok))
             {
                 _beheerder.ZetFoutmelding(blok, true);

@@ -4826,3 +4826,12 @@ Simulatie module 2: gelijk aan #419.
   - BuurVanBezetKortBlok514: niet naar een blok rijden dat tegen een kort blok aan ligt waar een andere loc in staat, naartoe rijdt of doorheen gaat.
   - Wachtmeldingen hoogstens eens per 10 s in het log.
 - WPF-controle OK, CompileCheck OK (rijden met twee locs zit niet in de simulatie). Nog niet getest op de baan.
+
+## #515 Spookmelding + noodstop bij het op de rails zetten van een nieuwe loc (Marco 9-12)
+- Een onverwachte bezetmelding (blok niet bezet/gereserveerd/staart/handmatig) gaf altijd een spookmelding: noodstop van alle treinen + pop-up.
+- Koploper (handleiding HCC "Hoe begin je met Koploper 9.4"): een loc plaats je door hem in het blok te slepen waar hij staat; spooktreindetectie
+  gaat over treinen die rijden (een onverwachte bezetting die een rijdende trein kan raken).
+- Oplossing: alleen nog een spookmelding/noodstop als er een rijdende rit in of naast het blok is (RijdendeTreinBij515: huidig/vorig/volgend blok
+  van een rit die rijdt, optrekt/afremt of een volgend blok gereserveerd heeft, gelijk aan of buur van het blok). Anders: blok bezet tonen (andere
+  treinen rijden er niet in), logregel en een melding in het kijkscherm "Blok N is bezet, maar er is geen loc aan toegewezen ... sleep hem naar blok N".
+- WPF-controle OK, CompileCheck OK. Nog niet getest op de baan.
