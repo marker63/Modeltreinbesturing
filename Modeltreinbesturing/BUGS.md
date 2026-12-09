@@ -4863,3 +4863,11 @@ Simulatie module 2: gelijk aan #419.
   - Elke 2 s: een blok met foutmelding waarvan alle melders al 10 s vrij melden, zonder loc, zonder staart en zonder actieve rit erin/ernaartoe, wordt
     vanzelf weer vrijgegeven (log + melding in het kijkscherm).
 - WPF-controle OK, CompileCheck OK. Nog niet getest op de baan.
+
+## #519 Loc 362 kon niet opnieuw rijden (Marco 9-12 09:46)
+- Log 09:14: 09:33:18 de analoge 362 remde in blok 1 af naar kruipstap 7 en bleef tussen melder 9 en 1 staan; 09:33:51 "melder 1 niet ontvangen" ->
+  rit vastgelopen, foutmelding op blok 1. 09:35:32 noodstop (kortsluiting blok 2/9, Groene Belgische op melder 4). 09:37:42 Go: de twee digitale locs
+  vertrokken, de 362 werd stil overgeslagen: blok 1 had nog de foutmelding, en de reden werd alleen getoond als GEEN enkele loc kon starten.
+- Oplossing: Go heft een foutmelding op het eigen blok van een loc die niet kon starten op en start hem alsnog (log "BUG #519"); andere locs die niet
+  konden starten komen in de melding bovenin het kijkscherm, ook als andere locs wel vertrokken. (Met #518 verdwijnt de foutmelding bij de noodstop al.)
+- Open: een analoge loc op kruipstap 7 haalde de volgende melder niet (stilgevallen). Nog niet getest op de baan.

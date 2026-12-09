@@ -1097,6 +1097,23 @@ public partial class MainWindow : Window
         }
         _goWeigeringen481.Clear();
         int nieuweRitten = StartNieuweRittenVoorStilstaandeLocs();
+        // WAT (BUG #519): kon een loc niet starten omdat zijn EIGEN blok nog een foutmelding heeft (bijv. van een rit die daar vastliep, of een
+        // noodstop), dan is Go precies de vraag om hem weer te laten rijden: die foutmelding opheffen en hem nog een keer proberen. Andere locs die niet
+        // konden starten komen in de melding bovenin het kijkscherm (ook als andere locs wel vertrokken).
+        // WAAROM (Marco 9-12 09:46): "trein 362 staat al een tijdje stil maar ik kan hem niet opnieuw laten rijden": om 09:33:51 liep zijn rit vast in
+        // blok 1 (analoog, op kruipsnelheid melder 1 niet gehaald), blok 1 kreeg een foutmelding; Go om 09:37 startte de andere twee locs en sloeg de
+        // 362 stil over (de reden werd alleen gemeld als GEEN enkele loc kon starten).
+        var eigenFout = _goWeigeringen481.Where(w => _beheerder.IsFoutmelding(w.Blok) && _beheerder.LocOpBlok(w.Blok) == w.Trein).ToList();
+        foreach (var w in eigenFout)
+        {
+            _beheerder.ZetFoutmelding(w.Blok, false);
+            _goWeigeringen481.Remove(w);
+            if (HervatEenTrein(w.Trein)) nieuweRitten++;
+            HardwareCommunicatieLog.Log("Info", $"Go: foutmelding van blok {w.Blok.Nummer} opgeheven, daar staat '{w.Trein.Omschrijving}' zelf; die rijdt weer (BUG #519).");
+        }
+        if (nieuweRitten > 0 && _goWeigeringen481.Count > 0)
+            foreach (var w in _goWeigeringen481)
+                _baanoverzichtKijkWindow?.ToonMelding511($"'{w.Trein.Omschrijving}' in blok {w.Blok.Nummer} kon niet starten: {w.Reden}");
         int hervat = _treinrouteWindow != null ? _treinrouteWindow.GaAlleTreinen() : 0;
 
         if (nieuweRitten == 0 && hervat == 0 && _goWeigeringen481.Count > 0)
