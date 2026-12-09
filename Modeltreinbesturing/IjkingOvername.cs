@@ -119,15 +119,15 @@ public static class IjkingOvername
     }
 
     /// <summary>
-    /// WAT (BUG #516): zoekt in de ijkmap naar ijkingen (snelheidsijking_loc&lt;nummer&gt;.json) van locs die nog niet in Modeltreinbesturing staan
-    /// (geen loc met dat decoderadres/locnummer) en maakt daar een nieuwe loc van met de ijking erin (stappentabel, analoog of digitaal met de rijstappen,
-    /// treinlengte). 'verwerkt' onthoudt welke ijkingen (bestand + datum) al bekeken zijn: een loc die Marco daarna zelf verwijdert komt niet terug,
-    /// en een nieuwe ijking van een bestaande loc verandert hier niets (die neem je over in de locinstellingen, "Ijking overnemen").
-    /// WAAROM (Marco 9-12): "neem je als ik een onbekende trein ijk deze gelijk over in Modeltreinbesturing (toevoegen dus), ook gelijk of het een
-    /// analoge of digitale trein is".
+    /// WAT (BUG #516/#517): zorgt dat elke geijkte loc in de lijst staat: voor elke ijking (snelheidsijking_loc&lt;nummer&gt;.json) zonder loc met dat
+    /// decoderadres/locnummer komt er een nieuwe loc bij met de ijking erin (stappentabel, analoog of digitaal met de rijstappen, treinlengte).
+    /// Uitzondering: nummers in 'verwijderd' (locs die Marco zelf in Treinen beheren verwijderd heeft). Een bestaande loc wordt niet veranderd.
+    /// WAAROM: Marco 9-12 "neem je als ik een onbekende trein ijk deze gelijk over (toevoegen dus), ook of het een analoge of digitale trein is", en
+    /// daarna "ik zou wel graag zien dat deze locs gelijk toegevoegd worden, dat scheelt een hoop kansen op fouten": dus ook na het laden van een
+    /// ander project (#517: eerst werd een ijking maar één keer bekeken, waardoor een ander project de loc nooit kreeg).
     /// Geeft de nieuwe locs (al toegevoegd aan 'treinen') met hun ijking.
     /// </summary>
-    public static List<(Trein Loc, IjkResultaat Ijking)> VoegOnbekendeLocsToe516(List<Trein> treinen, string ijkMap, ISet<string> verwerkt)
+    public static List<(Trein Loc, IjkResultaat Ijking)> VoegOnbekendeLocsToe516(List<Trein> treinen, string ijkMap, ISet<int> verwijderd)
     {
         var nieuw = new List<(Trein, IjkResultaat)>();
         if (!Directory.Exists(ijkMap)) return nieuw;
@@ -135,23 +135,38 @@ public static class IjkingOvername
         {
             IjkResultaat? r;
             try { r = IjkResultaat.VanJson(File.ReadAllText(f.FullName)); } catch { continue; }   // wordt misschien nog geschreven: volgende keer
-            if (r is null || r.LocAdres <= 0) continue;
-            string sleutel = $"{f.Name}|{r.Datum:O}";
-            if (verwerkt.Contains(sleutel)) continue;
-            verwerkt.Add(sleutel);
+            if (r is null || r.LocAdres <= 0 || verwijderd.Contains(r.LocAdres)) continue;
             if (treinen.Any(t => t.DecoderAdres == r.LocAdres)) continue;   // bestaande loc: niets automatisch veranderen
             var loc = new Trein
             {
                 Omschrijving = r.Analoog ? $"Analoge loc {r.LocAdres} (geijkt {r.Datum:d-M})" : $"Loc {r.LocAdres} (geijkt {r.Datum:d-M})",
                 DecoderAdres = r.LocAdres,
             };
-            if (!PasToe(loc, r)) continue;   // geen enkele gemeten stap: geen loc aanmaken (wordt niet opnieuw geprobeerd)
+            if (!PasToe(loc, r)) continue;   // geen enkele gemeten stap: geen loc aanmaken
             treinen.Add(loc);
             nieuw.Add((loc, r));
         }
         return nieuw;
     }
 
-    /// <summary>BUG #516: het bestand waarin bijgehouden wordt welke ijkingen al bekeken zijn (één regel per ijking).</summary>
-    public static string VerwerktBestand516 => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Modeltreinbesturing", "ijkingen-verwerkt.txt");
+    /// <summary>BUG #517: de nummers van geijkte locs die Marco zelf verwijderd heeft (één per regel); die worden niet opnieuw toegevoegd.</summary>
+    public static string VerwijderdBestand517 => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Modeltreinbesturing", "ijking-locs-verwijderd.txt");
+
+    public static HashSet<int> LeesVerwijderd517()
+    {
+        try { return File.Exists(VerwijderdBestand517) ? File.ReadAllLines(VerwijderdBestand517).Select(x => int.TryParse(x.Trim(), out int n) ? n : 0).Where(n => n > 0).ToHashSet() : new(); }
+        catch { return new(); }
+    }
+
+    /// <summary>BUG #517: een loc wordt verwijderd: is er een ijking van, dan onthouden dat hij niet terug moet komen.</summary>
+    public static void OnthoudVerwijderd517(int nummer)
+    {
+        if (nummer <= 0 || BestandVoor(nummer) is null) return;
+        try
+        {
+            var set = LeesVerwijderd517();
+            if (set.Add(nummer)) { Directory.CreateDirectory(Path.GetDirectoryName(VerwijderdBestand517)!); File.WriteAllLines(VerwijderdBestand517, set.OrderBy(x => x).Select(x => x.ToString())); }
+        }
+        catch { /* niet erg: dan komt hij bij de volgende start terug */ }
+    }
 }

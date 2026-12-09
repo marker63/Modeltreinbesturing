@@ -442,6 +442,7 @@ public partial class TreinDialog : Window
         var vraag = MessageBox.Show(this, $"Trein '{trein.Omschrijving}' verwijderen?", "Trein verwijderen", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
         if (vraag != MessageBoxResult.Yes) return;
         _treinBeheerder.VerwijderTrein(trein);
+        IjkingOvername.OnthoudVerwijderd517(trein.DecoderAdres);   // BUG #517: een geijkte loc die je verwijdert komt niet vanzelf terug
         VulLijst();
     }
 

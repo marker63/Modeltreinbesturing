@@ -258,10 +258,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            var verwerkt = new HashSet<string>(System.IO.File.Exists(IjkingOvername.VerwerktBestand516) ? System.IO.File.ReadAllLines(IjkingOvername.VerwerktBestand516) : Array.Empty<string>());
-            int voor = verwerkt.Count;
-            var nieuw = IjkingOvername.VoegOnbekendeLocsToe516(_treinBeheerder.Treinen, IjkingOvername.IjkMap, verwerkt);
-            if (verwerkt.Count != voor) System.IO.File.WriteAllLines(IjkingOvername.VerwerktBestand516, verwerkt.OrderBy(x => x));
+            var nieuw = IjkingOvername.VoegOnbekendeLocsToe516(_treinBeheerder.Treinen, IjkingOvername.IjkMap, IjkingOvername.LeesVerwijderd517());
             foreach (var (loc, r) in nieuw)
             {
                 string soort = r.Analoog ? "analoog" : $"digitaal (DCC, {r.LocStappen} rijstappen)";
@@ -2522,7 +2519,7 @@ public partial class MainWindow : Window
     {
         ProjectOpslag.Laad(pad, _beheerder, _baanBeheerder, _wisselstraatBeheerder, _routeBeheerder, _treintypeBeheerder, _richtingsverbodBeheerder, _stopverbodBeheerder, _stopverbodStilstandBeheerder, _treinBeheerder, _gebruikersBeheerder, _actieBeheerder, _snelheidsMetingBeheerder, _onderhoudsBeheerder, _snelleKlokBeheerder);
         RecenteProjecten.Vermeld(pad);
-        if (_ijkWatcher516 != null) Dispatcher.BeginInvoke(new Action(ControleerNieuweIjkingen516));   // BUG #516: ook na het laden van een ander project
+        if (_ijkWatcher516 != null) Dispatcher.BeginInvoke(new Action(ControleerNieuweIjkingen516));   // BUG #516/#517: ook na het laden van een ander project
         // GEBRUIKERSVERZOEK ("kan je ook ergens in het scherm vermelden welke JSON er geladen
         // is, en ook in de log, dan kan daar nooit twijfel over zijn"): zie HuidigProject - dit
         // is de ENE, centrale plek waar elke manier van laden (opstarten, Openen, Recent

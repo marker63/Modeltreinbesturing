@@ -4846,3 +4846,10 @@ Simulatie module 2: gelijk aan #419.
   %AppData%\Modeltreinbesturing\ijkingen-verwerkt.txt: een loc die je daarna zelf verwijdert komt niet terug.
 - Bij de eerste start komen de al bestaande ijkingen van locs die nog niet in het project staan erbij (op Marco's pc: 101 analoog, 1136 en 2296).
 - Test IjkingNieuweLoc516Test. WPF-controle OK, CompileCheck OK. Nog niet getest op Marco's pc.
+
+## #517 Geijkte locs altijd toevoegen, ook in een ander project (Marco 9-12 "graag gelijk toegevoegd, scheelt kansen op fouten")
+- In #516 werd elke ijking maar één keer bekeken (ijkingen-verwerkt.txt); laadde Marco daarna een ander project, dan kwam de loc daar nooit in.
+- Nu: bij het starten, na elk geladen project en bij elke nieuwe ijking wordt voor elke ijking zonder loc met dat nummer een loc toegevoegd.
+  Alleen locs die Marco zelf in Treinen beheren verwijdert (en waar een ijking van is) worden onthouden in ijking-locs-verwijderd.txt en niet
+  opnieuw toegevoegd. ijkingen-verwerkt.txt wordt niet meer gebruikt.
+- Test uitgebreid (ander project krijgt alle geijkte locs). WPF-controle OK, CompileCheck OK. Nog niet getest op Marco's pc.

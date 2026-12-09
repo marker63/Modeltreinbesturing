@@ -5050,16 +5050,18 @@ public static class Tests
             void Schrijf(int adres, bool analoog) { var r = Baanverkenner.Kern.IjkResultaat.VanJson(echt.AlsJson())!; r.LocAdres = adres; r.Analoog = analoog; r.LocStappen = analoog ? 63 : 28; File.WriteAllText(Path.Combine(map, $"snelheidsijking_loc{adres}.json"), r.AlsJson()); }
             Schrijf(1005, false); Schrijf(2296, false); Schrijf(101, true);
             var treinen = new List<Modeltreinbesturing.Model.Trein> { new() { Omschrijving = "1005 Groene 1000", DecoderAdres = 1005 } };
-            var verwerkt = new HashSet<string>();
-            var nieuw = Modeltreinbesturing.IjkingOvername.VoegOnbekendeLocsToe516(treinen, map, verwerkt);
+            var verwijderd = new HashSet<int>();
+            var nieuw = Modeltreinbesturing.IjkingOvername.VoegOnbekendeLocsToe516(treinen, map, verwijderd);
             var l2296 = treinen.FirstOrDefault(t => t.DecoderAdres == 2296);
             var l101 = treinen.FirstOrDefault(t => t.DecoderAdres == 101);
             bool ok1 = nieuw.Count == 2 && treinen.Count == 3 && l2296 is { IsAnaloog: false, DecoderStappen: 28, GebruikGeijkteSnelheid: true } && l2296.Stappentabel.Count > 1
                 && l101 is { IsAnaloog: true, DecoderStappen: 63 } && treinen[0].Stappentabel.Count == 0;
-            treinen.Remove(l2296!);   // Marco verwijdert hem zelf: mag niet terugkomen
-            var opnieuw = Modeltreinbesturing.IjkingOvername.VoegOnbekendeLocsToe516(treinen, map, verwerkt);
-            Eis(ok1 && opnieuw.Count == 0 && treinen.All(t => t.DecoderAdres != 2296),
-                "ijking #516: onbekende locs 2296 (digitaal) en 101 (analoog) toegevoegd, bestaande 1005 ongemoeid, verwijderde loc komt niet terug");
+            treinen.Remove(l2296!); verwijderd.Add(2296);   // Marco verwijdert hem zelf: mag niet terugkomen
+            var opnieuw = Modeltreinbesturing.IjkingOvername.VoegOnbekendeLocsToe516(treinen, map, verwijderd);
+            var anderProject = new List<Modeltreinbesturing.Model.Trein>();   // #517: een ander project krijgt ze ook
+            var inAnder = Modeltreinbesturing.IjkingOvername.VoegOnbekendeLocsToe516(anderProject, map, new HashSet<int>());
+            Eis(ok1 && opnieuw.Count == 0 && treinen.All(t => t.DecoderAdres != 2296) && inAnder.Count == 3,
+                "ijking #516/#517: onbekende locs 2296 (digitaal) en 101 (analoog) toegevoegd, bestaande 1005 ongemoeid, verwijderde loc komt niet terug, ander project krijgt alle drie");
         }
         finally { try { Directory.Delete(map, true); } catch { } }
     }
