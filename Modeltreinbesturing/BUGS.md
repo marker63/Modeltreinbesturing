@@ -4812,3 +4812,17 @@ Simulatie module 2: gelijk aan #419.
 - Oplossing: HerinitialiseerAlleWissels zet een overloopset samen (beide tegenstand, dan beide de gewenste stand, direct na elkaar) en elke wissel
   één keer. Waarschijnlijke oorzaak op de baan: puntstukpolarisatie/isolatie van overloop 1+2 die rijstroomblok 3 raakt tijdens het omlopen
   (16:25:15 gebeurde het ook bij het gewoon omzetten tijdens een rit, 1 en 2 vlak na elkaar). Nog niet getest op de baan.
+
+## #514 Kortsluitingen in blok 8 (kruiswissel) bij rijden met twee locs (Marco 9-12 "al weer een paar kortsluitmeldingen")
+- Log 8-12 16:36:37 en 9-12 08:19:06: telkens reed de 5408 van 3 naar kruiswisselblok 8 met als doorgang 8 -> 9. 8 -> 9 is volgens de vastgelegde
+  rijrichting de andere kant op: de loc stopte óp de kruiswissel om te keren ("Volgende stap 8 -> 9 is de andere kant op"), 2-3 s later kortsluiting
+  in blok 8. Om 08:19 remde de 1005 tegelijk in blok 7 af naar melder 21, vlak voor de kruiswissel (24 bezet 08:19:03.3, 21 bezet 08:19:03.5); de
+  kortsluiting bleef 5 minuten staan (aanrijding/ontsporing op de kruiswissel).
+- Oplossing:
+  - KeertOpKortBlok514: een uitgang van een kort blok (kruiswissel 8, wisselblok 9) waarvoor de loc zou moeten keren telt niet meer als uitgang; een
+    loc rijdt een kort blok dus alleen in als hij er zonder keren uit kan (3 -> 8 -> 7 wel, 3 -> 8 -> 9 niet).
+  - KortBlokGehinderd514: een kort blok niet inrijden zolang een andere loc in een buurblok rijdt en afremt naar de melder aan de kant van dat korte
+    blok (hij kan bij het stoppen de kruiswissel in rollen). Pas als die loc stilstaat.
+  - BuurVanBezetKortBlok514: niet naar een blok rijden dat tegen een kort blok aan ligt waar een andere loc in staat, naartoe rijdt of doorheen gaat.
+  - Wachtmeldingen hoogstens eens per 10 s in het log.
+- WPF-controle OK, CompileCheck OK (rijden met twee locs zit niet in de simulatie). Nog niet getest op de baan.

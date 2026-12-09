@@ -1467,13 +1467,14 @@ public partial class TreinrouteWindow : Window
     /// Dezelfde keuze als ZetKruisUitgangVooruit456, plus: niet naar een blok van een andere loc.</summary>
     private List<Blok> KortBlokUitgangen512(RijdendeTrein trein, Blok van, Blok kort)
     {
-        if (!IsKruisblok456(kort)) return DoorrijUitgangen502(trein, van, kort);
+        if (!IsKruisblok456(kort)) return DoorrijUitgangen502(trein, van, kort).Where(b => !KeertOpKortBlok514(van, kort, b)).ToList();
         var kandidaten = _blokBeheerder.VolgendeBlokken(kort)
             .Where(b => b != van && b != kort)
             .Where(b => _routeBeheerder.IsOvergangToegestaan(van, kort, b, trein.EffectiefTreintype))
             .Where(b => !_blokBeheerder.IsGeblokkeerdVoorRit(b) || trein.Geclaimd512.Contains(b))
             .Where(b => PadIsFysiekHaalbaar(kort, b))
             .Where(b => BlokVanAndereLoc508(trein, b) is null)
+            .Where(b => !KeertOpKortBlok514(van, kort, b))   // BUG #514
             .ToList();
         var gereden = kandidaten.Where(b => _wisselstraatBeheerder.WisselstratenTussen(kort, b).Any(w => w.ViaBlok == van)).ToList();
         return gereden.Count > 0 ? gereden : kandidaten;
@@ -1490,7 +1491,85 @@ public partial class TreinrouteWindow : Window
     {
         if (!IsKruisblok456(blok) && !IsDoorrijblok502(blok)) return true;
         if (diepte <= 0) return false;
+        if (KortBlokGehinderd514(trein, blok) is string hinder)   // BUG #514
+        {
+            LogBeperkt514(trein, $"Blok {blok.Nummer} nu niet: {hinder}; eerst wachten tot die loc stilstaat (BUG #514, nog niet getest op de baan).");
+            return false;
+        }
         return KortBlokUitgangen512(trein, van, blok).Any(u => HeeftDoorgang512(trein, blok, u, diepte - 1));
+    }
+
+
+    /// <summary>
+    /// WAT (BUG #514): zou de loc op het korte blok moeten keren (van -> kort vooruit, kort -> uit achteruit of andersom, volgens de vastgelegde
+    /// rijrichtingen, #49)? Dan is 'uit' geen uitgang: keren betekent stilstaan op de kruiswissel/wissels.
+    /// WAAROM (Marco 8-12 16:36 en 9-12 08:19, beide keren kortsluiting in blok 8): de 5408 reed 3 -> 8 met de doorgang 8 -> 9; 8 -> 9 is de andere
+    /// rijrichting, dus de loc stopte óp de kruiswissel om te keren. 2-3 s na melder 24 kwam de kortsluiting.
+    /// </summary>
+    private bool KeertOpKortBlok514(Blok van, Blok kort, Blok uit)
+    {
+        var heen = _blokBeheerder.Relaties.FirstOrDefault(r => r.Van == van && r.Naar == kort);
+        var verder = _blokBeheerder.Relaties.FirstOrDefault(r => r.Van == kort && r.Naar == uit);
+        if (verder?.Keer == true || uit.Type == BlokType.Kopspoor) return true;
+        return heen?.RijrichtingVooruit is bool a && verder?.RijrichtingVooruit is bool b && a != b;
+    }
+
+    /// <summary>BUG #514: de melder(s) van blok 'x' aan de kant van blok 'k' (waar een loc in x het eerst komt als hij uit k komt, en waar hij stopt
+    /// als hij naar k toe rijdt). Uit de richtingsbezetmeldingen; zonder die: beide eindmelders van x (veilige kant).</summary>
+    private static HashSet<int> GrensMelders514(Blok x, Blok k)
+    {
+        var richting = x.RichtingsBezetmeldingen.FirstOrDefault(r => r.VanBlok == k && r.MeldernNummers.Count > 0);
+        if (richting != null) return new HashSet<int> { richting.MeldernNummers[0] };
+        if (x.Bezetmeldpunten.Count == 0) return new HashSet<int>();
+        return new HashSet<int> { x.Bezetmeldpunten[0].MeldernNummer, x.Bezetmeldpunten[^1].MeldernNummer };
+    }
+
+    /// <summary>
+    /// WAT (BUG #514): mag 'trein' het korte blok 'k' (kruiswissel 8, wisselblok 9) nu in? Nee als een ANDERE loc in een buurblok van k rijdt en
+    /// afremt naar de melder aan de kant van k (zijn stop- of wachtmelder ligt tegen k aan): zo'n loc kan bij het stoppen net de kruiswissel/wissel
+    /// in rollen. Pas als hij stilstaat mag de trein k in. Geeft de reden (voor het log) of null.
+    /// WAAROM (Marco 9-12 08:19, kortsluiting blok 8 en "al weer een paar kortsluitmeldingen"): de 5408 reed 3 -> 8 (kruiswissel) terwijl de 1005
+    /// in blok 7 naar melder 21 afremde, de melder vlak voor de kruiswissel, om daar te keren. Beide kwamen tegelijk bij de kruiswissel (24 bezet
+    /// 08:19:03.3, 21 bezet 08:19:03.5); 2,8 s later kortsluiting in blok 8, die 5 minuten bleef staan (ontsporing/aanrijding op de kruiswissel).
+    /// </summary>
+    private string? KortBlokGehinderd514(RijdendeTrein trein, Blok k)
+    {
+        var buren = _blokBeheerder.VolgendeBlokken(k).ToHashSet();
+        foreach (var u in _actieveTreinen)
+        {
+            if (u == trein || u.Trein == trein.Trein) continue;
+            bool rijdt = u.HuidigeSnelheidStap > 0 || u.ActieveSnelheidsRampTimer != null;
+            if (!rijdt || u.WachtOpMeldernNummer is not int wacht) continue;
+            foreach (var x in new[] { u.HuidigBlok, u.GereserveerdVolgendBlok })
+                if (x != null && x != k && buren.Contains(x) && GrensMelders514(x, k).Contains(wacht))
+                    return $"'{u.Trein?.Omschrijving ?? u.Route.Omschrijving}' rijdt in blok {x.Nummer} naar melder {wacht} vlak bij blok {k.Nummer}";
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// WAT (BUG #514): het omgekeerde van KortBlokGehinderd514: mag 'trein' (nu in 'huidig') naar blok 'x' rijden? Nee als x tegen een kort blok k
+    /// aan ligt (niet het blok waar hij vandaan komt) waar een ANDERE loc in staat, naartoe rijdt of een doorgang heeft geclaimd: de trein zou dan in
+    /// x tegen k aan stoppen of keren en daarbij de kruiswissel/wissel in kunnen rollen terwijl de andere loc daar is.
+    /// </summary>
+    private string? BuurVanBezetKortBlok514(RijdendeTrein trein, Blok huidig, Blok x)
+    {
+        if (IsKruisblok456(x) || IsDoorrijblok502(x)) return null;   // korte blokken zelf: zie HeeftDoorgang512
+        foreach (var k in _blokBeheerder.VolgendeBlokken(x))
+        {
+            if (k == huidig || k == x || !(IsKruisblok456(k) || IsDoorrijblok502(k))) continue;
+            if (BlokVanAndereLoc508(trein, k) is string andere) return $"blok {x.Nummer} grenst aan blok {k.Nummer}, daar {andere}";
+        }
+        return null;
+    }
+
+    private readonly Dictionary<RijdendeTrein, (string Tekst, DateTime Tijd)> _laatsteLog514 = new();
+    /// <summary>BUG #514: dezelfde wachtmelding hoogstens eens per 10 s in het log (de keuze wordt elke seconde opnieuw geprobeerd).</summary>
+    private void LogBeperkt514(RijdendeTrein trein, string tekst)
+    {
+        if (_laatsteLog514.TryGetValue(trein, out var v) && v.Tekst == tekst && (DateTime.Now - v.Tijd).TotalSeconds < 10) return;
+        _laatsteLog514[trein] = (tekst, DateTime.Now);
+        Log($"[Route '{trein.Route.Omschrijving}'] {tekst}");
     }
 
     /// <summary>BUG #512: claimt de doorgang door een keten van korte blokken vanaf 'van' via 'kort' (het eerste korte blok is al gekozen): per kort
@@ -2255,6 +2334,8 @@ public partial class TreinrouteWindow : Window
             // BUG #502: een wisselblok (bijv. blok 9 = wissels 6+9) alleen inrijden als er daarna een uitgang vrij is; die wordt bij het vertrek al gezet
             // BUG #512: ook het kruiswisselblok (8) en een keten van korte blokken (9 -> 8 -> 7): alleen inrijden als je er ook weer uit kunt
             .Where(b => HeeftDoorgang512(trein, huidig, b, 3))
+            // BUG #514: niet naar een blok tegen een kort blok aan waar een andere loc in staat/naartoe rijdt (niet stoppen of keren vlak bij de kruiswissel)
+            .Where(b => { if (BuurVanBezetKortBlok514(trein, huidig, b) is not string h) return true; LogBeperkt514(trein, $"Blok {b.Nummer} nu niet: {h} (BUG #514, nog niet getest op de baan)."); return false; })
             .ToList();
 
         // Treinlengte: een blok met MagNietStoppen voor deze trein telt niet mee als kandidaat.
