@@ -4835,3 +4835,14 @@ Simulatie module 2: gelijk aan #419.
   van een rit die rijdt, optrekt/afremt of een volgend blok gereserveerd heeft, gelijk aan of buur van het blok). Anders: blok bezet tonen (andere
   treinen rijden er niet in), logregel en een melding in het kijkscherm "Blok N is bezet, maar er is geen loc aan toegewezen ... sleep hem naar blok N".
 - WPF-controle OK, CompileCheck OK. Nog niet getest op de baan.
+
+## #516 Een geijkte onbekende loc automatisch toevoegen, analoog of digitaal (Marco 9-12)
+- Nieuw: Modeltreinbesturing bewaakt de ijkmap (%AppData%\Modeltreinbesturing\Ijking, waar de Baanverkenner na het ijken
+  snelheidsijking_loc<nummer>.json schrijft): bij het starten, na het laden van een project en 3 s na elke nieuwe/gewijzigde ijking.
+- Is er geen loc met dat decoderadres/locnummer, dan komt er een nieuwe loc bij ("Loc 2296 (geijkt 3-12)" / "Analoge loc 101 (geijkt 30-11)") met de
+  ijking erin: stappentabel, geijkte snelheid aan, analoog (63 stappen) of digitaal met de rijstappen van de ijking, en de gemeten treinlengte.
+  Melding in het kijkscherm en het log; het project wordt meteen tussendoor bewaard (autosave).
+- Een bestaande loc wordt niet automatisch veranderd (nieuwe ijking overnemen blijft via de locinstellingen). Welke ijkingen al bekeken zijn staat in
+  %AppData%\Modeltreinbesturing\ijkingen-verwerkt.txt: een loc die je daarna zelf verwijdert komt niet terug.
+- Bij de eerste start komen de al bestaande ijkingen van locs die nog niet in het project staan erbij (op Marco's pc: 101 analoog, 1136 en 2296).
+- Test IjkingNieuweLoc516Test. WPF-controle OK, CompileCheck OK. Nog niet getest op Marco's pc.

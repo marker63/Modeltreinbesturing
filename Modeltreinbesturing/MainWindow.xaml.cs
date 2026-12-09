@@ -225,7 +225,57 @@ public partial class MainWindow : Window
         {
             OpenOfActiveerKijkscherm();
             Hide();
+            StartIjkingBewaking516();
         };
+    }
+
+    // ---------------- BUG #516: een nieuw geijkte, onbekende loc automatisch toevoegen ----------------
+    private System.IO.FileSystemWatcher? _ijkWatcher516;
+    private readonly DispatcherTimer _ijkTimer516 = new() { Interval = TimeSpan.FromSeconds(3) };
+
+    /// <summary>WAT (BUG #516): kijkt meteen en daarna bij elke wijziging in de ijkmap (de Baanverkenner schrijft daar na het ijken) of er een ijking
+    /// is van een loc die nog niet bestaat, en voegt die toe (IjkingOvername.VoegOnbekendeLocsToe516). 3 s wachten na de laatste wijziging, zodat het
+    /// bestand helemaal geschreven is.</summary>
+    private void StartIjkingBewaking516()
+    {
+        _ijkTimer516.Tick += (_, _) => { _ijkTimer516.Stop(); ControleerNieuweIjkingen516(); };
+        ControleerNieuweIjkingen516();
+        try
+        {
+            System.IO.Directory.CreateDirectory(IjkingOvername.IjkMap);
+            _ijkWatcher516 = new System.IO.FileSystemWatcher(IjkingOvername.IjkMap, "snelheidsijking_loc*.json") { NotifyFilter = System.IO.NotifyFilters.LastWrite | System.IO.NotifyFilters.FileName };
+            System.IO.FileSystemEventHandler h = (_, _) => Dispatcher.BeginInvoke(new Action(() => { _ijkTimer516.Stop(); _ijkTimer516.Start(); }));
+            _ijkWatcher516.Created += h;
+            _ijkWatcher516.Changed += h;
+            _ijkWatcher516.Renamed += (_, _) => Dispatcher.BeginInvoke(new Action(() => { _ijkTimer516.Stop(); _ijkTimer516.Start(); }));
+            _ijkWatcher516.EnableRaisingEvents = true;
+        }
+        catch (Exception ex) { HardwareCommunicatieLog.Log("Info", $"Ijkmap kon niet bewaakt worden: {ex.Message} (BUG #516); nieuwe ijkingen worden bij de volgende start bekeken."); }
+    }
+
+    /// <summary>BUG #516: één controle: nieuwe locs toevoegen, melden in log en kijkscherm, en het project tussendoor bewaren (autosave).</summary>
+    private void ControleerNieuweIjkingen516()
+    {
+        try
+        {
+            var verwerkt = new HashSet<string>(System.IO.File.Exists(IjkingOvername.VerwerktBestand516) ? System.IO.File.ReadAllLines(IjkingOvername.VerwerktBestand516) : Array.Empty<string>());
+            int voor = verwerkt.Count;
+            var nieuw = IjkingOvername.VoegOnbekendeLocsToe516(_treinBeheerder.Treinen, IjkingOvername.IjkMap, verwerkt);
+            if (verwerkt.Count != voor) System.IO.File.WriteAllLines(IjkingOvername.VerwerktBestand516, verwerkt.OrderBy(x => x));
+            foreach (var (loc, r) in nieuw)
+            {
+                string soort = r.Analoog ? "analoog" : $"digitaal (DCC, {r.LocStappen} rijstappen)";
+                _treinrouteWindow?.Log($"Nieuwe loc toegevoegd uit de ijking van {r.Datum:dd-MM-yyyy HH:mm}: '{loc.Omschrijving}', {soort}, {loc.Stappentabel.Count - 1} gemeten stappen (BUG #516).");
+                HardwareCommunicatieLog.Log("Info", $"Nieuwe loc toegevoegd uit de ijking: '{loc.Omschrijving}', {soort} (BUG #516).");
+                _baanoverzichtKijkWindow?.ToonMelding511($"Nieuwe loc toegevoegd uit de ijking: '{loc.Omschrijving}' ({soort}). Geef hem een naam in Treinen beheren en sleep hem naar het blok waar hij staat.");
+            }
+            if (nieuw.Count > 0)
+            {
+                _autosaveHandtekening470 = null;   // bij de volgende autosave-tik ook bewaren
+                BackupBeheerder.MaakAutosave(_beheerder, _baanBeheerder, _wisselstraatBeheerder, _routeBeheerder, _treintypeBeheerder, _richtingsverbodBeheerder, _stopverbodBeheerder, _stopverbodStilstandBeheerder, _treinBeheerder, _gebruikersBeheerder, _actieBeheerder, _snelheidsMetingBeheerder, _onderhoudsBeheerder, _snelleKlokBeheerder);
+            }
+        }
+        catch (Exception ex) { HardwareCommunicatieLog.Log("Info", $"Nieuwe ijkingen bekijken mislukt: {ex.Message} (BUG #516)."); }
     }
 
     /// <summary>Spookmelding-detectie (echt Koploper-begrip): een bezetmelding van de
@@ -2472,6 +2522,7 @@ public partial class MainWindow : Window
     {
         ProjectOpslag.Laad(pad, _beheerder, _baanBeheerder, _wisselstraatBeheerder, _routeBeheerder, _treintypeBeheerder, _richtingsverbodBeheerder, _stopverbodBeheerder, _stopverbodStilstandBeheerder, _treinBeheerder, _gebruikersBeheerder, _actieBeheerder, _snelheidsMetingBeheerder, _onderhoudsBeheerder, _snelleKlokBeheerder);
         RecenteProjecten.Vermeld(pad);
+        if (_ijkWatcher516 != null) Dispatcher.BeginInvoke(new Action(ControleerNieuweIjkingen516));   // BUG #516: ook na het laden van een ander project
         // GEBRUIKERSVERZOEK ("kan je ook ergens in het scherm vermelden welke JSON er geladen
         // is, en ook in de log, dan kan daar nooit twijfel over zijn"): zie HuidigProject - dit
         // is de ENE, centrale plek waar elke manier van laden (opstarten, Openen, Recent

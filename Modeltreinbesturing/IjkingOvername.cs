@@ -117,4 +117,41 @@ public static class IjkingOvername
         if (r.TreinlengteCm is double l && l > 0) t.Lengte = Math.Round(l);   // BUG #471
         return true;
     }
+
+    /// <summary>
+    /// WAT (BUG #516): zoekt in de ijkmap naar ijkingen (snelheidsijking_loc&lt;nummer&gt;.json) van locs die nog niet in Modeltreinbesturing staan
+    /// (geen loc met dat decoderadres/locnummer) en maakt daar een nieuwe loc van met de ijking erin (stappentabel, analoog of digitaal met de rijstappen,
+    /// treinlengte). 'verwerkt' onthoudt welke ijkingen (bestand + datum) al bekeken zijn: een loc die Marco daarna zelf verwijdert komt niet terug,
+    /// en een nieuwe ijking van een bestaande loc verandert hier niets (die neem je over in de locinstellingen, "Ijking overnemen").
+    /// WAAROM (Marco 9-12): "neem je als ik een onbekende trein ijk deze gelijk over in Modeltreinbesturing (toevoegen dus), ook gelijk of het een
+    /// analoge of digitale trein is".
+    /// Geeft de nieuwe locs (al toegevoegd aan 'treinen') met hun ijking.
+    /// </summary>
+    public static List<(Trein Loc, IjkResultaat Ijking)> VoegOnbekendeLocsToe516(List<Trein> treinen, string ijkMap, ISet<string> verwerkt)
+    {
+        var nieuw = new List<(Trein, IjkResultaat)>();
+        if (!Directory.Exists(ijkMap)) return nieuw;
+        foreach (var f in new DirectoryInfo(ijkMap).GetFiles("snelheidsijking_loc*.json").OrderBy(f => f.LastWriteTimeUtc))
+        {
+            IjkResultaat? r;
+            try { r = IjkResultaat.VanJson(File.ReadAllText(f.FullName)); } catch { continue; }   // wordt misschien nog geschreven: volgende keer
+            if (r is null || r.LocAdres <= 0) continue;
+            string sleutel = $"{f.Name}|{r.Datum:O}";
+            if (verwerkt.Contains(sleutel)) continue;
+            verwerkt.Add(sleutel);
+            if (treinen.Any(t => t.DecoderAdres == r.LocAdres)) continue;   // bestaande loc: niets automatisch veranderen
+            var loc = new Trein
+            {
+                Omschrijving = r.Analoog ? $"Analoge loc {r.LocAdres} (geijkt {r.Datum:d-M})" : $"Loc {r.LocAdres} (geijkt {r.Datum:d-M})",
+                DecoderAdres = r.LocAdres,
+            };
+            if (!PasToe(loc, r)) continue;   // geen enkele gemeten stap: geen loc aanmaken (wordt niet opnieuw geprobeerd)
+            treinen.Add(loc);
+            nieuw.Add((loc, r));
+        }
+        return nieuw;
+    }
+
+    /// <summary>BUG #516: het bestand waarin bijgehouden wordt welke ijkingen al bekeken zijn (één regel per ijking).</summary>
+    public static string VerwerktBestand516 => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Modeltreinbesturing", "ijkingen-verwerkt.txt");
 }

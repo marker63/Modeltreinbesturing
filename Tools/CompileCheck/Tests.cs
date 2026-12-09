@@ -5035,6 +5035,35 @@ public static class Tests
         }
     }
 
+
+    /// <summary>BUG #516: een ijking van een onbekende loc wordt een nieuwe loc (analoog/digitaal, stappentabel); bestaande en al verwerkte niet.</summary>
+    private static void IjkingNieuweLoc516Test()
+    {
+        string map = Path.Combine(Path.GetTempPath(), "ijk516_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(map);
+        try
+        {
+            // stappen met een gemeten snelheid: gebruik een bestaande ijking uit de testdata als die er is, anders overslaan
+            var bron = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "testdata"), "snelheidsijking_loc*.json").FirstOrDefault();
+            if (bron is null) { Eis(true, "ijking #516: geen testdata-ijking, test overgeslagen"); return; }
+            var echt = Baanverkenner.Kern.IjkResultaat.VanJson(File.ReadAllText(bron))!;
+            void Schrijf(int adres, bool analoog) { var r = Baanverkenner.Kern.IjkResultaat.VanJson(echt.AlsJson())!; r.LocAdres = adres; r.Analoog = analoog; r.LocStappen = analoog ? 63 : 28; File.WriteAllText(Path.Combine(map, $"snelheidsijking_loc{adres}.json"), r.AlsJson()); }
+            Schrijf(1005, false); Schrijf(2296, false); Schrijf(101, true);
+            var treinen = new List<Modeltreinbesturing.Model.Trein> { new() { Omschrijving = "1005 Groene 1000", DecoderAdres = 1005 } };
+            var verwerkt = new HashSet<string>();
+            var nieuw = Modeltreinbesturing.IjkingOvername.VoegOnbekendeLocsToe516(treinen, map, verwerkt);
+            var l2296 = treinen.FirstOrDefault(t => t.DecoderAdres == 2296);
+            var l101 = treinen.FirstOrDefault(t => t.DecoderAdres == 101);
+            bool ok1 = nieuw.Count == 2 && treinen.Count == 3 && l2296 is { IsAnaloog: false, DecoderStappen: 28, GebruikGeijkteSnelheid: true } && l2296.Stappentabel.Count > 1
+                && l101 is { IsAnaloog: true, DecoderStappen: 63 } && treinen[0].Stappentabel.Count == 0;
+            treinen.Remove(l2296!);   // Marco verwijdert hem zelf: mag niet terugkomen
+            var opnieuw = Modeltreinbesturing.IjkingOvername.VoegOnbekendeLocsToe516(treinen, map, verwerkt);
+            Eis(ok1 && opnieuw.Count == 0 && treinen.All(t => t.DecoderAdres != 2296),
+                "ijking #516: onbekende locs 2296 (digitaal) en 101 (analoog) toegevoegd, bestaande 1005 ongemoeid, verwijderde loc komt niet terug");
+        }
+        finally { try { Directory.Delete(map, true); } catch { } }
+    }
+
     private static void RemplannerTest()
     {
         var ijk = IjkResultaat.VanJson(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "testdata", "snelheidsijking_loc5408_30-11.json")))!;
@@ -5429,6 +5458,7 @@ public static class Tests
         RemplannerTest();
         Meetrit505Test();
         LengteRapport506Test();
+        IjkingNieuweLoc516Test();
         RijregelaarTest();
         Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)");
         return _fouten == 0 ? 0 : 1;
