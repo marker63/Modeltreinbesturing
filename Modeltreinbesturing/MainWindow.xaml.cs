@@ -226,7 +226,42 @@ public partial class MainWindow : Window
             OpenOfActiveerKijkscherm();
             Hide();
             StartIjkingBewaking516();
+            _foutTimer518.Tick += (_, _) => RuimOpgelosteFoutmeldingenOp518();
+            _foutTimer518.Start();
         };
+    }
+
+    // ---------------- BUG #518: een knipperend blok (foutmelding) vanzelf weer vrijgeven als het probleem weg is ----------------
+    private readonly DispatcherTimer _foutTimer518 = new() { Interval = TimeSpan.FromSeconds(2) };
+    private readonly Dictionary<Blok, DateTime> _foutOpgelostSinds518 = new();
+
+    /// <summary>
+    /// WAT (BUG #518): elke 2 s: een blok met een foutmelding (knippert; geen enkele rit kiest het nog, IsGeblokkeerdVoorRit) wordt weer vrijgegeven als
+    /// het probleem al 10 s weg is: alle melders van het blok melden vrij, er staat geen loc op en geen actieve rit staat erin of rijdt ernaartoe.
+    /// WAAROM (Marco 9-12 09:31, drie locs): "blok 8 (de kruiswissel) knippert en er rijdt geen enkele trein meer naartoe". Om 09:21:11 liep de rit van de
+    /// 5408 vast in blok 8 (de software dacht nog dat hij daar stond); Marco zette hem in blok 3 en startte opnieuw, maar de foutmelding van blok 8
+    /// bleef staan en daarmee was de kruiswissel voor alle treinen dicht.
+    /// </summary>
+    private void RuimOpgelosteFoutmeldingenOp518()
+    {
+        var nu = DateTime.Now;
+        foreach (var blok in _beheerder.Blokken.ToList())
+        {
+            bool opgelost = _beheerder.IsFoutmelding(blok)
+                && blok.Bezetmeldpunten.Count > 0
+                && blok.Bezetmeldpunten.All(m => _beheerder.MelderIsBezet(m.MeldernNummer) == false)
+                && _beheerder.LocOpBlok(blok) is null
+                && !_beheerder.IsStaart(blok)
+                && _treinrouteWindow?.HeeftActieveRitBij518(blok) != true;
+            if (!opgelost) { _foutOpgelostSinds518.Remove(blok); continue; }
+            if (!_foutOpgelostSinds518.TryGetValue(blok, out var sinds)) { _foutOpgelostSinds518[blok] = nu; continue; }
+            if ((nu - sinds).TotalSeconds < 10) continue;
+            _foutOpgelostSinds518.Remove(blok);
+            _beheerder.ZetFoutmelding(blok, false);
+            if (_beheerder.IsBezet(blok)) _beheerder.ZetBezet(blok, false);
+            _treinrouteWindow?.Log($"Foutmelding van blok {blok.Nummer} vanzelf opgeheven: alle melders al 10 s vrij, geen loc en geen rit in dit blok. Treinen kunnen er weer naartoe (BUG #518).");
+            _baanoverzichtKijkWindow?.ToonMelding511($"Blok {blok.Nummer} knipperde (foutmelding); het probleem is weg (melders vrij, geen loc), dus het blok is weer vrijgegeven.");
+        }
     }
 
     // ---------------- BUG #516: een nieuw geijkte, onbekende loc automatisch toevoegen ----------------

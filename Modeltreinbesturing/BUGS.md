@@ -4853,3 +4853,13 @@ Simulatie module 2: gelijk aan #419.
   Alleen locs die Marco zelf in Treinen beheren verwijdert (en waar een ijking van is) worden onthouden in ijking-locs-verwijderd.txt en niet
   opnieuw toegevoegd. ijkingen-verwerkt.txt wordt niet meer gebruikt.
 - Test uitgebreid (ander project krijgt alle geijkte locs). WPF-controle OK, CompileCheck OK. Nog niet getest op Marco's pc.
+
+## #518 Blok 8 (kruiswissel) bleef knipperen, geen enkele trein reed er meer naartoe (Marco 9-12 09:31, drie locs)
+- Log 09:14: na het laden (09:20:41) dacht de software dat de 5408 nog op de kruiswissel (blok 8) stond en startte hem daar; op de baan stond hij er
+  niet, dus geen melder: 09:21:11 "staat stil in blok 8 - melder 21 niet ontvangen" -> foutmelding op blok 8 (knippert). Marco zette de loc in blok 3
+  en startte opnieuw; de foutmelding van blok 8 bleef staan, en een blok met foutmelding wordt door geen enkele rit meer gekozen (IsGeblokkeerdVoorRit).
+- Oplossing:
+  - StopTrein: was de rit vastgelopen, dan verdwijnt de foutmelding van dat blok met de rit (ook bij slepen, Loc uit blok, Go).
+  - Elke 2 s: een blok met foutmelding waarvan alle melders al 10 s vrij melden, zonder loc, zonder staart en zonder actieve rit erin/ernaartoe, wordt
+    vanzelf weer vrijgegeven (log + melding in het kijkscherm).
+- WPF-controle OK, CompileCheck OK. Nog niet getest op de baan.

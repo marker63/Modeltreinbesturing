@@ -232,6 +232,9 @@ public partial class TreinrouteWindow : Window
     private readonly List<RijdendeTrein> _actieveTreinen = new();
     /// <summary>BUG #450: rijden er nog treinen? (het blokkenschema vervangen mag dan niet).</summary>
     public bool HeeftActieveTreinen => _actieveTreinen.Count > 0;
+
+    /// <summary>BUG #518: staat een actieve rit in dit blok of rijdt hij ernaartoe (dan hoort een foutmelding daar nog bij die rit)?</summary>
+    public bool HeeftActieveRitBij518(Blok blok) => _actieveTreinen.Any(t => t.HuidigBlok == blok || t.GereserveerdVolgendBlok == blok || t.KruisUitgang456 == blok);
     /// <summary>BUG #468: rijdt deze loc nu een automatische rit of route? (Dan is de rijregelaar voor deze loc geblokkeerd.)</summary>
     public bool RijdtAutomatisch(Trein trein) => _actieveTreinen.Any(t => t.Trein == trein);
 
@@ -4612,6 +4615,8 @@ public partial class TreinrouteWindow : Window
     {
         StopVroegRemmen464(trein);
         trein.Geclaimd512.Clear();   // BUG #512
+        // BUG #518: was deze rit vastgelopen, dan hoort de (knipperende) foutmelding van dat blok bij deze rit: met de rit verdwijnt die ook
+        if (trein.Vastgelopen501 is ({ } vastBlok, _)) { _blokBeheerder.ZetFoutmelding(vastBlok, false); trein.Vastgelopen501 = null; }
         bool wasBezig = trein.Timer != null;
         trein.Timer?.Stop();
         trein.Timer = null;
