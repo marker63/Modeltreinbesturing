@@ -4906,3 +4906,20 @@ Simulatie module 2: gelijk aan #419.
   DCC-commando (snelheid, stop, functie) naar zo'n blok eerst analoog 0 met P = 0 (urgent, dus vóór het DCC-commando), nooit in een blok met
   een analoge loc. Een analoge stop gebruikt nu altijd P = 0. Test in Analoog458Test.
 - Nog niet getest op de baan.
+
+## #524 Tweede kortsluitmelding van hetzelfde moment gaf alsnog een volledige noodstop (log 10-12 09:07:31-32)
+- 09:07:31.9 kortsluiting blok 3: #522 stopte alleen 5408. 09:07:32.5 meldde de Dinamo dezelfde kortsluiting ook in blok 9; er hoorde toen geen
+  rit meer bij, dus volgde de volledige noodstop van alle locs.
+- Nu: een loc die de laatste 10 s door een kortsluiting gestopt is, onthoudt zijn blokken; een kortsluitmelding in een van die blokken (of het blok
+  ernaast dat dan meedoet) geeft geen volledige noodstop meer.
+- Nog niet getest op de baan.
+
+## #525 Na een korte kortsluiting die vanzelf weg is, rijdt de loc automatisch verder (Marco 25-10 "zelf oplossen")
+- 10-12 09:07: 5408 van blok 3 naar 9 (14 -> 129), wissels 5 a / 6 r / 9 a (Dinamo), byte voor byte dezelfde commando's als de vijf geslaagde
+  ritten 3 -> 9 in dezelfde sessie (08:55, 08:56, 09:00, 09:02, 09:04). 0,2 s nadat 129 bezet werd: kortsluiting blok 3, daarna blok 9; na 1,5 s
+  in beide weg. Geen software-oorzaak gevonden in de commando's (ook geen analoge commando's meer na het verbinden, #523 werkte: alle blokken
+  analoog 0 met P = 0 bij het verbinden). Op 8-12 zelfde overgang 2 van 10 keer.
+- Nu: heft de Dinamo de kortsluiting in alle betrokken blokken binnen 15 s op en blijft hij 4 s weg, dan worden de foutmeldingen opgeheven en
+  rijdt de loc vanzelf verder (zelfde als Go voor die loc). Hoogstens 1 keer per 2 minuten per loc; komt hij terug, dan blijft de loc staan.
+  Bij een ontsporing blijft de kortsluiting staan en gebeurt er niets.
+- Nog niet getest op de baan.

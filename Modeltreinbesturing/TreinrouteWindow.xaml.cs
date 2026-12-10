@@ -4575,12 +4575,34 @@ public partial class TreinrouteWindow : Window
     /// wat de software niet kent).
     /// WAAROM (Marco 10-12): "bij een kortsluiting alleen de betreffende loc stilzetten en niet alles op de baan, dat bederft de pret".
     /// </summary>
+    /// <summary>BUG #524: de locs die de laatste 10 s door een kortsluiting gestopt zijn, met de blokken waar ze bij hoorden.</summary>
+    private readonly List<(Trein Trein, HashSet<int> Blokken, DateTime Tijd)> _recenteKortsluitStops524 = new();
+    /// <summary>BUG #525: een loc is door een kortsluiting gestopt (MainWindow kan hem automatisch weer laten rijden als de kortsluiting vanzelf weg is).</summary>
+    public event Action<Trein, HashSet<int>>? KortsluitStop525;
+
+    /// <summary>BUG #525: haalt de foutmelding van deze blokken weg (voor het automatisch hervatten na een kortsluiting die vanzelf weg is).</summary>
+    public void HefFoutmeldingenOp525(IEnumerable<int> blokken)
+    {
+        foreach (var b in _blokBeheerder.Blokken.Where(b => blokken.Contains(b.Nummer)).ToList()) _blokBeheerder.ZetFoutmelding(b, false);
+        Redraw();
+    }
+
     public int StopTreinenBijKortsluiting522(int dinamoBlok, string reden)
     {
         var kruisAdressen = AlleKruiswisselRijAdressen().ToHashSet();
         bool HoortBij(Blok? b) => b != null && (b.Nummer == dinamoBlok || (IsKruisblok456(b) && kruisAdressen.Contains(dinamoBlok)));
         var betrokken = _actieveTreinen.Where(t => HoortBij(t.HuidigBlok) || HoortBij(t.VorigBlok) || HoortBij(t.GereserveerdVolgendBlok) || HoortBij(t.KruisUitgang456)).ToList();
-        if (betrokken.Count == 0) return -1;
+        // BUG #524: de Dinamo meldt dezelfde kortsluiting vaak een fractie later ook in het blok ernaast (09:07:31 blok 3, 09:07:32 blok 9). De loc is
+        // dan al gestopt, dus hoort er geen rit meer bij; dat is geen onbekende kortsluiting en mag geen volledige noodstop van alle locs geven.
+        _recenteKortsluitStops524.RemoveAll(x => (DateTime.Now - x.Tijd).TotalSeconds > 10);
+        if (betrokken.Count == 0)
+        {
+            var recent = _recenteKortsluitStops524.FirstOrDefault(x => x.Blokken.Contains(dinamoBlok));
+            if (recent.Trein is null) return -1;
+            recent.Blokken.Add(dinamoBlok);
+            Log($"Kortsluiting in Dinamo-blok {dinamoBlok} hoort bij de kortsluiting van zojuist ('{recent.Trein.Omschrijving}' is al gestopt): geen volledige noodstop (BUG #524).");
+            return 0;
+        }
         StopMeetrit505($"kortsluiting in Dinamo-blok {dinamoBlok}");
         foreach (var t in betrokken)
         {
@@ -4597,8 +4619,15 @@ public partial class TreinrouteWindow : Window
                 foreach (int k in kruisAdressen)
                     _hardwareBeheerder.StuurLocSnelheidCommando(loc.DecoderAdres, 0, vooruitHw, k, loc.DecoderStappen);
             }
+            var blokken524 = new HashSet<int> { dinamoBlok };
+            foreach (var b in new[] { t.HuidigBlok, t.VorigBlok, t.GereserveerdVolgendBlok, t.KruisUitgang456 }) if (b != null) blokken524.Add(b.Nummer);
             StopTrein(t, $"Kortsluiting in Dinamo-blok {dinamoBlok}: alleen '{t.Trein?.Omschrijving}' gestopt, de andere locs rijden door (BUG #522, nog niet getest op de baan).", magHerhalen: false, langzaamAfremmen: false);
             if (blok != null) _blokBeheerder.ZetFoutmelding(blok, true);
+            if (t.Trein != null)
+            {
+                _recenteKortsluitStops524.Add((t.Trein, blokken524, DateTime.Now));
+                KortsluitStop525?.Invoke(t.Trein, blokken524);
+            }
         }
         var kortBlok = _blokBeheerder.Blokken.FirstOrDefault(b => b.Nummer == dinamoBlok);
         if (kortBlok != null) _blokBeheerder.ZetFoutmelding(kortBlok, true);

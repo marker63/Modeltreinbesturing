@@ -155,7 +155,7 @@ public partial class MainWindow : Window
         _hardwareBeheerder.BlokAlarmGewijzigd += (blok, actief) =>
         {
             _laatsteBlokAlarm507 = DateTime.Now;   // BUG #507: ook bij 'opgeheven' (melders kunnen nog even nastuiteren)
-            if (!actief) return;
+            if (!actief) { Dispatcher.BeginInvoke(new Action(() => KortsluitingOpgeheven525(blok))); return; }
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 string reden = $"kortsluiting in Dinamo-blok {blok}";
@@ -1216,6 +1216,62 @@ public partial class MainWindow : Window
         return ok;
     }
 
+    /// <summary>BUG #525: locs die door een kortsluiting gestopt zijn en wachten tot die vanzelf weg is (met de betrokken Dinamo-blokken).</summary>
+    private readonly Dictionary<Trein, (HashSet<int> Blokken, DateTime Tijd)> _wachtOpOpheffen525 = new();
+    /// <summary>BUG #525: wanneer een loc voor het laatst automatisch hervat is na een kortsluiting.</summary>
+    private readonly Dictionary<Trein, DateTime> _laatsteAutoHervat525 = new();
+
+    /// <summary>
+    /// WAT (BUG #525): een loc die door een kortsluiting gestopt is (#522), rijdt vanzelf verder als de Dinamo de kortsluiting in alle betrokken blokken
+    /// binnen 15 s opheft en ze daarna 4 s weg blijft. Dat gebeurt hoogstens één keer per 2 minuten per loc: komt de kortsluiting terug, dan blijft de
+    /// loc staan en drukt Marco op Go.
+    /// WAAROM (Marco 25-10 "zelf oplossen", 10-12 09:07): een korte kortsluiting op de blokscheiding (14|129) was na 1,5 s al weg; de loc stond toch
+    /// stil tot iemand op Go drukte. Bij een ontsporing blijft de kortsluiting staan (de Dinamo meldt hem om de ~1,5 s opnieuw), dan gebeurt er niets.
+    /// </summary>
+    private void KortsluitingOpgeheven525(int blok)
+    {
+        if (_hardwareBeheerder.Huidige is not IBlokAlarmBron bron) return;
+        foreach (var (trein, info) in _wachtOpOpheffen525.ToList())
+        {
+            if ((DateTime.Now - info.Tijd).TotalSeconds > 15) { _wachtOpOpheffen525.Remove(trein); continue; }
+            if (!info.Blokken.Contains(blok) || info.Blokken.Any(b => bron.ActieveAlarmBlokken.Contains(b))) continue;
+            _wachtOpOpheffen525.Remove(trein);
+            var t = trein; var blokken = info.Blokken;
+            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                if (blokken.Any(b => bron.ActieveAlarmBlokken.Contains(b)))
+                {
+                    _treinrouteWindow?.Log($"[Kortsluiting] De kortsluiting bij '{t.Omschrijving}' is teruggekomen: de loc blijft staan, controleer de baan en druk op Go (BUG #525).");
+                    return;
+                }
+                if (_treinrouteWindow?.IsTreinActief(t) == true) return;
+                _treinrouteWindow?.HefFoutmeldingenOp525(blokken);
+                _laatsteAutoHervat525[t] = DateTime.Now;
+                bool ok = HervatEenTrein(t);
+                string tekst = ok
+                    ? $"De kortsluiting bij '{t.Omschrijving}' was na korte tijd vanzelf weg: de loc rijdt automatisch verder (BUG #525, nog niet getest op de baan)."
+                    : $"De kortsluiting bij '{t.Omschrijving}' is weg, maar automatisch verder rijden lukte niet: {_treinrouteWindow?.LaatsteWeigering ?? "onbekend"}. Druk op Go.";
+                _treinrouteWindow?.Log("[Kortsluiting] " + tekst);
+                HardwareCommunicatieLog.Log("Info", tekst);
+                _baanoverzichtKijkWindow?.ToonMelding511(tekst);
+            };
+            timer.Start();
+        }
+    }
+
+    /// <summary>BUG #525: aangeroepen als een loc door een kortsluiting gestopt is (TreinrouteWindow.KortsluitStop525).</summary>
+    private void KortsluitStop525(Trein trein, HashSet<int> blokken)
+    {
+        if (_laatsteAutoHervat525.TryGetValue(trein, out var vorige) && (DateTime.Now - vorige).TotalMinutes < 2)
+        {
+            _treinrouteWindow?.Log($"[Kortsluiting] '{trein.Omschrijving}' gaf binnen 2 minuten na het automatisch verder rijden opnieuw kortsluiting: hij blijft nu staan tot Go (BUG #525).");
+            return;
+        }
+        _wachtOpOpheffen525[trein] = (blokken, DateTime.Now);
+    }
+
     /// <summary>BUG #481: per loc waarom "Go" hem niet kon laten starten (alleen locs die wel geplaatst zijn en nog niet rijden).</summary>
     private readonly List<(Trein Trein, Blok Blok, string Reden)> _goWeigeringen481 = new();
 
@@ -1610,6 +1666,8 @@ public partial class MainWindow : Window
         // OpenTreinroutes_Click mag het venster echt tonen.
         _treinrouteWindow!.GesleeptAangekomen510 -= GesleeptAangekomen510;
         _treinrouteWindow.GesleeptAangekomen510 += GesleeptAangekomen510;
+        _treinrouteWindow.KortsluitStop525 -= KortsluitStop525;   // BUG #525
+        _treinrouteWindow.KortsluitStop525 += KortsluitStop525;
         if (!_treinrouteWindow.StartAutomatischeRoute(route, trein))
         {
             _routeBeheerder.Treinroutes.Remove(route);
