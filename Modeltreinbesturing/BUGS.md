@@ -4940,3 +4940,11 @@ Simulatie module 2: gelijk aan #419.
 - Nu: analoge locs kruipen met minstens 6 cm/s (101: stap 9). En komt de stopmelder niet terwijl de loc kruipt, dan eerst zelf de stap verhogen
   (analoog +4, DCC +2, hoogstens 3 keer) en opnieuw wachten, pas daarna "vastgelopen".
 - Nog niet getest op de baan.
+
+## #528 Na een kortsluiting op een blokscheiding kreeg bij de herstart alleen het startblok rijstroom (log 10-12 09:50:48 / 09:51:41, loc 101 analoog)
+- 101 reed 7 -> 8 -> 9; blok 8 en 9 kregen allebei "snelheid 9 negatief". Op de scheiding 24|129 kortsluiting in blok 8 (oorzaak nog niet
+  gevonden: zelfde snelheid en polariteit op beide blokken; analoog over 8|9 was de eerste keer). Bij Go om 09:51:39 kreeg alleen blok 8 weer
+  spanning, blok 9 stond analoog op 0, en de loc stond nog over de scheiding (melder 129 meldde niet): meteen weer kortsluiting.
+- Nu: een loc die de laatste 10 minuten door een kortsluiting op de scheiding A|B stopte en weer vanuit A start, geeft B dezelfde rijstroom
+  (net als #493), ook als de melder van B niet bezet meldt.
+- Nog niet getest op de baan.

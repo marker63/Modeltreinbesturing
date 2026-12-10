@@ -1182,6 +1182,19 @@ public partial class TreinrouteWindow : Window
                         && b.Bezetmeldpunten.Any(m => m.MeldernNummer > 0 && _blokBeheerder.MelderIsBezet(m.MeldernNummer) == true)
                         && !_actieveTreinen.Any(t => t != trein && (t.HuidigBlok == b || t.VorigBlok == b)))
             .ToList();
+        // WAT (BUG #528): is deze loc kort geleden door een kortsluiting op een blokscheiding gestopt, dan staat hij daar vaak nog met de wielen over
+        // de scheiding zonder dat de melder van het andere blok bezet meldt. Dan krijgt dat andere blok bij de start dezelfde rijstroom.
+        // WAAROM (log 10-12 09:50:48/09:51:41): analoge loc 101 stopte door een kortsluiting op 8 -> 9; bij de herstart kreeg alleen blok 8 spanning
+        // (blok 9 analoog 0) en de kortsluiting kwam meteen terug.
+        if (buren.Count == 0 && trein.Trein != null && _kortsluitOvergang528.TryGetValue(trein.Trein, out var ko) && (DateTime.Now - ko.Tijd).TotalMinutes < 10
+            && ko.Van == start && _blokBeheerder.LocOpBlok(ko.Naar) is null && !_blokBeheerder.IsGereserveerd(ko.Naar)
+            && !_actieveTreinen.Any(t => t != trein && (t.HuidigBlok == ko.Naar || t.VorigBlok == ko.Naar)))
+        {
+            trein.StartBuurBlok493 = ko.Naar;
+            _kortsluitOvergang528.Remove(trein.Trein);
+            Log($"[Route '{trein.Route.Omschrijving}'] De loc stopte kort geleden door een kortsluiting op de scheiding {start.Nummer}|{ko.Naar.Nummer}: blok {ko.Naar.Nummer} krijgt bij de start ook rijstroom (BUG #528, nog niet getest op de baan).");
+            return;
+        }
         if (buren.Count != 1) return;
         trein.StartBuurBlok493 = buren[0];
         Log($"[Route '{trein.Route.Omschrijving}'] De loc staat bij de start nog half in blok {buren[0].Nummer} (melder {string.Join(", ", buren[0].Bezetmeldpunten.Where(m => _blokBeheerder.MelderIsBezet(m.MeldernNummer) == true).Select(m => m.MeldernNummer))} bezet): dat blok krijgt ook rijstroom tot hij eruit is (BUG #493, nog niet getest op de baan).");
@@ -4592,6 +4605,9 @@ public partial class TreinrouteWindow : Window
     /// wat de software niet kent).
     /// WAAROM (Marco 10-12): "bij een kortsluiting alleen de betreffende loc stilzetten en niet alles op de baan, dat bederft de pret".
     /// </summary>
+    /// <summary>BUG #528: per loc de blokscheiding (huidig -> volgend blok) waarop hij het laatst door een kortsluiting gestopt is.</summary>
+    private readonly Dictionary<Trein, (Blok Van, Blok Naar, DateTime Tijd)> _kortsluitOvergang528 = new();
+
     /// <summary>BUG #524: de locs die de laatste 10 s door een kortsluiting gestopt zijn, met de blokken waar ze bij hoorden.</summary>
     private readonly List<(Trein Trein, HashSet<int> Blokken, DateTime Tijd)> _recenteKortsluitStops524 = new();
     /// <summary>BUG #525: een loc is door een kortsluiting gestopt (MainWindow kan hem automatisch weer laten rijden als de kortsluiting vanzelf weg is).</summary>
@@ -4636,6 +4652,8 @@ public partial class TreinrouteWindow : Window
                 foreach (int k in kruisAdressen)
                     _hardwareBeheerder.StuurLocSnelheidCommando(loc.DecoderAdres, 0, vooruitHw, k, loc.DecoderStappen);
             }
+            if (t.Trein != null && t.HuidigBlok != null && (t.GereserveerdVolgendBlok ?? t.KruisUitgang456) is Blok naar528)
+                _kortsluitOvergang528[t.Trein] = (t.HuidigBlok, naar528, DateTime.Now);   // BUG #528
             var blokken524 = new HashSet<int> { dinamoBlok };
             foreach (var b in new[] { t.HuidigBlok, t.VorigBlok, t.GereserveerdVolgendBlok, t.KruisUitgang456 }) if (b != null) blokken524.Add(b.Nummer);
             StopTrein(t, $"Kortsluiting in Dinamo-blok {dinamoBlok}: alleen '{t.Trein?.Omschrijving}' gestopt, de andere locs rijden door (BUG #522, nog niet getest op de baan).", magHerhalen: false, langzaamAfremmen: false);
