@@ -174,13 +174,14 @@ public partial class MainWindow : Window
                     return;
                 }
                 _laatsteNoodstop509[blok] = DateTime.Now;
+                string? diagnose521 = _treinrouteWindow?.KortsluitingDiagnose521(blok);   // BUG #521: vóór de noodstop (daarna zijn de ritten weg)
                 if (_treinrouteWindow != null) _treinrouteWindow.VoerNoodstopUit(reden);
                 else _hardwareBeheerder.Huidige.Noodstop();
                 var terug = _treinrouteWindow?.ZetRecenteWisselsTerug(TimeSpan.FromSeconds(3)) ?? new List<int>();
                 HardwareCommunicatieLog.Log("Info", $"NOODSTOP: {reden}." + (terug.Count > 0
                     ? $" Wissel(s) {string.Join(", ", terug)} vlak daarvoor omgezet en nu teruggezet (lag waarschijnlijk onder de loc). Controleer de baan en start de rit opnieuw."
                     : " Controleer de baan en start de rit opnieuw.") + " (BUG #400)");
-                _baanoverzichtKijkWindow?.ToonMelding511($"Kortsluiting in blok {blok}: alle locs gestopt (noodstop). Controleer blok {blok} op de baan en druk daarna op Go.");   // BUG #511
+                _baanoverzichtKijkWindow?.ToonMelding511((diagnose521 ?? $"Kortsluiting in blok {blok}.") + $" Alle locs gestopt (noodstop). Controleer blok {blok} op de baan en druk daarna op Go.");   // BUG #511/#521
             }));
         };
 

@@ -4871,3 +4871,18 @@ Simulatie module 2: gelijk aan #419.
 - Oplossing: Go heft een foutmelding op het eigen blok van een loc die niet kon starten op en start hem alsnog (log "BUG #519"); andere locs die niet
   konden starten komen in de melding bovenin het kijkscherm, ook als andere locs wel vertrokken. (Met #518 verdwijnt de foutmelding bij de noodstop al.)
 - Open: een analoge loc op kruipstap 7 haalde de volgende melder niet (stilgevallen). Nog niet getest op de baan.
+
+## #520 Langzaam over de kruiswissel en wisselblok 9; maximumsnelheid van een blok ook echt gebruiken (Marco 10-12 08:14, kortsluiting 5408)
+- Log 10-12 08:07: één loc (5408) reed 3 -> 8 -> 7. Standen goed: wissel 5 rechtdoor, kruiswissel 13 en 10 rechtdoor (bewezen voor 14 <-> 21,
+  KRUISWISSEL.md). Snelheidscommando's naar blok 3 en 8 gelijk (zelfde loc, zelfde richting). De loc trok op melder 14 juist op (stap 13 bij melder 24);
+  0,2 s na melder 24 kortsluiting in Dinamo-blok 8 en 3, die terugkwam (loc bleef op de kruiswissel staan).
+- Software-kant klopte; de oorzaak zit vermoedelijk op de baan (overgang 14 -> 24: puntstuk/isolatie wissel 5 of kruiswissel, of de wielen van de loc).
+  Eerdere kortsluitingen zaten ook steeds op overgangen naar 8/9 (14 <-> 24, 14 <-> 129, 129 -> 4, 21 <-> 24).
+- Oplossing (verkleint de kans, lost een baanfout niet op): bij het vertrekken hoogstens 30 km/u als het huidige of het volgende blok een kruiswissel-
+  of wisselblok is; Blok.MaxSnelheid begrenst nu ook de echte rijstap (werd alleen in de rijtijdberekening gebruikt). Logregel "Snelheid begrensd ... (BUG #520)".
+
+## #521 Kortsluiting: welke loc, welke overgang, standen goed of fout, en hoe vaak al (Marco 10-12)
+- Bij elke kortsluitmelding (met rit) schrijft het programma vóór de noodstop: loc, blokovergang, of de wissels voor die overgang goed stonden, en
+  hoe vaak die overgang al eerder kortsluiting gaf. In het log, in de rode balk van het kijkscherm, en als regel in
+  %AppData%\Modeltreinbesturing\kortsluitingen.txt (datum;Dinamo-blok;loc;overgang;standen), zodat een terugkerende plek op de baan opvalt.
+- WPF-controle OK, CompileCheck OK. Nog niet getest op de baan.

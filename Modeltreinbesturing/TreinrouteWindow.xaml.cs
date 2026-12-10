@@ -1535,6 +1535,53 @@ public partial class TreinrouteWindow : Window
     /// in blok 7 naar melder 21 afremde, de melder vlak voor de kruiswissel, om daar te keren. Beide kwamen tegelijk bij de kruiswissel (24 bezet
     /// 08:19:03.3, 21 bezet 08:19:03.5); 2,8 s later kortsluiting in blok 8, die 5 minuten bleef staan (ontsporing/aanrijding op de kruiswissel).
     /// </summary>
+    /// <summary>
+    /// WAT (BUG #521): bij een kortsluitmelding van de Dinamo: welke rit(ten) rijden in of naast dat Dinamo-blok, op welke blokovergang, en staan de
+    /// wissels voor die overgang zoals het programma ze nodig heeft (gewone wissels: Stand; kruiswissel: niet gecontroleerd). Wordt voor elke rit bij
+    /// het Dinamo-blok bijgehouden in kortsluitingen.txt (%AppData%\Modeltreinbesturing), zodat te zien is welke overgang/loc steeds terugkomt.
+    /// Geeft een korte tekst voor het log en het kijkscherm, of null als er geen rit bij het blok was.
+    /// WAAROM (Marco 10-12: "kijk hoe je dit soort fouten kan oplossen/voorkomen"): de kortsluitingen van de laatste dagen zaten steeds op de
+    /// overgangen naar de kruiswissel (14 -> 24) en wisselblok 9 (14/4/24 <-> 129), meestal met de juiste standen; dan zit de oorzaak op de baan
+    /// (puntstuk, isolatie, wielen) en helpt het om per overgang te tellen.
+    /// </summary>
+    public string? KortsluitingDiagnose521(int dinamoBlok)
+    {
+        var regels = new List<string>();
+        foreach (var t in _actieveTreinen)
+        {
+            var blokken = new[] { t.VorigBlok, t.HuidigBlok, t.GereserveerdVolgendBlok }.Where(b => b != null).Cast<Blok>().ToList();
+            bool betrokken = blokken.Any(b => b.Nummer == dinamoBlok || (IsKruisblok456(b) && AlleKruiswisselRijAdressen().Contains(dinamoBlok)));
+            if (!betrokken) continue;
+            Blok? van = t.GereserveerdVolgendBlok != null ? t.HuidigBlok : t.VorigBlok;
+            Blok? naar = t.GereserveerdVolgendBlok ?? t.HuidigBlok;
+            string overgang = van != null && naar != null ? $"{van.Nummer} -> {naar.Nummer}" : $"blok {naar?.Nummer}";
+            string standen = "";
+            if (van != null && naar != null)
+            {
+                var fout = WisselsOpWeg495(van, naar).Where(x => x.Wissel.Stand != x.Stand).Select(x => $"wissel {x.Wissel.Adres} staat {x.Wissel.Stand}, nodig {x.Stand}").ToList();
+                standen = fout.Count == 0 ? "wissels stonden goed" : "LET OP: " + string.Join(", ", fout);
+            }
+            string loc = t.Trein?.Omschrijving ?? t.Route.Omschrijving;
+            int eerder = 0;
+            try
+            {
+                string bestand = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Modeltreinbesturing", "kortsluitingen.txt");
+                if (System.IO.File.Exists(bestand))
+                    eerder = System.IO.File.ReadLines(bestand).Count(r => r.Split(';') is { Length: >= 4 } d && d[3] == overgang);
+                System.IO.File.AppendAllText(bestand, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss};{dinamoBlok};{loc};{overgang};{standen}{Environment.NewLine}");
+            }
+            catch { /* tellen is een hulpmiddel */ }
+            regels.Add($"'{loc}' op overgang {overgang} ({standen}){(eerder > 0 ? $"; deze overgang gaf al {eerder} keer eerder kortsluiting" : "")}");
+        }
+        if (regels.Count == 0) return null;
+        string tekst = $"Kortsluiting in Dinamo-blok {dinamoBlok}: " + string.Join("; ", regels) + ".";
+        Log($"{tekst} (BUG #521)");
+        return tekst;
+    }
+
+    /// <summary>BUG #520: maximumsnelheid (km/u, schaal) op en naast een kruiswissel- of wisselblok (Koploper kent ook een lagere snelheid over wissels).</summary>
+    private const double KortBlokMaxKmu520 = 30;
+
     private string? KortBlokGehinderd514(RijdendeTrein trein, Blok k)
     {
         var buren = _blokBeheerder.VolgendeBlokken(k).ToHashSet();
@@ -3574,7 +3621,21 @@ public partial class TreinrouteWindow : Window
         {
             if (trein.Trein.DecoderAdres > 0)
             {
-                int doelStap = optrekken ? BepaalDecoderStapVoorSnelheid(trein.Trein, trein.EffectiefTreintype?.GemiddeldeSnelheid ?? 50) : 0;
+                // BUG #520: over een kort blok (kruiswissel 8, wisselblok 9) en vanuit zo'n blok hoogstens KortBlokMaxKmu520, en nooit sneller dan de
+                // ingestelde maximumsnelheid van het blok (Blok.MaxSnelheid werd hier tot nu toe niet gebruikt, alleen in de rijtijdberekening).
+                // WAAROM (Marco 10-12 08:14 "loc 5408 geeft een kortsluitmelding"): de 5408 reed met de juiste standen (wissel 5, kruiswissel 13 en 10
+                // rechtdoor, bewezen voor 14 <-> 21) van 3 de kruiswissel op en trok daarbij juist op; 0,2 s na melder 24 kortsluiting in 8 en 3.
+                double kmu520 = trein.EffectiefTreintype?.GemiddeldeSnelheid ?? 50;
+                if (optrekken)
+                    foreach (var b in new[] { relevantBlok, voorbezetBlok })
+                    {
+                        if (b is null) continue;
+                        if (b.MaxSnelheid > 0) kmu520 = Math.Min(kmu520, b.MaxSnelheid);
+                        if (IsKruisblok456(b) || IsDoorrijblok502(b)) kmu520 = Math.Min(kmu520, KortBlokMaxKmu520);
+                    }
+                int doelStap = optrekken ? BepaalDecoderStapVoorSnelheid(trein.Trein, kmu520) : 0;
+                if (optrekken && kmu520 < (trein.EffectiefTreintype?.GemiddeldeSnelheid ?? 50))
+                    Log($"[Route '{trein.Route.Omschrijving}'] Snelheid begrensd tot {kmu520:0} km/u (stap {doelStap}) over/naast blok {relevantBlok?.Nummer}/{voorbezetBlok?.Nummer} (kruiswissel/wisselblok of maximumsnelheid van het blok, BUG #520, nog niet getest op de baan).");
                 // BUG #464: na vroeg remmen rijdt de trein al op kruipsnelheid; dan het laatste stukje snel (1 s) naar stilstand, niet nog eens over de
                 // hele bloklengte (dat was 7,6 s in blok 12 en daarmee tegen het stootjuk)
                 double lengte464 = !optrekken && vroegGeremd464 ? 50 : relevantBlok?.LengteCm ?? 0;
