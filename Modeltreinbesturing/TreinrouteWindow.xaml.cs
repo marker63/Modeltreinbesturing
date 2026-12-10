@@ -4567,6 +4567,46 @@ public partial class TreinrouteWindow : Window
         return terug;
     }
 
+    /// <summary>
+    /// WAT (BUG #522): bij een kortsluiting alleen de loc(s) stilzetten die in of naast dat Dinamo-blok rijden (huidig, vorig, volgend blok of de
+    /// kruiswissel-uitgang; voor de kruiswissel ook het rijstroomadres). Die krijgen snelheid 0 op alle blokken, hun rit stopt, en hun blok en het
+    /// kortgesloten blok krijgen een foutmelding (geen andere loc rijdt erin; met Go of zodra het blok vrij is gaat dat weer weg, #518/#519).
+    /// Geeft het aantal gestopte ritten, of -1 als geen enkele rit bij dat blok hoort (dan doet de beller een volledige noodstop: er rijdt iets
+    /// wat de software niet kent).
+    /// WAAROM (Marco 10-12): "bij een kortsluiting alleen de betreffende loc stilzetten en niet alles op de baan, dat bederft de pret".
+    /// </summary>
+    public int StopTreinenBijKortsluiting522(int dinamoBlok, string reden)
+    {
+        var kruisAdressen = AlleKruiswisselRijAdressen().ToHashSet();
+        bool HoortBij(Blok? b) => b != null && (b.Nummer == dinamoBlok || (IsKruisblok456(b) && kruisAdressen.Contains(dinamoBlok)));
+        var betrokken = _actieveTreinen.Where(t => HoortBij(t.HuidigBlok) || HoortBij(t.VorigBlok) || HoortBij(t.GereserveerdVolgendBlok) || HoortBij(t.KruisUitgang456)).ToList();
+        if (betrokken.Count == 0) return -1;
+        StopMeetrit505($"kortsluiting in Dinamo-blok {dinamoBlok}");
+        foreach (var t in betrokken)
+        {
+            t.ActieveSnelheidsRampTimer?.Stop();
+            t.ActieveSnelheidsRampTimer = null;
+            t.HuidigeSnelheidStap = 0;
+            var blok = t.HuidigBlok;
+            if (t.Trein is { DecoderAdres: > 0 } loc)
+            {
+                _hardwareBeheerder.VerwijderWachtendeSnelheidscommandosVoor(loc.DecoderAdres);
+                bool vooruitHw = loc.OmgekeerdeRijrichting ? !t.RijdtVooruit : t.RijdtVooruit;
+                foreach (var b in _blokBeheerder.Blokken)
+                    _hardwareBeheerder.StuurLocSnelheidCommando(loc.DecoderAdres, 0, vooruitHw, b.Nummer, loc.DecoderStappen);
+                foreach (int k in kruisAdressen)
+                    _hardwareBeheerder.StuurLocSnelheidCommando(loc.DecoderAdres, 0, vooruitHw, k, loc.DecoderStappen);
+            }
+            StopTrein(t, $"Kortsluiting in Dinamo-blok {dinamoBlok}: alleen '{t.Trein?.Omschrijving}' gestopt, de andere locs rijden door (BUG #522, nog niet getest op de baan).", magHerhalen: false, langzaamAfremmen: false);
+            if (blok != null) _blokBeheerder.ZetFoutmelding(blok, true);
+        }
+        var kortBlok = _blokBeheerder.Blokken.FirstOrDefault(b => b.Nummer == dinamoBlok);
+        if (kortBlok != null) _blokBeheerder.ZetFoutmelding(kortBlok, true);
+        Log($"=== Kortsluiting ({reden}): {betrokken.Count} loc(s) gestopt: {string.Join(", ", betrokken.Select(t => t.Trein?.Omschrijving))}; {_actieveTreinen.Count} rit(ten) rijden door (BUG #522) ===");
+        Redraw();
+        return betrokken.Count;
+    }
+
     public void VoerNoodstopUit(string? reden = null)
     {
         StopMeetrit505($"noodstop{(reden != null ? $" ({reden})" : "")}");   // BUG #505: een lopende meetrit stopt ook

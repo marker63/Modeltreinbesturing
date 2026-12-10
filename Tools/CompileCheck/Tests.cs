@@ -4129,12 +4129,24 @@ public static class Tests
         Eis(!a.MagDccNaarBlok(3, 3) && a.MagDccNaarBlok(3, 7) && a.MagDccNaarBlok(9001, 3), "analoog #458: geen DCC-commando naar het blok van de analoge loc");
         hw.Log.Clear();
         a.Stop(hw, 9001, true, new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 });
-        Eis(hw.Log.OrderBy(x => x).SequenceEqual(new[] { "ana b3 s0 +", "ana b4 s0 -" }), $"analoog #458: stop alleen naar de blokken die de analoge loc voedde ({string.Join(" | ", hw.Log)})");
+        Eis(hw.Log.OrderBy(x => x).SequenceEqual(new[] { "ana b3 s0 -", "ana b4 s0 -" }), $"analoog #458/#523: stop (polariteit 0) alleen naar de blokken die de analoge loc voedde ({string.Join(" | ", hw.Log)})");
         hw.Log.Clear();
         a.Stop(hw, 9001, true, new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 });
-        Eis(hw.Log.SequenceEqual(new[] { "ana b3 s0 +" }), $"analoog #458: stop zonder gevoed blok (verbinden) = het blok waar de analoge loc staat analoog op 0 ({string.Join(" | ", hw.Log)})");
+        Eis(hw.Log.SequenceEqual(new[] { "ana b3 s0 -" }), $"analoog #458/#523: stop zonder gevoed blok (verbinden) = het blok waar de analoge loc staat analoog op 0 ({string.Join(" | ", hw.Log)})");
         hw.Log.Clear();
         Eis(a.Functie(hw, 9001, 0, true, 3) && a.Functie(hw, 9001, 1, true, 3) && hw.Log.SequenceEqual(new[] { "licht b3 aan" }), "analoog #458: F0 = HFI-licht, andere functies niet");
+        // BUG #523: een blok dat als laatste positief analoog kreeg (of onbekend na verbinden) krijgt vóór het eerste DCC-commando analoog 0 met P = 0,
+        // maar nooit als er een analoge loc staat; daarna niet opnieuw.
+        hw.Log.Clear();
+        a.Snelheid(hw, 9001, 20, true, 3, 63);   // blok 3 positief
+        locIn.Remove(3);                          // analoge loc weg uit blok 3
+        Eis(a.MoetHerstellen523(3) && a.HerstelBlokVoorDcc523(hw, 3) && !a.HerstelBlokVoorDcc523(hw, 3) && hw.Log.Last() == "ana b3 s0 -",
+            $"analoog #523: blok 3 na positief analoog eenmalig hersteld vóór DCC ({string.Join(" | ", hw.Log)})");
+        a.MarkeerOnbekendNaVerbinden523(new[] { 5, 7 });
+        locIn[7] = 9001;
+        Eis(a.HerstelBlokVoorDcc523(hw, 5) && !a.HerstelBlokVoorDcc523(hw, 7), "analoog #523: na verbinden elk blok hersteld, behalve het blok van een analoge loc");
+        a.Snelheid(hw, 9001, 20, false, 3, 63);
+        Eis(!a.MoetHerstellen523(3), "analoog #523: negatief analoog hoeft niet hersteld te worden");
     }
 
     /// <summary>BUG #456: vervangen met de kaart van 29-11 18:43 in een leeg schema: de wisselstraten door de kruiswissel (blok 8 = melder 24) gebruiken

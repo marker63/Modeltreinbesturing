@@ -59,6 +59,14 @@ public sealed class AnaloogSturing
     private readonly Dictionary<int, HashSet<int>> _blokkenPerLoc = new();
     private readonly object _slot = new();
 
+    /// <summary>WAT (BUG #523): de blokken die als laatste een analoog commando met polariteit POSITIEF (P = 1) kregen, of waarvan de stand na het
+    /// verbinden onbekend is. WAAROM: zo'n blok blijft volgens de hardwarelogs ook na een DCC-commando "omgekeerd" staan: een DCC-loc rijdt er wel,
+    /// maar zodra hij de scheiding met een normaal DCC-blok overbrugt volgt een kortsluiting in beide blokken (10-12 08:14 en 08:22: blok 8 kreeg bij
+    /// het verbinden "STOP blok 8" analoog met P = 1 voor loc 362; daarna gaf elke overgang 3|8 en 8|7 kortsluiting, met precies dezelfde standen en
+    /// commando's als de geslaagde ritten van 8-12. Op 9-12 na 09:35 kregen veel blokken analoog 0 met P = 0 en reden de DCC-locs er zonder
+    /// kortsluiting over). Vóór het eerste DCC-commando naar zo'n blok wordt het daarom eerst op analoog 0 met P = 0 gezet.</summary>
+    private readonly HashSet<int> _blokkenHerstellen523 = new();
+
     /// <summary>WAT: een rijstap (0..stappen) omrekenen naar de analoge snelheid 0..63. Bij een analoge loc zijn de stappen normaal 63 (dan gelijk).</summary>
     public static int NaarAnaloog(int stap, int stappen) =>
         stappen <= 0 ? 0 : stappen == 63 ? Math.Clamp(stap, 0, 63) : Math.Clamp((int)Math.Round(stap * 63.0 / stappen), 0, 63);
@@ -83,7 +91,9 @@ public sealed class AnaloogSturing
             if (!_blokkenPerLoc.TryGetValue(locId, out var set)) _blokkenPerLoc[locId] = set = new HashSet<int>();
             set.Add(blokNummer);
         }
-        hw.ZetAnaloogSnelheid(blokNummer, s, Polariteit(vooruit, blokNummer), urgent);
+        bool p523 = Polariteit(vooruit, blokNummer);
+        lock (_slot) { if (p523) _blokkenHerstellen523.Add(blokNummer); else _blokkenHerstellen523.Remove(blokNummer); }   // BUG #523
+        hw.ZetAnaloogSnelheid(blokNummer, s, p523, urgent);
         return true;
     }
 
@@ -102,11 +112,38 @@ public sealed class AnaloogSturing
         var eigen = lijst.Where(b => LocInBlok(b) == locId).ToList();
         var doel = (gevoed is { Count: > 0 } ? gevoed.Union(eigen).ToList() : eigen.Count > 0 ? eigen : (lijst.Count <= 2 ? lijst : new List<int>()))
             .Where(b => !AndereLocInBlok(b, locId)).ToList();   // een blok waar intussen een andere loc staat niet meer aanraken
-        foreach (int b in doel) hw.ZetAnaloogSnelheid(b, 0, Polariteit(vooruit, b), urgent: true);
+        // BUG #523: stilstaan gaat met polariteit 0 (bij snelheid 0 maakt de richting voor de analoge loc niets uit), zodat het blok daarna
+        // weer "normaal" staat voor een DCC-loc die er later in rijdt.
+        foreach (int b in doel) hw.ZetAnaloogSnelheid(b, 0, false, urgent: true);
+        lock (_slot) foreach (int b in doel) _blokkenHerstellen523.Remove(b);
         lock (_slot) _blokkenPerLoc.Remove(locId);
         if (doel.Count == 0) Melding?.Invoke($"Analoge loc {locId}: stop, maar er was nog geen blok analoog gevoed.");
         return true;
     }
+
+    /// <summary>WAT (BUG #523): na het (opnieuw) verbinden weten we niet hoe Dinamo de blokken heeft staan (een vorige sessie kan een blok analoog
+    /// met polariteit 1 hebben achtergelaten). Daarom krijgt elk blok vóór zijn eerste DCC-commando eenmalig analoog 0 met P = 0.</summary>
+    public void MarkeerOnbekendNaVerbinden523(IEnumerable<int> blokken)
+    {
+        lock (_slot) foreach (int b in blokken) if (b > 0) _blokkenHerstellen523.Add(b);
+    }
+
+    /// <summary>WAT (BUG #523): aanroepen vlak vóór een DCC-commando naar een blok. Staat dat blok nog "positief analoog" of onbekend, en staat er
+    /// geen analoge loc, dan eerst analoog 0 met P = 0 sturen (urgent, dus vóór het DCC-commando de deur uit). Het DCC-commando zet het blok
+    /// daarna weer op DCC. Geeft true als er hersteld is.</summary>
+    public bool HerstelBlokVoorDcc523(IHardwareInterface hw, int blokNummer)
+    {
+        if (blokNummer <= 0 || !hw.OndersteuntAnaloog) return false;
+        lock (_slot) if (!_blokkenHerstellen523.Contains(blokNummer)) return false;
+        if (LocInBlok(blokNummer) is int ander && IsAnaloog(ander)) return false;   // daar rijdt een analoge loc: niet aanraken
+        lock (_slot) _blokkenHerstellen523.Remove(blokNummer);
+        hw.ZetAnaloogSnelheid(blokNummer, 0, false, urgent: true);
+        Melding?.Invoke($"Blok {blokNummer}: eerst analoog 0 met polariteit 0 gestuurd vóór het DCC-commando, zodat het blok niet 'omgekeerd' staat en een DCC-loc op de blokscheiding geen kortsluiting geeft (BUG #523, nog niet getest op de baan).");
+        return true;
+    }
+
+    /// <summary>Voor tests: moet dit blok nog hersteld worden vóór DCC?</summary>
+    public bool MoetHerstellen523(int blokNummer) { lock (_slot) return _blokkenHerstellen523.Contains(blokNummer); }
 
     /// <summary>WAT: licht (F0) van een analoge loc = HFI-licht van het blok. Andere functies bestaan niet zonder decoder. False = geen analoge loc.</summary>
     public bool Functie(IHardwareInterface hw, int locId, int functieNummer, bool aan, int blokNummer)

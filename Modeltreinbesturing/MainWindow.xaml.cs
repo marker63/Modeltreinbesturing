@@ -175,6 +175,13 @@ public partial class MainWindow : Window
                 }
                 _laatsteNoodstop509[blok] = DateTime.Now;
                 string? diagnose521 = _treinrouteWindow?.KortsluitingDiagnose521(blok);   // BUG #521: vóór de noodstop (daarna zijn de ritten weg)
+                // BUG #522: alleen de loc(s) bij dat blok stoppen; alleen als geen enkele rit erbij hoort een volledige noodstop
+                int gestopt522 = _treinrouteWindow?.StopTreinenBijKortsluiting522(blok, reden) ?? -1;
+                if (gestopt522 >= 0)
+                {
+                    _baanoverzichtKijkWindow?.ToonMelding511((diagnose521 ?? $"Kortsluiting in blok {blok}.") + $" Alleen de betrokken loc(s) zijn gestopt; de rest rijdt door. Controleer blok {blok} en druk daarna op Go.");
+                    return;
+                }
                 if (_treinrouteWindow != null) _treinrouteWindow.VoerNoodstopUit(reden);
                 else _hardwareBeheerder.Huidige.Noodstop();
                 var terug = _treinrouteWindow?.ZetRecenteWisselsTerug(TimeSpan.FromSeconds(3)) ?? new List<int>();
@@ -1302,6 +1309,10 @@ public partial class MainWindow : Window
         // (Model.Kruiswissel.RijAdres) - een kruiswissel-sectie die elektrisch los van alle
         // aangrenzende blokken staat, heeft dit stopcommando ook nodig.
         var kruiswisselAdressen = _baanBeheerder.Symbolen.OfType<Kruiswissel>().Select(k => k.RijAdres).Where(a => a > 0).Distinct().ToList();
+        // BUG #523: na het verbinden weten we niet of een blok nog "positief analoog" staat van een vorige sessie; elk blok krijgt dan vóór zijn
+        // eerste DCC-commando eenmalig analoog 0 met polariteit 0 (zie AnaloogSturing.HerstelBlokVoorDcc523).
+        if (reden.Contains("verbind"))
+            _hardwareBeheerder.Analoog.MarkeerOnbekendNaVerbinden523(alleBlokken.Select(b => b.Nummer).Concat(kruiswisselAdressen));
         foreach (var trein in _treinBeheerder.Treinen)
         {
             if (trein.DecoderAdres <= 0) continue;

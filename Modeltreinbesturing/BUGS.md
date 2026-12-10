@@ -4886,3 +4886,23 @@ Simulatie module 2: gelijk aan #419.
   hoe vaak die overgang al eerder kortsluiting gaf. In het log, in de rode balk van het kijkscherm, en als regel in
   %AppData%\Modeltreinbesturing\kortsluitingen.txt (datum;Dinamo-blok;loc;overgang;standen), zodat een terugkerende plek op de baan opvalt.
 - WPF-controle OK, CompileCheck OK. Nog niet getest op de baan.
+
+## #522 Bij een kortsluiting alleen de betrokken loc stoppen (Marco 10-12: "niet alles op de baan, dat bederft de pret")
+- TreinrouteWindow.StopTreinenBijKortsluiting522(dinamoBlok): stopt alleen de ritten waarvan het huidige, vorige of volgende blok (of de
+  kruiswissel-uitgang; voor de kruiswissel ook het rijstroomadres) het kortgesloten Dinamo-blok is. Snelheid 0 op alle blokken voor die loc,
+  rit stoppen, foutmelding op zijn blok en het kortgesloten blok (weg met Go of zodra het blok vrij is, #518/#519).
+- Hoort geen enkele rit bij dat blok, dan blijft het een volledige noodstop (er rijdt iets wat de software niet kent).
+- MainWindow BlokAlarm: #509-beperking en #521-diagnose blijven; banner "alleen de betrokken loc(s) gestopt".
+- Nog niet getest op de baan.
+
+## #523 Kortsluiting op de blokscheiding naast een blok dat "positief analoog" stond (Marco 10-12: "het ligt puur aan de aansturing")
+- Log 10-12: bij het verbinden kreeg blok 8 (kruiswissel) "STOP blok 8" ANALOOG met polariteit 1 (P = 1), voor analoge loc 362 die volgens de
+  onthouden stand in blok 8 stond. Daarna gaf elke overgang van 5408 over de grens van blok 8 kortsluiting in beide blokken: 08:14:31 (3|8),
+  08:22:39 (8|7), 08:24 bleef hij op 7|8 staan. Standen (5 r, 13 r, 10 r) en DCC-commando's waren byte voor byte gelijk aan de geslaagde ritten
+  van 8-12 (zonder analoge commando's). Op 9-12 na 09:35 kregen veel blokken analoog 0 met P = 0 en reden de DCC-locs er zonder kortsluiting over.
+- Conclusie (sterk uit de logs, niet bewezen): een blok dat als laatste analoog met P = 1 kreeg, staat ook na een DCC-commando "omgekeerd";
+  een DCC-loc rijdt er wel, maar op de scheiding met een normaal DCC-blok is het kortsluiting. Marco had gelijk: geen fout in de baan.
+- Oplossing: AnaloogSturing onthoudt per blok of het als laatste positief analoog kreeg (of onbekend is na het verbinden). Vóór het eerste
+  DCC-commando (snelheid, stop, functie) naar zo'n blok eerst analoog 0 met P = 0 (urgent, dus vóór het DCC-commando), nooit in een blok met
+  een analoge loc. Een analoge stop gebruikt nu altijd P = 0. Test in Analoog458Test.
+- Nog niet getest op de baan.

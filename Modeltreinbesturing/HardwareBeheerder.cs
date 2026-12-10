@@ -367,6 +367,7 @@ public class HardwareBeheerder
         // BUG #458: een analoge loc krijgt geen DCC-commando maar een analoog blok; een DCC-commando gaat nooit naar het blok van een analoge loc
         if (Analoog.Snelheid(Huidige, decoderAdres, stap, vooruit, blokNummer, stappen)) return;
         if (!Analoog.MagDccNaarBlok(decoderAdres, blokNummer)) return;
+        Analoog.HerstelBlokVoorDcc523(Huidige, blokNummer);   // BUG #523: blok eerst uit "positief analoog" halen
         Huidige.ZetLocSnelheid(decoderAdres, stap, vooruit, blokNummer, stappen);
     }
 
@@ -422,7 +423,10 @@ public class HardwareBeheerder
         }
         foreach (int blokNummer in blokNummers.Distinct())
             if (Analoog.MagDccNaarBlok(decoderAdres, blokNummer))   // BUG #458: niet naar het blok van een analoge loc
+            {
+                Analoog.HerstelBlokVoorDcc523(Huidige, blokNummer);   // BUG #523
                 Huidige.ZetLocSnelheidUrgent(decoderAdres, 0, vooruit, blokNummer, stappen);
+            }
     }
 
     /// <summary>Een loc-functie (F0-F28) daadwerkelijk naar de decoder sturen - net als
@@ -433,6 +437,7 @@ public class HardwareBeheerder
     {
         if (Analoog.Functie(Huidige, decoderAdres, functieNummer, aan, blokNummer)) return;   // BUG #458: analoog alleen licht (HFI)
         if (!Analoog.MagDccNaarBlok(decoderAdres, blokNummer)) return;
+        Analoog.HerstelBlokVoorDcc523(Huidige, blokNummer);   // BUG #523
         Huidige.ZetFunctie(decoderAdres, functieNummer, aan, blokNummer);
     }
 
