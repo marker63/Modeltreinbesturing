@@ -4923,3 +4923,20 @@ Simulatie module 2: gelijk aan #419.
   rijdt de loc vanzelf verder (zelfde als Go voor die loc). Hoogstens 1 keer per 2 minuten per loc; komt hij terug, dan blijft de loc staan.
   Bij een ontsporing blijft de kortsluiting staan en gebeurt er niets.
 - Nog niet getest op de baan.
+
+## #526 Een net neergezette loc werd als "vroege aankomst" van een wegrijdende trein overgenomen (log 10-12 09:26:33, 101 analoog + 5408 DCC)
+- 5408 reed van blok 3 naar blok 2 (achteruit, staart uit blok 3 om 09:26:28). Marco zette loc 101 op blok 3: melder 13 bezet. Het programma nam
+  dat over als vroege aankomst van 5408 in blok 3 (#508 hielp niet: 101 was op dat moment nog niet in het programma geplaatst). Daarna dacht het
+  dat 5408 in blok 3 stond, stuurde geen rijstroom meer naar blok 3 (daar stond inmiddels 101) en liet 5408 9 -> 3 -> 2 rijden; om 09:27:47
+  kortsluiting in blok 2 en 3 en een volledige noodstop.
+- Nu (RijdtWeg526): geen vroege aankomst in een blok dat de trein net helemaal verlaten heeft, of waarheen hij eerst zou moeten keren terwijl hij
+  de andere kant op rijdt. Zo'n trein telt ook niet als "rijdende trein in de buurt" voor de spookmelding (#515): de bezetmelding wordt dan
+  getoond als "bezet zonder bekende loc" (slepen om toe te wijzen), zonder noodstop.
+- Nog niet getest op de baan.
+
+## #527 Analoge loc bleef op de kruipstap voor de stopmelder staan (log 10-12 09:29 en 09:35, loc 101)
+- Kruipstap = laagste gemeten stap met minstens 3 cm/s; voor 101 stap 7 (11 km/u). De loc bleef daar twee keer stilstaan ("melder 30/21 niet
+  ontvangen"). Volgens de ijking start hij pas vanaf stap 16.
+- Nu: analoge locs kruipen met minstens 6 cm/s (101: stap 9). En komt de stopmelder niet terwijl de loc kruipt, dan eerst zelf de stap verhogen
+  (analoog +4, DCC +2, hoogstens 3 keer) en opnieuw wachten, pas daarna "vastgelopen".
+- Nog niet getest op de baan.

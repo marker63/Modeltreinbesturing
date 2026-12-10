@@ -65,6 +65,8 @@ public partial class TreinrouteWindow : Window
         /// ongeacht een kopspoor/Keer-relatie, wat gebruikerscorrectie bevestigde als een
         /// echt, praktisch probleem (de loc keerde nooit fysiek om).</summary>
         public bool RijdtVooruit = true;
+        /// <summary>BUG #527: hoe vaak de kruipstap al verhoogd is omdat de stopmelder niet kwam (per keer vroeg remmen).</summary>
+        public int KruipVerhoogd527;
 
         /// <summary>Laatst verzonden/nagestreefde snelheidsstap - nodig als startpunt voor
         /// een geleidelijke op-/afbouw (zie StuurSnelheidNaarHardware) i.p.v. steeds een
@@ -3572,7 +3574,7 @@ public partial class TreinrouteWindow : Window
         }
         int actieveRamps = _actieveTreinen.Count(t => t.ActieveSnelheidsRampTimer != null) + 1;
         double minInterval = 1.0 / (2.2 / Math.Max(1, actieveRamps));
-        var plan = Remplanner.Bereken(loc.Stappentabel, loc.StappentabelSchaal, trein.HuidigeSnelheidStap, afstand.Value, minInterval);
+        var plan = Remplanner.Bereken(loc.Stappentabel, loc.StappentabelSchaal, trein.HuidigeSnelheidStap, afstand.Value, minInterval, minKruipCmPerSeconde: loc.IsAnaloog ? 6.0 : 3.0);   // BUG #527
         if (plan is null) return;   // al op kruipsnelheid
         // BUG #500 (Marco 7-12 14:46, "check waar hij nu staat": loc stond stil op melder 27 in blok 6): bij een onbekende lengte niet naar de
         // kruipstap (~3 cm/s; melder 25 van 189 cm duurde zo 39 s en op melder 27 bleef de loc staan, "melder 20 niet ontvangen binnen 38 s"), maar
@@ -3590,6 +3592,7 @@ public partial class TreinrouteWindow : Window
             StopVroegRemmen464(trein);
             if (_venstergesloten || !_actieveTreinen.Contains(trein) || trein.WachtOpStopmelderVoorKerenWachttijd is null) return;
             trein.VroegGeremd464 = true;
+            trein.KruipVerhoogd527 = 0;
             Log($"[Route '{trein.Route.Omschrijving}'] Vroeg remmen in blok {blok.Nummer}: van stap {trein.HuidigeSnelheidStap} naar kruipstap {plan.KruipStap}, {plan.IntervalSeconden:0.00} s per stap, verwachte remweg {plan.RemwegCm:0} cm (BUG #464, nog niet getest op de baan).");
             StuurSnelheidNaarHardware(trein, plan.KruipStap, 0, null, plan.IntervalSeconden);
         }
@@ -3702,6 +3705,20 @@ public partial class TreinrouteWindow : Window
             trein.Timer.Stop();
             trein.Timer.Start();
             Log($"[Route '{trein.Route.Omschrijving}'] Nog geen melder {meldernummer} na {gewachtSeconden:0} s, maar de loc is nog aan het optrekken/afremmen (stap {trein.HuidigeSnelheidStap}): de wachttijd begint opnieuw (BUG #511, nog niet getest op de baan).");
+            return;
+        }
+        // WAT (BUG #527): kruipt de loc na het vroeg remmen naar de stopmelder en komt die melder niet, dan staat hij waarschijnlijk stil op een te lage
+        // stap (zeker een analoge loc). Eerst zelf de snelheid wat verhogen (analoog +4, DCC +2, hoogstens 3 keer) en opnieuw wachten, pas daarna
+        // "vastgelopen". WAAROM (Marco 25-10 "zelf oplossen"; log 10-12 09:29 en 09:35): analoge loc 101 bleef op stap 7 voor de stopmelder staan.
+        if (trein.VroegGeremd464 && trein.HuidigeSnelheidStap > 0 && trein.KruipVerhoogd527 < 3 && trein.Timer != null && trein.Trein != null)
+        {
+            int extra = trein.Trein.IsAnaloog ? 4 : 2;
+            int nieuw = Math.Min(trein.HuidigeSnelheidStap + extra, trein.Trein.IsAnaloog ? 40 : Math.Max(1, trein.Trein.DecoderStappen));
+            trein.KruipVerhoogd527++;
+            Log($"[Route '{trein.Route.Omschrijving}'] Nog geen melder {meldernummer} na {gewachtSeconden:0} s op kruipstap {trein.HuidigeSnelheidStap}: de loc staat waarschijnlijk stil op een te lage stap; snelheid naar stap {nieuw} ({trein.KruipVerhoogd527}e keer) en opnieuw wachten (BUG #527, nog niet getest op de baan).");
+            StuurSnelheidNaarHardware(trein, nieuw, 0, trein.GereserveerdVolgendBlok);
+            trein.Timer.Stop();
+            trein.Timer.Start();
             return;
         }
         trein.Timer?.Stop();
@@ -5473,11 +5490,37 @@ public partial class TreinrouteWindow : Window
         {
             bool rijdt = t.HuidigeSnelheidStap > 0 || t.ActieveSnelheidsRampTimer != null || t.GereserveerdVolgendBlok != null;
             if (!rijdt) continue;
+            // BUG #526: een trein die van dit blok wegrijdt (hij heeft het helemaal verlaten en rijdt de andere kant op) kan deze bezetmelding
+            // niet veroorzaken: dan is het een loc die iemand neerzet, geen doorgeschoten trein.
+            if (t.HuidigBlok != blok && t.GereserveerdVolgendBlok != blok && RijdtWeg526(t, blok, out _)) continue;
             foreach (var b in new[] { t.HuidigBlok, t.VorigBlok, t.GereserveerdVolgendBlok })
                 if (b != null && (b == blok || _blokBeheerder.VolgendeBlokken(b).Contains(blok) || _blokBeheerder.VolgendeBlokken(blok).Contains(b)))
                     return t.Trein?.Omschrijving ?? t.Route.Omschrijving;
         }
         return null;
+    }
+
+    /// <summary>
+    /// WAT (BUG #526): rijdt deze trein van 'blok' weg? Ja als (a) het het blok is dat hij net verlaten heeft en de staart er al uit is, of (b) de
+    /// vastgelegde rijrichting van zijn huidige blok naar 'blok' anders is dan de richting waarin hij nu rijdt (hij zou eerst moeten keren).
+    /// WAAROM: zo'n trein kan een bezetmelding in dat blok niet veroorzaken; de melding is van een andere (net neergezette) loc.
+    /// </summary>
+    private bool RijdtWeg526(RijdendeTrein t, Blok blok, out string waarom)
+    {
+        waarom = "";
+        if (t.HuidigBlok is null) return false;
+        if (t.VorigBlok == blok && !_blokBeheerder.IsStaart(blok))
+        {
+            waarom = $"'{t.Trein?.Omschrijving}' heeft dat blok net helemaal verlaten";
+            return true;
+        }
+        var relatie = _blokBeheerder.Relaties.FirstOrDefault(r => r.Van == t.HuidigBlok && r.Naar == blok);
+        if (relatie?.RijrichtingVooruit is bool rr && rr != t.RijdtVooruit && (t.HuidigeSnelheidStap > 0 || t.ActieveSnelheidsRampTimer != null))
+        {
+            waarom = $"'{t.Trein?.Omschrijving}' rijdt nu de andere kant op (daarheen moet hij eerst keren)";
+            return true;
+        }
+        return false;
     }
 
     /// <summary>BUG #510: een in het kijkscherm gesleepte loc is op zijn doelblok aangekomen (route met DaarnaAutomatisch510).</summary>
@@ -5562,6 +5605,15 @@ public partial class TreinrouteWindow : Window
             }
             if (blok == trein.VorigBlok && VereistKeren(trein.HuidigBlok, blok)) continue; // een terugrit naar een ECHT keerpunt is GEEN "vroege bevestiging" - laat VindTreinDieMogelijkTerugrijdt dit als rijrichting-signaal oppikken. Bij een lus (VereistKeren=false, zie VertrekVanBlokUitvoeren) is dit gewoon een normale, voorwaartse ronde - die WEL als vroege bevestiging mag gelden.
             if (!_blokBeheerder.VolgendeBlokken(trein.HuidigBlok).Contains(blok)) continue;
+            // BUG #526: een trein kan niet "vroeg" aankomen in een blok waar hij van wegrijdt. Vereist de overgang naar dit blok de andere
+            // rijrichting dan waarin de trein nu rijdt, of is het het blok dat hij net helemaal verlaten heeft, dan is de bezetmelding van iets
+            // anders (log 10-12 09:26:33: Marco zette loc 101 in blok 3 terwijl 5408 net van 3 naar 2 reed; de bezetmelding werd als vroege
+            // aankomst van 5408 in blok 3 overgenomen, daarna dacht het programma dat 5408 in 3 stond en reed hij blok 3 in, waar 101 stond).
+            if (RijdtWeg526(trein, blok, out string waarom526))
+            {
+                Log($"[Route '{trein.Route.Omschrijving}'] Blok {blok.Nummer} meldt bezet, maar {waarom526}: geen vroege aankomst (BUG #526, nog niet getest op de baan).");
+                continue;
+            }
             // BUG #508: staat of rijdt er een ANDERE loc in dit blok, dan is de bezetmelding van die loc en niet van deze trein: nooit overnemen.
             if (BlokVanAndereLoc508(trein, blok) is string andere)
             {

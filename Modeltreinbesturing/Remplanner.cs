@@ -53,7 +53,7 @@ public static class Remplanner
     /// Null als er niets te plannen valt (geen geijkte tabel, al op kruipsnelheid, afstand onbekend).
     /// </summary>
     public static Plan? Bereken(IReadOnlyList<DecoderStapSnelheid> tabel, int schaal, int huidigeStap, double afstandCm, double minInterval,
-                                double standaardInterval = 0.5, double reactieSeconden = 0.5)
+                                double standaardInterval = 0.5, double reactieSeconden = 0.5, double minKruipCmPerSeconde = 3.0)
     {
         if (afstandCm <= 0) return null;
         var gemeten = tabel.Where(x => x.KmPerUur > 0 && x.Stap > 0).OrderBy(x => x.Stap).ToList();
@@ -61,7 +61,9 @@ public static class Remplanner
         double V(int s) => CmPerSeconde(tabel, schaal, s);
         // kruipstap: de laagste gemeten stap die nog minstens 3 cm/s rijdt (ongeveer 10 km/u op H0). WAAROM: op de allerlaagste stap kruipt een loc
         // soms zo langzaam dat hij de laatste centimeters tot de melder minutenlang zou rijden (of stil blijft staan op vuil spoor).
-        int kruip = gemeten.FirstOrDefault(x => V(x.Stap) >= 3.0)?.Stap ?? gemeten[0].Stap;
+        // BUG #527: voor een analoge loc geeft de aanroeper 6 cm/s: zijn laagste stappen zijn onbetrouwbaar (spanning, warmte, vuil), loc 101 bleef op
+        // stap 7 (~3,5 cm/s volgens de ijking) twee keer stilstaan voor de stopmelder (10-12 09:29 en 09:35).
+        int kruip = gemeten.FirstOrDefault(x => V(x.Stap) >= minKruipCmPerSeconde)?.Stap ?? gemeten[0].Stap;
         if (huidigeStap <= kruip) return null;
         double v0 = V(huidigeStap);
         if (v0 <= 0) return null;
