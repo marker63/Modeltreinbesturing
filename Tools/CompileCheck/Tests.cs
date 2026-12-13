@@ -4207,6 +4207,9 @@ public static class Tests
         locIn.Remove(4);
         a.Snelheid(hw, 9001, 20, false, 4, 63);
         Eis(a.GevoedeBlokken(9001).Contains(4) && !a.MagDccNaarBlok(3, 4) && a.MagDccNaarBlok(9001, 4), "analoog #533: geen DCC naar een blok dat de analoge loc voedt");
+        // BUG #538: een blok met de analoge spanning van loc 9001 heeft een "analoge eigenaar" voor elke andere loc (niet als volgend blok kiezen)
+        Eis(a.AnalogeEigenaar538(4, 3) == 9001 && a.AnalogeEigenaar538(4, 9001) is null && a.AnalogeEigenaar538(11, 3) is null,
+            "analoog #538: blok met analoge spanning van een andere loc wordt herkend");
         // BUG #535: een vrij blok (geen loc) dat DCC kreeg, wordt stil gezet (analoog 0, polariteit 0); een blok met een loc niet
         hw.Log.Clear();
         locIn[7] = 3;

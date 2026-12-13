@@ -363,21 +363,30 @@ public class HardwareBeheerder
     /// <param name="stappen">Het aantal snelheidsstappen waarin de decoder daadwerkelijk is
     /// geconfigureerd (Trein.DecoderStappen). Alleen relevant voor Dinamo (28-staps vs
     /// 126-staps commando, zie IHardwareInterface).</param>
-    public void StuurLocSnelheidCommando(int decoderAdres, int stap, bool vooruit, int blokNummer = 0, int stappen = 126)
+    /// <returns>WAT (BUG #538): false als het commando NIET naar dit blok ging omdat er een andere loc / een andere soort spanning hoort
+    /// (DCC-loc naar het blok van een analoge loc, of een analoge loc naar het blok van een andere loc). De rit gebruikt dat om de loc vóór de
+    /// blokscheiding te laten stoppen in plaats van het blok met de andere spanning in te rijden (= kortsluiting op de scheiding).</returns>
+    public bool StuurLocSnelheidCommando(int decoderAdres, int stap, bool vooruit, int blokNummer = 0, int stappen = 126)
     {
         // BUG #458: een analoge loc krijgt geen DCC-commando maar een analoog blok; een DCC-commando gaat nooit naar het blok van een analoge loc
-        if (Analoog.Snelheid(Huidige, decoderAdres, stap, vooruit, blokNummer, stappen)) return;
-        if (!Analoog.MagDccNaarBlok(decoderAdres, blokNummer)) return;
+        if (Analoog.IsAnaloog(decoderAdres))
+        {
+            bool anderInBlok = blokNummer > 0 && Analoog.AndereLocInBlok(blokNummer, decoderAdres);
+            Analoog.Snelheid(Huidige, decoderAdres, stap, vooruit, blokNummer, stappen);
+            return !anderInBlok;
+        }
+        if (!Analoog.MagDccNaarBlok(decoderAdres, blokNummer)) return false;
         // BUG #535: een STOP voor een DCC-loc naar een blok waar die loc niet hoort, heeft geen zin en zet er DCC op (gevaarlijk voor een
         // analoge loc die daar ongemeld staat). Hoort er geen enkele loc: blok stil zetten; hoort er een andere loc: niets sturen.
         if (stap == 0 && blokNummer > 0 && Huidige.LocCommandoVereistBlok && Huidige.OndersteuntAnaloog && !Analoog.IsBlokVanLoc535(decoderAdres, blokNummer))
         {
             Analoog.MaakStil535(Huidige, blokNummer);
-            return;
+            return true;
         }
         Analoog.HerstelBlokVoorDcc523(Huidige, blokNummer);   // BUG #523: blok eerst uit "positief analoog" halen
         Analoog.NoteerDcc535(blokNummer);
         Huidige.ZetLocSnelheid(decoderAdres, stap, vooruit, blokNummer, stappen);
+        return true;
     }
 
     /// <summary>BUG #536: alle opgegeven blokken (en kruiswissel-rijadressen) in één keer op snelheid 0 (Dinamo: Blokbesturing). Gaat vóór alle

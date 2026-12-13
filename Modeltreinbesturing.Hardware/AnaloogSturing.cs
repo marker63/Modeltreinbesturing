@@ -240,6 +240,22 @@ public sealed class AnaloogSturing
         return true;
     }
 
+    /// <summary>
+    /// WAT (BUG #538): welke ANDERE analoge loc dit blok nu "heeft" (hij staat er, of het blok krijgt nog zijn analoge spanning); null = geen.
+    /// Zonder melding in het log (bedoeld voor de keuze van het volgende blok).
+    /// WAAROM (Marco 13-12: "iedere keer zijn de kortsluitingen op blokscheidingen"): alle kortsluitingen van 13-12 zaten op een scheiding tussen
+    /// een blok met DCC en een blok met analoge spanning (of andersom). Zo'n blok mag een andere loc dus nooit als volgend blok kiezen.
+    /// </summary>
+    public int? AnalogeEigenaar538(int blokNummer, int locId)
+    {
+        if (blokNummer <= 0) return null;
+        if (LocInBlok(blokNummer) is int ander && ander != locId && IsAnaloog(ander)) return ander;
+        lock (_slot)
+            foreach (var (l, blokken) in _blokkenPerLoc)
+                if (l != locId && blokken.Contains(blokNummer)) return l;
+        return null;
+    }
+
     /// <summary>Voor tests en het log: de blokken die deze analoge loc nu stroom geeft.</summary>
     public IReadOnlyCollection<int> GevoedeBlokken(int locId)
     {

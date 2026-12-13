@@ -5034,3 +5034,14 @@ Simulatie module 2: gelijk aan #419.
   onder de stap met ~8 cm/s.
 - Waarneming: melder 137 werd bezet direct na 129 op weg van blok 9 naar blok 2 (melder 4); 137/138 zitten in geen blok van het project.
 - Nog niet getest op de baan.
+
+## #538 Kortsluitingen steeds op blokscheidingen: DCC-blok naast blok met analoge spanning (Marco 13-12 "iedere keer zijn de kortsluitingen op blokscheidingen")
+- Alle kortsluitingen van 13-12 nagelopen (laatste commando per blok op het moment van de kortsluiting):
+  09:31:06 5408 (DCC) blok 5 -> blok 4 had analoog stap 4 (101); 09:34:33 101 (analoog) blok 3 -> blok 9 had DCC; 09:38:13 blok 3 hield na het
+  vertrek van de 101 nog analoog stap 16; 09:52:00 blok 9 DCC naast 6/7 analoog; 10:45:52 5408 (DCC) blok 1 -> blok 2 had sinds 10:40:36 nog
+  analoog stap 9 van de 101. Elke keer: twee buurblokken met een verschillende soort spanning, en de loc overbrugt de scheiding.
+- Nu: (1) een blok dat nog analoge spanning van een andere loc krijgt, telt bij de keuze van het volgende blok als "van een andere loc"
+  (AnaloogSturing.AnalogeEigenaar538 in BlokVanAndereLoc508). (2) Bij het optrekken/rijden krijgt eerst het volgende blok dezelfde spanning;
+  weigert dat (HardwareBeheerder.StuurLocSnelheidCommando geeft nu false), dan krijgt het huidige blok stop en blijft de loc vóór de scheiding.
+  Samen met #537 (achtergelaten analoge blokken op 0, analoge "gevoede blokken" opgeruimd).
+- Nog niet getest op de baan.

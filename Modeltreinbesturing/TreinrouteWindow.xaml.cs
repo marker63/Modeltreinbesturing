@@ -3381,8 +3381,23 @@ public partial class TreinrouteWindow : Window
         void StuurNaarBeideBlokken(int stap)
         {
             if (stap != trein.VerstuurdeStap469) { trein.SnelheidGewijzigdOp469 = DateTime.Now; trein.VerstuurdeStap469 = stap; }   // BUG #469
+            // WAT (BUG #538): eerst het volgende blok dezelfde spanning geven als het huidige blok. Lukt dat niet (daar hoort een analoge loc of een
+            // andere loc), dan rijdt deze loc NIET door: het huidige blok krijgt stop, zodat hij vóór de blokscheiding blijft staan.
+            // WAAROM (Marco 13-12 "iedere keer zijn de kortsluitingen op blokscheidingen"): 10:45:52 reed de 5408 (DCC) van blok 1 blok 2 in terwijl
+            // blok 2 nog analoog stap 9 had van de 101; 09:34:33 reed de 101 (analoog) blok 9 in terwijl dat DCC had. Beide keren kortsluiting
+            // precies op de scheiding, omdat het programma het volgende blok niet kon voeden en de loc toch liet doorrijden.
+            if (voorbezetBlokNummer.HasValue && stap > 0
+                && !_hardwareBeheerder.StuurLocSnelheidCommando(decoderAdres, stap, vooruit, voorbezetBlokNummer.Value, stappen))
+            {
+                LogBeperkt514(trein, $"Blok {voorbezetBlokNummer.Value} kan niet dezelfde spanning krijgen als blok {blokNummer} (daar hoort een andere/analoge loc): stoppen vóór de blokscheiding, niet doorrijden (BUG #538, nog niet getest op de baan).");
+                stap = 0;
+                trein.VerstuurdeStap469 = 0;
+                _hardwareBeheerder.StuurLocSnelheidCommando(decoderAdres, 0, vooruit, blokNummer, stappen);
+                trein.LaatstGebruikteBlokVoorSnelheid = blokNummer;
+                return;
+            }
             _hardwareBeheerder.StuurLocSnelheidCommando(decoderAdres, stap, vooruit, blokNummer, stappen);
-            if (voorbezetBlokNummer.HasValue)
+            if (voorbezetBlokNummer.HasValue && stap == 0)
                 _hardwareBeheerder.StuurLocSnelheidCommando(decoderAdres, stap, vooruit, voorbezetBlokNummer.Value, stappen);
             foreach (int kruiswisselAdres in kruiswisselAdressen)
                 _hardwareBeheerder.StuurLocSnelheidCommando(decoderAdres, stap, vooruit, kruiswisselAdres, stappen);
@@ -5718,6 +5733,10 @@ public partial class TreinrouteWindow : Window
         }
         var loc = _blokBeheerder.LocOpBlok(blok);
         if (loc != null && loc != trein.Trein) return $"staat '{loc.Omschrijving}'";
+        // BUG #538: het blok krijgt nog de analoge spanning van een andere loc. Inrijden met DCC (of met een andere analoge spanning) geeft
+        // kortsluiting op de blokscheiding (alle kortsluitingen van 13-12 zaten op zo'n scheiding).
+        if (trein.Trein is { DecoderAdres: > 0 } eigen && _hardwareBeheerder.Analoog.AnalogeEigenaar538(blok.Nummer, eigen.DecoderAdres) is int analoog)
+            return $"krijgt nog analoge spanning voor loc {analoog} (BUG #538)";
         return null;
     }
 
