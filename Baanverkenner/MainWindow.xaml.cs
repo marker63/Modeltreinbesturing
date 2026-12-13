@@ -1237,6 +1237,54 @@ public partial class MainWindow : Window
         _ijken.Show();
     }
 
+    /// <summary>
+    /// WAT (BUG #529): leest de configuratie van het Dinamo-systeem uit (alleen lezen) en opent het rapport in de browser. Het rapport wordt ook
+    /// bewaard in %AppData%\Modeltreinbesturing\Rapporten (met datum en tijd in de naam).
+    /// WAAROM (Marco 13-12): alle instellingen en alle hardware van het Dinamo-systeem kunnen zien zonder DinamoConfig en zonder iets te wijzigen.
+    /// </summary>
+    private async void DinamoConfig_Click(object sender, RoutedEventArgs e)
+    {
+        if (_hw is not DinamoHardware dinamo || !dinamo.Verbonden)
+        {
+            MessageBox.Show(this, "Verbind eerst met de Dinamo (centrale \"Dinamo\", knop Verbinden).", "Dinamo-configuratie", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (_bezig || _ijkBezig)
+        {
+            MessageBox.Show(this, "Er loopt nog een verkenning of ijking. Stop die eerst; het uitlezen duurt ongeveer een minuut.", "Dinamo-configuratie", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var config = new DinamoConfiguratie();
+        void Antwoord(byte[] p) { lock (config) config.Verwerk(p); }
+        DinamoConfigKnop.IsEnabled = false;
+        dinamo.SysteemAntwoord529 += Antwoord;
+        try
+        {
+            var voortgang = new Progress<string>(t => VerbindingStatus.Text = t);
+            await config.LeesAsync(dinamo.StuurLeesverzoek529, voortgang);
+            string map = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Modeltreinbesturing", "Rapporten");
+            Directory.CreateDirectory(map);
+            string pad = System.IO.Path.Combine(map, $"dinamo-configuratie_{DateTime.Now:yyyy-MM-dd_HHmm}.html");
+            string html;
+            lock (config) html = config.MaakHtml();
+            File.WriteAllText(pad, html, System.Text.Encoding.UTF8);
+            HardwareCommunicatieLog.Log("Info", $"Dinamo-configuratie uitgelezen (BUG #529): {SysteemNaam(config)}; rapport {pad}");
+            Process.Start(new ProcessStartInfo(pad) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "Uitlezen mislukt: " + ex.Message, "Dinamo-configuratie", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            dinamo.SysteemAntwoord529 -= Antwoord;
+            DinamoConfigKnop.IsEnabled = true;
+        }
+
+        static string SysteemNaam(DinamoConfiguratie c) =>
+            $"{DinamoConfiguratie.SysteemTypeNaam(c.SysteemType)} {c.SysteemVersie}, protocol {c.ProtocolVersie}, {c.Gevonden.Count()} module(s)";
+    }
+
     /// <summary>WAT: de klok voor de ijking: bij de simulatie de versnelde klok die de proefbaan laat bewegen, anders de gewone klok.</summary>
     private IKlok MaakIjkKlok()
     {

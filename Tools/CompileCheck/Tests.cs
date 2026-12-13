@@ -4104,6 +4104,26 @@ public static class Tests
 
     /// <summary>BUG #458: analoge locs (Marco 30-11). Datagrammen volgens de Dinamo-specificatie 3.2 en de vertaling in de hardwarelaag, met de regel
     /// "nooit twee locs in één blok".</summary>
+    /// <summary>BUG #529: antwoorden van de Dinamo op de opvraag-commando's goed uitgelegd (voorbeelden uit de interfacespecificatie 3.2).</summary>
+    static void DinamoConfiguratie529Test()
+    {
+        var c = new Baanverkenner.Kern.DinamoConfiguratie();
+        Eis(Baanverkenner.Kern.DinamoConfiguratie.Versie(0b0011001, 0b0010001, false) == "3.12a", "dinamo #529: versie 3.12a uit het voorbeeld van de specificatie");
+        c.Verwerk(new byte[] { 0x01, 0x0A, 2, 0b0001100, 0b0000001 });                 // RM-U 1.40A
+        Eis(c.SysteemType == 2 && c.SysteemVersie == "1.40A", $"dinamo #529: systeemversie RM-U 1.40A ({c.SysteemType} {c.SysteemVersie})");
+        c.Verwerk(new byte[] { 0x01, 0x0B, (byte)((1 << 5) | 3), 0b0001001, 0b0001010, 0b0001000 });   // TM44 primary op adres 3, actief, 1.21
+        var tm = c.Gevonden.Single();
+        Eis(tm.Index == 3 && tm.Actief && !tm.Fout && Baanverkenner.Kern.DinamoConfiguratie.SubsysteemNaam(tm).StartsWith("TM44") && tm.Versie == "1.21",
+            $"dinamo #529: subsysteeminfo TM44 ({tm})");
+        c.Verwerk(new byte[] { 0x01, 0x0E, (byte)((5 << 4) | 0x0C), (byte)((1 << 4) | 0x03) });       // CV 13 = 0x3C
+        Eis(c.CvActief[13] == 0x3C, $"dinamo #529: CV 13 = 60 ({c.CvActief[13]})");
+        c.Verwerk(new byte[] { 0x01, 0x03, 0b0100101, 0b0100000, 0b0100000, 0b0100000 });             // TM 0 en 2 actief
+        Eis(c.TmActief == 0b101, $"dinamo #529: systeeminfo type 2 ({c.TmActief})");
+        Eis(c.MaakHtml().Contains("RM-U") && Baanverkenner.Kern.DinamoConfiguratie.Verzoeken().All(v => v[0] == 0x01 && v[1] is 0x02 or 0x0A or 0x03 or 0x0D or 0x0B or 0x0E or 0x0F)
+            && !Baanverkenner.Kern.DinamoConfiguratie.Verzoeken().Any(v => v[1] == 0x03 && v[2] == 127),
+            "dinamo #529: alleen opvraag-commando's, rapport bevat de centrale");
+    }
+
     static void Analoog458Test()
     {
         Eis(Modeltreinbesturing.Hardware.AnaloogDatagrammen.Snelheid(9, 20, true).SequenceEqual(new byte[] { 0x22, 0x08, 0x54 })
@@ -5463,6 +5483,7 @@ public static class Tests
         Import484Test();
         Tekening485Test();
         Analoog458Test();
+        DinamoConfiguratie529Test();
         SnelheidsijkingTest();
         StotterIjkTest();
         KruipVastTest();

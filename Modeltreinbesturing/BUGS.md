@@ -4948,3 +4948,11 @@ Simulatie module 2: gelijk aan #419.
 - Nu: een loc die de laatste 10 minuten door een kortsluiting op de scheiding A|B stopte en weer vanuit A start, geeft B dezelfde rijstroom
   (net als #493), ook als de melder van B niet bezet meldt.
 - Nog niet getest op de baan.
+
+## #529 Dinamo-configuratie uitlezen in de Baanverkenner (Marco 13-12: "ALLE settings van alle hardware uitlezen", niet configureren)
+- Nieuwe knop in de Baanverkenner. DinamoConfiguratie (Kern) stuurt alleen de opvraag-commando's uit §3.1 van de interfacespecificatie 3.2:
+  protocolversie, systeemversie, systeeminfo 0/1/2/3/4/6 (niet 127), opties, subsysteeminfo (TT 0-3, adres 0-31), CV 0-63 actief en opgeslagen.
+  DinamoHardware.StuurLeesverzoek529 weigert elk ander commando; antwoorden komen via het event SysteemAntwoord529.
+- Rapport als HTML (afdrukbaar) in %AppData%\Modeltreinbesturing\Rapporten.
+- Niet uit te lezen met de beschikbare specificatie: instellingen in TM44/TM-H/PM32/OC32 zelf (eigen subsysteemprotocollen).
+- Test DinamoConfiguratie529Test (voorbeelden uit de specificatie). Nog niet getest op de echte Dinamo.

@@ -435,6 +435,26 @@ public class DinamoHardware : IHardwareInterface, IBlokAlarmBron, IVerbindingsBr
     /// automatisch herhaald zolang Poort_DataReceived Dinamo's eigen F-bit=1 blijft zien
     /// (zie hieronder) - zodat de verbinding ook herstelt van een latere, ECHTE Dinamo-
     /// fout (bijv. kortsluiting), niet alleen van de opstartstatus.</summary>
+    /// <summary>WAT (BUG #529): een antwoord van de Dinamo op een systeemverzoek (System Control, §3.1): de databytes zonder header/checksum,
+    /// beginnend met 0000001. Gebruikt door het uitlezen van de configuratie (Baanverkenner).</summary>
+    public event Action<byte[]>? SysteemAntwoord529;
+
+    /// <summary>WAT (BUG #529): stuurt een ALLEEN-LEZEN systeemverzoek (§3.1) naar de Dinamo. Alleen de opvraag-commando's zijn toegestaan
+    /// (protocolversie, systeeminfo, systeemversie, subsysteeminfo, opties, actieve/opgeslagen configuratie); alles wat iets instelt wordt
+    /// geweigerd, zodat het uitlezen nooit iets aan de Dinamo kan veranderen.</summary>
+    public bool StuurLeesverzoek529(byte[] payload)
+    {
+        if (payload.Length < 2 || payload[0] != 0x01) return false;
+        byte sub = payload[1];
+        bool toegestaan = sub == 0x02 || sub == 0x0A || sub == 0x0D
+                          || (sub == 0x03 && payload.Length == 3 && payload[2] != 127)   // systeeminfo, maar niet type 127 (wist de piekbelasting)
+                          || (sub == 0x0B && payload.Length == 3)
+                          || ((sub == 0x0E || sub == 0x0F) && payload.Length == 4);
+        if (!toegestaan) return false;
+        VerstuurDatagram(payload, urgent: true);
+        return true;
+    }
+
     private void StuurResetFault() => VerstuurDatagram(new byte[] { 0x01, 0x00 }, urgent: true);
     private long _laatsteResetFault503;   // BUG #503: tijdstip (Stopwatch) van de laatste automatische Reset Fault bij een ontvangen F-bit
 
@@ -1160,6 +1180,13 @@ public class DinamoHardware : IHardwareInterface, IBlokAlarmBron, IVerbindingsBr
                 _dinamoHold = (_ontvangstBuffer[i] & 0x10) != 0;   // BUG #352: HOLD-bit (bit 4 van de header): Dinamo's buffers raken vol
                 // BUG #139/#140: elke regel krijgt meteen de Nederlandse vertaling (bij een terugmelding van een wissel wordt die ook onthouden).
                 var frameBytes = _ontvangstBuffer.GetRange(i, berichtLengte).ToArray();
+                // BUG #529: antwoorden op systeemverzoeken (eerste databyte 0000001 = System Control) doorgeven aan wie de configuratie uitleest.
+                if (aantalDataBytes >= 2 && (frameBytes[1] & 0x7F) == 0x01 && SysteemAntwoord529 != null)
+                {
+                    var payload529 = new byte[aantalDataBytes];
+                    for (int k = 0; k < aantalDataBytes; k++) payload529[k] = (byte)(frameBytes[1 + k] & 0x7F);
+                    try { SysteemAntwoord529.Invoke(payload529); } catch { /* uitlezen mag de ontvangst nooit stoppen */ }
+                }
                 if (aantalDataBytes >= 2 && (_ontvangstBuffer[i + 1] & 0x70) == 0x10)
                 {
                     byte t1 = (byte)(_ontvangstBuffer[i + 1] & 0x7F), t2 = (byte)(_ontvangstBuffer[i + 2] & 0x7F);

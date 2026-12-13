@@ -42,6 +42,8 @@
                                     ToolTip="Loc met de hand laten rijden (schuifregelaar) en locfuncties schakelen, via alle Dinamo-blokken."/>
                             <Button x:Name="IjkenKnop" Content="Snelheden ijken…" Click="Ijken_Click"
                                     ToolTip="Per rijstap de werkelijke snelheid van de loc meten op een recht stuk baan (lengtes van de secties invullen)."/>
+                            <Button x:Name="DinamoConfigKnop" Content="Dinamo-configuratie uitlezen" Click="DinamoConfig_Click"
+                                    ToolTip="Alleen lezen: type en firmware van de centrale, alle aangesloten modules (TM44, PM32, OC32) en alle configuratievariabelen. Er wordt niets ingesteld."/>
                         </StackPanel>
                         <TextBlock x:Name="VerbindingStatus" Style="{StaticResource Uitleg}" Text="Niet verbonden."/>
                     </StackPanel>

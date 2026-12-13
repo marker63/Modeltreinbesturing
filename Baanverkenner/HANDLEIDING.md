@@ -173,3 +173,10 @@ Ligt een deel van de baan fysiek los van de rest (zoals het tweede traject 132-1
 controle op het traject van de loc klaar en ligt er op een ander traject nog werk, dan vraagt het programma: "Zet de loc met de hand op melder X ... en klik
 op OK". Daarna zoekt het de loc op dat traject en gaat het daar verder. Met Annuleren wordt dat traject overgeslagen (het staat dan als 'niet gereden' in het
 verslag). Een traject waar de loc nog nooit geweest is, kent het programma niet: zet de loc daar zelf neer en hervat.
+
+## Dinamo-configuratie uitlezen (BUG #529)
+Knop **Dinamo-configuratie uitlezen** (naast "Snelheden ijken…", na Verbinden met de Dinamo). Leest in ongeveer een minuut, alleen lezend, uit:
+type en firmware van de centrale, protocolversie, dipswitches, piekbelasting, opties, alle aangesloten modules (TM44/TM-H/UCCI-s, PM32, OC32) met
+status en firmware, en de 64 configuratievariabelen van de centrale (actief en opgeslagen). Het rapport opent in de browser (met knop Afdrukken)
+en wordt bewaard in `%AppData%\Modeltreinbesturing\Rapporten\dinamo-configuratie_<datum>_<tijd>.html`. Er wordt niets ingesteld.
+De instellingen in de modules zelf (TM44: HFI, vertragingen, PWM, OCD; PM32: pulstijden; OC32) staan er nog niet in.
