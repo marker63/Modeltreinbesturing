@@ -5081,3 +5081,19 @@ Simulatie module 2: gelijk aan #419.
   af te remmen. Lukt dat niet binnen ~6 s (of remt hij al / staat hij al bij de stopmelder), dan de normale stop. Niet bij station/kopspoor/keren,
   een bestemmingsblok of "rustig stoppen".
 - Nog niet getest op de baan.
+
+## #544 Analoge loc op de kruiswissel: kortsluiting als een ander been DCC had (Marco 13-12 12:25 "loc 101 gaf een probleem in blok 8")
+- 11:06:04 en 12:25:01 (en eerder): de 101 reed analoog 7 -> 8 -> 9, wissels goed, blok 8 en 9 exact dezelfde spanning, geen wisselcommando
+  tijdens het berijden (laatste kruiswisselcommando 27 s eerder, terugmeldingen binnen 4 s). Telkens had een ANDER been van de kruiswissel
+  (blok 3 en/of 4) DCC. Met alleen DCC (Koploper) merk je dat niet. Nu: een analoge loc rijdt de kruiswissel alleen in/door als de andere benen
+  geen andere loc hebben; die krijgen zolang dezelfde analoge spanning (MeeGevoed544, telt als blok van die loc: geen DCC, andere locs mijden ze).
+- Doorrijden (#543): "zonder keren" keek alleen naar Keer/kopspoor, niet naar de vastgelegde rijrichting (12:25:02: 6 -> 5 was keren). Nu ook
+  KeertBijVertrek479.
+
+## #545 Kruiswissel twee keer omgezet bij het inrijden (11:05:11, 12:24:32: motor 10 rechtdoor en 0,2 s later afbuigend)
+- Eerst de stand voor "in" (7 -> 8), daarna die voor de hele doorgang (7 -> 8 -> 9). Nu alleen de doorgang; zonder bekende uitgang het oude gedrag.
+
+## #546 Nooit stoppen op de kruiswissel of in een wisselblok (Marco 13-12)
+- "Rustig stoppen" en een bestemmingsblok op blok 8/9 worden uitgesteld tot het volgende gewone blok. Op de kruiswissel zonder gewone uitgang
+  wordt de al vastgelegde uitgang genomen als daar geen andere loc is. (Keren daar was al verboden, #514; alleen inrijden met vrije uitgang, #512.)
+- Nog niet getest op de baan.

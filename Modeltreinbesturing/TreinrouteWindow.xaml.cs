@@ -152,6 +152,8 @@ public partial class TreinrouteWindow : Window
         public int DoorrijBudget543 = -1;
         /// <summary>BUG #543: de volgende stapkeuze alleen uit blokken waarvoor de loc niet hoeft te keren (doorrijden zonder stop).</summary>
         public bool AlleenZonderKeren543;
+        /// <summary>BUG #544: vrije buurblokken van de kruiswissel die deze ANALOGE loc dezelfde spanning geeft zolang hij over de kruiswissel rijdt.</summary>
+        public HashSet<Blok> MeeGevoed544 = new();
         public bool VroegGeremd464;
         /// <summary>BUG #469 (sectielengtes leren): de laatste melder die deze trein bezet maakte, wanneer, op welke stap, en wanneer de snelheid
         /// voor het laatst veranderde.</summary>
@@ -1338,7 +1340,7 @@ public partial class TreinrouteWindow : Window
     /// <param name="via">BUG #456: het blok waar de trein vandaan kwam (voor een kruiswisselblok hangt de motorstand daarvan af, zie Wisselstraat.ViaBlok).</param>
     /// <param name="locOpVan">BUG #456: de loc staat nu (nog) op 'van'. Is 'van' een kruiswisselblok, dan worden de kruiswisselmotoren NIET omgezet
     /// (dat zou onder de loc zijn); er komt een waarschuwing in het log. Ze horen al goed te staan (vooruit gezet bij het inrijden).</param>
-    private int ZetWisselsTussenBlokken(Blok van, Blok naar, bool forceer = false, Blok? via = null, bool locOpVan = false)
+    private int ZetWisselsTussenBlokken(Blok van, Blok naar, bool forceer = false, Blok? via = null, bool locOpVan = false, bool kruiswisselOverslaan545 = false)
     {
         // Zie PadIsFysiekHaalbaar hierboven voor de volledige toelichting: een expliciet
         // gedefinieerde Wisselstraat voor dit blokpaar wordt ALTIJD verkozen boven de
@@ -1395,6 +1397,7 @@ public partial class TreinrouteWindow : Window
             {
                 var kruis = ActueleKruiswissel(kruiswisselInfo.Kruiswissel);
                 if (!kruis.IsEngels) continue; // passief - geen adres, niets te sturen
+                if (kruiswisselOverslaan545) continue;   // BUG #545: de stand voor de hele doorgang (in -> kruiswissel -> uit) wordt hierna in één keer gezet
                 if (kruisOnderLoc456)
                 {
                     if (kruis.StandAdres != kruiswisselInfo.StandAdres || kruis.StandAdres2 != kruiswisselInfo.StandAdres2)
@@ -1473,6 +1476,36 @@ public partial class TreinrouteWindow : Window
     /// kruiswissel (IsEngels=false) heeft geen adres en blijft hier gewoon overgeslagen.</summary>
     /// <summary>BUG #456: bestaat dit blok alleen uit de Engelse wissel (bij Marco blok 8 = melder 24)? Herkend aan wisselstraten die per herkomst
     /// gelden (Wisselstraat.ViaBlok, uit de import) of aan een kruiswissel met dit blok als rijstroom-adres. Niets vast ingesteld.</summary>
+    /// <summary>
+    /// WAT (BUG #544): de buurblokken van een kruiswisselblok (alle blokken met een relatie van of naar dat blok).
+    /// WAAROM (Marco 13-12 12:25, "loc 101 gaf een probleem in blok 8, de kruiswissel"): de analoge 101 gaf drie keer kortsluiting op de
+    /// kruiswissel (11:06:04, 12:25:01 en eerder) terwijl de wissels goed stonden, er niets geschakeld werd en blok 8 en 9 precies dezelfde
+    /// analoge spanning hadden. Telkens had een ANDER been van de kruiswissel (blok 3 en/of 4) nog DCC. Met alleen DCC (Koploper) merk je dat
+    /// nooit: alle blokken hebben dan hetzelfde signaal. Vermoedelijk raakt de loc in de kruiswissel even een deel dat bij een ander been hoort
+    /// (puntstuk/hartstuk); de bedrading zelf is in orde, dit is alleen een gevolg van analoog en DCC door elkaar.
+    /// </summary>
+    private List<Blok> KruisBuren544(Blok kruisblok) =>
+        _blokBeheerder.Relaties.Where(r => r.Van == kruisblok).Select(r => r.Naar)
+            .Concat(_blokBeheerder.Relaties.Where(r => r.Naar == kruisblok).Select(r => r.Van))
+            .Where(b => b != kruisblok).Distinct().ToList();
+
+    /// <summary>WAT (BUG #544): voor een ANALOGE loc die over een kruiswisselblok gaat (inrijden of de doorgang): staat er in een ander been van de
+    /// kruiswissel een andere loc (of rijdt die erheen), dan nu niet; die buurblokken kunnen dan niet dezelfde spanning krijgen. Null = in orde.</summary>
+    private string? KruisBuurBezet544(RijdendeTrein trein, Blok huidig, Blok naar)
+    {
+        if (trein.Trein is not { IsAnaloog: true }) return null;
+        var kruisen = new List<Blok>();
+        if (IsKruisblok456(naar)) kruisen.Add(naar);
+        if (IsKruisblok456(huidig)) kruisen.Add(huidig);
+        foreach (var kr in kruisen)
+            foreach (var buur in KruisBuren544(kr))
+            {
+                if (buur == huidig || buur == naar || buur == trein.VorigBlok) continue;
+                if (BlokVanAndereLoc508(trein, buur) is string waarom) return $"kruiswissel {kr.Nummer}: in buurblok {buur.Nummer} {waarom}";
+            }
+        return null;
+    }
+
     private bool IsKruisblok456(Blok blok) =>
         _wisselstraatBeheerder.Wisselstraten.Any(w => w.Van == blok && w.ViaBlok != null)
         || (blok.Bezetmeldpunten.Count == 1 && _baanBeheerder.Symbolen.OfType<Kruiswissel>().Any(k => k.IsEngels && k.RijAdres > 0 && k.RijAdres == blok.Nummer));
@@ -2423,7 +2456,7 @@ public partial class TreinrouteWindow : Window
     {
         if (_venstergesloten || !_actieveTreinen.Contains(trein) || trein.HuidigBlok != blok || trein.WachtOpMeldernNummer != stopMelder
             || trein.GereserveerdVolgendBlok != null || trein.VroegGeremd464 || _blokBeheerder.MelderIsBezet(stopMelder) == true) return;
-        var zonderKeren = KandidatenVoor543(trein, blok).Where(b => !VereistKeren(blok, b)).ToList();
+        var zonderKeren = KandidatenVoor543(trein, blok).Where(b => !VereistKeren(blok, b) && !KeertBijVertrek479(trein, blok, b)).ToList();
         if (zonderKeren.Count == 0)
         {
             if (poging < 6)
@@ -2463,6 +2496,8 @@ public partial class TreinrouteWindow : Window
             .Where(b => HeeftDoorgang512(trein, huidig, b, 3))
             // BUG #514: niet naar een blok tegen een kort blok aan waar een andere loc in staat/naartoe rijdt (niet stoppen of keren vlak bij de kruiswissel)
             .Where(b => { if (BuurVanBezetKortBlok514(trein, huidig, b) is not string h) return true; LogBeperkt514(trein, $"Blok {b.Nummer} nu niet: {h} (BUG #514, nog niet getest op de baan)."); return false; })
+            // BUG #544: een analoge loc alleen over de kruiswissel als de andere benen leeg zijn (die krijgen dan dezelfde spanning)
+            .Where(b => { if (KruisBuurBezet544(trein, huidig, b) is not string h) return true; LogBeperkt514(trein, $"Blok {b.Nummer} nu niet: {h} (BUG #544, nog niet getest op de baan)."); return false; })
             .ToList();
 
         // Treinlengte: een blok met MagNietStoppen voor deze trein telt niet mee als kandidaat.
@@ -2504,11 +2539,24 @@ public partial class TreinrouteWindow : Window
         }
 
         var kandidaten = KandidatenVoor543(trein, huidig);
+        // WAT (BUG #546): staat de loc op de kruiswissel of in een wisselblok en vallen alle uitgangen af op een "zachte" regel, dan toch de
+        // al vastgelegde uitgang (doorgang #512/#456) nemen zolang daar geen andere loc is en het pad fysiek kan: stilstaan op de kruiswissel is erger.
+        if (kandidaten.Count == 0 && (IsKruisblok456(huidig) || IsDoorrijblok502(huidig)))
+        {
+            var vastgelegd = trein.Geclaimd512.Concat(new[] { trein.KruisUitgang456 }).Where(b => b != null).Select(b => b!)
+                .Where(b => _blokBeheerder.VolgendeBlokken(huidig).Contains(b) && BlokVanAndereLoc508(trein, b) is null && PadIsFysiekHaalbaar(huidig, b) && !_blokBeheerder.IsGeblokkeerdVoorRit(b))
+                .Distinct().ToList();
+            if (vastgelegd.Count > 0)
+            {
+                Log($"[Route '{trein.Route.Omschrijving}'] Op kruiswissel-/wisselblok {huidig.Nummer}: geen gewone uitgang, de vastgelegde uitgang {vastgelegd[0].Nummer} wordt genomen (nooit stoppen op de kruiswissel, BUG #546).");
+                kandidaten = new List<Blok> { vastgelegd[0] };
+            }
+        }
         // BUG #543: doorrijden zonder stop: alleen blokken waarvoor de loc niet hoeft te keren
         if (trein.AlleenZonderKeren543)
         {
             trein.AlleenZonderKeren543 = false;
-            var zonderKeren = kandidaten.Where(b => !VereistKeren(huidig, b)).ToList();
+            var zonderKeren = kandidaten.Where(b => !VereistKeren(huidig, b) && !KeertBijVertrek479(trein, huidig, b)).ToList();   // #544: ook de vastgelegde rijrichting (log 12:25:02: 6 -> 5 was keren)
             if (zonderKeren.Count > 0) kandidaten = zonderKeren;
         }
 
@@ -2765,8 +2813,15 @@ public partial class TreinrouteWindow : Window
         trein.Geclaimd512.Remove(volgendBlok);
         if (IsKruisblok456(volgendBlok) || IsDoorrijblok502(volgendBlok)) ClaimDoorgang512(trein, huidig, volgendBlok);
         else trein.Geclaimd512.Clear();
-        int aantalWisselsGezet = ZetWisselsTussenBlokken(huidig, volgendBlok, forceer: trein.VorigBlok is null, via: trein.VorigBlok, locOpVan: true); // BUG #47, #456
+        // WAT (BUG #545): rijdt de loc een kruiswisselblok in, dan de kruiswissel NIET eerst voor "in" zetten en daarna nog eens voor "uit", maar
+        // alleen één keer de stand voor de hele doorgang (ZetKruisUitgangVooruit456). WAAROM (log 13-12 11:05:11 en 12:24:32): bij 7 -> 8 -> 9 ging
+        // kruiswissel-motor 10 eerst naar rechtdoor en 0,2 s later naar afbuigend: twee keer heen en weer (elk commando zes pulsen), voor niets.
+        // Staat er net een loc op of vlak bij de kruiswissel, dan gaat dat mis.
+        bool kruisIn545 = IsKruisblok456(volgendBlok);
+        int aantalWisselsGezet = ZetWisselsTussenBlokken(huidig, volgendBlok, forceer: trein.VorigBlok is null, via: trein.VorigBlok, locOpVan: true, kruiswisselOverslaan545: kruisIn545); // BUG #47, #456
         aantalWisselsGezet += ZetKruisUitgangVooruit456(trein, huidig, volgendBlok);
+        if (kruisIn545 && trein.KruisUitgang456 is null)   // geen uitgang bekend: dan toch de stand voor "in" (oude gedrag)
+            aantalWisselsGezet += ZetWisselsTussenBlokken(huidig, volgendBlok, forceer: trein.VorigBlok is null, via: trein.VorigBlok, locOpVan: true);
 
         // GEVONDEN GAT (gebruikersmelding: "ik zag enkele keren dat de wissel verkeerd stond
         // waardoor de trein verkeerd reed"): er zat geen enkele wachttijd tussen het
@@ -3078,7 +3133,14 @@ public partial class TreinrouteWindow : Window
         // Automatisch rijden MET een vastgelegd bestemmingsblok stopt daar vanzelf -
         // nodig voor "Herhalen" (zie StopTrein): een terugrit is óók gewoon automatisch
         // rijden, maar dan met het startblok van de heenroute als bestemming.
-        if (trein.Route.Bestemmingsblok != null && volgendBlok == trein.Route.Bestemmingsblok)
+        // WAT (BUG #546): nooit stoppen op de kruiswissel of in een wisselblok (bijv. blok 8 en 9): een bestemming of "rustig stoppen" daar wordt
+        // uitgesteld tot het eerstvolgende gewone blok. WAAROM (Marco 13-12 "implementeer ook maar direct de functie nooit stoppen op de
+        // kruiswissel, dat voorkomt een hoop ellende"): een loc die op de kruiswissel stilstaat, staat op een plek waar wissels en andere benen
+        // samenkomen; daar ontstonden vandaag de meeste kortsluitingen.
+        bool geenStop546 = IsKruisblok456(volgendBlok) || IsDoorrijblok502(volgendBlok);
+        if (geenStop546 && (trein.StopNaDezeStap || (trein.Route.Bestemmingsblok != null && volgendBlok == trein.Route.Bestemmingsblok)))
+            Log($"[Route '{trein.Route.Omschrijving}'] Blok {volgendBlok.Nummer} is een kruiswissel-/wisselblok: daar wordt niet gestopt, de loc rijdt door tot het volgende gewone blok (BUG #546, nog niet getest op de baan).");
+        if (!geenStop546 && trein.Route.Bestemmingsblok != null && volgendBlok == trein.Route.Bestemmingsblok)
         {
             RondRitAf(trein, volgendBlok, $"Aangekomen bij bestemmingsblok {volgendBlok.Nummer}.");
             return;
@@ -3092,7 +3154,7 @@ public partial class TreinrouteWindow : Window
         // (gereserveerde) stap dus altijd gewoon af, en stopt pas ALS die stap voltooid is.
         // Precies hetzelfde principe als MeldTreinVastgelopen/StartStaartFase: nooit iets
         // afbreken op basis van een aanname, alleen op basis van een al bevestigd feit.
-        if (trein.StopNaDezeStap)
+        if (trein.StopNaDezeStap && !geenStop546)
         {
             trein.StopNaDezeStap = false;
             RondRitAf(trein, volgendBlok, $"Rustig gestopt bij blok {volgendBlok.Nummer} (op verzoek via het kijkscherm).");
@@ -3495,6 +3557,21 @@ public partial class TreinrouteWindow : Window
                 return;
             }
             _hardwareBeheerder.StuurLocSnelheidCommando(decoderAdres, stap, vooruit, blokNummer, stappen);
+            // WAT (BUG #544): een ANALOGE loc in of vlak voor een kruiswisselblok: de vrije andere benen van de kruiswissel dezelfde analoge spanning
+            // geven (geen DCC en geen andere spanning ernaast), en weer loslaten zodra de loc er niet meer bij is. Zie KruisBuren544.
+            if (trein.Trein.IsAnaloog)
+            {
+                var kruisen = new[] { trein.HuidigBlok, voorbezetBlok }.Where(b => b != null && IsKruisblok456(b!)).Select(b => b!).Distinct().ToList();
+                var nieuw = new HashSet<Blok>();
+                foreach (var kr in kruisen)
+                    foreach (var kb in KruisBuren544(kr))
+                        if (kb.Nummer != blokNummer && kb.Nummer != voorbezetBlokNummer && BlokVanAndereLoc508(trein, kb) is null) nieuw.Add(kb);
+                if (nieuw.Except(trein.MeeGevoed544).Any())
+                    Log($"[Route '{trein.Route.Omschrijving}'] Analoge loc over kruiswissel: blok(ken) {string.Join(", ", nieuw.Select(b => b.Nummer))} krijgen dezelfde spanning (geen DCC naast de kruiswissel, BUG #544, nog niet getest op de baan).");
+                trein.MeeGevoed544 = nieuw;
+                foreach (var kb in nieuw)
+                    _hardwareBeheerder.StuurLocSnelheidCommando(decoderAdres, stap, vooruit, kb.Nummer, stappen);
+            }
             if (voorbezetBlokNummer.HasValue && stap == 0)
                 _hardwareBeheerder.StuurLocSnelheidCommando(decoderAdres, stap, vooruit, voorbezetBlokNummer.Value, stappen);
             foreach (int kruiswisselAdres in kruiswisselAdressen)
@@ -4733,7 +4810,7 @@ public partial class TreinrouteWindow : Window
         // boekhouding hierboven maar VOOR de volgende gebeurtenis - de trein maakt de al
         // ingezette stap dus altijd gewoon af (dit blok is al ECHT bereikt), en stopt dan
         // meteen i.p.v. door te rijden naar de rest van de vaste route.
-        if (trein.StopNaDezeStap)
+        if (trein.StopNaDezeStap && !IsKruisblok456(blok) && !IsDoorrijblok502(blok))   // BUG #546: niet op de kruiswissel/in een wisselblok
         {
             trein.StopNaDezeStap = false;
             RondRitAf(trein, blok, $"Rustig gestopt bij blok {blok.Nummer} (op verzoek via het kijkscherm).");
@@ -4828,7 +4905,7 @@ public partial class TreinrouteWindow : Window
             foreach (var t in _actieveTreinen)
             {
                 if (t.Trein is not { DecoderAdres: > 0 } loc) continue;
-                foreach (var b in new[] { t.HuidigBlok, t.VorigBlok, t.GereserveerdVolgendBlok, t.KruisUitgang456, t.StartBuurBlok493 }.Concat(t.Geclaimd512))
+                foreach (var b in new[] { t.HuidigBlok, t.VorigBlok, t.GereserveerdVolgendBlok, t.KruisUitgang456, t.StartBuurBlok493 }.Concat(t.Geclaimd512).Concat(t.MeeGevoed544))
                 {
                     if (b?.Nummer == blokNummer) return loc.DecoderAdres;
                     // BUG #536: het rijstroomadres van de kruiswissel hoort bij de loc die het kruiswisselblok gebruikt
