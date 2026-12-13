@@ -72,6 +72,15 @@ public partial class MainWindow : Window
         // BUG #533: eerst de geplaatste loc; anders de loc waarvan een lopende (of net door kortsluiting gestopte) rit dit blok gebruikt.
         _hardwareBeheerder.Analoog.LocInBlok = nr => _beheerder.Blokken.FirstOrDefault(b => b.Nummer == nr) is { } blok458 && _beheerder.LocOpBlok(blok458) is { } t458
             ? t458.DecoderAdres : _treinrouteWindow?.LocVoorBlok533(nr);
+        // BUG #537: zet iemand een DCC-loc in een blok (slepen) terwijl hij niet rijdt, dan dat blok meteen DCC geven (snelheid 0). Anders kan het
+        // blok "stil" staan (#535), trekt de loc geen stroom en vindt het programma hem niet (Marco 13-12 10:34, loc 5408 in blok 1).
+        _beheerder.LocGeplaatst537 += (blok537, trein537) =>
+        {
+            if (trein537.IsAnaloog || trein537.DecoderAdres <= 0 || _treinrouteWindow?.IsTreinActief(trein537) == true) return;
+            if (_hardwareBeheerder.Huidige is not DinamoHardware { Verbonden: true }) return;
+            _hardwareBeheerder.StuurLocSnelheidCommando(trein537.DecoderAdres, 0, !trein537.OmgekeerdeRijrichting, blok537.Nummer, trein537.DecoderStappen);
+            foreach (var m in blok537.Bezetmeldpunten.Where(m => m.MeldernNummer > 0)) _hardwareBeheerder.VraagMelderStatusOp(m.MeldernNummer);
+        };
         // BUG #535: een vrij blok direct naast een blok met een DCC-loc wordt niet stil gezet (analoog 0): rolt die DCC-loc een stukje door, dan
         // overbrugt hij DCC en analoog en dat geeft kortsluiting. Dat blok houdt dus DCC zolang de DCC-loc ernaast staat of rijdt.
         _hardwareBeheerder.Analoog.GrenstAanDccLoc535 = nr =>
@@ -1211,6 +1220,20 @@ public partial class MainWindow : Window
         if (_treinrouteWindow != null && _treinrouteWindow.IsTreinActief(trein)) return false; // rijdt al
         if (ControleerLocPositie470(trein, huidigBlok) is not Blok gecontroleerd)
         {
+            // BUG #537 (Marco 13-12 10:34: "loc 5408 staat duidelijk in blok 1, waarom vind je hem niet?"): het blok kan stil staan (#535: geen
+            // spanning, geen DCC), en dan trekt ook een DCC-loc geen stroom en meldt geen melder iets. Eerst het blok voor deze loc onder DCC zetten
+            // (snelheid 0), de melders opvragen en het na 2 s nog één keer proberen. Pas als hij dan nog niet gemeld wordt, de melding.
+            if (!_wekPoging537.Contains(trein) && trein.DecoderAdres > 0 && !trein.IsAnaloog)
+            {
+                _wekPoging537.Add(trein);
+                _hardwareBeheerder.StuurLocSnelheidCommando(trein.DecoderAdres, 0, !trein.OmgekeerdeRijrichting, huidigBlok.Nummer, trein.DecoderStappen);
+                foreach (var m in huidigBlok.Bezetmeldpunten.Where(m => m.MeldernNummer > 0)) _hardwareBeheerder.VraagMelderStatusOp(m.MeldernNummer);
+                HardwareCommunicatieLog.Log("Info", $"'{trein.Omschrijving}': geen melder van blok {huidigBlok.Nummer} bezet; het blok krijgt eerst DCC (snelheid 0) zodat de loc stroom trekt en gemeld wordt; over 2 s opnieuw proberen (BUG #537).");
+                var timer537 = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.5) };
+                timer537.Tick += (_, _) => { timer537.Stop(); HervatEenTrein(trein); _wekPoging537.Remove(trein); };
+                timer537.Start();
+                return false;
+            }
             // BUG #534: een DCC-loc waarvan niet bekend is waar hij staat, start niet (zie ControleerLocPositie470)
             string reden = $"geen melder van blok {huidigBlok.Nummer} is bezet en ook niet in een ander vrij blok: waar staat hij? Sleep hem naar het blok waar hij staat en druk op Go";
             _goWeigeringen481.Add((trein, huidigBlok, reden));
@@ -1294,6 +1317,9 @@ public partial class MainWindow : Window
         _wachtOpOpheffen525[trein] = (blokken, DateTime.Now);
     }
 
+    /// <summary>BUG #537: locs waarvoor het blok al een keer onder DCC gezet is om ze te vinden (één poging per Go).</summary>
+    private readonly HashSet<Trein> _wekPoging537 = new();
+
     /// <summary>BUG #481: per loc waarom "Go" hem niet kon laten starten (alleen locs die wel geplaatst zijn en nog niet rijden).</summary>
     private readonly List<(Trein Trein, Blok Blok, string Reden)> _goWeigeringen481 = new();
 
@@ -1308,6 +1334,9 @@ public partial class MainWindow : Window
     {
         if (_hardwareBeheerder.Huidige is not DinamoHardware { Verbonden: true } dinamo) return huidigBlok;
         var bezet = dinamo.BekendBezet().ToHashSet();
+        // BUG #537: ook de laatst ontvangen meldingen (de bekende stand uit de Dinamo-laag miste melder 13, die wel bezet was)
+        foreach (var m in _beheerder.Blokken.SelectMany(b => b.Bezetmeldpunten).Select(m => m.MeldernNummer).Distinct())
+            if (_beheerder.MelderIsBezet(m) == true) bezet.Add(m);
         if (huidigBlok.Bezetmeldpunten.Count == 0 || huidigBlok.Bezetmeldpunten.Any(m => bezet.Contains(m.MeldernNummer))) return huidigBlok;
         var kandidaten = _beheerder.Blokken.Where(b => b != huidigBlok && _beheerder.LocOpBlok(b) is null && b.Bezetmeldpunten.Any(m => bezet.Contains(m.MeldernNummer))).ToList();
         if (kandidaten.Count == 1)

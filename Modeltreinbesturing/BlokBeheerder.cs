@@ -269,7 +269,10 @@ public class BlokBeheerder
     /// <summary>Alle huidige loc-posities, voor opslaan naar een projectbestand/backup.</summary>
     public IEnumerable<(Blok Blok, Trein Trein)> AlleLocPosities() => _locOpBlok.Select(kv => (kv.Key, kv.Value));
 
-    public void PlaatsLoc(Blok blok, Trein trein) => _locOpBlok[blok] = trein;
+    public void PlaatsLoc(Blok blok, Trein trein) { _locOpBlok[blok] = trein; LocGeplaatst537?.Invoke(blok, trein); }
+
+    /// <summary>BUG #537: een loc is in een blok gezet (slepen, laden, rit). MainWindow geeft het blok dan DCC voor een DCC-loc die niet rijdt.</summary>
+    public event Action<Blok, Trein>? LocGeplaatst537;
 
     public void VerwijderLoc(Blok blok) => _locOpBlok.Remove(blok);
 

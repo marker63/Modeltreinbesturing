@@ -3659,7 +3659,9 @@ public partial class TreinrouteWindow : Window
                     {
                         if (b is null) continue;
                         if (b.MaxSnelheid > 0) kmu520 = Math.Min(kmu520, b.MaxSnelheid);
-                        if (IsKruisblok456(b) || IsDoorrijblok502(b)) kmu520 = Math.Min(kmu520, KortBlokMaxKmu520);
+                        // BUG #537: niet voor een analoge loc: 30 km/u is voor de 101 stap 9, waarop hij soms stilvalt en dan staat te brommen
+                        // (log 13-12 10:12: "staat stil in blok 7 - melder 24 niet ontvangen"). De remweggrens (#533) blijft wel gelden.
+                        if ((IsKruisblok456(b) || IsDoorrijblok502(b)) && !trein.Trein.IsAnaloog) kmu520 = Math.Min(kmu520, KortBlokMaxKmu520);
                     }
                 // BUG #533 (Marco 13-12 09:38: "loc 101 reed 116 km/u, schoot door in het volgende blok ... dit sloopt mijn loc en mag nooit
                 // voorkomen"): in automatisch rijden nooit sneller dan MaxAutomatischKmu533.
@@ -3687,6 +3689,13 @@ public partial class TreinrouteWindow : Window
                         var plan533 = Remplanner.Bereken(lg533.Stappentabel, lg533.StappentabelSchaal, doelStap, ruimte533, interval533, minKruipCmPerSeconde: lg533.IsAnaloog ? 6.0 : 3.0);
                         if (plan533 is null || !plan533.PastNiet) break;
                         doelStap--;
+                    }
+                    // BUG #537: een analoge loc nooit onder de stap die nog betrouwbaar rijdt (~8 cm/s): daaronder valt hij stil en bromt hij
+                    if (lg533.IsAnaloog)
+                    {
+                        int min537 = lg533.Stappentabel.Where(x => x.KmPerUur > 0 && x.Stap > 0).OrderBy(x => x.Stap).Select(x => x.Stap)
+                            .FirstOrDefault(st => Remplanner.CmPerSeconde(lg533.Stappentabel, lg533.StappentabelSchaal, st) >= 8.0);
+                        if (min537 > doelStap && min537 <= was533) doelStap = min537;
                     }
                     if (doelStap < was533)
                         Log($"[Route '{trein.Route.Omschrijving}'] Snelheid begrensd tot stap {doelStap} (was {was533}): sneller kan de loc in {ruimte533:0} cm (60% van blok {string.Join("/", new[] { relevantBlok, voorbezetBlok }.Where(b => b != null).Select(b => b!.Nummer))}) niet meer stoppen (BUG #533, nog niet getest op de baan).");
@@ -4695,7 +4704,7 @@ public partial class TreinrouteWindow : Window
             foreach (var t in _actieveTreinen)
             {
                 if (t.Trein is not { DecoderAdres: > 0 } loc) continue;
-                foreach (var b in new[] { t.HuidigBlok, t.VorigBlok, t.GereserveerdVolgendBlok, t.KruisUitgang456 }.Concat(t.Geclaimd512))
+                foreach (var b in new[] { t.HuidigBlok, t.VorigBlok, t.GereserveerdVolgendBlok, t.KruisUitgang456, t.StartBuurBlok493 }.Concat(t.Geclaimd512))
                 {
                     if (b?.Nummer == blokNummer) return loc.DecoderAdres;
                     // BUG #536: het rijstroomadres van de kruiswissel hoort bij de loc die het kruiswisselblok gebruikt

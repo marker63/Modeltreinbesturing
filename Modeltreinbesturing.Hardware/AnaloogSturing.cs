@@ -95,6 +95,18 @@ public sealed class AnaloogSturing
         bool p523 = Polariteit(vooruit, blokNummer);
         lock (_slot) { if (p523) _blokkenHerstellen523.Add(blokNummer); else _blokkenHerstellen523.Remove(blokNummer); _stilBlokken535.Remove(blokNummer); _dccBlokken535.Remove(blokNummer); }   // BUG #523/#535
         hw.ZetAnaloogSnelheid(blokNummer, s, p523, urgent);
+        // WAT (BUG #537): blokken die deze loc eerder spanning gaf maar waar hij niet meer bij hoort (achter hem gelaten), op 0 zetten en vergeten.
+        // WAAROM (log 13-12 10:13:41): de lijst "gevoede blokken" groeide de hele rit door (alleen bij een stop leeggemaakt). Elk blok waar de
+        // 101 ooit reed bleef zo "van de 101": de 5408 kreeg geen DCC meer in blok 9 en bleef staan. En een achtergelaten blok hield zijn laatste
+        // spanning (13-12 09:38: blok 5 bleef op stap 20).
+        List<int> oud;
+        lock (_slot) oud = _blokkenPerLoc.TryGetValue(locId, out var set2) ? set2.Where(b => b != blokNummer).ToList() : new List<int>();
+        foreach (int b in oud)
+        {
+            if (LocInBlok(b) == locId) continue;
+            lock (_slot) _blokkenPerLoc[locId].Remove(b);
+            if (LocInBlok(b) is null) hw.ZetAnaloogSnelheid(b, 0, false, urgent);   // alleen als er geen andere loc hoort
+        }
         return true;
     }
 

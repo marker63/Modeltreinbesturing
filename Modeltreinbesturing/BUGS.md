@@ -5019,3 +5019,18 @@ Simulatie module 2: gelijk aan #419.
 - #533 bijgesteld: remweggrens rekent met de som van de sectielengtes (ingevulde bloklengte 60 cm bij blok 1/10/12 klopte niet).
 - Kruiswissel-rijadres hoort bij de loc die het kruiswisselblok gebruikt (LocVoorBlok533).
 - Tests: BlokStopBijKortsluiting536Test (bytes), Analoog458Test (#535). Nog niet getest op de baan.
+
+## #537 DCC-loc werd niet gevonden / kreeg geen rijstroom; analoge "gevoede blokken" groeiden onbeperkt (Marco 13-12 10:34 "5408 staat duidelijk in blok 1")
+- 10:34: 5408 stond in blok 1, maar dat blok had geen DCC (na #535 kon een blok stil staan; bij het verbinden stond hij volgens het project nog in
+  blok 9). Zonder spanning trekt ook een DCC-loc geen stroom: geen melding, en #534 weigerde de start.
+  Nu: bij het plaatsen/slepen van een niet-rijdende DCC-loc krijgt zijn blok meteen DCC (snelheid 0) en worden de melders opgevraagd; weigert
+  Go door een onbekende positie, dan eerst het blok onder DCC zetten en na 2,5 s nog één keer proberen. ControleerLocPositie470 gebruikt ook de
+  laatst ontvangen melderstanden.
+- 10:13:41 en 10:17:46 (versie 535): "DCC NIET naar blok 9/3..12: hoort bij analoge loc 101": de lijst gevoede blokken van een analoge loc werd
+  alleen bij een stop leeggemaakt, dus elk blok waar de 101 ooit reed bleef "van de 101". De 5408 kreeg geen rijstroom in blok 9 en bleef staan;
+  achtergelaten blokken hielden hun laatste spanning. Nu: bij elk analoog commando worden blokken waar de loc niet meer bij hoort op 0 gezet
+  en vergeten. StartBuurBlok493 telt als blok van de loc.
+- #520-grens (30 km/u op kruiswissel/wisselblok) niet meer voor analoge locs (stap 9: viel stil); #533-remweggrens zakt voor een analoge loc niet
+  onder de stap met ~8 cm/s.
+- Waarneming: melder 137 werd bezet direct na 129 op weg van blok 9 naar blok 2 (melder 4); 137/138 zitten in geen blok van het project.
+- Nog niet getest op de baan.
