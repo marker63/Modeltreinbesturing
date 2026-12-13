@@ -5055,3 +5055,17 @@ Simulatie module 2: gelijk aan #419.
 - Nu 0110_0000 (op de draad E0/F0 + adres). Hardwarelog vertaalt de nieuwe vraag en het antwoord ("melder N bezet/vrij"); het oude formaat staat
   als "oud, fout formaat" in de toelichting. Test: standvraag melder 30 = 60 1D.
 - Nog niet getest op de baan.
+
+## #540 Volgend blok kreeg de nieuwe spanning pas bij de eerste rampstap (log 13-12 11:22:11, kortsluiting blok 9/8)
+- De 101 reed analoog stap 10 POSITIEF in blok 9 naar blok 8. Blok 8 had nog analoog 9 NEGATIEF van zijn vorige rit (11:21:10). De ramp 10 -> 9
+  stuurt zijn eerste commando pas na één interval (met twee rijdende treinen ~2,7 s); de loc was na 1,8 s in blok 8: kortsluiting op de scheiding.
+- Nu: bij een nieuw volgend blok (of nieuw huidig blok) meteen de huidige snelheid naar beide blokken (en kruiswissel-adressen), vóór de ramp.
+  Weigert het volgende blok (#538), dan krijgt het huidige blok stop.
+
+## #541 Wissel onder een stilstaande loc omgezet bij het vertrek (log 13-12 11:07:58, kortsluiting blok 9)
+- De 101 stond op melder 129 (blok 9 = wissel 6 en 9). Na Go koos het programma 9 -> 3 en zette wissel 6 (+5, overloopset) om: kortsluiting
+  binnen 0,2 s. #495 keek alleen naar wissels die de loc net bereden had (er was nog geen vorig blok).
+- Nu: bij de start wordt een uitgang waarvoor een wissel IN het startblok om moet niet gekozen; een uitgang met goed liggende wissels wel.
+- Overige kortsluitingen in dit log: 11:06:04 (101 van 8 naar 9, beide blokken analoog 9 negatief, wissels goed; blok 3 en 4 naast de
+  kruiswissel hadden DCC) - oorzaak niet sluitend te vinden; 11:08-11:09 volgden op de kortsluiting van 11:07:58.
+- Nog niet getest op de baan.

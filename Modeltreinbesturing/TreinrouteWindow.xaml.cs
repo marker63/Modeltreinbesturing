@@ -1132,7 +1132,26 @@ public partial class TreinrouteWindow : Window
     /// stond nog op wissel 9: kortsluiting.</summary>
     private bool WisselNogOnderLoc495(RijdendeTrein trein, Blok huidig, Blok naar)
     {
-        if (trein.VorigBlok is not Blok vorig || vorig == huidig) return false;
+        // WAT (BUG #541): bij de START (nog geen vorig blok) mag een wissel die IN het startblok ligt (bijv. wissel 6 en 9 in blok 9 = melder 129)
+        // niet om: de loc staat erop. Zo'n uitgang wordt dan nu niet gekozen; een uitgang waarvoor de wissels al goed liggen wel.
+        // WAAROM (log 13-12 11:07:58): de 101 stond stil op melder 129 (blok 9). Na Go koos het programma 9 -> 3 en zette meteen wissel 6 en 5
+        // (overloopset) om: kortsluiting in blok 9 binnen 0,2 s. Het programma keek alleen naar wissels die de loc "net bereden" had, niet naar
+        // de wissels onder een stilstaande loc bij het vertrek.
+        if (trein.VorigBlok is not Blok vorig || vorig == huidig)
+        {
+            foreach (var (w, st) in WisselsOpWeg495(huidig, naar))
+            {
+                if (w.LigtInBlokNummer != huidig.Nummer || w.Stand == st) continue;
+                string sleutel = $"start{w.Adres}>{huidig.Nummer}>{naar.Nummer}";
+                if (!_gelogd495.TryGetValue(sleutel, out var t0) || (DateTime.Now - t0).TotalSeconds > 30)
+                {
+                    _gelogd495[sleutel] = DateTime.Now;
+                    Log($"[Route '{trein.Route.Omschrijving}'] Blok {huidig.Nummer} -> {naar.Nummer} nu niet gekozen: wissel {w.Adres} zou om moeten, maar die ligt in blok {huidig.Nummer} waar de loc op staat (BUG #541, nog niet getest op de baan).");
+                }
+                return true;
+            }
+            return false;
+        }
         bool staartInVorig = vorig.Bezetmeldpunten.Any(m => m.MeldernNummer > 0 && _blokBeheerder.MelderIsBezet(m.MeldernNummer) == true);
         var bereden = WisselsOpWeg495(vorig, huidig);
         foreach (var (w, st) in WisselsOpWeg495(huidig, naar))
@@ -3476,6 +3495,14 @@ public partial class TreinrouteWindow : Window
         int stapPerTik = 1;
         if (richting < 0 && stapIntervalSeconden is null && totaleDuurSeconden / aantalStappen < minimumIntervalSeconden)
             stapPerTik = (int)Math.Ceiling(aantalStappen * minimumIntervalSeconden / totaleDuurSeconden);
+
+        // WAT (BUG #540): krijgt de loc een nieuw volgend blok (of zit hij in een nieuw blok), dan METEEN de huidige snelheid naar dat blok sturen,
+        // niet pas bij de eerste stap van de ramp. Zo heeft het volgende blok al dezelfde spanning als het blok waar de loc in rijdt.
+        // WAAROM (log 13-12 11:22:11): de 101 reed analoog met stap 10 POSITIEF in blok 9 naar blok 8. De ramp (10 -> 9) zou pas na ~2,7 s zijn
+        // eerste commando sturen (twee treinen = minder commando's per seconde); de loc was na 1,8 s al in blok 8, dat nog analoog 9 NEGATIEF had
+        // van zijn vorige rit: kortsluiting precies op de blokscheiding 9|8.
+        if (voorbezetBlokNummer.HasValue || blokVeranderd)
+            StuurNaarBeideBlokken(vanStap);   // weigert het volgende blok (#538), dan krijgt het huidige blok hier al stop
 
         int huidigeStap = vanStap;
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(intervalSeconden) };
