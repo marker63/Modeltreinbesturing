@@ -24,6 +24,8 @@ public sealed class DinamoConfiguratie
     public int? TmActief, TmFout, TmIsTmcc;   // bits per TM-H/TMCC 0..15
     public int? Pm32Actief;             // bits per PM32 0..7
     public int? Opties;
+    /// <summary>BUG #530: antwoord op systeeminfo type 31 (niet in de specificatie; DinamoConfig vraagt dit bij "Status" en toont een licentiecode).</summary>
+    public int? Licentie;
     public readonly int?[] CvActief = new int?[64];
     public readonly int?[] CvOpgeslagen = new int?[64];
     public readonly SortedDictionary<(int TT, int Index), Subsysteem> Subsystemen = new();
@@ -37,7 +39,7 @@ public sealed class DinamoConfiguratie
     {
         yield return new byte[] { 0x01, 0x02 };                 // protocolversie
         yield return new byte[] { 0x01, 0x0A };                 // systeemversie (type centrale + firmware)
-        foreach (byte t in new byte[] { 0, 1, 2, 3, 4, 6 }) yield return new byte[] { 0x01, 0x03, t };   // systeeminfo (niet 127: dat wist de piek)
+        foreach (byte t in new byte[] { 0, 1, 2, 3, 4, 6, 31 }) yield return new byte[] { 0x01, 0x03, t };   // systeeminfo (niet 127: dat wist de piek; 31 = wat DinamoConfig vraagt, #530)
         yield return new byte[] { 0x01, 0x0D };                 // opties
         for (int tt = 0; tt < 4; tt++)
             for (int y = 0; y < 32; y++) yield return new byte[] { 0x01, 0x0B, (byte)((tt << 5) | y) };   // subsysteeminfo
@@ -69,8 +71,10 @@ public sealed class DinamoConfiguratie
             case 0x0B when p.Length >= 6:
             {
                 int tt = (p[2] >> 5) & 0x03, y = p[2] & 0x1F;
+                // BUG #530 (Wireshark-opname van DinamoConfig, 13-12): de RM-C zet soms bit 6 (buiten de specificatie, wisselt per antwoord): negeren.
+                // Lege adressen op kanaal 1 komen terug als "idle" met versie 0.00; die tellen niet als gevonden module (zie Gevonden).
                 Subsystemen[(tt, y)] = new Subsysteem(tt, y, (p[3] & 0x20) != 0, (p[3] & 0x10) != 0, (p[3] & 0x08) != 0, p[3] & 0x07,
-                    Versie(p[4], p[5], hoofdletter: true));
+                    (p[4] | p[5]) == 0 ? "" : Versie(p[4], p[5], hoofdletter: true));
                 return true;
             }
             case 0x0E or 0x0F when p.Length >= 4:
@@ -90,6 +94,7 @@ public sealed class DinamoConfiguratie
         // Type 0: (0000 s4 s3 s2 s1); type 1: (0010000)(cap); typen 2/3/4: 4 bytes met prefix 010/011/100; type 6: 2 bytes met prefix 110.
         if (p.Length == 3 && (p[2] & 0x70) == 0) { Dipswitches = p[2] & 0x0F; return true; }
         if (p.Length >= 4 && p[2] == 0x10) { Restcapaciteit = p[3]; return true; }
+        if (p.Length >= 4 && p[2] == 0x1F) { Licentie = p[3]; return true; }   // BUG #530: type 31, niet in de specificatie (DinamoConfig vraagt het bij Status)
         int prefix = (p[2] >> 4) & 0x07;
         int bits = 0;
         for (int k = 2; k < p.Length; k++) bits |= (p[k] & 0x0F) << (4 * (k - 2));
@@ -134,7 +139,7 @@ public sealed class DinamoConfiguratie
     }
 
     /// <summary>De gevonden modules (actief of idle).</summary>
-    public IEnumerable<Subsysteem> Gevonden => Subsystemen.Values.Where(s => s.Actief || s.Idle);
+    public IEnumerable<Subsysteem> Gevonden => Subsystemen.Values.Where(s => s.Actief || (s.Idle && s.Versie != ""));
 
     /// <summary>WAT: het rapport als HTML-pagina (afdrukbaar), in het Nederlands.</summary>
     public string MaakHtml()
@@ -155,6 +160,7 @@ public sealed class DinamoConfiguratie
           .Append($"<tr><th>Dinamo-protocol</th><td>{E(ProtocolVersie ?? "geen antwoord")}</td></tr>")
           .Append($"<tr><th>Dipswitches</th><td>{(Dipswitches is int d ? string.Join(", ", Enumerable.Range(0, 4).Select(i => $"S{i + 1} {((d & (1 << i)) != 0 ? "uit" : "aan")}")) : "geen antwoord")}</td></tr>")
           .Append($"<tr><th>Restcapaciteit bij piekbelasting</th><td>{(Restcapaciteit is int r ? $"{r} (0 = ooit volledig belast; maximaal 96 bij 22 MHz)" : "geen antwoord")}</td></tr>")
+          .Append($"<tr><th>Licentiecode (systeeminfo 31)</th><td>{(Licentie?.ToString() ?? "geen antwoord")} <span class=\"klein\">(niet in de specificatie; volgens de DinamoConfig-handleiding is dit 1 voor hobbyisten en verenigingen)</span></td></tr>")
           .Append($"<tr><th>Opties</th><td>{(Opties is int opt ? $"{opt} (binair {Convert.ToString(opt, 2).PadLeft(7, '0')}; betekenis hangt af van type en firmware)" : "geen antwoord")}</td></tr>")
           .Append("</table>");
 
@@ -175,7 +181,7 @@ public sealed class DinamoConfiguratie
 
         sb.Append("<h2>Configuratievariabelen van de centrale (CV 0 t/m 63)</h2>")
           .Append("<p class=\"klein\">Hierin staan o.a. de instellingen die DinamoConfig op het tabblad RM-x toont (kanaalsnelheden, OM32-adressering, PM32 64 apparaten, vast DCC-adres 3). ")
-          .Append("Welke CV welke instelling is, staat niet in de interfacespecificatie; daarom staan hier de ruwe waarden. Geel = actieve waarde wijkt af van de opgeslagen waarde (tijdelijk gewijzigd).</p>")
+          .Append("Welke CV welke instelling is, staat niet in de interfacespecificatie; daarom staan hier de ruwe waarden. Een streepje = de centrale gaf geen antwoord (ook DinamoConfig kreeg bij 'Get RM-x Config' op 13-12 geen antwoord van de RM-C 1.30A). Geel = actieve waarde wijkt af van de opgeslagen waarde (tijdelijk gewijzigd).</p>")
           .Append("<table><tr><th>CV</th><th>Actief</th><th>Opgeslagen</th><th>Binair (actief)</th></tr>");
         for (int cv = 0; cv < 64; cv++)
         {

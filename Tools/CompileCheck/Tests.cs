@@ -4119,6 +4119,15 @@ public static class Tests
         Eis(c.CvActief[13] == 0x3C, $"dinamo #529: CV 13 = 60 ({c.CvActief[13]})");
         c.Verwerk(new byte[] { 0x01, 0x03, 0b0100101, 0b0100000, 0b0100000, 0b0100000 });             // TM 0 en 2 actief
         Eis(c.TmActief == 0b101, $"dinamo #529: systeeminfo type 2 ({c.TmActief})");
+        // BUG #530: echte antwoorden van Marco's RM-C uit de Wireshark-opname van DinamoConfig (13-12)
+        var r = new Baanverkenner.Kern.DinamoConfiguratie();
+        foreach (var a in new[] { "01 02 1A 00", "01 0A 03 0B 01", "01 03 1F 02", "01 0B 20 48 2A 00", "01 0B 21 28 2A 00", "01 0B 22 08 2A 00", "01 0B 23 10 00 00", "01 0B 30 00 00 00", "01 0B 40 48 09 00", "01 0B 41 10 00 00", "01 0B 60 10 00 00" })
+            r.Verwerk(a.Split(' ').Select(x => Convert.ToByte(x, 16)).ToArray());
+        var gev = r.Gevonden.ToList();
+        Eis(r.ProtocolVersie == "3.20" && r.SysteemType == 3 && r.SysteemVersie == "1.30A" && r.Licentie == 2
+            && gev.Count == 4 && gev.Count(g => g.TT == 1 && g.Versie == "5.20" && Baanverkenner.Kern.DinamoConfiguratie.SubsysteemNaam(g) == "TM-H") == 3
+            && gev.Count(g => g.TT == 2 && g.Versie == "1.10") == 1 && gev.Single(g => g.TT == 1 && g.Index == 1).Fout,
+            $"dinamo #530: Marco's systeem = RM-C 1.30A, protocol 3.20, 3x TM-H 5.20, 1x PM32 1.10 ({r.ProtocolVersie} {r.SysteemVersie} {string.Join(", ", gev)})");
         Eis(c.MaakHtml().Contains("RM-U") && Baanverkenner.Kern.DinamoConfiguratie.Verzoeken().All(v => v[0] == 0x01 && v[1] is 0x02 or 0x0A or 0x03 or 0x0D or 0x0B or 0x0E or 0x0F)
             && !Baanverkenner.Kern.DinamoConfiguratie.Verzoeken().Any(v => v[1] == 0x03 && v[2] == 127),
             "dinamo #529: alleen opvraag-commando's, rapport bevat de centrale");

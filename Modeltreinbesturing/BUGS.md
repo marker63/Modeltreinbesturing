@@ -4956,3 +4956,14 @@ Simulatie module 2: gelijk aan #419.
 - Rapport als HTML (afdrukbaar) in %AppData%\Modeltreinbesturing\Rapporten.
 - Niet uit te lezen met de beschikbare specificatie: instellingen in TM44/TM-H/PM32/OC32 zelf (eigen subsysteemprotocollen).
 - Test DinamoConfiguratie529Test (voorbeelden uit de specificatie). Nog niet getest op de echte Dinamo.
+
+## #530 Dinamo-configuratie: echte antwoorden van Marco's RM-C verwerkt + knoppen vielen buiten beeld (Marco 13-12, Wireshark-opname DinamoConfig)
+- Opname "Wireshark Dinamo config.pcapng": DinamoConfig deed 3x Status, 1x Reset Fault, 1x "Get RM-x Config" (01 0E 00 00, GEEN antwoord van de
+  RM-C) en 2 wisseltests. Geen subsysteemcommando's (TMxx/PM32 "Get Configuration" is niet aangeklikt).
+- Uit de antwoorden: RM-C firmware 1.30A, protocol 3.20, systeeminfo type 31 = 2 (licentiecode; niet in de specificatie, DinamoConfig vraagt het),
+  3x TM-H firmware 5.20 op adres 0, 1 en 2, 1x PM32 firmware 1.10 op adres 0, geen OC32. Voor de Reset Fault stonden TM-H 1 en 2 (en bij de eerste
+  Status ook 0) in Fault, daarna OK.
+- Aanpassingen: bit 6 in de statusbyte van subsysteeminfo genegeerd (buiten de specificatie); lege adressen ("idle" met versie 0.00) tellen niet
+  als gevonden module; systeeminfo 31 opgevraagd en getoond. Test met de echte antwoorden.
+- Baanverkenner: de verbindingsknoppen staan nu in een WrapPanel (vielen buiten beeld), knop heet "Dinamo-configuratie…".
+- Nog niet getest op de echte Dinamo.

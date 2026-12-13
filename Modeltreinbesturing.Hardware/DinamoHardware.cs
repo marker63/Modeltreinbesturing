@@ -447,7 +447,7 @@ public class DinamoHardware : IHardwareInterface, IBlokAlarmBron, IVerbindingsBr
         if (payload.Length < 2 || payload[0] != 0x01) return false;
         byte sub = payload[1];
         bool toegestaan = sub == 0x02 || sub == 0x0A || sub == 0x0D
-                          || (sub == 0x03 && payload.Length == 3 && payload[2] != 127)   // systeeminfo, maar niet type 127 (wist de piekbelasting)
+                          || (sub == 0x03 && payload.Length == 3 && payload[2] != 127)   // incl. type 31 (DinamoConfig, #530)   // systeeminfo, maar niet type 127 (wist de piekbelasting)
                           || (sub == 0x0B && payload.Length == 3)
                           || ((sub == 0x0E || sub == 0x0F) && payload.Length == 4);
         if (!toegestaan) return false;

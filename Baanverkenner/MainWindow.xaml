@@ -35,16 +35,18 @@
                             <TextBlock x:Name="SimSnelheidLabel" Grid.Row="2" Style="{StaticResource Label}" Text="Simulatie-tempo"/>
                             <ComboBox x:Name="SimSnelheidCombo" Grid.Row="2" Grid.Column="1"/>
                         </Grid>
-                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                            <Button x:Name="VerbindenKnop" Content="Verbinden" Click="Verbinden_Click"/>
-                            <Button x:Name="OntkoppelenKnop" Content="Ontkoppelen" Click="Ontkoppelen_Click" IsEnabled="False"/>
-                            <Button x:Name="RijregelaarKnop" Content="Rijregelaar…" Click="Rijregelaar_Click"
+                        <!-- BUG #530: WrapPanel i.p.v. een horizontale StackPanel, zodat knoppen die niet meer passen naar de volgende regel gaan
+                             (Marco 13-12: "Snelheden ijken" viel deels en "Dinamo-configuratie uitlezen" helemaal buiten beeld). -->
+                        <WrapPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <Button Margin="0,0,6,4" x:Name="VerbindenKnop" Content="Verbinden" Click="Verbinden_Click"/>
+                            <Button Margin="0,0,6,4" x:Name="OntkoppelenKnop" Content="Ontkoppelen" Click="Ontkoppelen_Click" IsEnabled="False"/>
+                            <Button Margin="0,0,6,4" x:Name="RijregelaarKnop" Content="Rijregelaar…" Click="Rijregelaar_Click"
                                     ToolTip="Loc met de hand laten rijden (schuifregelaar) en locfuncties schakelen, via alle Dinamo-blokken."/>
-                            <Button x:Name="IjkenKnop" Content="Snelheden ijken…" Click="Ijken_Click"
+                            <Button Margin="0,0,6,4" x:Name="IjkenKnop" Content="Snelheden ijken…" Click="Ijken_Click"
                                     ToolTip="Per rijstap de werkelijke snelheid van de loc meten op een recht stuk baan (lengtes van de secties invullen)."/>
-                            <Button x:Name="DinamoConfigKnop" Content="Dinamo-configuratie uitlezen" Click="DinamoConfig_Click"
+                            <Button Margin="0,0,6,4" x:Name="DinamoConfigKnop" Content="Dinamo-configuratie…" Click="DinamoConfig_Click"
                                     ToolTip="Alleen lezen: type en firmware van de centrale, alle aangesloten modules (TM44, PM32, OC32) en alle configuratievariabelen. Er wordt niets ingesteld."/>
-                        </StackPanel>
+                        </WrapPanel>
                         <TextBlock x:Name="VerbindingStatus" Style="{StaticResource Uitleg}" Text="Niet verbonden."/>
                     </StackPanel>
                 </GroupBox>
