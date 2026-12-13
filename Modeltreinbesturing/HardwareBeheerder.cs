@@ -367,8 +367,26 @@ public class HardwareBeheerder
         // BUG #458: een analoge loc krijgt geen DCC-commando maar een analoog blok; een DCC-commando gaat nooit naar het blok van een analoge loc
         if (Analoog.Snelheid(Huidige, decoderAdres, stap, vooruit, blokNummer, stappen)) return;
         if (!Analoog.MagDccNaarBlok(decoderAdres, blokNummer)) return;
+        // BUG #535: een STOP voor een DCC-loc naar een blok waar die loc niet hoort, heeft geen zin en zet er DCC op (gevaarlijk voor een
+        // analoge loc die daar ongemeld staat). Hoort er geen enkele loc: blok stil zetten; hoort er een andere loc: niets sturen.
+        if (stap == 0 && blokNummer > 0 && Huidige.LocCommandoVereistBlok && Huidige.OndersteuntAnaloog && !Analoog.IsBlokVanLoc535(decoderAdres, blokNummer))
+        {
+            Analoog.MaakStil535(Huidige, blokNummer);
+            return;
+        }
         Analoog.HerstelBlokVoorDcc523(Huidige, blokNummer);   // BUG #523: blok eerst uit "positief analoog" halen
+        Analoog.NoteerDcc535(blokNummer);
         Huidige.ZetLocSnelheid(decoderAdres, stap, vooruit, blokNummer, stappen);
+    }
+
+    /// <summary>BUG #535: zet elk blok dat nog op DCC staat maar waar geen loc meer bij hoort, stil (analoog 0). Periodiek aanroepen.</summary>
+    public int MaakOnbeheerdeBlokkenStil535()
+    {
+        if (!Huidige.OndersteuntAnaloog || !Huidige.Verbonden) return 0;
+        int n = 0;
+        foreach (int b in Analoog.DccBlokkenZonderLoc535())
+            if (Analoog.MaakStil535(Huidige, b)) n++;
+        return n;
     }
 
     /// <summary>BUG #458: de vertaling voor analoge locs (zie AnaloogSturing). MainWindow vult IsAnaloog, PolariteitOmgekeerd, AndereLocInBlok en
@@ -422,11 +440,16 @@ public class HardwareBeheerder
             return;
         }
         foreach (int blokNummer in blokNummers.Distinct())
+        {
+            // BUG #535: alleen een DCC-stop naar de blokken van deze loc; een blok zonder loc wordt stil gezet (analoog 0), nooit DCC
+            if (Huidige.OndersteuntAnaloog && !Analoog.IsBlokVanLoc535(decoderAdres, blokNummer)) { Analoog.MaakStil535(Huidige, blokNummer); continue; }
             if (Analoog.MagDccNaarBlok(decoderAdres, blokNummer))   // BUG #458: niet naar het blok van een analoge loc
             {
                 Analoog.HerstelBlokVoorDcc523(Huidige, blokNummer);   // BUG #523
+                Analoog.NoteerDcc535(blokNummer);
                 Huidige.ZetLocSnelheidUrgent(decoderAdres, 0, vooruit, blokNummer, stappen);
             }
+        }
     }
 
     /// <summary>Een loc-functie (F0-F28) daadwerkelijk naar de decoder sturen - net als
@@ -437,7 +460,9 @@ public class HardwareBeheerder
     {
         if (Analoog.Functie(Huidige, decoderAdres, functieNummer, aan, blokNummer)) return;   // BUG #458: analoog alleen licht (HFI)
         if (!Analoog.MagDccNaarBlok(decoderAdres, blokNummer)) return;
+        if (Huidige.OndersteuntAnaloog && blokNummer > 0 && !Analoog.IsBlokVanLoc535(decoderAdres, blokNummer)) return;   // BUG #535: functies alleen in het eigen blok
         Analoog.HerstelBlokVoorDcc523(Huidige, blokNummer);   // BUG #523
+        Analoog.NoteerDcc535(blokNummer);
         Huidige.ZetFunctie(decoderAdres, functieNummer, aan, blokNummer);
     }
 

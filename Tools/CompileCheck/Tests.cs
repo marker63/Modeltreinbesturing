@@ -4188,6 +4188,13 @@ public static class Tests
         locIn.Remove(4);
         a.Snelheid(hw, 9001, 20, false, 4, 63);
         Eis(a.GevoedeBlokken(9001).Contains(4) && !a.MagDccNaarBlok(3, 4) && a.MagDccNaarBlok(9001, 4), "analoog #533: geen DCC naar een blok dat de analoge loc voedt");
+        // BUG #535: een vrij blok (geen loc) dat DCC kreeg, wordt stil gezet (analoog 0, polariteit 0); een blok met een loc niet
+        hw.Log.Clear();
+        locIn[7] = 3;
+        a.NoteerDcc535(11); a.NoteerDcc535(7);
+        Eis(a.DccBlokkenZonderLoc535().SequenceEqual(new[] { 11 }) && a.MaakStil535(hw, 11) && !a.MaakStil535(hw, 11) && !a.MaakStil535(hw, 7)
+            && hw.Log.SequenceEqual(new[] { "ana b11 s0 -" }) && a.DccBlokkenZonderLoc535().Count == 0 && a.IsBlokVanLoc535(3, 7) && !a.IsBlokVanLoc535(3, 11),
+            $"analoog #535: vrij blok stil, nooit DCC op een blok zonder loc ({string.Join(" | ", hw.Log)})");
     }
 
     /// <summary>BUG #456: vervangen met de kaart van 29-11 18:43 in een leeg schema: de wisselstraten door de kruiswissel (blok 8 = melder 24) gebruiken

@@ -237,6 +237,9 @@ public partial class MainWindow : Window
             Hide();
             StartIjkingBewaking516();
             _foutTimer518.Tick += (_, _) => RuimOpgelosteFoutmeldingenOp518();
+            // BUG #535: elke 2 s: een blok dat nog DCC heeft maar waar geen loc (meer) bij hoort, stil zetten (analoog 0), zodat een ongemelde
+            // analoge loc daar nooit DCC krijgt.
+            _foutTimer518.Tick += (_, _) => { try { _hardwareBeheerder.MaakOnbeheerdeBlokkenStil535(); } catch (Exception ex) { HardwareCommunicatieLog.Log("Info", "Stil zetten van vrije blokken mislukt: " + ex.Message); } };
             _foutTimer518.Start();
         };
     }
@@ -1196,8 +1199,16 @@ public partial class MainWindow : Window
     {
         var huidigBlok = _beheerder.BlokVanLoc(trein);
         if (huidigBlok is null) return false; // niet geplaatst, niets te doen
-        huidigBlok = ControleerLocPositie470(trein, huidigBlok);
         if (_treinrouteWindow != null && _treinrouteWindow.IsTreinActief(trein)) return false; // rijdt al
+        if (ControleerLocPositie470(trein, huidigBlok) is not Blok gecontroleerd)
+        {
+            // BUG #534: een DCC-loc waarvan niet bekend is waar hij staat, start niet (zie ControleerLocPositie470)
+            string reden = $"geen melder van blok {huidigBlok.Nummer} is bezet en ook niet in een ander vrij blok: waar staat hij? Sleep hem naar het blok waar hij staat en druk op Go";
+            _goWeigeringen481.Add((trein, huidigBlok, reden));
+            _baanoverzichtKijkWindow?.ToonMelding511($"'{trein.Omschrijving}' start niet: {reden} (BUG #534).");
+            return false;
+        }
+        huidigBlok = gecontroleerd;
 
         var route = new Treinroute
         {
@@ -1284,7 +1295,7 @@ public partial class MainWindow : Window
     /// WAAROM: de loc stond in blok 12 (melder 143), het project zei blok 10 (oude backup); "Go" gaf rijstroom aan blok 10 en 11, de loc kreeg niets.
     /// Alleen bij Dinamo (die kent de stand van alle melders uit de statusvraag bij het verbinden).
     /// </summary>
-    private Blok ControleerLocPositie470(Trein trein, Blok huidigBlok)
+    private Blok? ControleerLocPositie470(Trein trein, Blok huidigBlok)
     {
         if (_hardwareBeheerder.Huidige is not DinamoHardware { Verbonden: true } dinamo) return huidigBlok;
         var bezet = dinamo.BekendBezet().ToHashSet();
@@ -1302,8 +1313,13 @@ public partial class MainWindow : Window
             return nieuw;
         }
         HardwareCommunicatieLog.Log("Info", $"Let op: '{trein.Omschrijving}' staat volgens het project in blok {huidigBlok.Nummer}, maar geen melder van dat blok is bezet" +
-            (kandidaten.Count > 1 ? $" (wel in blok {string.Join(", ", kandidaten.Select(b => b.Nummer))}: niet zeker welke)." : bezet.Count == 0 ? " (en nergens anders: staat er rijspanning op de baan?)." : ".") + " De rit start toch vanuit blok " + huidigBlok.Nummer + " (BUG #470).");
-        return huidigBlok;
+            (kandidaten.Count > 1 ? $" (wel in blok {string.Join(", ", kandidaten.Select(b => b.Nummer))}: niet zeker welke)." : bezet.Count == 0 ? " (en nergens anders: staat er rijspanning op de baan?)." : ".") +
+            (trein.IsAnaloog ? " De rit start toch vanuit blok " + huidigBlok.Nummer + " (BUG #470; een stilstaande analoge loc trekt geen stroom en wordt dus niet gemeld)." : " De rit start NIET (BUG #534)."));
+        // WAT (BUG #534): een DCC-loc trekt ook stilstaand stroom en wordt dus altijd gemeld. Is in zijn blok niets bezet (en ook niet in precies één
+        // ander vrij blok), dan weet het programma niet waar hij staat: niet starten. WAAROM (log 13-12 09:50-09:52): de 5408 stond volgens het
+        // project in blok 9, maar daar was niets bezet; de rit startte toch, reed 30 s zonder één melder ("staat stil in blok 9"), na Go nog een keer,
+        // en eindigde in een kortsluiting in blok 9 en 2 (vlak ervoor meldden melders 137 en 138, die in geen enkel blok zitten).
+        return trein.IsAnaloog ? huidigBlok : null;
     }
 
     private int StartNieuweRittenVoorStilstaandeLocs()

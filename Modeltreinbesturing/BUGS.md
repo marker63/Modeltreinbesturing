@@ -4993,3 +4993,17 @@ Simulatie module 2: gelijk aan #419.
 - 09:38: 101 trok in blok 4 op tot stap 20 (37 cm/s, "116 km/u"), remweg 429 cm op 129 cm: schoot blok 3 in, spookmelding en kortsluiting.
   Nu: automatisch rijden hoogstens 60 km/u, en (geijkte loc) nooit sneller dan de stap waarvan de remweg in 60% van het kortste betrokken blok past.
 - Nog niet getest op de baan.
+
+## #534 DCC-loc met onbekende positie startte toch (log 13-12 09:50-09:52, loc 5408)
+- 5408 stond volgens het project in blok 9, maar geen melder bezet (ook nergens anders; vlak voor de kortsluiting meldden 137/138, die in geen
+  blok zitten). De rit startte toch (#470), reed 30 s zonder melder, na Go opnieuw, en eindigde in kortsluiting in blok 9 en 2.
+- Nu: een DCC-loc (trekt ook stilstaand stroom, wordt dus altijd gemeld) start niet als zijn positie niet uit de melders blijkt; melding "waar staat
+  hij? sleep hem naar zijn blok". Een analoge loc (stilstaand niet gemeld) start wel zoals voorheen.
+
+## #535 Nooit meer DCC op een blok zonder loc: vrije blokken stil (Marco 13-12: analoge loc zoemt hard, "staat bij uit te fikken")
+- Elke DCC-loc stuurde STOP naar ALLE blokken (verbinden, noodstop, #522, elke seconde tijdens wachten), en een blok waar een DCC-loc was
+  doorgereden bleef DCC houden. Een stilstaande analoge loc wordt niet gemeld, dus het programma wist niet altijd waar hij stond: DCC op de motor.
+- Nu: een DCC-stop gaat alleen naar de blokken van die loc (geplaatst of in zijn rit, #533). Een blok zonder loc wordt "stil" gezet: analoog 0,
+  polariteit 0 (geen spanning, geen DCC). Elke 2 s worden blokken die nog DCC hebben maar zonder loc zijn, stil gezet. Functies alleen in het
+  eigen blok. Test in Analoog458Test.
+- Nog niet getest op de baan.

@@ -93,7 +93,7 @@ public sealed class AnaloogSturing
             set.Add(blokNummer);
         }
         bool p523 = Polariteit(vooruit, blokNummer);
-        lock (_slot) { if (p523) _blokkenHerstellen523.Add(blokNummer); else _blokkenHerstellen523.Remove(blokNummer); }   // BUG #523
+        lock (_slot) { if (p523) _blokkenHerstellen523.Add(blokNummer); else _blokkenHerstellen523.Remove(blokNummer); _stilBlokken535.Remove(blokNummer); _dccBlokken535.Remove(blokNummer); }   // BUG #523/#535
         hw.ZetAnaloogSnelheid(blokNummer, s, p523, urgent);
         return true;
     }
@@ -142,6 +142,52 @@ public sealed class AnaloogSturing
         Melding?.Invoke($"Blok {blokNummer}: eerst analoog 0 met polariteit 0 gestuurd vóór het DCC-commando, zodat het blok niet 'omgekeerd' staat en een DCC-loc op de blokscheiding geen kortsluiting geeft (BUG #523, nog niet getest op de baan).");
         return true;
     }
+
+    /// <summary>BUG #535: blokken die nu DCC-pakketten krijgen (de laatste opdracht was een DCC-commando).</summary>
+    private readonly HashSet<int> _dccBlokken535 = new();
+    /// <summary>BUG #535: blokken die "stil" gezet zijn (analoog 0, polariteit 0: geen spanning, geen DCC).</summary>
+    private readonly HashSet<int> _stilBlokken535 = new();
+
+    /// <summary>BUG #535: aanroepen als er een DCC-commando naar dit blok gaat (het blok staat daarna op DCC).</summary>
+    public void NoteerDcc535(int blokNummer)
+    {
+        if (blokNummer <= 0) return;
+        lock (_slot) { _dccBlokken535.Add(blokNummer); _stilBlokken535.Remove(blokNummer); }
+    }
+
+    /// <summary>
+    /// WAT (BUG #535): zet een blok "stil": analoog snelheid 0 met polariteit 0. Er staat dan geen DCC-signaal en geen spanning op de rails.
+    /// Alleen als er in dat blok geen loc hoort (geplaatst of van een lopende rit). Eén keer per keer dat het blok op DCC stond.
+    /// WAAROM (Marco 13-12 09:5x: "hij staat bij uit te fikken doordat je wisselspanning op de gelijkspanningsmotor zet, hij maakt een enorm zoemend
+    /// geluid"): een stilstaande analoge loc trekt geen stroom en wordt dus niet gemeld; het programma weet dan niet altijd waar hij staat. Elke
+    /// DCC-loc stuurde "stop" naar ALLE blokken (bij verbinden, noodstop en elke seconde tijdens wachten), en een blok waar een DCC-loc was
+    /// doorgereden bleef DCC houden. Zo kwam er DCC (een blokvormige wisselspanning) op de analoge loc. Nu krijgt een blok zonder eigen loc nooit
+    /// DCC, maar analoog 0.
+    /// </summary>
+    public bool MaakStil535(IHardwareInterface hw, int blokNummer)
+    {
+        if (blokNummer <= 0 || !hw.OndersteuntAnaloog || LocInBlok(blokNummer) is not null) return false;
+        lock (_slot)
+        {
+            if (_stilBlokken535.Contains(blokNummer)) return false;
+            _stilBlokken535.Add(blokNummer);
+            _dccBlokken535.Remove(blokNummer);
+            _blokkenHerstellen523.Remove(blokNummer);
+        }
+        hw.ZetAnaloogSnelheid(blokNummer, 0, false, urgent: true);
+        return true;
+    }
+
+    /// <summary>BUG #535: de blokken die nu op DCC staan maar waar geen loc bij hoort (voor de periodieke controle in MainWindow).</summary>
+    public IReadOnlyList<int> DccBlokkenZonderLoc535()
+    {
+        List<int> lijst;
+        lock (_slot) lijst = _dccBlokken535.ToList();
+        return lijst.Where(b => LocInBlok(b) is null).ToList();
+    }
+
+    /// <summary>BUG #535: hoort dit blok bij deze DCC-loc (geplaatst of in zijn rit)?</summary>
+    public bool IsBlokVanLoc535(int locId, int blokNummer) => LocInBlok(blokNummer) == locId;
 
     /// <summary>Voor tests: moet dit blok nog hersteld worden vóór DCC?</summary>
     public bool MoetHerstellen523(int blokNummer) { lock (_slot) return _blokkenHerstellen523.Contains(blokNummer); }
