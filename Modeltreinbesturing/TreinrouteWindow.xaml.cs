@@ -148,6 +148,10 @@ public partial class TreinrouteWindow : Window
         public bool VroegRemDoel464;
         /// <summary>BUG #464: de timer die het afremmen op het berekende moment start, en of dat afremmen al bezig/gedaan is.</summary>
         public DispatcherTimer? VroegRemTimer464;
+        /// <summary>BUG #543: hoeveel blokken deze loc nog doorrijdt zonder te stoppen (-1 = nog geen rit gekozen, 0 = bij het volgende blok stoppen).</summary>
+        public int DoorrijBudget543 = -1;
+        /// <summary>BUG #543: de volgende stapkeuze alleen uit blokken waarvoor de loc niet hoeft te keren (doorrijden zonder stop).</summary>
+        public bool AlleenZonderKeren543;
         public bool VroegGeremd464;
         /// <summary>BUG #469 (sectielengtes leren): de laatste melder die deze trein bezet maakte, wanneer, op welke stap, en wanneer de snelheid
         /// voor het laatst veranderde.</summary>
@@ -2384,6 +2388,93 @@ public partial class TreinrouteWindow : Window
         trein.Timer.Start();
     }
 
+    private static readonly Random _ritlengte543 = new();
+
+    /// <summary>
+    /// WAT (BUG #543): bepaalt bij aankomst in een blok of de loc hier doorrijdt in plaats van te stoppen. Elke loc krijgt een "rit" van een
+    /// willekeurig aantal blokken: meestal 1 tot 4, maar ongeveer 1 op de 3 keer een lange rit van 6 tot 15 blokken (een paar rondjes). Zolang de
+    /// rit loopt, kiest de loc al bij de aankomst het volgende blok (alleen een blok waarvoor hij niet hoeft te keren) en rijdt hij door zonder
+    /// af te remmen. Lukt dat niet (alles bezet, of alleen keren mogelijk), dan stopt hij gewoon bij de stopmelder zoals altijd.
+    /// WAAROM (Marco 13-12: "zorgen dat de locs niet steeds van die hele korte stukjes rijden maar ook gewoon soms een hele lange rit, of ronde"
+    /// en "ze komen nu soms amper op snelheid"): in automatisch rijden stopte een loc bij ELKE stopmelder (#492) en koos pas daarna het volgende
+    /// blok; op deze kleine baan werd dat optrekken, meteen weer remmen en vaak keren.
+    /// </summary>
+    private void PlanDoorrijden543(RijdendeTrein trein, Blok blok, int stopMelder, bool moetKeren)
+    {
+        if (!trein.Route.Automatisch || moetKeren || trein.Route.Bestemmingsblok != null || trein.StopNaDezeStap) return;
+        if (blok.Type == BlokType.Station || blok.Type == BlokType.Kopspoor) return;
+        if (trein.DoorrijBudget543 < 0)
+        {
+            trein.DoorrijBudget543 = _ritlengte543.NextDouble() < 0.35 ? _ritlengte543.Next(6, 16) : _ritlengte543.Next(1, 5);
+            Log($"[Route '{trein.Route.Omschrijving}'] Nieuwe rit: de loc rijdt (als het kan) {trein.DoorrijBudget543} blok(ken) door zonder te stoppen (BUG #543, nog niet getest op de baan).");
+        }
+        if (trein.DoorrijBudget543 == 0)
+        {
+            trein.DoorrijBudget543 = -1;   // hier stoppen; bij de volgende aankomst begint een nieuwe rit
+            Log($"[Route '{trein.Route.Omschrijving}'] Einde van deze rit: de loc stopt in blok {blok.Nummer} (BUG #543).");
+            return;
+        }
+        Dispatcher.BeginInvoke(new Action(() => ProbeerDoorrijden543(trein, blok, stopMelder, 0)), DispatcherPriority.Background);
+    }
+
+    /// <summary>WAT (BUG #543): probeert nu door te rijden naar een volgend blok zonder keren. Lukt het niet, dan nog een paar keer (elke seconde)
+    /// zolang de loc nog niet remt en de stopmelder nog niet bereikt is; daarna gewoon de normale stop.</summary>
+    private void ProbeerDoorrijden543(RijdendeTrein trein, Blok blok, int stopMelder, int poging)
+    {
+        if (_venstergesloten || !_actieveTreinen.Contains(trein) || trein.HuidigBlok != blok || trein.WachtOpMeldernNummer != stopMelder
+            || trein.GereserveerdVolgendBlok != null || trein.VroegGeremd464 || _blokBeheerder.MelderIsBezet(stopMelder) == true) return;
+        var zonderKeren = KandidatenVoor543(trein, blok).Where(b => !VereistKeren(blok, b)).ToList();
+        if (zonderKeren.Count == 0)
+        {
+            if (poging < 6)
+            {
+                var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+                t.Tick += (_, _) => { t.Stop(); ProbeerDoorrijden543(trein, blok, stopMelder, poging + 1); };
+                t.Start();
+            }
+            return;
+        }
+        // de normale stop (vastloop-timer, vroeg remmen, wachten op de stopmelder) afbreken en meteen het volgende blok kiezen
+        trein.Timer?.Stop();
+        trein.VroegRemTimer464?.Stop();
+        trein.VroegRemTimer464 = null;
+        trein.VroegRemDoel464 = false;
+        trein.WachtOpStopmelderVoorKerenWachttijd = null;
+        trein.WachtOpMeldernNummer = null;
+        trein.DoorrijBudget543--;
+        trein.AlleenZonderKeren543 = true;
+        Log($"[Route '{trein.Route.Omschrijving}'] Rijdt door in blok {blok.Nummer} zonder te stoppen (nog {trein.DoorrijBudget543} blok(ken) in deze rit, BUG #543, nog niet getest op de baan).");
+        AutomatischeStapProberen(trein);
+    }
+
+    /// <summary>WAT (BUG #543): de blokken waar deze trein vanuit <paramref name="huidig"/> nu naartoe mag (alle veiligheidsfilters), los gezet zodat
+    /// zowel de gewone stapkeuze als het doorrijden zonder stop precies dezelfde regels gebruiken.</summary>
+    private List<Blok> KandidatenVoor543(RijdendeTrein trein, Blok huidig)
+    {
+        var kandidaten = _blokBeheerder.VolgendeBlokken(huidig)
+            .Where(b => _routeBeheerder.IsOvergangToegestaan(trein.VorigBlok, huidig, b, trein.EffectiefTreintype))
+            .Where(b => _stopverbodBeheerder.IsStoppenToegestaan(b, trein.EffectiefTreintype))
+            .Where(b => !_blokBeheerder.IsGeblokkeerdVoorRit(b))
+            .Where(b => PadIsFysiekHaalbaar(huidig, b))
+            .Where(b => !WisselNogOnderLoc495(trein, huidig, b))
+            .Where(b => BlokVanAndereLoc508(trein, b) is null)   // BUG #508: nooit een blok van een andere loc kiezen
+            // BUG #502: een wisselblok (bijv. blok 9 = wissels 6+9) alleen inrijden als er daarna een uitgang vrij is; die wordt bij het vertrek al gezet
+            // BUG #512: ook het kruiswisselblok (8) en een keten van korte blokken (9 -> 8 -> 7): alleen inrijden als je er ook weer uit kunt
+            .Where(b => HeeftDoorgang512(trein, huidig, b, 3))
+            // BUG #514: niet naar een blok tegen een kort blok aan waar een andere loc in staat/naartoe rijdt (niet stoppen of keren vlak bij de kruiswissel)
+            .Where(b => { if (BuurVanBezetKortBlok514(trein, huidig, b) is not string h) return true; LogBeperkt514(trein, $"Blok {b.Nummer} nu niet: {h} (BUG #514, nog niet getest op de baan)."); return false; })
+            .ToList();
+
+        // Treinlengte: een blok met MagNietStoppen voor deze trein telt niet mee als kandidaat.
+        if (trein.Trein != null && trein.Trein.Lengte > 0)
+        {
+            kandidaten = kandidaten.Where(b =>
+                b.MaxTreinlengte <= 0 || b.MaxTreinlengte >= trein.Trein.Lengte ||
+                !b.TeLangeTreinActie.HasFlag(TeLangeTreinActie.MagNietStoppen)).ToList();
+        }
+        return kandidaten;
+    }
+
     private void AutomatischeStapProberen(RijdendeTrein trein)
     {
         trein.Timer?.Stop();
@@ -2412,26 +2503,13 @@ public partial class TreinrouteWindow : Window
             trein.EersteStapGedaan499 = true;
         }
 
-        var kandidaten = _blokBeheerder.VolgendeBlokken(huidig)
-            .Where(b => _routeBeheerder.IsOvergangToegestaan(trein.VorigBlok, huidig, b, trein.EffectiefTreintype))
-            .Where(b => _stopverbodBeheerder.IsStoppenToegestaan(b, trein.EffectiefTreintype))
-            .Where(b => !_blokBeheerder.IsGeblokkeerdVoorRit(b))
-            .Where(b => PadIsFysiekHaalbaar(huidig, b))
-            .Where(b => !WisselNogOnderLoc495(trein, huidig, b))
-            .Where(b => BlokVanAndereLoc508(trein, b) is null)   // BUG #508: nooit een blok van een andere loc kiezen
-            // BUG #502: een wisselblok (bijv. blok 9 = wissels 6+9) alleen inrijden als er daarna een uitgang vrij is; die wordt bij het vertrek al gezet
-            // BUG #512: ook het kruiswisselblok (8) en een keten van korte blokken (9 -> 8 -> 7): alleen inrijden als je er ook weer uit kunt
-            .Where(b => HeeftDoorgang512(trein, huidig, b, 3))
-            // BUG #514: niet naar een blok tegen een kort blok aan waar een andere loc in staat/naartoe rijdt (niet stoppen of keren vlak bij de kruiswissel)
-            .Where(b => { if (BuurVanBezetKortBlok514(trein, huidig, b) is not string h) return true; LogBeperkt514(trein, $"Blok {b.Nummer} nu niet: {h} (BUG #514, nog niet getest op de baan)."); return false; })
-            .ToList();
-
-        // Treinlengte: een blok met MagNietStoppen voor deze trein telt niet mee als kandidaat.
-        if (trein.Trein != null && trein.Trein.Lengte > 0)
+        var kandidaten = KandidatenVoor543(trein, huidig);
+        // BUG #543: doorrijden zonder stop: alleen blokken waarvoor de loc niet hoeft te keren
+        if (trein.AlleenZonderKeren543)
         {
-            kandidaten = kandidaten.Where(b =>
-                b.MaxTreinlengte <= 0 || b.MaxTreinlengte >= trein.Trein.Lengte ||
-                !b.TeLangeTreinActie.HasFlag(TeLangeTreinActie.MagNietStoppen)).ToList();
+            trein.AlleenZonderKeren543 = false;
+            var zonderKeren = kandidaten.Where(b => !VereistKeren(huidig, b)).ToList();
+            if (zonderKeren.Count > 0) kandidaten = zonderKeren;
         }
 
         // Voorkom heen-en-weer pendelen: als er nog een ANDERE optie is dan het blok waar de
@@ -3211,6 +3289,7 @@ public partial class TreinrouteWindow : Window
             stopTimer.Tick += (_, _) => MeldTreinVastgelopen(trein, stopMelderVoorKeren.MeldernNummer, stopWachtSeconden);
             trein.Timer = stopTimer;
             stopTimer.Start();
+            PlanDoorrijden543(trein, volgendBlok, stopMelderVoorKeren.MeldernNummer, moetKerenBijAankomst);
             return;
         }
         PlanVolgendeAutomatischeStap(trein, wachttijdNaAankomst);
@@ -3493,7 +3572,10 @@ public partial class TreinrouteWindow : Window
         // interval (Dinamo aan zijn grens: ~0,45 s per commando), dan worden er stappen overgeslagen (bijv. 15 -> 9 -> 3 -> 0).
         // WAAROM (hardwarelog 30-11 15:55:04): blok 12 (bloklengte 60 cm): van stap 15 naar 0 in 15 commando's duurde 7,6 s -> tegen het stootjuk.
         int stapPerTik = 1;
-        if (richting < 0 && stapIntervalSeconden is null && totaleDuurSeconden / aantalStappen < minimumIntervalSeconden)
+        // BUG #542: ook bij OPTREKKEN: past het niet met één stap per interval (bijv. twee rijdende treinen: ~1,8 tot 2,7 s per stap), dan grotere
+        // stappen, zodat de loc in bloklengte/50 s (1 tot 8 s) op snelheid is. WAAROM (Marco 13-12 "ze komen nu soms amper op snelheid"): van 0 naar
+        // stap 12 duurde met twee treinen ruim 30 s; de loc was dan al lang in het volgende blok en moest weer remmen.
+        if (stapIntervalSeconden is null && totaleDuurSeconden / aantalStappen < minimumIntervalSeconden)
             stapPerTik = (int)Math.Ceiling(aantalStappen * minimumIntervalSeconden / totaleDuurSeconden);
 
         // WAT (BUG #540): krijgt de loc een nieuw volgend blok (of zit hij in een nieuw blok), dan METEEN de huidige snelheid naar dat blok sturen,
@@ -3511,7 +3593,7 @@ public partial class TreinrouteWindow : Window
             if (_venstergesloten) { timer.Stop(); return; }
             // BUG #482: optrekken alleen zolang de rit nog loopt (na een noodstop of stop nooit meer sneller)
             if (richting > 0 && !_actieveTreinen.Contains(trein)) { timer.Stop(); if (trein.ActieveSnelheidsRampTimer == timer) trein.ActieveSnelheidsRampTimer = null; return; }
-            huidigeStap = richting > 0 ? huidigeStap + 1 : Math.Max(doelStap, huidigeStap - stapPerTik);
+            huidigeStap = richting > 0 ? Math.Min(doelStap, huidigeStap + stapPerTik) : Math.Max(doelStap, huidigeStap - stapPerTik);
             trein.HuidigeSnelheidStap = huidigeStap;
             StuurNaarBeideBlokken(huidigeStap);
             if (huidigeStap == doelStap)

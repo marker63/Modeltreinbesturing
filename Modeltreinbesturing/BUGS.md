@@ -5069,3 +5069,15 @@ Simulatie module 2: gelijk aan #419.
 - Overige kortsluitingen in dit log: 11:06:04 (101 van 8 naar 9, beide blokken analoog 9 negatief, wissels goed; blok 3 en 4 naast de
   kruiswissel hadden DCC) - oorzaak niet sluitend te vinden; 11:08-11:09 volgden op de kortsluiting van 11:07:58.
 - Nog niet getest op de baan.
+
+## #542 Optrekken duurde met meerdere treinen veel te lang (Marco 13-12 "ze komen nu soms amper op snelheid")
+- De ramp stuurt hoogstens ~2,2 commando's per seconde voor alle treinen samen; met twee treinen en twee blokken per tik werd dat ~1,8-2,7 s per
+  stap, dus 0 -> 12 in ruim 30 s. Afremmen sloeg al stappen over (#467), optrekken niet. Nu ook bij optrekken grotere stappen zodat de loc in
+  bloklengte/50 s (1-8 s) op snelheid is; het aantal commando's blijft gelijk.
+
+## #543 Automatisch rijden: ritten van meerdere blokken zonder stop (Marco 13-12 "niet steeds hele korte stukjes, ook soms een hele lange rit, of ronde")
+- Elke loc krijgt een rit: meestal 1-4 blokken, ~1 op 3 keer 6-15 blokken. Tijdens de rit kiest hij bij de aankomst in een blok al het volgende blok
+  (alleen zonder keren, met alle gewone veiligheidsregels: KandidatenVoor543 = dezelfde filters als de gewone stapkeuze) en rijdt hij door zonder
+  af te remmen. Lukt dat niet binnen ~6 s (of remt hij al / staat hij al bij de stopmelder), dan de normale stop. Niet bij station/kopspoor/keren,
+  een bestemmingsblok of "rustig stoppen".
+- Nog niet getest op de baan.
