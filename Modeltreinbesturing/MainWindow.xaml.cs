@@ -69,7 +69,9 @@ public partial class MainWindow : Window
         // in welk blok staat (zodat er nooit analoge spanning naar een blok met een DCC-loc gaat, en nooit DCC naar het blok van een analoge loc)
         _hardwareBeheerder.Analoog.IsAnaloog = adres => _treinBeheerder.Treinen.Any(t => t.IsAnaloog && t.DecoderAdres == adres);
         _hardwareBeheerder.Analoog.PolariteitOmgekeerd = nr => _beheerder.Blokken.Any(b => b.Nummer == nr && b.AnaloogPolariteitOmgekeerd);
-        _hardwareBeheerder.Analoog.LocInBlok = nr => _beheerder.Blokken.FirstOrDefault(b => b.Nummer == nr) is { } blok458 && _beheerder.LocOpBlok(blok458) is { } t458 ? t458.DecoderAdres : null;
+        // BUG #533: eerst de geplaatste loc; anders de loc waarvan een lopende (of net door kortsluiting gestopte) rit dit blok gebruikt.
+        _hardwareBeheerder.Analoog.LocInBlok = nr => _beheerder.Blokken.FirstOrDefault(b => b.Nummer == nr) is { } blok458 && _beheerder.LocOpBlok(blok458) is { } t458
+            ? t458.DecoderAdres : _treinrouteWindow?.LocVoorBlok533(nr);
         _hardwareBeheerder.Analoog.AndereLocInBlok = (nr, id) => _hardwareBeheerder.Analoog.LocInBlok(nr) is int ander && ander != id;
         _beursModusTimer.Tick += (_, _) => { if (SimulatieInstellingen.BeursModusActief) StartNieuweRittenVoorStilstaandeLocs(); };
         _beursModusTimer.Start();

@@ -67,6 +67,8 @@ public partial class TreinrouteWindow : Window
         public bool RijdtVooruit = true;
         /// <summary>BUG #527: hoe vaak de kruipstap al verhoogd is omdat de stopmelder niet kwam (per keer vroeg remmen).</summary>
         public int KruipVerhoogd527;
+        /// <summary>BUG #532: de stap waar de lopende snelheidsramp naartoe gaat (bij optrekken hoger dan HuidigeSnelheidStap).</summary>
+        public int RampDoelStap532;
 
         /// <summary>Laatst verzonden/nagestreefde snelheidsstap - nodig als startpunt voor
         /// een geleidelijke op-/afbouw (zie StuurSnelheidNaarHardware) i.p.v. steeds een
@@ -1595,6 +1597,8 @@ public partial class TreinrouteWindow : Window
     }
 
     /// <summary>BUG #520: maximumsnelheid (km/u, schaal) op en naast een kruiswissel- of wisselblok (Koploper kent ook een lagere snelheid over wissels).</summary>
+    /// <summary>BUG #533: hoogste snelheid (schaal-km/u) in automatisch rijden, ook als het treintype sneller is.</summary>
+    private const double MaxAutomatischKmu533 = 60;
     private const double KortBlokMaxKmu520 = 30;
 
     private string? KortBlokGehinderd514(RijdendeTrein trein, Blok k)
@@ -3358,6 +3362,7 @@ public partial class TreinrouteWindow : Window
         int blokNummer = trein.HuidigBlok?.Nummer ?? 0;
         int? voorbezetBlokNummer = voorbezetBlok?.Nummer;
         int vanStap = trein.HuidigeSnelheidStap;
+        trein.RampDoelStap532 = doelStap;   // BUG #532
         var kruiswisselAdressen = (voorbezetBlok != null && trein.HuidigBlok != null)
             ? KruiswisselRijAdressenOpPad(trein.HuidigBlok, voorbezetBlok)
             : new List<int>();
@@ -3587,7 +3592,11 @@ public partial class TreinrouteWindow : Window
         }
         int actieveRamps = _actieveTreinen.Count(t => t.ActieveSnelheidsRampTimer != null) + 1;
         double minInterval = 1.0 / (2.2 / Math.Max(1, actieveRamps));
-        var plan = Remplanner.Bereken(loc.Stappentabel, loc.StappentabelSchaal, trein.HuidigeSnelheidStap, afstand.Value, minInterval, minKruipCmPerSeconde: loc.IsAnaloog ? 6.0 : 3.0);   // BUG #527
+        // BUG #532 (log 13-12 09:30:51): trekt de loc nog op, dan rekenen met de stap waar hij naartoe gaat, niet met de huidige. De 5408 had in
+        // blok 5 bij melder 25 stap 10 ("afremmen over 12,8 s") maar trok door tot stap 15; hij bereikte de stopmelder 17 vóórdat het remmen begon,
+        // rolde door tot melder 8 van blok 4 en gaf kortsluiting met de analoge loc 101 die daar reed.
+        int stapPlan532 = trein.ActieveSnelheidsRampTimer != null ? Math.Max(trein.HuidigeSnelheidStap, trein.RampDoelStap532) : trein.HuidigeSnelheidStap;
+        var plan = Remplanner.Bereken(loc.Stappentabel, loc.StappentabelSchaal, stapPlan532, afstand.Value, minInterval, minKruipCmPerSeconde: loc.IsAnaloog ? 6.0 : 3.0);   // BUG #527
         if (plan is null) return;   // al op kruipsnelheid
         // BUG #500 (Marco 7-12 14:46, "check waar hij nu staat": loc stond stil op melder 27 in blok 6): bij een onbekende lengte niet naar de
         // kruipstap (~3 cm/s; melder 25 van 189 cm duurde zo 39 s en op melder 27 bleef de loc staan, "melder 20 niet ontvangen binnen 38 s"), maar
@@ -3649,13 +3658,53 @@ public partial class TreinrouteWindow : Window
                         if (b.MaxSnelheid > 0) kmu520 = Math.Min(kmu520, b.MaxSnelheid);
                         if (IsKruisblok456(b) || IsDoorrijblok502(b)) kmu520 = Math.Min(kmu520, KortBlokMaxKmu520);
                     }
+                // BUG #533 (Marco 13-12 09:38: "loc 101 reed 116 km/u, schoot door in het volgende blok ... dit sloopt mijn loc en mag nooit
+                // voorkomen"): in automatisch rijden nooit sneller dan MaxAutomatischKmu533.
+                if (optrekken && trein.Route.Automatisch) kmu520 = Math.Min(kmu520, MaxAutomatischKmu533);
                 int doelStap = optrekken ? BepaalDecoderStapVoorSnelheid(trein.Trein, kmu520) : 0;
+                // BUG #533: en nooit sneller dan de loc binnen het blok weer kan stoppen. Met de geijkte stappentabel wordt de hoogste stap gekozen
+                // waarvan de remweg (naar kruipsnelheid) past in 60% van het kortste blok waarin hij nu rijdt of gaat rijden. De 101 trok in blok 4
+                // (129 cm tot de stopmelder) op tot stap 20 = 37 cm/s, remweg 429 cm: hij kon niet meer stoppen en schoot blok 3 in.
+                if (optrekken && doelStap > 1 && trein.Trein is { GebruikGeijkteSnelheid: true } lg533 && lg533.Stappentabel.Count(x => x.KmPerUur > 0) >= 2)
+                {
+                    var lengtes533 = new[] { relevantBlok, voorbezetBlok }.Where(b => b is { LengteCm: > 0 }).Select(b => b!.LengteCm).ToList();
+                    double ruimte533 = lengtes533.Count > 0 ? lengtes533.Min() * 0.6 : 80;   // lengte onbekend: voorzichtig 80 cm
+                    int actieve533 = _actieveTreinen.Count(t => t.ActieveSnelheidsRampTimer != null) + 1;
+                    double interval533 = 1.0 / (2.2 / Math.Max(1, actieve533));
+                    int was533 = doelStap;
+                    while (doelStap > 1)
+                    {
+                        var plan533 = Remplanner.Bereken(lg533.Stappentabel, lg533.StappentabelSchaal, doelStap, ruimte533, interval533, minKruipCmPerSeconde: lg533.IsAnaloog ? 6.0 : 3.0);
+                        if (plan533 is null || !plan533.PastNiet) break;
+                        doelStap--;
+                    }
+                    if (doelStap < was533)
+                        Log($"[Route '{trein.Route.Omschrijving}'] Snelheid begrensd tot stap {doelStap} (was {was533}): sneller kan de loc in {ruimte533:0} cm (60% van blok {string.Join("/", new[] { relevantBlok, voorbezetBlok }.Where(b => b != null).Select(b => b!.Nummer))}) niet meer stoppen (BUG #533, nog niet getest op de baan).");
+                }
                 if (optrekken && kmu520 < (trein.EffectiefTreintype?.GemiddeldeSnelheid ?? 50))
                     Log($"[Route '{trein.Route.Omschrijving}'] Snelheid begrensd tot {kmu520:0} km/u (stap {doelStap}) over/naast blok {relevantBlok?.Nummer}/{voorbezetBlok?.Nummer} (kruiswissel/wisselblok of maximumsnelheid van het blok, BUG #520, nog niet getest op de baan).");
                 // BUG #464: na vroeg remmen rijdt de trein al op kruipsnelheid; dan het laatste stukje snel (1 s) naar stilstand, niet nog eens over de
                 // hele bloklengte (dat was 7,6 s in blok 12 en daarmee tegen het stootjuk)
                 double lengte464 = !optrekken && vroegGeremd464 ? 50 : relevantBlok?.LengteCm ?? 0;
                 StopVroegRemmen464(trein);
+                // WAT (BUG #532): komt de trein met snelheid bij de stopmelder aan (het vroeg remmen is niet gebeurd), dan meteen stoppen in plaats van
+                // geleidelijk over de bloklengte. WAAROM (log 13-12 09:31:04): de 5408 kwam op stap 15 bij stopmelder 17 aan, het afbouwen duurde 2 s,
+                // hij rolde door tot melder 8 van blok 4 (waar de analoge 101 reed) en dat gaf kortsluiting in blok 4 en 5. De stopmelder is het laatste
+                // stuk van het blok; daar is geen ruimte meer om rustig af te remmen. (Een DCC-decoder remt zelf nog wat af met zijn eigen vertraging.)
+                if (!optrekken && !vroegGeremd464 && trein.HuidigeSnelheidStap > 0 && trein.Route.Automatisch)
+                {
+                    trein.ActieveSnelheidsRampTimer?.Stop();
+                    trein.ActieveSnelheidsRampTimer = null;
+                    int van532 = trein.HuidigeSnelheidStap;
+                    trein.HuidigeSnelheidStap = 0;
+                    trein.RampDoelStap532 = 0;
+                    _hardwareBeheerder.VerwijderWachtendeSnelheidscommandosVoor(trein.Trein.DecoderAdres);
+                    bool vooruit532 = trein.Trein.OmgekeerdeRijrichting ? !trein.RijdtVooruit : trein.RijdtVooruit;
+                    foreach (var b in new[] { trein.HuidigBlok, trein.VorigBlok, voorbezetBlok, trein.GereserveerdVolgendBlok }.Where(b => b != null).Distinct())
+                        _hardwareBeheerder.StuurLocSnelheidCommando(trein.Trein.DecoderAdres, 0, vooruit532, b!.Nummer, trein.Trein.DecoderStappen);
+                    Log($"[Route '{trein.Route.Omschrijving}'] Stopmelder bereikt op stap {van532} zonder vroeg remmen: meteen stoppen (BUG #532, nog niet getest op de baan).");
+                }
+                else
                 StuurSnelheidNaarHardware(trein, doelStap, lengte464, voorbezetBlok);
             }
             else
@@ -4058,6 +4107,20 @@ public partial class TreinrouteWindow : Window
                 var andereIngang = _actieveTreinen.FirstOrDefault(t => t.WachtOpMeldernNummer != null && !t.Vastgelopen
                     && InBlok449(Bestemming449(t)) && !InBlok449(t.HuidigBlok)
                     && Bestemming449(t)!.Bezetmeldpunten.Any(m => m.MeldernNummer == t.WachtOpMeldernNummer));
+                // BUG #532: niet als "andere ingang" aannemen als er een ANDERE rijdende trein in een blok direct naast dat blok staat: dan is de
+                // melding waarschijnlijk die trein die doorrolt (13-12 09:31:06: melder 8 van blok 4 was de doorgerolde 5408 uit blok 5, niet de 101
+                // die 3 s eerder net vanuit blok 3 was vertrokken).
+                if (andereIngang != null && Bestemming449(andereIngang) is Blok best532)
+                {
+                    var buren532 = _blokBeheerder.Relaties.Where(r => r.Van == best532).Select(r => r.Naar).Concat(_blokBeheerder.Relaties.Where(r => r.Naar == best532).Select(r => r.Van)).ToHashSet();
+                    var doorroller = _actieveTreinen.FirstOrDefault(t => t != andereIngang && t.HuidigBlok != null && buren532.Contains(t.HuidigBlok)
+                        && (t.HuidigeSnelheidStap > 0 || t.ActieveSnelheidsRampTimer != null));
+                    if (doorroller != null)
+                    {
+                        Log($"[Route '{andereIngang.Route.Omschrijving}'] Melder {meldernummer} van blok {best532.Nummer} niet als aankomst aangenomen: '{doorroller.Trein?.Omschrijving}' rijdt in het blok ernaast (blok {doorroller.HuidigBlok!.Nummer}) en rolt mogelijk door (BUG #532, nog niet getest op de baan).");
+                        andereIngang = null;
+                    }
+                }
                 if (andereIngang != null)
                 {
                     Log($"[Route '{andereIngang.Route.Omschrijving}'] Melder {meldernummer} hoort bij blok {Bestemming449(andereIngang)!.Nummer} waar de trein heen rijdt (gewacht werd op melder {andereIngang.WachtOpMeldernNummer}): de trein kwam via een andere ingang binnen - geldt als aankomst (BUG #449, nog niet getest op de baan).");
@@ -4605,6 +4668,33 @@ public partial class TreinrouteWindow : Window
     /// wat de software niet kent).
     /// WAAROM (Marco 10-12): "bij een kortsluiting alleen de betreffende loc stilzetten en niet alles op de baan, dat bederft de pret".
     /// </summary>
+    /// <summary>
+    /// WAT (BUG #533): welke loc (decoderadres) hoort nu bij dit blok volgens de lopende ritten: het huidige blok, het vorige blok (staart), het
+    /// gereserveerde volgende blok, de kruiswissel-uitgang en de vastgelegde doorgang (#512). Daarna de blokscheiding waarop een loc de laatste
+    /// 10 minuten door een kortsluiting stopte (die loc kan daar nog over de scheiding staan).
+    /// WAAROM (Marco 13-12 09:34, kortsluiting 3 -> 9 met analoge loc 101, en "hard zoemend geluid uit loc 101"): de 5408 stond te wachten en kreeg
+    /// elke seconde "STOP" naar alle blokken. Dat ging ook naar blok 9, waar de 101 net heen reed (gereserveerd, nog niet "geplaatst"): blok 9 ging
+    /// daardoor op DCC, en toen de 101 de scheiding 14|129 overreed was het kortsluiting. Een DCC-signaal op een analoge loc geeft ook dat zoemen.
+    /// Het programma keek alleen naar waar een loc "geplaatst" staat, niet naar de blokken van een rijdende of net gestopte rit.
+    /// </summary>
+    public int? LocVoorBlok533(int blokNummer)
+    {
+        try
+        {
+            foreach (var t in _actieveTreinen)
+            {
+                if (t.Trein is not { DecoderAdres: > 0 } loc) continue;
+                foreach (var b in new[] { t.HuidigBlok, t.VorigBlok, t.GereserveerdVolgendBlok, t.KruisUitgang456 }.Concat(t.Geclaimd512))
+                    if (b?.Nummer == blokNummer) return loc.DecoderAdres;
+            }
+            foreach (var (loc, ko) in _kortsluitOvergang528)
+                if (loc.DecoderAdres > 0 && (DateTime.Now - ko.Tijd).TotalMinutes < 10 && (ko.Van.Nummer == blokNummer || ko.Naar.Nummer == blokNummer))
+                    return loc.DecoderAdres;
+        }
+        catch (InvalidOperationException) { /* lijst wijzigde tijdens het lezen (andere thread): dan geen extra informatie */ }
+        return null;
+    }
+
     /// <summary>BUG #528: per loc de blokscheiding (huidig -> volgend blok) waarop hij het laatst door een kortsluiting gestopt is.</summary>
     private readonly Dictionary<Trein, (Blok Van, Blok Naar, DateTime Tijd)> _kortsluitOvergang528 = new();
 

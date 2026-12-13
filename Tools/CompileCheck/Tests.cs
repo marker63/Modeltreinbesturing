@@ -4184,6 +4184,10 @@ public static class Tests
         Eis(a.HerstelBlokVoorDcc523(hw, 5) && !a.HerstelBlokVoorDcc523(hw, 7), "analoog #523: na verbinden elk blok hersteld, behalve het blok van een analoge loc");
         a.Snelheid(hw, 9001, 20, false, 3, 63);
         Eis(!a.MoetHerstellen523(3), "analoog #523: negatief analoog hoeft niet hersteld te worden");
+        // BUG #533: een blok dat de analoge loc spanning geeft (voorbezet blok 4, waar hij niet "geplaatst" staat) krijgt geen DCC van een andere loc
+        locIn.Remove(4);
+        a.Snelheid(hw, 9001, 20, false, 4, 63);
+        Eis(a.GevoedeBlokken(9001).Contains(4) && !a.MagDccNaarBlok(3, 4) && a.MagDccNaarBlok(9001, 4), "analoog #533: geen DCC naar een blok dat de analoge loc voedt");
     }
 
     /// <summary>BUG #456: vervangen met de kaart van 29-11 18:43 in een leeg schema: de wisselstraten door de kruiswissel (blok 8 = melder 24) gebruiken

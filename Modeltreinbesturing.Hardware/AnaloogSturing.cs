@@ -66,6 +66,7 @@ public sealed class AnaloogSturing
     /// commando's als de geslaagde ritten van 8-12. Op 9-12 na 09:35 kregen veel blokken analoog 0 met P = 0 en reden de DCC-locs er zonder
     /// kortsluiting over). Vóór het eerste DCC-commando naar zo'n blok wordt het daarom eerst op analoog 0 met P = 0 gezet.</summary>
     private readonly HashSet<int> _blokkenHerstellen523 = new();
+    private readonly Dictionary<(int, int), DateTime> _laatsteMelding533 = new();
 
     /// <summary>WAT: een rijstap (0..stappen) omrekenen naar de analoge snelheid 0..63. Bij een analoge loc zijn de stappen normaal 63 (dan gelijk).</summary>
     public static int NaarAnaloog(int stap, int stappen) =>
@@ -158,9 +159,21 @@ public sealed class AnaloogSturing
     public bool MagDccNaarBlok(int locId, int blokNummer)
     {
         if (blokNummer <= 0) return true;
-        if (LocInBlok(blokNummer) is int ander && ander != locId && IsAnaloog(ander))
+        int? analoog = LocInBlok(blokNummer) is int ander && ander != locId && IsAnaloog(ander) ? ander : null;
+        // BUG #533: ook niet naar een blok dat een analoge loc op dit moment spanning geeft (bv. het blok vóór hem, of waar hij half in staat).
+        if (analoog is null)
+            lock (_slot)
+                foreach (var (l, blokken) in _blokkenPerLoc)
+                    if (l != locId && blokken.Contains(blokNummer)) { analoog = l; break; }
+        if (analoog is int a)
         {
-            Melding?.Invoke($"DCC-commando van loc {locId} NIET naar blok {blokNummer} gestuurd: daar staat analoge loc {ander} (nooit twee locs in één blok).");
+            // de melding hoogstens eens per 30 s per loc/blok (een wachtende loc stuurt elke seconde "stop" naar alle blokken)
+            var sleutel = (locId, blokNummer);
+            if (!_laatsteMelding533.TryGetValue(sleutel, out var t) || (DateTime.Now - t).TotalSeconds > 30)
+            {
+                _laatsteMelding533[sleutel] = DateTime.Now;
+                Melding?.Invoke($"DCC-commando van loc {locId} NIET naar blok {blokNummer} gestuurd: dat blok hoort bij analoge loc {a} (nooit DCC op een analoge loc, BUG #458/#533).");
+            }
             return false;
         }
         return true;

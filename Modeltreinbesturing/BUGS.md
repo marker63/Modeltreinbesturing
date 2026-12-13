@@ -4977,3 +4977,19 @@ Simulatie module 2: gelijk aan #419.
   PM32 0: standaardpulstijd actief 12 (200 ms), opgeslagen 0; alle 64 magneetartikelen pulstijd 0 en stroom 0.
 - Namen van parameter 1..12 afgeleid uit de volgorde in DinamoConfig; zeker zijn master/slave en PWM. Leesverzoeken alleen voor gevonden modules;
   DinamoHardware.StuurLeesverzoek529 laat alleen deze leesvormen door. Test met de echte antwoorden. Nog niet getest op de echte Dinamo.
+
+## #532 DCC-loc rolde door de stopmelder in het blok van de analoge loc: kortsluiting 4/5 (log 13-12 09:31:06)
+- 5408 trok in blok 5 nog op (6 -> 15) toen het remplan bij melder 25 met stap 10 rekende ("afremmen over 12,8 s"): bij stopmelder 17 was er nog
+  niet geremd, het afbouwen duurde 2 s en hij rolde door tot melder 8 van blok 4 waar analoge loc 101 reed (kortsluiting 4 en 5). Melder 8 werd
+  bovendien als "andere ingang" van de 101 aangenomen.
+- Nu: remplan rekent met de stap waar de ramp naartoe gaat; komt een loc zonder vroeg remmen bij de stopmelder, dan meteen stap 0; een melder
+  telt niet als "andere ingang" als er in een blok ernaast een andere rijdende trein staat.
+
+## #533 DCC naar het blok van een rijdende analoge loc (kortsluiting 3 -> 9, zoemen) en analoge loc veel te snel (116 km/u) (Marco 13-12)
+- 09:34: de wachtende 5408 stuurde elke seconde STOP (DCC) naar alle blokken, ook naar blok 9 waar analoge 101 heen reed (alleen geplaatste locs
+  werden beschermd): blok 9 op DCC, kortsluiting op 14|129. DCC op een analoge loc geeft ook het zoemen.
+  Nu: LocInBlok kijkt ook naar de blokken van lopende ritten (huidig, vorig, gereserveerd, kruisuitgang, geclaimd) en naar de scheiding van een
+  kortsluitstop; MagDccNaarBlok weigert ook blokken die een analoge loc voedt (melding hoogstens eens per 30 s).
+- 09:38: 101 trok in blok 4 op tot stap 20 (37 cm/s, "116 km/u"), remweg 429 cm op 129 cm: schoot blok 3 in, spookmelding en kortsluiting.
+  Nu: automatisch rijden hoogstens 60 km/u, en (geijkte loc) nooit sneller dan de stap waarvan de remweg in 60% van het kortste betrokken blok past.
+- Nog niet getest op de baan.
