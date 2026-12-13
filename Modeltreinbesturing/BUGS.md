@@ -4967,3 +4967,13 @@ Simulatie module 2: gelijk aan #419.
   als gevonden module; systeeminfo 31 opgevraagd en getoond. Test met de echte antwoorden.
 - Baanverkenner: de verbindingsknoppen staan nu in een WrapPanel (vielen buiten beeld), knop heet "Dinamo-configuratie…".
 - Nog niet getest op de echte Dinamo.
+
+## #531 Instellingen in de modules uitlezen (TM-H/TM44 en PM32), afgeleid uit de tweede Wireshark-opname van DinamoConfig (Marco 13-12)
+- DinamoConfig "Get Configuration": TM-H (0000000)(TTYYYYY)(0001000)(nn), nn = 1..12 (+64 = opgeslagen), antwoord (0001010)(nn)(waarde).
+  PM32: (0110000) standaardtijd, (0110000)(apparaat) pulstijd, (0111000)(apparaat) stroom, +64 = opgeslagen; antwoord +1 resp. +2.
+  "Get RM-x Config" (01 0E/0F 00 00): de RM-C 1.30A geeft geen antwoord; de Baanverkenner vraagt CV 1..63 daarom alleen als CV 0 antwoord geeft.
+- Waarden 13-12: alle drie TM-H gelijk (HFI 0, alarm 15/7, schakelaar 7/7 en 1/1, DC-shift 0, PWMM 2 = 160 Hz, Power CTL 0), behalve
+  OCD-mode (TM-H 0 en 1: 2, TM-H 2: 1) en master/slave (TM-H 0 actief Master/opgeslagen Auto, TM-H 1 Slave/Auto, TM-H 2 Slave/Slave).
+  PM32 0: standaardpulstijd actief 12 (200 ms), opgeslagen 0; alle 64 magneetartikelen pulstijd 0 en stroom 0.
+- Namen van parameter 1..12 afgeleid uit de volgorde in DinamoConfig; zeker zijn master/slave en PWM. Leesverzoeken alleen voor gevonden modules;
+  DinamoHardware.StuurLeesverzoek529 laat alleen deze leesvormen door. Test met de echte antwoorden. Nog niet getest op de echte Dinamo.

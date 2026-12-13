@@ -11,8 +11,8 @@ namespace Baanverkenner.Kern;
 /// alleen ALLE settings van alle hardware uitlezen" (zoals de Status- en "Get Config"-knoppen van DinamoConfig, maar zonder iets in te stellen).
 /// Bron: Dinamo Interface Specificatie 3.2, §3.1 Systeemcommando's. Alleen opvraag-commando's worden verstuurd (DinamoHardware.StuurLeesverzoek529
 /// weigert al het andere).
-/// Niet uit te lezen met deze specificatie: de instellingen IN de modules zelf (TM44/TM-H: HFI, alarm- en schakelaarvertraging, PWM, OCD, master/
-/// slave; PM32: pulstijden en stroom; OC32-configuratie). Daarvoor zijn de eigen protocollen van die modules nodig (subsysteemcommando's).
+/// BUG #531: ook de instellingen IN de modules (TM-H/TM44: 12 parameters; PM32: pulstijden en schakelstroom), met de subsysteemcommando's die
+/// DinamoConfig gebruikt (afgeleid uit Marco's Wireshark-opname van 13-12, niet uit een specificatie). OC32 nog niet.
 /// </summary>
 public sealed class DinamoConfiguratie
 {
@@ -43,16 +43,106 @@ public sealed class DinamoConfiguratie
         yield return new byte[] { 0x01, 0x0D };                 // opties
         for (int tt = 0; tt < 4; tt++)
             for (int y = 0; y < 32; y++) yield return new byte[] { 0x01, 0x0B, (byte)((tt << 5) | y) };   // subsysteeminfo
-        for (int cv = 0; cv < 64; cv++)
+        foreach (var v in CvVerzoeken(0)) yield return v;   // eerst alleen CV 0: de RM-C 1.30A antwoordt hier niet op (#531)
+    }
+
+    /// <summary>Verzoeken voor de actieve en opgeslagen waarde van één configuratievariabele van de centrale.</summary>
+    public static IEnumerable<byte[]> CvVerzoeken(int cv)
+    {
+        yield return new byte[] { 0x01, 0x0E, (byte)((cv & 0x07) << 4), (byte)(((cv >> 3) & 0x07) << 4) };   // actieve waarde
+        yield return new byte[] { 0x01, 0x0F, (byte)((cv & 0x07) << 4), (byte)(((cv >> 3) & 0x07) << 4) };   // opgeslagen waarde
+    }
+
+    /// <summary>
+    /// WAT (BUG #531): de verzoeken om de instellingen IN de gevonden modules op te vragen, precies zoals DinamoConfig dat doet (Wireshark-opname
+    /// van Marco, 13-12, "Get Configuration" op de tabbladen TMxx en PM32). Het zijn subsysteemcommando's (0000000)(TTYYYYY)(...):
+    /// - TM-H/TM44: (0001000)(nn) met nn = parameter 1..12, +64 voor de opgeslagen (permanente) waarde. Antwoord (0001010)(nn)(waarde).
+    /// - PM32: (0110000) = standaard pulstijd; (0110000)(apparaat) = pulstijd per magneetartikel; (0111000)(apparaat) = schakelstroom per
+    ///   magneetartikel; +64 (0x40) voor de opgeslagen waarde. Antwoord: hetzelfde commando +1 (standaardtijd) of +2 (per apparaat).
+    /// </summary>
+    public IEnumerable<byte[]> ModuleVerzoeken()
+    {
+        foreach (var m in Gevonden.ToList())
         {
-            yield return new byte[] { 0x01, 0x0E, (byte)((cv & 0x07) << 4), (byte)(((cv >> 3) & 0x07) << 4) };   // actieve waarde
-            yield return new byte[] { 0x01, 0x0F, (byte)((cv & 0x07) << 4), (byte)(((cv >> 3) & 0x07) << 4) };   // opgeslagen waarde
+            byte adres = (byte)((m.TT << 5) | m.Index);
+            if (m.TT is 0 or 1)
+            {
+                for (int nn = 1; nn <= 12; nn++) yield return new byte[] { 0x00, adres, 0x08, (byte)nn };
+                for (int nn = 1; nn <= 12; nn++) yield return new byte[] { 0x00, adres, 0x08, (byte)(0x40 | nn) };
+            }
+            else if (m.TT == 2)
+            {
+                foreach (byte basis in new byte[] { 0x30, 0x70 })
+                {
+                    yield return new byte[] { 0x00, adres, basis };
+                    for (int d = 0; d < 64; d++) yield return new byte[] { 0x00, adres, basis, (byte)d };
+                    for (int d = 0; d < 64; d++) yield return new byte[] { 0x00, adres, (byte)(basis | 0x08), (byte)d };
+                }
+            }
         }
     }
+
+    /// <summary>BUG #531: instellingen per module: (TT, adres) -> (parameter, opgeslagen?) -> waarde.</summary>
+    public readonly Dictionary<(int TT, int Index), Dictionary<(int Param, bool Opgeslagen), int>> TmInstellingen = new();
+    /// <summary>BUG #531: PM32: standaard pulstijd (actief/opgeslagen) en per magneetartikel pulstijd en schakelstroom.</summary>
+    public readonly Dictionary<int, Pm32Config> Pm32 = new();
+    public sealed class Pm32Config
+    {
+        public int? StandaardTijd, StandaardTijdOpgeslagen;
+        public readonly int?[] Tijd = new int?[64], TijdOpgeslagen = new int?[64], Stroom = new int?[64], StroomOpgeslagen = new int?[64];
+    }
+
+    /// <summary>WAT (BUG #531): verwerkt een subsysteemantwoord (databytes beginnend met 0000000).</summary>
+    private bool VerwerkSubsysteem(byte[] p)
+    {
+        if (p.Length < 3) return false;
+        int tt = (p[1] >> 5) & 0x03, y = p[1] & 0x1F;
+        if (tt is 0 or 1 && p.Length >= 5 && p[2] == 0x0A)
+        {
+            if (!TmInstellingen.TryGetValue((tt, y), out var d)) TmInstellingen[(tt, y)] = d = new();
+            d[(p[3] & 0x3F, (p[3] & 0x40) != 0)] = p[4];
+            return true;
+        }
+        if (tt == 2)
+        {
+            if (!Pm32.TryGetValue(y, out var c)) Pm32[y] = c = new Pm32Config();
+            bool opg = (p[2] & 0x40) != 0;
+            int cmd = p[2] & 0x3F;
+            if (cmd == 0x31 && p.Length >= 4) { if (opg) c.StandaardTijdOpgeslagen = p[3]; else c.StandaardTijd = p[3]; return true; }
+            if ((cmd == 0x32 || cmd == 0x3A) && p.Length >= 5 && p[3] < 64)
+            {
+                var doel = cmd == 0x32 ? (opg ? c.TijdOpgeslagen : c.Tijd) : (opg ? c.StroomOpgeslagen : c.Stroom);
+                doel[p[3]] = p[4];
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Namen van de 12 TM-parameters, in de volgorde van het tabblad TMxx in DinamoConfig (afgeleid, niet uit een specificatie).</summary>
+    public static readonly string[] TmParamNamen =
+    {
+        "", "HFI-niveau (0..15)", "Alarmvertraging aan", "Alarmvertraging uit", "Schakelaarvertraging aan (bank 0)", "Schakelaarvertraging uit (bank 0)",
+        "Schakelaarvertraging aan (bank 1)", "Schakelaarvertraging uit (bank 1)", "DC-shift", "PWM-multiplier", "OCD-mode", "Master/slave", "Power CTL (TM-H)"
+    };
+
+    /// <summary>Uitleg bij een TM-waarde waar die zeker is.</summary>
+    public static string TmUitleg(int param, int waarde) => param switch
+    {
+        9 => $"{waarde * 80} Hz",
+        11 => waarde switch { 0 => "Auto", 1 => "Master", 2 => "Slave", _ => "" },
+        _ => ""
+    };
 
     /// <summary>WAT: verwerkt één antwoord (databytes, beginnend met 0000001). Geeft true als het herkend is.</summary>
     public bool Verwerk(byte[] p)
     {
+        lock (this) return VerwerkOnveilig(p);
+    }
+
+    private bool VerwerkOnveilig(byte[] p)
+    {
+        if (p.Length >= 3 && p[0] == 0x00) { if (VerwerkSubsysteem(p)) return true; Onbekend.Add(string.Join(" ", p.Select(b => b.ToString("X2")))); return false; }
         if (p.Length < 2 || p[0] != 0x01) return false;
         switch (p[1])
         {
@@ -179,6 +269,44 @@ public sealed class DinamoConfiguratie
           .Append("; daarvan TMCC: ").Append(E(Bits(TmIsTmcc, 16)))
           .Append("; PM32 actief: ").Append(E(Bits(Pm32Actief, 8))).Append(".</p>");
 
+        // BUG #531: instellingen in de modules zelf
+        foreach (var ((tt, idx), tmd) in TmInstellingen.OrderBy(k => k.Key))
+        {
+            string naam = Subsystemen.TryGetValue((tt, idx), out var sub) ? SubsysteemNaam(sub) : "TM-module";
+            sb.Append($"<h2>Instellingen {E(naam)} adres {idx}</h2><table><tr><th>#</th><th>Instelling</th><th>Actief</th><th>Opgeslagen (permanent)</th><th>Uitleg</th></tr>");
+            for (int nn = 1; nn <= 12; nn++)
+            {
+                tmd.TryGetValue((nn, false), out int a0); bool ha = tmd.ContainsKey((nn, false));
+                tmd.TryGetValue((nn, true), out int o0); bool ho = tmd.ContainsKey((nn, true));
+                bool anders = ha && ho && a0 != o0;
+                string uitleg = string.Join(" / ", new[] { ha ? TmUitleg(nn, a0) : "", ho && anders ? "opgeslagen: " + TmUitleg(nn, o0) : "" }.Where(x => x.Length > 0 && !x.EndsWith(": ")));
+                sb.Append($"<tr{(anders ? " class=\"let\"" : "")}><td>{nn}</td><td>{E(TmParamNamen[nn])}</td><td>{(ha ? a0.ToString() : "–")}</td><td>{(ho ? o0.ToString() : "–")}</td><td>{E(uitleg)}</td></tr>");
+            }
+            sb.Append("</table>");
+        }
+        if (TmInstellingen.Count > 0)
+            sb.Append("<p class=\"klein\">De namen van de instellingen volgen de volgorde van het tabblad TMxx in DinamoConfig (afgeleid uit de opname, niet uit een specificatie). ")
+              .Append("Zeker: master/slave (0 = Auto, 1 = Master, 2 = Slave) en PWM-multiplier (x 80 Hz). Geel = actieve waarde wijkt af van de opgeslagen waarde. ")
+              .Append("De vertragingen zijn in aantallen scans van de module.</p>");
+        foreach (var (idx, c) in Pm32.OrderBy(k => k.Key))
+        {
+            static string Tijd(int? t) => t is int x ? (x == 0 ? "0 (niet ingesteld)" : $"{x} ({x * 1000 / 60} ms)") : "–";
+            sb.Append($"<h2>Instellingen PM32 adres {idx}</h2><table>")
+              .Append($"<tr><th>Standaard pulstijd actief</th><td>{Tijd(c.StandaardTijd)}</td></tr>")
+              .Append($"<tr><th>Standaard pulstijd opgeslagen</th><td>{Tijd(c.StandaardTijdOpgeslagen)}</td></tr></table>");
+            var afwijkend = Enumerable.Range(0, 64).Where(i => (c.Tijd[i] ?? 0) != 0 || (c.TijdOpgeslagen[i] ?? 0) != 0 || (c.Stroom[i] ?? 0) != 0 || (c.StroomOpgeslagen[i] ?? 0) != 0).ToList();
+            int beantwoord = Enumerable.Range(0, 64).Count(i => c.Tijd[i] != null);
+            if (afwijkend.Count == 0)
+                sb.Append($"<p>Magneetartikelen 0 t/m 63: geen eigen pulstijd en geen afwijkende schakelstroom ingesteld (alle waarden 0 = standaardtijd en normale stroom; {beantwoord} van 64 beantwoord).</p>");
+            else
+            {
+                sb.Append("<table><tr><th>Magneetartikel</th><th>Pulstijd actief</th><th>Pulstijd opgeslagen</th><th>Stroom actief</th><th>Stroom opgeslagen</th></tr>");
+                foreach (int i in afwijkend)
+                    sb.Append($"<tr><td>{i}</td><td>{Tijd(c.Tijd[i])}</td><td>{Tijd(c.TijdOpgeslagen[i])}</td><td>{c.Stroom[i]?.ToString() ?? "–"}</td><td>{c.StroomOpgeslagen[i]?.ToString() ?? "–"}</td></tr>");
+                sb.Append("</table><p class=\"klein\">Stroom 0 = normaal; de andere waarden (laag/hoog/onbegrensd) zijn nog niet uit een opname bevestigd.</p>");
+            }
+        }
+
         sb.Append("<h2>Configuratievariabelen van de centrale (CV 0 t/m 63)</h2>")
           .Append("<p class=\"klein\">Hierin staan o.a. de instellingen die DinamoConfig op het tabblad RM-x toont (kanaalsnelheden, OM32-adressering, PM32 64 apparaten, vast DCC-adres 3). ")
           .Append("Welke CV welke instelling is, staat niet in de interfacespecificatie; daarom staan hier de ruwe waarden. Een streepje = de centrale gaf geen antwoord (ook DinamoConfig kreeg bij 'Get RM-x Config' op 13-12 geen antwoord van de RM-C 1.30A). Geel = actieve waarde wijkt af van de opgeslagen waarde (tijdelijk gewijzigd).</p>")
@@ -191,9 +319,7 @@ public sealed class DinamoConfiguratie
         }
         sb.Append("</table>");
 
-        sb.Append("<h2>Wat hier (nog) niet in staat</h2><p>De instellingen die in de modules zelf staan: bij TM44/TM-H het HFI-niveau, de alarm- en schakelaarvertraging, DC-shift, ")
-          .Append("PWM-multiplier, OCD-mode en master/slave; bij PM32 de pulstijden en de schakelstroom per magneetartikel; en de OC32-configuratie. Die worden met de eigen ")
-          .Append("protocollen van die modules opgevraagd (TM44-interfacespecificatie, PM32- en OC32-handleiding), en die staan niet in de Dinamo Interface Specificatie 3.2.</p>");
+        sb.Append("<h2>Wat hier (nog) niet in staat</h2><p>De configuratie van OC32-modules (niet aanwezig in het systeem op 13-12, en niet opgenomen).</p>");
         if (Onbekend.Count > 0)
             sb.Append("<h2>Niet herkende antwoorden</h2><p class=\"klein\">").Append(E(string.Join(" | ", Onbekend))).Append("</p>");
         sb.Append("</body></html>");
@@ -204,16 +330,31 @@ public sealed class DinamoConfiguratie
     /// (bezetmeldingen, keepalive) gewoon doorloopt. Na het laatste verzoek nog even wachten op late antwoorden.</summary>
     public async Task LeesAsync(Func<byte[], bool> stuur, IProgress<string>? voortgang = null, int pauzeMs = 250, CancellationToken stop = default)
     {
-        var lijst = Verzoeken().ToList();
-        for (int i = 0; i < lijst.Count; i++)
+        // Fase 1: centrale, modules en CV 0. Fase 2 (BUG #531): de overige CV's (alleen als CV 0 beantwoord is) en de instellingen in elke
+        // gevonden module (TM-H/TM44 en PM32), zoals DinamoConfig met "Get Configuration" doet.
+        async Task Stuur(List<byte[]> lijst, string fase)
         {
-            stop.ThrowIfCancellationRequested();
-            stuur(lijst[i]);
-            if (i % 10 == 0) voortgang?.Report($"Dinamo-configuratie uitlezen: {i}/{lijst.Count} verzoeken verstuurd…");
-            await Task.Delay(pauzeMs, stop);
+            for (int i = 0; i < lijst.Count; i++)
+            {
+                stop.ThrowIfCancellationRequested();
+                stuur(lijst[i]);
+                if (i % 10 == 0) voortgang?.Report($"Dinamo-configuratie uitlezen ({fase}): {i}/{lijst.Count} verzoeken verstuurd…");
+                await Task.Delay(pauzeMs, stop);
+            }
+            await Task.Delay(1500, stop);
         }
+        await Stuur(Verzoeken().ToList(), "centrale en modules");
+        List<byte[]> fase2;
+        lock (this)
+        {
+            fase2 = new List<byte[]>();
+            if (CvActief[0] != null || CvOpgeslagen[0] != null)
+                for (int cv = 1; cv < 64; cv++) fase2.AddRange(CvVerzoeken(cv));
+            fase2.AddRange(ModuleVerzoeken());
+        }
+        await Stuur(fase2, "instellingen per module");
         voortgang?.Report("Wachten op de laatste antwoorden…");
-        await Task.Delay(3000, stop);
-        voortgang?.Report($"Klaar: {Gevonden.Count()} module(s) gevonden, {CvActief.Count(c => c != null)} van de 64 CV's beantwoord.");
+        await Task.Delay(2000, stop);
+        lock (this) voortgang?.Report($"Klaar: {Gevonden.Count()} module(s) gevonden, instellingen van {TmInstellingen.Count + Pm32.Count} module(s) gelezen.");
     }
 }

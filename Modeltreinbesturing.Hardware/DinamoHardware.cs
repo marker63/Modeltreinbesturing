@@ -444,7 +444,20 @@ public class DinamoHardware : IHardwareInterface, IBlokAlarmBron, IVerbindingsBr
     /// geweigerd, zodat het uitlezen nooit iets aan de Dinamo kan veranderen.</summary>
     public bool StuurLeesverzoek529(byte[] payload)
     {
-        if (payload.Length < 2 || payload[0] != 0x01) return false;
+        if (payload.Length < 2) return false;
+        if (payload[0] == 0x00)
+        {
+            // BUG #531: opvragen van de instellingen IN een module (subsysteemcommando), alleen de leesvormen die DinamoConfig gebruikt
+            // (Wireshark-opname 13-12): TM-H/TM44 (0001000)(parameter 1..12, +64 = opgeslagen); PM32 (0110000)/(0111000) (+64 = opgeslagen).
+            int tt = (payload.Length > 1 ? payload[1] >> 5 : -1) & 0x03;
+            bool tm = payload.Length == 4 && tt is 0 or 1 && payload[2] == 0x08 && (payload[3] & 0x3F) is >= 1 and <= 12 && payload[3] < 0x80;
+            bool pm = tt == 2 && ((payload.Length == 3 && payload[2] is 0x30 or 0x70)
+                                  || (payload.Length == 4 && payload[2] is 0x30 or 0x38 or 0x70 or 0x78 && payload[3] < 64));
+            if (!tm && !pm) return false;
+            VerstuurDatagram(payload, urgent: true);
+            return true;
+        }
+        if (payload[0] != 0x01) return false;
         byte sub = payload[1];
         bool toegestaan = sub == 0x02 || sub == 0x0A || sub == 0x0D
                           || (sub == 0x03 && payload.Length == 3 && payload[2] != 127)   // incl. type 31 (DinamoConfig, #530)   // systeeminfo, maar niet type 127 (wist de piekbelasting)
@@ -1181,7 +1194,7 @@ public class DinamoHardware : IHardwareInterface, IBlokAlarmBron, IVerbindingsBr
                 // BUG #139/#140: elke regel krijgt meteen de Nederlandse vertaling (bij een terugmelding van een wissel wordt die ook onthouden).
                 var frameBytes = _ontvangstBuffer.GetRange(i, berichtLengte).ToArray();
                 // BUG #529: antwoorden op systeemverzoeken (eerste databyte 0000001 = System Control) doorgeven aan wie de configuratie uitleest.
-                if (aantalDataBytes >= 2 && (frameBytes[1] & 0x7F) == 0x01 && SysteemAntwoord529 != null)
+                if (aantalDataBytes >= 2 && (frameBytes[1] & 0x7F) is 0x01 or 0x00 && SysteemAntwoord529 != null)   // 0x00 = subsysteemantwoord (#531)
                 {
                     var payload529 = new byte[aantalDataBytes];
                     for (int k = 0; k < aantalDataBytes; k++) payload529[k] = (byte)(frameBytes[1 + k] & 0x7F);

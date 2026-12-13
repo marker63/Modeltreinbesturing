@@ -4128,6 +4128,14 @@ public static class Tests
             && gev.Count == 4 && gev.Count(g => g.TT == 1 && g.Versie == "5.20" && Baanverkenner.Kern.DinamoConfiguratie.SubsysteemNaam(g) == "TM-H") == 3
             && gev.Count(g => g.TT == 2 && g.Versie == "1.10") == 1 && gev.Single(g => g.TT == 1 && g.Index == 1).Fout,
             $"dinamo #530: Marco's systeem = RM-C 1.30A, protocol 3.20, 3x TM-H 5.20, 1x PM32 1.10 ({r.ProtocolVersie} {r.SysteemVersie} {string.Join(", ", gev)})");
+        // BUG #531: instellingen in de modules, echte antwoorden uit Marco's tweede opname (TM-H 0 en PM32 0)
+        foreach (var a in new[] { "00 20 0A 01 00", "00 20 0A 09 02", "00 20 0A 0B 01", "00 20 0A 4B 00", "00 40 31 0C", "00 40 71 00", "00 40 32 05 00", "00 40 3A 05 00", "00 40 7A 3F 00" })
+            r.Verwerk(a.Split(' ').Select(x => Convert.ToByte(x, 16)).ToArray());
+        var tm0 = r.TmInstellingen[(1, 0)];
+        Eis(tm0[(11, false)] == 1 && tm0[(11, true)] == 0 && tm0[(9, false)] == 2 && r.Pm32[0].StandaardTijd == 12 && r.Pm32[0].StandaardTijdOpgeslagen == 0
+            && r.Pm32[0].Tijd[5] == 0 && r.Pm32[0].StroomOpgeslagen[63] == 0 && r.MaakHtml().Contains("Master") && r.MaakHtml().Contains("200 ms")
+            && r.ModuleVerzoeken().Count() == 3 * 24 + 2 * 129 && r.ModuleVerzoeken().All(v => v[0] == 0x00),
+            $"dinamo #531: TM-H 0 Master (opgeslagen Auto), PWM 160 Hz, PM32 standaardtijd 200 ms ({r.ModuleVerzoeken().Count()} verzoeken)");
         Eis(c.MaakHtml().Contains("RM-U") && Baanverkenner.Kern.DinamoConfiguratie.Verzoeken().All(v => v[0] == 0x01 && v[1] is 0x02 or 0x0A or 0x03 or 0x0D or 0x0B or 0x0E or 0x0F)
             && !Baanverkenner.Kern.DinamoConfiguratie.Verzoeken().Any(v => v[1] == 0x03 && v[2] == 127),
             "dinamo #529: alleen opvraag-commando's, rapport bevat de centrale");
