@@ -5045,3 +5045,13 @@ Simulatie module 2: gelijk aan #419.
   weigert dat (HardwareBeheerder.StuurLocSnelheidCommando geeft nu false), dan krijgt het huidige blok stop en blijft de loc vóór de scheiding.
   Samen met #537 (achtergelaten analoge blokken op 0, analoge "gevoede blokken" opgeruimd).
 - Nog niet getest op de baan.
+
+## #539 Standvraag van een melder had het verkeerde formaat: Dinamo antwoordde nooit (Marco 13-12 "bij het starten reageer je alleen als ik een digitale loc even van de baan haal en er weer opzet")
+- Hardwarelog 13-12 10:58: 105 keer "stand opvragen van melder N" verstuurd, 0 antwoorden. VraagMelderStatusOp stuurde commandobyte 1100_0000;
+  VerstuurDatagram maskeert bit 7 weg, dus op de draad stond het 7-bits patroon 100_0000 = "10CSSSS" (formaat van een spontane melding) in plaats
+  van "11CSSSS" (Switch Status Request, spec §3.5). Dinamo zag nooit een vraag. Gevolg: bij het starten (en bij elke herbevestiging) wist het
+  programma niet welke melders al bezet waren; alleen een wijziging (loc eraf en erop) kwam binnen. Dezelfde fout zat eerder aan de ontvangstkant
+  (al lang gefixt).
+- Nu 0110_0000 (op de draad E0/F0 + adres). Hardwarelog vertaalt de nieuwe vraag en het antwoord ("melder N bezet/vrij"); het oude formaat staat
+  als "oud, fout formaat" in de toelichting. Test: standvraag melder 30 = 60 1D.
+- Nog niet getest op de baan.

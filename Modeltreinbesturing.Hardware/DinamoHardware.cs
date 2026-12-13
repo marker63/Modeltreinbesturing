@@ -594,7 +594,12 @@ public class DinamoHardware : IHardwareInterface, IBlokAlarmBron, IVerbindingsBr
     public void VraagMelderStatusOp(int meldernummer)
     {
         int a = Math.Clamp(meldernummer - 1, 0, 2047); // 0-based, zelfde conventie als de bezetmelding zelf (Poort_DataReceived: +1 bij het binnenkomen)
-        byte byte1 = (byte)(0b1100_0000 | ((a >> 7) & 0x0F));
+        // WAT (BUG #539): het commandobyte is het 7-bits patroon "11CSSSS" = 0110_0000 (bit 6 en 5 = 1). VerstuurDatagram zet zelf bit 7 erbij.
+        // WAAROM (Marco 13-12: "bij het starten reageer je alleen als ik een digitale loc even van de baan haal en er weer opzet"): hier stond
+        // 1100_0000. Na het wegmaskeren van bit 7 blijft daar 100_0000 van over = "10CSSSS", het formaat van een spontane melding. Dinamo zag dus
+        // nooit een vraag en gaf nooit antwoord (13-12 10:58: 105 vragen, 0 antwoorden). Bij het starten wist het programma daardoor niet welke
+        // melders al bezet waren; alleen een wijziging (loc eraf en erop) kwam door.
+        byte byte1 = (byte)(0b0110_0000 | ((a >> 7) & 0x0F));
         byte byte2 = (byte)(a & 0x7F);
         VerstuurDatagram(new byte[] { byte1, byte2 });
     }

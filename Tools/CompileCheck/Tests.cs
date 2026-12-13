@@ -2791,6 +2791,9 @@ public static class Tests
         Eis(BaanVerkenner.EersteAfwijking(bas222, new List<int> { 13, 14, 129, 24 }) == 2 && BaanVerkenner.EersteAfwijking(bas222, new List<int> { 13, 5 }) == 1 && BaanVerkenner.EersteAfwijking(bas222, new List<int> { 13, 14 }) == -1, "kruipen (#224): wissel 5 splitst na melder 14, niet bij de startmelder 13");
         string K225(string r, string hex) => Modeltreinbesturing.Hardware.DinamoLogVertaler.KortTekst(r, Convert.FromHexString(hex));
         Eis(K225("Uit", "0AC080B6") == "stand opvragen van melder 1" && K225("Uit", "4AC0BFB7") == "stand opvragen van melder 64", "hardwarelog (#225): de standvraag voor melder 1 en 64 is geen 'onbekend commando' meer (nu '" + K225("Uit", "0AC080B6") + "')");
+        // BUG #539: de standvraag moet het patroon 11CSSSS hebben (op de draad E0 voor melder 1..128); het antwoord (In, E0/F0) is een bezetmelding
+        Eis(K225("Uit", "0AE08096") == "stand opvragen van melder 1" && K225("In", "0AF08086") == "melder 1 bezet" && K225("In", "0AE08096") == "melder 1 vrij",
+            "hardwarelog (#539): standvraag 11CSSSS en het antwoord worden goed vertaald ('" + K225("In", "0AF08086") + "')");
         var k223 = Laad("baankaart_2026-10-18_1221.json");
         var kp223 = k223.Kortsluitpunten.First(x => x.Id == 1);
         Eis(!kp223.Opgelost && kp223.NaMelder == 24, "kortsluitpunt #1 (#223): staat in de kaart van 12:21 nog open");
@@ -4122,6 +4125,14 @@ public static class Tests
         urgent.Clear();
         hw.StopBlok536(130);
         Eis(urgent.Single().SequenceEqual(new byte[] { 0x3F, 0x01, 0x10 }), "blokstop #536: blok 130 -> B-bit 1, 0000001");
+        // BUG #539: standvraag voor melder 30 = (11CSSSS)(sssssss) = 0x60, 29 (0-based); bit 7 komt er pas bij het versturen bij
+        var gewoon = (List<(byte[] Payload, (int DecoderAdres, int BlokNummer)? SnelheidsSleutel)>)t.GetField("_teVersturen", bf)!.GetValue(hw)!;
+        var alle = t.GetFields(bf).Where(f => f.FieldType == typeof(Queue<byte[]>)).Select(f => (Queue<byte[]>)f.GetValue(hw)!).ToList();
+        foreach (var q in alle) q.Clear();
+        gewoon.Clear();
+        hw.VraagMelderStatusOp(30);
+        var vraag = alle.SelectMany(q => q).Concat(gewoon.Select(g => g.Payload)).SingleOrDefault();
+        Eis(vraag != null && vraag.SequenceEqual(new byte[] { 0x60, 29 }), $"standvraag #539: melder 30 -> 60 1D ({(vraag is null ? "niets" : Convert.ToHexString(vraag))})");
     }
 
     static void DinamoConfiguratie529Test()

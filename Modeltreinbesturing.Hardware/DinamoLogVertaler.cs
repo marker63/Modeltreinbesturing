@@ -263,11 +263,15 @@ public static class DinamoLogVertaler
             }
 
             // BUG #225 (hardwarelog 18-10 11:57:26): de standvraag voor melder 1 t/m 64 (VraagMelderStatusOp: (1100SSSS)(sssssss)) stond 64 keer als "onbekend commando" in het log.
-            if (data.Length == 2 && (data[0] & 0x70) == 0x40)
+            // BUG #539: het juiste formaat is (11CSSSS) = 0x60; 0x40 (10CSSSS) was het oude, foute formaat (vóór #539) waar Dinamo niet op antwoordde.
+            if (data.Length == 2 && (data[0] & 0x40) == 0x40)
             {
                 int gevraagd = (((data[0] & 0x0F) << 7) | data[1]) + 1;
+                bool oud = (data[0] & 0x20) == 0;
                 return new VertaaldeRegel(tijdstip, richting, "Melderstand opvragen", "", "", "", "", "", "",
-                    gevraagd.ToString(CultureInfo.InvariantCulture), "", CombineerToelichting("Vraagt Dinamo de huidige stand van deze melder (antwoord komt als bezetmelding).", faultTekst), ruw);
+                    gevraagd.ToString(CultureInfo.InvariantCulture), "", CombineerToelichting(oud
+                        ? "Oud, fout formaat (10CSSSS, vóór BUG #539): Dinamo antwoordt hier niet op."
+                        : "Vraagt Dinamo de huidige stand van deze melder (antwoord komt als bezetmelding).", faultTekst), ruw);
             }
 
             return new VertaaldeRegel(tijdstip, richting, "Onbekend commando", "", "", "", "", "", "", "", "",
@@ -292,12 +296,12 @@ public static class DinamoLogVertaler
                 CombineerToelichting("Dinamo bevestigt dat dit wisselcommando is uitgevoerd.", faultTekst), ruw);
         }
 
-        if (data.Length == 2 && (data[0] & 0x60) == 0x40)
+        if (data.Length == 2 && (data[0] & 0x40) == 0x40)
         {
-            // Switch-event: (10CSSSS)(sssssss)
+            // Switch-event: (10CSSSS)(sssssss), of het antwoord op een standvraag: (11CSSSS)(sssssss) (BUG #539)
             bool bezet = (data[0] & 0x10) != 0;
             int melder = (((data[0] & 0x0F) << 7) | data[1]) + 1; // 0-based -> 1-based
-            return new VertaaldeRegel(tijdstip, richting, "Bezetmelding (Switch-event)", "", "", "", "", "", "",
+            return new VertaaldeRegel(tijdstip, richting, (data[0] & 0x20) != 0 ? "Bezetmelding (antwoord op standvraag)" : "Bezetmelding (Switch-event)", "", "", "", "", "", "",
                 melder.ToString(CultureInfo.InvariantCulture), bezet ? "BEZET" : "vrij", faultTekst, ruw);
         }
 
