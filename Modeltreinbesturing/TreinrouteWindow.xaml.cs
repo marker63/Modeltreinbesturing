@@ -2633,7 +2633,10 @@ public partial class TreinrouteWindow : Window
             // "stuur naar elk blok"-aanpak als bij de drie eerdere vondsten (verbinden,
             // vastlopen, keren): garandeert dat de trein daadwerkelijk stilstaat terwijl hij
             // wacht op een kandidaat, ongeacht welk bloadres hij op dit moment beluistert.
-            if (trein.Trein != null && trein.Trein.DecoderAdres > 0)
+            // BUG #536: alleen als de trein nog rijdt (of een ramp loopt). Stond hij al stil, dan niet elke seconde opnieuw een stop naar elk
+            // blok: dat waren ~12 datagrammen per seconde (log 13-12 09:34: de wachtende 5408), de wachtrij liep vol en andere commando's
+            // (ook de stop van een analoge loc) kwamen seconden te laat.
+            if (trein.Trein != null && trein.Trein.DecoderAdres > 0 && (trein.HuidigeSnelheidStap > 0 || trein.ActieveSnelheidsRampTimer != null))
             {
                 trein.ActieveSnelheidsRampTimer?.Stop();
                 trein.ActieveSnelheidsRampTimer = null;
@@ -3667,7 +3670,14 @@ public partial class TreinrouteWindow : Window
                 // (129 cm tot de stopmelder) op tot stap 20 = 37 cm/s, remweg 429 cm: hij kon niet meer stoppen en schoot blok 3 in.
                 if (optrekken && doelStap > 1 && trein.Trein is { GebruikGeijkteSnelheid: true } lg533 && lg533.Stappentabel.Count(x => x.KmPerUur > 0) >= 2)
                 {
-                    var lengtes533 = new[] { relevantBlok, voorbezetBlok }.Where(b => b is { LengteCm: > 0 }).Select(b => b!.LengteCm).ToList();
+                    // de lengte van een blok: de som van de sectielengtes als die allemaal bekend zijn (de ingevulde bloklengte klopt niet altijd:
+                    // blok 1, 10 en 12 stonden op 60 cm terwijl de secties samen 145-380 cm zijn), anders de ingevulde bloklengte
+                    static double Lengte536(Blok b)
+                    {
+                        var secties = b.Bezetmeldpunten.GroupBy(m => m.MeldernNummer).Select(g => g.First().LengteCm).ToList();
+                        return secties.Count > 0 && secties.All(l => l > 0) ? secties.Sum() : b.LengteCm;
+                    }
+                    var lengtes533 = new[] { relevantBlok, voorbezetBlok }.Where(b => b != null && Lengte536(b) > 0).Select(b => Lengte536(b!)).ToList();
                     double ruimte533 = lengtes533.Count > 0 ? lengtes533.Min() * 0.6 : 80;   // lengte onbekend: voorzichtig 80 cm
                     int actieve533 = _actieveTreinen.Count(t => t.ActieveSnelheidsRampTimer != null) + 1;
                     double interval533 = 1.0 / (2.2 / Math.Max(1, actieve533));
@@ -4681,11 +4691,16 @@ public partial class TreinrouteWindow : Window
     {
         try
         {
+            bool isKruisAdres = AlleKruiswisselRijAdressen().Contains(blokNummer);
             foreach (var t in _actieveTreinen)
             {
                 if (t.Trein is not { DecoderAdres: > 0 } loc) continue;
                 foreach (var b in new[] { t.HuidigBlok, t.VorigBlok, t.GereserveerdVolgendBlok, t.KruisUitgang456 }.Concat(t.Geclaimd512))
+                {
                     if (b?.Nummer == blokNummer) return loc.DecoderAdres;
+                    // BUG #536: het rijstroomadres van de kruiswissel hoort bij de loc die het kruiswisselblok gebruikt
+                    if (isKruisAdres && b != null && IsKruisblok456(b)) return loc.DecoderAdres;
+                }
             }
             foreach (var (loc, ko) in _kortsluitOvergang528)
                 if (loc.DecoderAdres > 0 && (DateTime.Now - ko.Tijd).TotalMinutes < 10 && (ko.Van.Nummer == blokNummer || ko.Naar.Nummer == blokNummer))
@@ -4778,6 +4793,8 @@ public partial class TreinrouteWindow : Window
             rt.HuidigeSnelheidStap = 0;
             if (rt.Trein is { DecoderAdres: > 0 } t482) _hardwareBeheerder.VerwijderWachtendeSnelheidscommandosVoor(t482.DecoderAdres);
         }
+        // BUG #536: eerst elk blok zelf op 0 (analoog én DCC, één commando per blok), pas daarna de rest
+        _hardwareBeheerder.StopAlleBlokken536(_blokBeheerder.Blokken.Select(b => b.Nummer).Concat(AlleKruiswisselRijAdressen()));
         _hardwareBeheerder.Huidige.Noodstop();
 
         string redenTekst = reden != null ? $" ({reden})" : "";

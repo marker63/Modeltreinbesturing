@@ -4105,6 +4105,25 @@ public static class Tests
     /// <summary>BUG #458: analoge locs (Marco 30-11). Datagrammen volgens de Dinamo-specificatie 3.2 en de vertaling in de hardwarelaag, met de regel
     /// "nooit twee locs in één blok".</summary>
     /// <summary>BUG #529: antwoorden van de Dinamo op de opvraag-commando's goed uitgelegd (voorbeelden uit de interfacespecificatie 3.2).</summary>
+    /// <summary>BUG #536: een kortsluitmelding van de Dinamo zet het blok meteen op 0 met Blokbesturing (011111B)(blok-1)(0010000).</summary>
+    static void BlokStopBijKortsluiting536Test()
+    {
+        var hw = new Modeltreinbesturing.Hardware.DinamoHardware { StopBijKortsluiting536 = true };
+        var t = typeof(Modeltreinbesturing.Hardware.DinamoHardware);
+        var bf = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        t.GetField("_poort", bf)!.SetValue(hw, new System.IO.Ports.SerialPort("COM0", 19200, System.IO.Ports.Parity.Odd, 8, System.IO.Ports.StopBits.One));
+        var buf = (List<byte>)t.GetField("_ontvangstBuffer", bf)!.GetValue(hw)!;
+        var urgent = (Queue<byte[]>)t.GetField("_teVersturenUrgent", bf)!.GetValue(hw)!;
+        t.GetField("_opstartFaseActief", bf)!.SetValue(hw, false);
+        buf.AddRange(Convert.FromHexString("0AB288BC"));   // "KORTSLUITING in blok 9" uit het log van 13-12
+        t.GetMethod("VerwerkOntvangenData", bf)!.Invoke(hw, null);
+        var stop = urgent.FirstOrDefault(p => p.Length == 3 && p[0] == 0x3E);
+        Eis(stop != null && stop[1] == 8 && stop[2] == 0x10, $"blokstop #536: kortsluiting blok 9 -> Blokbesturing 3E 08 10 ({string.Join(" | ", urgent.Select(p => Convert.ToHexString(p)))})");
+        urgent.Clear();
+        hw.StopBlok536(130);
+        Eis(urgent.Single().SequenceEqual(new byte[] { 0x3F, 0x01, 0x10 }), "blokstop #536: blok 130 -> B-bit 1, 0000001");
+    }
+
     static void DinamoConfiguratie529Test()
     {
         var c = new Baanverkenner.Kern.DinamoConfiguratie();
@@ -5512,6 +5531,7 @@ public static class Tests
         Tekening485Test();
         Analoog458Test();
         DinamoConfiguratie529Test();
+        BlokStopBijKortsluiting536Test();
         SnelheidsijkingTest();
         StotterIjkTest();
         KruipVastTest();

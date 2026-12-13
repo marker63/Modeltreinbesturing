@@ -439,6 +439,10 @@ public class DinamoHardware : IHardwareInterface, IBlokAlarmBron, IVerbindingsBr
     /// beginnend met 0000001. Gebruikt door het uitlezen van de configuratie (Baanverkenner).</summary>
     public event Action<byte[]>? SysteemAntwoord529;
 
+    /// <summary>BUG #536: bij een kortsluitmelding het blok meteen stoppen (Modeltreinbesturing zet dit aan; de Baanverkenner laat het uit,
+    /// die heeft zijn eigen kortsluitproef #414).</summary>
+    public bool StopBijKortsluiting536 { get; set; }
+
     /// <summary>WAT (BUG #529): stuurt een ALLEEN-LEZEN systeemverzoek (§3.1) naar de Dinamo. Alleen de opvraag-commando's zijn toegestaan
     /// (protocolversie, systeeminfo, systeemversie, subsysteeminfo, opties, actieve/opgeslagen configuratie); alles wat iets instelt wordt
     /// geweigerd, zodat het uitlezen nooit iets aan de Dinamo kan veranderen.</summary>
@@ -547,6 +551,21 @@ public class DinamoHardware : IHardwareInterface, IBlokAlarmBron, IVerbindingsBr
     /// zoals de spec beschrijft) - de daadwerkelijke rit-afhandeling is al door de
     /// software-noodstop in TreinrouteWindow gedaan, dit is puur de fysieke "kill"-puls.</summary>
     public void Noodstop() => _faultBitResterendeCycli = 5;
+
+    /// <summary>
+    /// WAT (BUG #536): zet de rijstroom van één blok meteen op 0 met "Blokbesturing" (§3.4: (011111B)(bbbbbbb)(ADXPPUU), ADX = 001: "laat blok in
+    /// huidige (A/D) modus staan, wis alle DCC pakketinfo, zet snelheid op 0 en HFI uit"). Eén commando per blok stopt zo zowel een analoge als
+    /// een DCC-loc in dat blok, via de voorrangsrij (urgent).
+    /// WAAROM (log 13-12 09:52:00): bij een noodstop ging eerst voor elke DCC-loc een STOP naar elk blok de deur uit (tientallen datagrammen); de
+    /// stop voor de analoge 101 kwam pas 7 s later. Intussen had de Dinamo na de foutstatus (F-bit) en de Reset Fault de oude snelheden weer
+    /// aangenomen (specificatie §2.2): de 101 reed met stap 12 door ("schoot door en hikte terug").
+    /// </summary>
+    public void StopBlok536(int blokNummer)
+    {
+        if (blokNummer <= 0) return;
+        int a = blokNummer - 1;
+        VerstuurDatagram(new byte[] { (byte)(0x3E | ((a >> 7) & 0x01)), (byte)(a & 0x7F), 0x10 }, urgent: true);
+    }
 
     public void ZetSein(int adres, bool onveiligRood)
     {
@@ -1252,6 +1271,9 @@ public class DinamoHardware : IHardwareInterface, IBlokAlarmBron, IVerbindingsBr
                             StatusBericht?.Invoke(alarmKortsluiting
                                 ? $"Dinamo meldt KORTSLUITING in blok {alarmBlok}."
                                 : $"Dinamo: kortsluiting in blok {alarmBlok} is opgeheven.");
+                            // BUG #536: het kortgesloten blok meteen op snelheid 0 (vóór een eventuele Reset Fault), zodat de loc er niet verder in
+                            // gereden wordt; daarna beslist de software (#522/#525) wat er verder gebeurt.
+                            if (alarmKortsluiting && StopBijKortsluiting536) StopBlok536(alarmBlok);
                             BlokAlarmGewijzigd?.Invoke(alarmBlok, alarmKortsluiting);
                         }
                     }

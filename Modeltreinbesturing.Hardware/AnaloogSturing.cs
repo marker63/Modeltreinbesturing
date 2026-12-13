@@ -143,6 +143,9 @@ public sealed class AnaloogSturing
         return true;
     }
 
+    /// <summary>BUG #535: grenst dit blok aan een blok met een DCC-loc? (MainWindow vult dit in vanuit de blokrelaties.) Dan niet stil zetten.</summary>
+    public Func<int, bool> GrenstAanDccLoc535 { get; set; } = _ => false;
+
     /// <summary>BUG #535: blokken die nu DCC-pakketten krijgen (de laatste opdracht was een DCC-commando).</summary>
     private readonly HashSet<int> _dccBlokken535 = new();
     /// <summary>BUG #535: blokken die "stil" gezet zijn (analoog 0, polariteit 0: geen spanning, geen DCC).</summary>
@@ -166,7 +169,7 @@ public sealed class AnaloogSturing
     /// </summary>
     public bool MaakStil535(IHardwareInterface hw, int blokNummer)
     {
-        if (blokNummer <= 0 || !hw.OndersteuntAnaloog || LocInBlok(blokNummer) is not null) return false;
+        if (blokNummer <= 0 || !hw.OndersteuntAnaloog || LocInBlok(blokNummer) is not null || GrenstAanDccLoc535(blokNummer)) return false;
         lock (_slot)
         {
             if (_stilBlokken535.Contains(blokNummer)) return false;

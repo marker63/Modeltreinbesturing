@@ -72,6 +72,15 @@ public partial class MainWindow : Window
         // BUG #533: eerst de geplaatste loc; anders de loc waarvan een lopende (of net door kortsluiting gestopte) rit dit blok gebruikt.
         _hardwareBeheerder.Analoog.LocInBlok = nr => _beheerder.Blokken.FirstOrDefault(b => b.Nummer == nr) is { } blok458 && _beheerder.LocOpBlok(blok458) is { } t458
             ? t458.DecoderAdres : _treinrouteWindow?.LocVoorBlok533(nr);
+        // BUG #535: een vrij blok direct naast een blok met een DCC-loc wordt niet stil gezet (analoog 0): rolt die DCC-loc een stukje door, dan
+        // overbrugt hij DCC en analoog en dat geeft kortsluiting. Dat blok houdt dus DCC zolang de DCC-loc ernaast staat of rijdt.
+        _hardwareBeheerder.Analoog.GrenstAanDccLoc535 = nr =>
+        {
+            var blok = _beheerder.Blokken.FirstOrDefault(b => b.Nummer == nr);
+            if (blok is null) return false;
+            var buren = _beheerder.Relaties.Where(r => r.Van == blok).Select(r => r.Naar).Concat(_beheerder.Relaties.Where(r => r.Naar == blok).Select(r => r.Van));
+            return buren.Any(b => _hardwareBeheerder.Analoog.LocInBlok(b.Nummer) is int l && !_hardwareBeheerder.Analoog.IsAnaloog(l));
+        };
         _hardwareBeheerder.Analoog.AndereLocInBlok = (nr, id) => _hardwareBeheerder.Analoog.LocInBlok(nr) is int ander && ander != id;
         _beursModusTimer.Tick += (_, _) => { if (SimulatieInstellingen.BeursModusActief) StartNieuweRittenVoorStilstaandeLocs(); };
         _beursModusTimer.Start();
@@ -185,7 +194,7 @@ public partial class MainWindow : Window
                     return;
                 }
                 if (_treinrouteWindow != null) _treinrouteWindow.VoerNoodstopUit(reden);
-                else _hardwareBeheerder.Huidige.Noodstop();
+                else { _hardwareBeheerder.StopAlleBlokken536(_beheerder.Blokken.Select(b => b.Nummer)); _hardwareBeheerder.Huidige.Noodstop(); }   // BUG #536
                 var terug = _treinrouteWindow?.ZetRecenteWisselsTerug(TimeSpan.FromSeconds(3)) ?? new List<int>();
                 HardwareCommunicatieLog.Log("Info", $"NOODSTOP: {reden}." + (terug.Count > 0
                     ? $" Wissel(s) {string.Join(", ", terug)} vlak daarvoor omgezet en nu teruggezet (lag waarschijnlijk onder de loc). Controleer de baan en start de rit opnieuw."

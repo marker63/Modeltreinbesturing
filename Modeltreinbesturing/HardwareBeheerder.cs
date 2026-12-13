@@ -171,6 +171,7 @@ public class HardwareBeheerder
         Huidige.KortsluitingStatusGewijzigd -= DoorgevenKortsluitingStatus;
         if (Huidige is IBlokAlarmBron oudeBron) oudeBron.BlokAlarmGewijzigd -= DoorgevenBlokAlarm;
         Huidige = nieuw;
+        if (nieuw is DinamoHardware d536) d536.StopBijKortsluiting536 = true;   // BUG #536: kortgesloten blok meteen op 0
         _laatsteBevestigingen503 = -1;   // BUG #503: nieuwe hardware, nieuwe teller
         _eersteOnbevestigd503 = null;
         if (WisselUitval503) { WisselUitval503 = false; WisselUitvalGewijzigd?.Invoke(false); }
@@ -377,6 +378,14 @@ public class HardwareBeheerder
         Analoog.HerstelBlokVoorDcc523(Huidige, blokNummer);   // BUG #523: blok eerst uit "positief analoog" halen
         Analoog.NoteerDcc535(blokNummer);
         Huidige.ZetLocSnelheid(decoderAdres, stap, vooruit, blokNummer, stappen);
+    }
+
+    /// <summary>BUG #536: alle opgegeven blokken (en kruiswissel-rijadressen) in één keer op snelheid 0 (Dinamo: Blokbesturing). Gaat vóór alle
+    /// andere stopcommando's de deur uit. Andere centrales: niets (daar is de gewone noodstop al globaal).</summary>
+    public void StopAlleBlokken536(IEnumerable<int> blokNummers)
+    {
+        if (Huidige is not DinamoHardware dinamo) return;
+        foreach (int b in blokNummers.Where(b => b > 0).Distinct()) dinamo.StopBlok536(b);
     }
 
     /// <summary>BUG #535: zet elk blok dat nog op DCC staat maar waar geen loc meer bij hoort, stil (analoog 0). Periodiek aanroepen.</summary>

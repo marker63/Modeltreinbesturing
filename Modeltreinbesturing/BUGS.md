@@ -5007,3 +5007,15 @@ Simulatie module 2: gelijk aan #419.
   polariteit 0 (geen spanning, geen DCC). Elke 2 s worden blokken die nog DCC hebben maar zonder loc zijn, stil gezet. Functies alleen in het
   eigen blok. Test in Analoog458Test.
 - Nog niet getest op de baan.
+
+## #536 Herziening na "het regent fouten" (Marco 13-12): noodstop per blok, kortgesloten blok meteen op 0, geen stop-spam
+- Noodstop (log 09:52:00): eerst gingen tientallen DCC-stops naar elk blok de deur uit; de stop voor de analoge 101 kwam 7 s later. Na de
+  foutstatus (F-bit) en Reset Fault nam de Dinamo de oude snelheden weer aan (spec §2.2): 101 reed op stap 12 door ("schoot door, hikte terug").
+  Nu: DinamoHardware.StopBlok536 = Blokbesturing (011111B)(blok-1)(0010000) "snelheid 0, DCC-pakketten wissen, modus houden" voor elk blok en
+  kruiswissel-adres, vóór alles (urgent). Eén commando per blok stopt analoog én DCC.
+- Bij een kortsluitmelding zet de Dinamo-laag het kortgesloten blok meteen op 0 (vóór een Reset Fault), alleen in Modeltreinbesturing.
+- Een wachtende loc zonder kandidaat stuurde elke seconde STOP naar alle blokken (~12 datagrammen/s): nu alleen als hij nog rijdt.
+- #535 bijgesteld: een vrij blok naast een blok met een DCC-loc wordt niet stil gezet (doorrollen van DCC in analoog 0 = kortsluiting).
+- #533 bijgesteld: remweggrens rekent met de som van de sectielengtes (ingevulde bloklengte 60 cm bij blok 1/10/12 klopte niet).
+- Kruiswissel-rijadres hoort bij de loc die het kruiswisselblok gebruikt (LocVoorBlok533).
+- Tests: BlokStopBijKortsluiting536Test (bytes), Analoog458Test (#535). Nog niet getest op de baan.
