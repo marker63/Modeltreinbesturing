@@ -186,8 +186,12 @@ public partial class BaanVerkenner
     /// kwam er bij 17 melders geen enkele bij een gewone stop): ze worden nu onthouden en na de rit alsnog als kortsluiting behandeld.</summary>
     private readonly List<(int Blok, DateTime Tijd)> _genegeerdeAlarmen = new();
 
+    /// <summary>BUG #548: tijdstip van de laatste ECHTE kortsluitmelding van Dinamo (niet een vermoede kortsluiting omdat geen melder bezet is).</summary>
+    private DateTime _laatsteDinamoAlarmOm548 = DateTime.MinValue;
+
     private void HardwareMeldtBlokAlarm(int blok, bool kortsluiting)
     {
+        if (kortsluiting) _laatsteDinamoAlarmOm548 = _klok.Nu;
         lock (_alarmSlot)
         {
             if (kortsluiting) _alarmBlokken.Add(blok);
@@ -401,7 +405,9 @@ public partial class BaanVerkenner
         // om 44.88 en 45.08). Daarom: was er tijdens de stoppas een blokalarm, wacht dan tot het weg is en stuur de hele stoppas opnieuw.
         for (int pas = 1; pas <= MaxStopPassen; pas++)
         {
-            bool alarmTijdensPas = HuidigeAlarmBlokken().Count > 0 || (pas == 1 && (_klok.Nu - _laatsteKortsluitingOm).TotalSeconds < 3);
+            // BUG #548: alleen een ECHTE Dinamo-kortsluitmelding telt; een vermoede kortsluiting (geen melder bezet) zette _laatsteKortsluitingOm ook,
+            // waardoor elke stop daarna onterecht "Dinamo had tijdens de stop een kortsluitmelding (nu weg)" meldde en opnieuw gestopt werd.
+            bool alarmTijdensPas = HuidigeAlarmBlokken().Count > 0 || (pas == 1 && (_klok.Nu - _laatsteDinamoAlarmOm548).TotalSeconds < 3);
             _negeerKortsluitingTot = _klok.Nu + duur + TimeSpan.FromSeconds(3);
             _hw.Noodstop();
             foreach (var b in blokken) LocSnelheid(_ins.LocAdres, 0, true, b, _ins.LocStappen);
@@ -1429,6 +1435,17 @@ public partial class BaanVerkenner
                     if (bezet.Count == 1 && bezet.Contains(doel)) break;
                     if (!bezet.Contains(doel) && bezet.Count > 0) { omdraaien = true; break; }
                 }
+                // WAT (BUG #548): was het doel bezet en is nu GEEN enkele melder meer bezet, dan is de loc voorbij het doel een stuk spoor zonder
+                // melder in gereden (of tegen het stootjuk): meteen terug, niet doorkruipen. WAAROM (log 15-12 09:27:24-09:30:20): bij melder 11
+                // (einde van het spoor) kroop de loc 53 s door zonder melder en was hij daarna 10 minuten kwijt.
+                if (doelWasBezet && bezet.Count == 0)
+                {
+                    await Wacht(TimeSpan.FromMilliseconds(1500));
+                    _monitor.Bijwerken();
+                    bezet = _monitor.Bezet;
+                    if (bezet.Count == 1 && bezet.Contains(doel)) break;
+                    if (bezet.Count == 0) { _log.Info($"Neerzetten op melder {doel}: de loc schoof voorbij melder {doel} op een stuk zonder melder; meteen terug (BUG #548)."); omdraaien = true; break; }
+                }
                 if (bezet.Contains(doel)) doelWasBezet = true;
             }
             await StopLoc();
@@ -2364,7 +2381,15 @@ public partial class BaanVerkenner
             if (bezet.Count == 0)
             {
                 leegSinds ??= _klok.Nu;
-                if (_klok.Nu - leegSinds.Value > TimeSpan.FromSeconds(_ins.LegeMeldersSeconden))
+                // WAT (BUG #548): zonder kortsluitmelding van Dinamo pas na GatZonderMelderSeconden (standaard 25 s) concluderen dat de loc kwijt is;
+                // mét een kortsluitmelding blijft het meteen (die gaat al via de alarm-tak hierboven).
+                // WAAROM (Marco 15-12, andere baan): daar zitten tussen de secties stukken spoor zonder melder. Rijdend van 16 naar 15 of van 12 naar
+                // 11 was 3 tot 16 s lang geen enkele melder bezet; na 3 s volgde steeds een noodstop "kortsluiting/ontsporing vermoed", terwijl Dinamo
+                // geen kortsluiting meldde (hardwarelog: één echte kortsluiting, 09:41:45, wissel 1). Dat kostte 10 minuten zoeken bij melder 11.
+                double maxLeeg = HuidigeAlarmBlokken().Count > 0 || _kortsluitingGemeld
+                    ? _ins.LegeMeldersSeconden
+                    : Math.Max(_ins.LegeMeldersSeconden, _ins.GatZonderMelderSeconden);
+                if (_klok.Nu - leegSinds.Value > TimeSpan.FromSeconds(maxLeeg))
                 {
                     // BUG #285 (autolog 21-10 16:00:07-16:00:33, Marco 16:02: "daar was het einde van het pendelspoor en reed de loc tegen het stootjuk aan en ontspoorde daar")
                     if (!doel.IsNavigatie && res.Reeks.Count >= 2 && HuidigeAlarmBlokken().Count == 0 && _kaart.BekendeVolgende(res.Reeks[^1], r).Count == 0)

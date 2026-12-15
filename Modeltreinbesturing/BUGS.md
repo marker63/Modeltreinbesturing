@@ -5102,3 +5102,13 @@ Simulatie module 2: gelijk aan #419.
 - De poortlijst werd alleen bij het starten gevuld (Dinamo later aangesloten = poort ontbreekt; andere pc = ander COM-nummer dan COM10).
   Nu: lijst opnieuw gevuld bij elk openen, gesorteerd op nummer; bij "Verbinden mislukt" staan de COM-poorten van deze pc in de melding.
 - Nog niet getest op Marco's pc.
+
+## #548 Baanverkenner: valse "kortsluiting/ontsporing vermoed" op een baan met stukken spoor zonder melder (Marco 15-12, andere baan)
+- Log 15-12 09:23-09:53: vier noodstops "geen enkele melder meer bezet" (09:26:24, 09:35:12, 09:44:01, 09:51:36), terwijl Dinamo maar één echte
+  kortsluiting meldde (09:41:45, wissel 1 afbuigend - terecht gevonden). Tussen de secties zit spoor zonder melder (16 -> 15, 12 -> 11, 4 -> 15):
+  na 3 s zonder melder volgde een noodstop. Nu: zonder Dinamo-kortsluitmelding pas na GatZonderMelderSeconden (25 s); mét melding meteen.
+- Daarna stond er steeds "Dinamo had tijdens de stop een kortsluitmelding (nu weg)" + tweede stoppas: dat keek naar _laatsteKortsluitingOm, dat
+  ook door een VERMOEDE kortsluiting gezet wordt. Nu alleen echte Dinamo-meldingen (_laatsteDinamoAlarmOm548).
+- Neerzetten: schoof de loc voorbij het doel op een stuk zonder melder (geen enkele melder bezet), dan kroop hij door tot de poging om was
+  (melder 11: 53 s, daarna 10 min kwijt). Nu meteen terug.
+- MARCO=1 gelijk aan de vorige versie (voltooid, valse 0, onder-loc 0, gebruiker 0). Nog niet getest op de baan.

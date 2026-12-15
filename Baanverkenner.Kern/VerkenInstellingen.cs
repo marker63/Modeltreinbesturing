@@ -106,6 +106,9 @@ public class VerkenInstellingen
     /// stroom). Verhogen als de baan onbewaakte stukken heeft (bijv. wissels zonder
     /// melder) waar de loc even "onzichtbaar" is.</summary>
     public double LegeMeldersSeconden { get; set; } = 3.0;
+    /// <summary>BUG #548: hoe lang de loc zonder kortsluitmelding van Dinamo op geen enkele melder mag staan (stuk spoor zonder melder tussen twee
+    /// secties) voordat de verkenner concludeert dat hij kwijt/ontspoord is of tegen een stootjuk staat.</summary>
+    public double GatZonderMelderSeconden { get; set; } = 25.0;
     /// <summary>Maximaal aantal kortsluitingen op dezelfde plek tijdens het oplossen van
     /// een kortsluitpunt; daarna geeft de verkenner die plek op.</summary>
     public int MaxKortsluitingenPerPlek { get; set; } = 3;
