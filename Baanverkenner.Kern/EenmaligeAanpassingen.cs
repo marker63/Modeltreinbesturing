@@ -37,6 +37,17 @@ public static class EenmaligeAanpassingen
             ins.GekoppeldeWissels = string.Join(", ", ins.GekoppeldeParen().Select(p => $"{p.Meester}+{p.Volger}").Append("5+6"));
             return true;
         }),
+        // BUG #551 (Marco 15-12: "je zet steeds 1 wissel naar afbuigend en gaat dan heen en weer rijden; we hadden eerder bepaald dat alle wissels in 1 keer
+        // naar de andere stand konden en als er dan geen verandering was dat je dan verder kon"): dat is module 2 (optie 7). Module 1 test bewust één
+        // wisselmotor per rit. Module 2 wordt daarom de standaard; terug naar module 1 kan in het scherm (vinkje optie 7 uit).
+        new("551-module2-standaard", "Werkwijze: Baanverkenner module 2 (optie 7) staat nu aan: alle nog niet gevonden wisseladressen worden in één keer omgezet; alleen als er dan iets verandert, wordt met halveren uitgezocht welk adres het was.", ins =>
+        {
+            if (ins.Module2) return false;
+            ins.Module2 = true;
+            ins.StapVoorStap = false;
+            ins.Rondrit = false;
+            return true;
+        }),
     };
 
     /// <summary>Voert de nog niet uitgevoerde aanpassingen uit. Geeft de uitleg van wat er veranderd is (leeg = niets veranderd).</summary>

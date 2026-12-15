@@ -5124,3 +5124,10 @@ Simulatie module 2: gelijk aan #419.
 - De grens (max 30 s) gold overal. Nu: is het stuk na deze melder al eens gemeten (ook in de andere richting), dan wacht de verkenner
   gemeten tijd x (ref.snelheid / huidige snelheid) x 1,5 + 5 s, ook als dat langer is dan 30 s. MARCO=1 gelijk.
 - Nog niet getest op de baan.
+
+## #551 Baanverkenner: module 2 (alle adressen tegelijk, dan halveren) standaard (Marco 15-12)
+- Marco zag op de nieuwe baan "steeds 1 wissel naar afbuigend en dan heen en weer rijden": dat is module 1 (één wisselmotor per rit, regel van
+  oktober). Het in één keer omzetten van alle nog niet gevonden adressen en alleen bij verschil halveren is module 2 (optie 7, #27-10).
+  Nu: optie 7 staat standaard aan (scherm) en eenmalige aanpassing "551-module2-standaard" zet hem één keer aan in bestaande instellingen
+  (terug te draaien in het scherm). Een lopende verkenning hervat met de module waarmee hij begon.
+- Nog niet getest op de baan.
