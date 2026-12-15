@@ -5131,3 +5131,16 @@ Simulatie module 2: gelijk aan #419.
   Nu: optie 7 staat standaard aan (scherm) en eenmalige aanpassing "551-module2-standaard" zet hem één keer aan in bestaande instellingen
   (terug te draaien in het scherm). Een lopende verkenning hervat met de module waarmee hij begon.
 - Nog niet getest op de baan.
+
+## #552 Baanverkenner: bij veel TM-modules duurde het opvragen van de melders minuten (Marco 15-12 "melderscherm leeg, kon niets meer doen")
+- Baan met 6 TM-H's + 2 PM32's (hardwarelog 15-12 11:43): "Hardware bepalen" vulde hoogste melder 704 in; elke start vroeg 704 melders op
+  (één per 0,2 s = 2 min 20 s, 11:44:54-11:47:35), met een leeg melderscherm. Om 13:30 opnieuw; Marco sloot het programma na 25 s.
+  Nu: per TM-module alleen de eerste 32 melders (8 blokken x 4 secties) vragen als hoogste melder > 128 (VerkenInstellingen.TeVragenMelders);
+  hardware bepalen vult a*128+32 in. Alle gevonden melders op beide banen liggen daarbinnen. 6 TM-H's: 192 vragen (~40 s).
+- In dezelfde sessie (13:25:25-13:26:51) bleef een kortsluiting in blok 9 anderhalve minuut staan; daarna sloot Marco af.
+
+## #553 Baanverkenner module 2: "onbekende wissels" (Marco 15-12)
+- Een adres dat meer dan 10 keer geen terugmelding van Dinamo gaf, terwijl andere adressen in de 10 minuten daarvoor wel teruggemeld werden, komt
+  op de lijst onbekende wissels (Kennis2.GeenTerugmelding553, kaart OnbekendeWissels, rapport) en wordt niet meer gestuurd of getest. Eerder
+  werd zo'n commando eindeloos herhaald (na 10 min vraag aan Marco). Valt de terugmelding van alle wissels weg (#419), dan telt het niet.
+- MARCO2=1 gelijk aan de vorige versie. Nog niet getest op de baan.

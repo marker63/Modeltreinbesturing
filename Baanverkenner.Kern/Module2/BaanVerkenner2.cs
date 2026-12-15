@@ -76,7 +76,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         _paren = ins.GekoppeldeParen();
         _omgekeerd = ins.OmgekeerdeWissels();
         _log.OmgekeerdeWissels = _omgekeerd;
-        _adressen = ins.WisselAdressen().Where(a => !_paren.Any(p => p.Volger == a)).ToList();
+        _adressen = ins.WisselAdressen().Where(a => !_paren.Any(p => p.Volger == a) && !_k.GeenTerugmelding553.Contains(a)).ToList();   // #553
         // Zelfde melderbewaking als module 1: ontdenderen, flikkerende en vastzittende melders herkennen (BUG #262/#306).
         _monitor = new MelderMonitor(klok, () => _ins.OntdenderMs, m => _k.Melders.Contains(m));
         foreach (var sp in _k.Spookmelders) _monitor.MarkeerSpook(sp);   // BUG #382
@@ -344,13 +344,13 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         if (!_hervat)
         {
             _log.Stap("Alle wissels in de basisstand zetten (op de baan rechtdoor; overloopsets samen).");
-            foreach (var a in _adressen) await ZetAdres(a, BasisStand(a), forceer: true);
+            foreach (var a in _adressen.ToList()) await ZetAdres(a, BasisStand(a), forceer: true);
         }
         else
         {
             // Hervatten: dezelfde standen nog eens sturen. Een wissel die al zo staat beweegt daardoor niet (dus ook niet onder de loc).
             _log.Stap("Hervatten: de bewaarde wisselstanden opnieuw sturen (een wissel die al zo staat beweegt niet).");
-            foreach (var a in _adressen) await ZetAdres(a, _k.Standen.TryGetValue(a, out var s) ? s : BasisStand(a), forceer: true);
+            foreach (var a in _adressen.ToList()) await ZetAdres(a, _k.Standen.TryGetValue(a, out var s) ? s : BasisStand(a), forceer: true);
             // Gestopt midden in een proef: de nog niet gevonden adressen gaan terug naar de basisstand (als dat hier veilig kan; anders bij de eerste geschikte plek).
             var proefStanden = _adressen.Where(a => !_k.IsGevonden(a) && Fysiek(a) != BasisStand(a)).ToDictionary(a => a, a => BasisStand(a));
             if (proefStanden.Count > 0 && ProefPlek(_k.LocMelder)) await ZetStand(proefStanden, "na hervatten");
@@ -420,9 +420,10 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     {
         if (_hw.KanMelderStatusOpvragen)
         {
-            int hoogste = Math.Max(1, _ins.HoogsteMelder);
-            for (int m = 1; m <= hoogste; m++) _hw.VraagMelderStatusOp(m);
-            await Wacht(TimeSpan.FromMilliseconds(Math.Min(60000, hoogste * DinamoCyclus.TotalMilliseconds + 1500)));
+            var teVragen552 = _ins.TeVragenMelders().ToList();   // BUG #552: bij meerdere TM-modules alleen de eerste 32 per module
+            _log.Info($"Stand van {teVragen552.Count} melder(s) opvragen (1 t/m {_ins.HoogsteMelder})…");
+            foreach (int m in teVragen552) _hw.VraagMelderStatusOp(m);
+            await Wacht(TimeSpan.FromMilliseconds(Math.Min(60000, teVragen552.Count * DinamoCyclus.TotalMilliseconds + 1500)));
         }
         else await Wacht(TimeSpan.FromSeconds(1));
         _monitor.Bijwerken();
@@ -432,7 +433,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             // BUG #430 (hardwarelog Marco 27-11 10:14): op 64 standvragen kwam geen enkel antwoord, terwijl melder 21 wel bezet was (later kwam "21 vrij").
             // Eerder (18-11 t/m 26-11) antwoordde Dinamo altijd binnen de minuut. Daarom nog één keer alles vragen voordat de loc blind gaat kruipen.
             _log.Info("Geen enkele melder meldt zich bezet: de stand van alle melders nog een keer opvragen (BUG #430).");
-            await VraagStatusOp430(Enumerable.Range(1, Math.Max(1, _ins.HoogsteMelder)));
+            await VraagStatusOp430(_ins.TeVragenMelders());
             bezet = _monitor.Bezet.ToList();
         }
         // WAT: bij hervatten zonder enige melding: de loc staat waarschijnlijk nog op de bewaarde melder X (Dinamo meldt een melder alleen als hij verandert, en

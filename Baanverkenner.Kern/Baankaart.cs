@@ -527,6 +527,8 @@ public class Baankaart
     }
 
     public List<int> AdressenZonderEffect { get; set; } = new();
+    /// <summary>BUG #553: adressen zonder terugmelding van de centrale (geen uitgang aangesloten); niet verder getest.</summary>
+    public List<int> OnbekendeWissels { get; set; } = new();
     public List<VoorgesteldBlok> VoorgesteldeBlokken { get; set; } = new();
     /// <summary>BUG #78: voorstel voor wisselstraten per gereden overgang (zie <see cref="WisselstraatVoorstel"/>). Oudere kaarten: leeg.</summary>
     public List<WisselstraatVoorstel> Wisselstraatvoorstellen { get; set; } = new();

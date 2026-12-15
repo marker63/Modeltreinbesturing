@@ -451,6 +451,9 @@ public class Kennis2
     /// <summary>Alle melders die ooit gezien zijn.</summary>
     /// <summary>BUG #382: melders die als spook herkend zijn (geen echte sectie); bewaard zodat een hervatting ze ook negeert.</summary>
     public List<int> Spookmelders { get; set; } = new();
+    /// <summary>BUG #553: wisseladressen die meer dan 10 keer geen terugmelding van Dinamo gaven terwijl andere adressen wel teruggemeld werden
+    /// ("onbekende wissels", Marco 15-12): daar zit geen PM32-uitgang op. Ze worden niet meer getest.</summary>
+    public List<int> GeenTerugmelding553 { get; set; } = new();
     /// <summary>BUG #459: hoe vaak een melder bezet raakte vlak na een stroompiek (rijstroom op alle blokken of een kortsluitmelding), terwijl de loc op zijn
     /// eigen melder bleef staan. Twee keer = geen echte melder (spook, zie <see cref="VerwijderSpook"/>). Bewaard, zodat een hervatting verder telt.</summary>
     public Dictionary<int, int> Stroompiek459 { get; set; } = new();

@@ -320,6 +320,10 @@ ul{margin:6px 0 0 18px;padding:0}
         sb.Append(k.AdressenZonderEffect.Count == 0 ? "<p>Geen.</p>"
             : $"<div class=\"kaart\"><p>{E(string.Join(", ", k.AdressenZonderEffect))}</p><p class=\"uitleg\">{(k.Voltooid ? "" : "Tussenstand: tot nu toe is van deze adressen geen effect gezien; sommige zijn misschien nog niet getest. ")}Hier zit geen wissel op die de verkenner kon bereiken: bijvoorbeeld een sein, ontkoppelrail, een ongebruikt adres, of een wissel met een onbekrachtigd puntstuk die alleen van achteren bereden wordt.</p></div>");
 
+        // BUG #553: adressen zonder terugmelding van de centrale
+        if (k.OnbekendeWissels.Count > 0)
+            sb.Append($"<h2>Onbekende wissels (geen terugmelding)</h2><div class=\"kaart\"><p>{E(string.Join(", ", k.OnbekendeWissels))}</p><p class=\"uitleg\">Op deze adressen kwam meer dan 10 keer geen terugmelding van de centrale, terwijl andere adressen wel teruggemeld werden. Daar is waarschijnlijk geen wisseldecoder/PM32-uitgang op aangesloten; ze zijn verder niet getest.</p></div>");
+
         // Waarschuwingen
         if (k.Waarschuwingen.Count > 0)
         {

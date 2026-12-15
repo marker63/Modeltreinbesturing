@@ -770,8 +770,13 @@ public partial class BaanVerkenner2
 
     /// <summary>WAT: één wisselcommando naar Dinamo en wachten op de terugmelding (= de puls is gegeven). Komt die niet, dan na een pauze opnieuw, met steeds
     /// langere pauzes (Dinamo voerde soms een tijd niets uit, BUG #173). Na 10 minuten zonder succes wordt Marco gevraagd Dinamo te controleren.</summary>
+    /// <summary>BUG #553: per adres de lopende reeks commando's zonder terugmelding (begin, aantal) en het tijdstip van de laatste terugmelding.</summary>
+    private readonly Dictionary<int, (DateTime Begin, int Aantal)> _geenTerug553 = new();
+    private readonly Dictionary<int, DateTime> _laatsteTerugmelding553 = new();
+
     private async Task Commando(int a, bool afb)
     {
+        if (_k.GeenTerugmelding553.Contains(a)) { _k.Standen[a] = afb; return; }   // BUG #553: onbekende wissel, niet meer sturen
         var bron = _hw as IWisselBevestiging;
         var t0 = _klok.Nu;
         int[] pauzes = { 0, 2, 5, 10, 20, 30 };
@@ -801,7 +806,27 @@ public partial class BaanVerkenner2
             if (ok)
             {
                 _k.Standen[a] = afb;
+                _geenTerug553.Remove(a);
+                _laatsteTerugmelding553[a] = _klok.Nu;
                 await Wacht(TimeSpan.FromMilliseconds(300));   // de tong de tijd geven
+                return;
+            }
+            // WAT (BUG #553): meer dan 10 keer geen terugmelding van dit adres, terwijl andere adressen in de 10 minuten vóór het begin van die reeks wél
+            // teruggemeld werden: dan zit er geen uitgang op dit adres. Het komt op de lijst "onbekende wissels" en wordt niet meer getest.
+            // WAAROM (Marco 15-12: "als je merkt dat je van een wissel meer dan 10 keer geen terugmelding hebt gehad en van andere wissels nog wel, mag je hem
+            // in een lijst met onbekende wissels zetten"): op de baan met 2 PM32's horen adressen 33-64 bij geen enkele PM32; elk commando daarop werd
+            // eindeloos herhaald. Valt de terugmelding van ALLE wissels weg (Dinamo-storing, #419), dan telt dit niet.
+            if (!_geenTerug553.TryGetValue(a, out var reeks)) reeks = (_klok.Nu, 0);
+            reeks = (reeks.Begin, reeks.Aantal + 1);
+            _geenTerug553[a] = reeks;
+            bool anderenWel = _laatsteTerugmelding553.Any(kv => kv.Key != a && kv.Value > reeks.Begin - TimeSpan.FromMinutes(10));
+            if (reeks.Aantal > 10 && anderenWel)
+            {
+                _k.GeenTerugmelding553.Add(a);
+                _adressen.Remove(a);
+                _k.Standen[a] = afb;
+                _geenTerug553.Remove(a);
+                _log.Vondst($"Adres {a}: {reeks.Aantal} keer geen terugmelding van Dinamo, terwijl andere wissels wel teruggemeld worden. Adres {a} staat nu bij de onbekende wissels en wordt niet meer getest (BUG #553, nog niet getest op de baan).");
                 return;
             }
             int pauze = pauzes[Math.Min(poging, pauzes.Length - 1)];

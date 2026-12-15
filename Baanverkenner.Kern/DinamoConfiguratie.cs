@@ -330,7 +330,7 @@ public sealed class DinamoConfiguratie
     /// WAT (BUG #549): wat de gevonden hardware kan aansturen, als voorstel voor de instellingen van een nieuwe verkenning:
     /// - TM-H op adres a: Dinamo-blokken a*8+1 t/m a*8+8 (bij Power CTL = dubbel vermogen maar 4 blokken: a*8+1 t/m a*8+4);
     ///   TM44 primary (subadres 0): a*8+1 t/m a*8+4, secondary (subadres 1): a*8+5 t/m a*8+8.
-    /// - Bezetmelders van een TM-module op adres a: a*128+1 t/m a*128+64 (bank 0 van die module; elke module heeft 128 schakelaaradressen).
+    /// - Bezetmelders van een TM-module op adres a: a*128+1 t/m a*128+32 (8 blokken x 4 secties; elke module heeft 128 schakelaaradressen, #552).
     /// - PM32 op adres i: wisseladressen i*64+1 t/m i*64+32 (64 adressen per PM32 in het Dinamo-protocol, waarvan 32 wissels).
     /// WAAROM (Marco 15-12): "bij een nieuwe verkenning eerst de hardware bepalen/uitlezen en dan zelf de aantallen secties, blokken en wissels
     /// invullen". De nummering is afgeleid uit de Dinamo-specificatie (128 blokken, 11-bits schakelaaradres, 9-bits uitgangsadres, 8 PM32's) en past
@@ -353,15 +353,15 @@ public sealed class DinamoConfiguratie
                 {
                     bool dubbel = TmInstellingen.TryGetValue((m.TT, a), out var inst) && inst.TryGetValue((12, false), out int pc) && pc != 0;
                     van = a * 8 + 1; tot = a * 8 + (dubbel ? 4 : 8);
-                    uitleg.Add($"{SubsysteemNaam(m)} adres {a}: blok {van}-{tot}{(dubbel ? " (dubbel vermogen)" : "")}, melders {a * 128 + 1}-{a * 128 + 64}");
+                    uitleg.Add($"{SubsysteemNaam(m)} adres {a}: blok {van}-{tot}{(dubbel ? " (dubbel vermogen)" : "")}, melders {a * 128 + 1}-{a * 128 + 32}");
                 }
                 else
                 {
                     van = a * 8 + (m.TT == 1 ? 1 : 5); tot = van + 3;
-                    uitleg.Add($"{SubsysteemNaam(m)} adres {a}: blok {van}-{tot}, melders {a * 128 + 1}-{a * 128 + 64}");
+                    uitleg.Add($"{SubsysteemNaam(m)} adres {a}: blok {van}-{tot}, melders {a * 128 + 1}-{a * 128 + 32}");
                 }
                 for (int b = van; b <= tot; b++) blokken.Add(b);
-                hoogsteMelder = Math.Max(hoogsteMelder, a * 128 + 64);
+                hoogsteMelder = Math.Max(hoogsteMelder, a * 128 + 32);   // BUG #552: 8 blokken x 4 secties = 32 per module
             }
             else if (m.TT == 2)
             {

@@ -85,6 +85,7 @@ public partial class BaanVerkenner2
         // BUG #446: een overgang telt als getest als hij in één van beide richtingen met het adres omgezet gereden is. WAAROM: volgens de regel van Marco (BUG #169)
         // geeft een wissel die vanaf de gesplitste kant in de verkeerde stand bereden wordt kortsluiting; een wissel op dat stuk valt dus in beide richtingen op.
         // Zonder deze regel bleef 'zonder effect' leeg zodra één richting (24 -> 8 door de kruiswissel) nooit in een dekkingsrit paste (simulatie start 5 met scheiding).
+        k.OnbekendeWissels = _k.GeenTerugmelding553.OrderBy(a => a).ToList();   // BUG #553
         k.AdressenZonderEffect = _adressen.Where(a => !_k.IsGevonden(a) && paren.Count > 0 && paren.All(p => _k.IsGetest(a, p.Van, p.Naar) || _k.IsGetest(a, p.Naar, p.Van))).ToList();
         try
         {

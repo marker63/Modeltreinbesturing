@@ -76,6 +76,16 @@ public class VerkenInstellingen
     /// <summary>Hoogste meldernummer dat bij de start opgevraagd wordt (alleen als de
     /// hardware de melderstand kan opvragen, zoals Dinamo).</summary>
     public int HoogsteMelder { get; set; } = 64;
+
+    /// <summary>
+    /// WAT (BUG #552): de melders waarvan bij de start de stand gevraagd wordt. Tot en met 128: alle melders 1 t/m HoogsteMelder. Daarboven per
+    /// TM-module (128 schakelaaradressen) alleen de eerste 32 (8 blokken x 4 secties): 1-32, 129-160, 257-288, ...
+    /// WAAROM (Marco 15-12, baan met 6 TM-H's): "Hardware bepalen" vulde hoogste melder 704 in; de standvragen (één per 0,2 s) duurden bij elke start
+    /// ruim 2 minuten, met een leeg melderscherm, zodat het leek of het programma vastzat. Alle gevonden melders op beide banen liggen binnen de
+    /// eerste 32 van hun module (Miniworld 1-30 en 129-142, deze baan 4-32, 129-152, 408-416).
+    /// </summary>
+    public IEnumerable<int> TeVragenMelders() =>
+        Enumerable.Range(1, Math.Max(1, HoogsteMelder)).Where(m => HoogsteMelder <= 128 || (m - 1) % 128 < 32);
     /// <summary>Blokproef vanaf een onbekende plek (bij de start): max. wachttijd per blok
     /// op een melderwijziging.</summary>
     public int BlokproefLangSeconden { get; set; } = 30;

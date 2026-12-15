@@ -571,10 +571,11 @@ public partial class BaanVerkenner : IBaanVerkenner
 
         if (_hw.KanMelderStatusOpvragen)
         {
-            _log.Stap($"Stand van melder 1 t/m {_ins.HoogsteMelder} opvragen…");
-            for (int m = 1; m <= _ins.HoogsteMelder; m++) _hw.VraagMelderStatusOp(m);
+            var teVragen552 = _ins.TeVragenMelders().ToList();   // BUG #552
+            _log.Stap($"Stand van {teVragen552.Count} melder(s) opvragen (1 t/m {_ins.HoogsteMelder})…");
+            foreach (int m in teVragen552) _hw.VraagMelderStatusOp(m);
             _hw.HerhaalBekendeMelderStanden(); // BUG #101: de Dinamo beantwoordt de aanvragen niet; de laatst gemelde stand wel gebruiken
-            await Wacht(DinamoCyclus * (_ins.HoogsteMelder + 5) + TimeSpan.FromMilliseconds(_ins.OntdenderMs));
+            await Wacht(DinamoCyclus * (teVragen552.Count + 5) + TimeSpan.FromMilliseconds(_ins.OntdenderMs));
         }
         else await Wacht(TimeSpan.FromMilliseconds(_ins.OntdenderMs + 500));
         _monitor.Bijwerken();
