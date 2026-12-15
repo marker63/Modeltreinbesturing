@@ -5097,3 +5097,8 @@ Simulatie module 2: gelijk aan #419.
 - "Rustig stoppen" en een bestemmingsblok op blok 8/9 worden uitgesteld tot het volgende gewone blok. Op de kruiswissel zonder gewone uitgang
   wordt de al vastgelegde uitgang genomen als daar geen andere loc is. (Keren daar was al verboden, #514; alleen inrijden met vrije uitgang, #512.)
 - Nog niet getest op de baan.
+
+## #547 Baanverkenner: COM-poort niet te kiezen op een andere pc (Marco 15-12)
+- De poortlijst werd alleen bij het starten gevuld (Dinamo later aangesloten = poort ontbreekt; andere pc = ander COM-nummer dan COM10).
+  Nu: lijst opnieuw gevuld bij elk openen, gesorteerd op nummer; bij "Verbinden mislukt" staan de COM-poorten van deze pc in de melding.
+- Nog niet getest op Marco's pc.

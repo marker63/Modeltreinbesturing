@@ -82,7 +82,7 @@ public partial class MainWindow : Window
         SimSnelheidCombo.ItemsSource = new[] { "1x (echte tijd)", "5x sneller", "20x sneller", "50x sneller" };
         LogLijst.ItemsSource = _logRegels;
         HardwareLijst.ItemsSource = _hardwareRegels;
-        try { ComPoortCombo.ItemsSource = SerialPort.GetPortNames(); } catch { /* geen poorten */ }
+        VulComPoorten547();
 
         LaadKeuzes();
 
@@ -248,6 +248,32 @@ public partial class MainWindow : Window
     // Verbinding
     // =====================================================================
 
+    /// <summary>
+    /// WAT (BUG #547): de lijst met COM-poorten opnieuw vullen, elke keer dat de keuzelijst opengaat, gesorteerd op nummer (COM3 vóór COM10).
+    /// WAAROM (Marco 15-12, andere pc: "ik kan de COM-poort niet selecteren, ik blijf een foutmelding krijgen"): de lijst werd alleen bij het
+    /// starten gevuld. Werd de Dinamo (USB) later aangesloten, of heeft deze pc een ander COM-nummer, dan stond de juiste poort er niet in.
+    /// </summary>
+    private void VulComPoorten547()
+    {
+        string huidig = ComPoortCombo.Text;
+        ComPoortCombo.ItemsSource = BeschikbarePoorten547();
+        ComPoortCombo.Text = huidig;
+    }
+
+    private static string[] BeschikbarePoorten547()
+    {
+        try
+        {
+            return SerialPort.GetPortNames().Distinct()
+                .OrderBy(p => int.TryParse(new string(p.Where(char.IsDigit).ToArray()), out int n) ? n : int.MaxValue).ThenBy(p => p).ToArray();
+        }
+        catch { return Array.Empty<string>(); }
+    }
+
+    private bool InterfaceKeuzeIsCom547() => ComPoortCombo.Visibility == Visibility.Visible;
+
+    private void ComPoortCombo_DropDownOpened(object? sender, EventArgs e) => VulComPoorten547();
+
     private void InterfaceCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (InterfaceCombo.SelectedItem is not CentraleKeuze k) return;
@@ -304,7 +330,10 @@ public partial class MainWindow : Window
             _hw = null;
             _sim = null;
             VerbindingStatus.Text = "Niet verbonden.";
-            MessageBox.Show(this, ex.Message, "Verbinden mislukt", MessageBoxButton.OK, MessageBoxImage.Error);
+            // BUG #547: meteen laten zien welke COM-poorten deze pc wel heeft (andere pc = vaak een ander COM-nummer dan COM10)
+            var poorten = BeschikbarePoorten547();
+            string extra = InterfaceKeuzeIsCom547() ? "\n\nCOM-poorten op deze pc: " + (poorten.Length == 0 ? "geen gevonden (is de USB-kabel van de Dinamo aangesloten?)" : string.Join(", ", poorten)) : "";
+            MessageBox.Show(this, ex.Message + extra, "Verbinden mislukt", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
