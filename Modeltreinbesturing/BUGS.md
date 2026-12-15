@@ -5112,3 +5112,15 @@ Simulatie module 2: gelijk aan #419.
 - Neerzetten: schoof de loc voorbij het doel op een stuk zonder melder (geen enkele melder bezet), dan kroop hij door tot de poging om was
   (melder 11: 53 s, daarna 10 min kwijt). Nu meteen terug.
 - MARCO=1 gelijk aan de vorige versie (voltooid, valse 0, onder-loc 0, gebruiker 0). Nog niet getest op de baan.
+
+## #549 Baanverkenner: hardware bepalen en blokken/melders/wissels zelf invullen (Marco 15-12)
+- Nieuwe knop "Hardware bepalen" en automatisch bij de eerste nieuwe verkenning na het verbinden (Dinamo): modules uitlezen (alleen lezen, ~20 s)
+  en invullen: TM-H adres a -> blok a*8+1..a*8+8 (Power CTL dubbel: 4), TM44 primary/secondary -> 4 blokken; melders a*128+1..a*128+64;
+  PM32 adres i -> wisseladressen i*64+1..i*64+32. Melding met wat gevonden/ingevuld is (OK = starten, Annuleren = eerst aanpassen).
+  Nummering afgeleid uit de Dinamo-specificatie en Marco's Miniworld (blok 9 en melder 129 op TM-H 1). Test met Marco's echte antwoorden:
+  3x TM-H + PM32 -> blok 1-24, melder t/m 320, wissel 1-32.
+
+## #550 Baanverkenner: wachttijd op de volgende melder per stuk spoor leren (Marco 15-12: "in sectie 16 na 30 s geen vervolg, na 40,6 s wel")
+- De grens (max 30 s) gold overal. Nu: is het stuk na deze melder al eens gemeten (ook in de andere richting), dan wacht de verkenner
+  gemeten tijd x (ref.snelheid / huidige snelheid) x 1,5 + 5 s, ook als dat langer is dan 30 s. MARCO=1 gelijk.
+- Nog niet getest op de baan.

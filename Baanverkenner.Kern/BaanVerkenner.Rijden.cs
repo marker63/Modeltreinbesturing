@@ -1542,6 +1542,25 @@ public partial class BaanVerkenner
         return tijden.Count == 0 ? 10 : Math.Clamp(tijden.Max() * 0.8, 8, 14);
     }
 
+    /// <summary>
+    /// WAT (BUG #550): hoe lang de loc na deze melder in deze richting op de volgende melder mag wachten volgens wat de kaart al gemeten heeft: de
+    /// gemeten tijd van dit stuk spoor (ook als het eerder in de andere richting gereden is), omgerekend naar de huidige snelheid, x 1,5 + 5 s.
+    /// 0 = niets bekend. Mag langer zijn dan MaxSecondenTussenMelders.
+    /// WAAROM (Marco 15-12, andere baan): na melder 16 meldde de verkenner steeds "na 30 s nog geen vervolg", terwijl melder 15 na 40,6 s wél kwam.
+    /// Het stuk 16 -> 15 is lang (achteruit gemeten 15 -> 16: 18,3 s op verkensnelheid, langzamer of na keren veel langer); de vaste grens van 30 s
+    /// paste daar niet. Nu onthoudt de kaart dat via de gemeten tijden en wacht hij daar langer.
+    /// </summary>
+    private double GeleerdeWachttijd550(int melder, Richting r, int snelheid)
+    {
+        var tijden = _kaart.Overgangen
+            .Where(o => o.AantalMetingen > 0 && o.GemiddeldeSeconden > 0
+                        && ((o.Van == melder && o.Richting == r) || (o.Naar == melder && o.Richting == r.Om())))
+            .Select(o => o.GemiddeldeSeconden).ToList();
+        if (tijden.Count == 0) return 0;
+        double t = tijden.Max() * RefSnelheid / Math.Max(1, snelheid);
+        return t * 1.5 + 5;
+    }
+
     private TimeSpan WachttijdTussenMelders()
     {
         double max = _ins.MaxSecondenTussenMelders;
@@ -2793,7 +2812,9 @@ public partial class BaanVerkenner
             }
 
             // ---- Te lang geen nieuwe melder ----
-            var grens = wachttijdVerlengd ? TimeSpan.FromSeconds(_ins.MaxSecondenTussenMelders) : WachttijdTussenMelders();
+            double geleerd550 = GeleerdeWachttijd550(res.Reeks[^1], r, snelheid);
+            var grens = wachttijdVerlengd ? TimeSpan.FromSeconds(Math.Max(_ins.MaxSecondenTussenMelders, geleerd550)) : WachttijdTussenMelders();
+            if (geleerd550 > grens.TotalSeconds) grens = TimeSpan.FromSeconds(geleerd550);   // BUG #550
             // BUG #60: bij een al bekend kopspoor (zelfde richting en wisselstand, en de loc is echt vertrokken) niet de hele
             // wachttijd tegen het stootjuk blijven draaien: kort wachten, dan keren.
             bool kopBekend = !doel.IsNavigatie && res.Reeks.Count >= 2
@@ -2806,12 +2827,12 @@ public partial class BaanVerkenner
             if (_klok.Nu - laatsteWijziging > grens)
             {
                 if (kopBekend) _log.Info($"Melder {res.Reeks[^1]} is een bekend kopspoor: de loc keert zonder verder te wachten.");
-                if (!kopBekend && !wachttijdVerlengd && grens < TimeSpan.FromSeconds(_ins.MaxSecondenTussenMelders))
+                if (!kopBekend && !wachttijdVerlengd && grens < TimeSpan.FromSeconds(Math.Max(_ins.MaxSecondenTussenMelders, geleerd550)))
                 {
                     // BUG #55: nog niet concluderen dat dit een kopspoor/stootjuk is: een lange sectie
                     // kost meer tijd dan de geleerde wachttijd. Eenmalig doorrijden tot de maximale wachttijd.
                     wachttijdVerlengd = true;
-                    _log.Info($"Na melder {res.Reeks[^1]} al {grens.TotalSeconds:0} s geen nieuwe melder - nog niet 'doodlopend': de loc rijdt door tot de maximale wachttijd ({_ins.MaxSecondenTussenMelders} s).");
+                    _log.Info($"Na melder {res.Reeks[^1]} al {grens.TotalSeconds:0} s geen nieuwe melder - nog niet 'doodlopend': de loc rijdt door tot de maximale wachttijd ({Math.Max(_ins.MaxSecondenTussenMelders, geleerd550):0} s).");
                     continue;
                 }
                 // BUG #64: na deze melder is bij deze wisselstand al eens een vervolgmelder gevonden (ook de omgekeerde

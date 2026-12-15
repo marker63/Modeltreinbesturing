@@ -326,6 +326,86 @@ public sealed class DinamoConfiguratie
         return sb.ToString();
     }
 
+    /// <summary>
+    /// WAT (BUG #549): wat de gevonden hardware kan aansturen, als voorstel voor de instellingen van een nieuwe verkenning:
+    /// - TM-H op adres a: Dinamo-blokken a*8+1 t/m a*8+8 (bij Power CTL = dubbel vermogen maar 4 blokken: a*8+1 t/m a*8+4);
+    ///   TM44 primary (subadres 0): a*8+1 t/m a*8+4, secondary (subadres 1): a*8+5 t/m a*8+8.
+    /// - Bezetmelders van een TM-module op adres a: a*128+1 t/m a*128+64 (bank 0 van die module; elke module heeft 128 schakelaaradressen).
+    /// - PM32 op adres i: wisseladressen i*64+1 t/m i*64+32 (64 adressen per PM32 in het Dinamo-protocol, waarvan 32 wissels).
+    /// WAAROM (Marco 15-12): "bij een nieuwe verkenning eerst de hardware bepalen/uitlezen en dan zelf de aantallen secties, blokken en wissels
+    /// invullen". De nummering is afgeleid uit de Dinamo-specificatie (128 blokken, 11-bits schakelaaradres, 9-bits uitgangsadres, 8 PM32's) en past
+    /// bij Marco's Miniworld-baan (3 TM-H: blok 9 en melder 129 horen bij TM-H 1). Het blijft een VOORSTEL: in het scherm aan te passen.
+    /// </summary>
+    public sealed record Capaciteit549(string Blokken, int AantalBlokken, int HoogsteMelder, int WisselVan, int WisselTot, List<string> Uitleg);
+
+    public Capaciteit549? BepaalCapaciteit549()
+    {
+        var blokken = new SortedSet<int>();
+        var uitleg = new List<string>();
+        int hoogsteMelder = 0, wisselVan = int.MaxValue, wisselTot = 0;
+        foreach (var m in Gevonden.ToList())
+        {
+            int a = m.Index;
+            if (m.TT is 0 or 1 && m.Type is 0 or 1)
+            {
+                int van, tot;
+                if (m.Type == 0)   // TM-H
+                {
+                    bool dubbel = TmInstellingen.TryGetValue((m.TT, a), out var inst) && inst.TryGetValue((12, false), out int pc) && pc != 0;
+                    van = a * 8 + 1; tot = a * 8 + (dubbel ? 4 : 8);
+                    uitleg.Add($"{SubsysteemNaam(m)} adres {a}: blok {van}-{tot}{(dubbel ? " (dubbel vermogen)" : "")}, melders {a * 128 + 1}-{a * 128 + 64}");
+                }
+                else
+                {
+                    van = a * 8 + (m.TT == 1 ? 1 : 5); tot = van + 3;
+                    uitleg.Add($"{SubsysteemNaam(m)} adres {a}: blok {van}-{tot}, melders {a * 128 + 1}-{a * 128 + 64}");
+                }
+                for (int b = van; b <= tot; b++) blokken.Add(b);
+                hoogsteMelder = Math.Max(hoogsteMelder, a * 128 + 64);
+            }
+            else if (m.TT == 2)
+            {
+                int van = m.Index * 64 + 1, tot = m.Index * 64 + 32;
+                wisselVan = Math.Min(wisselVan, van); wisselTot = Math.Max(wisselTot, tot);
+                uitleg.Add($"{SubsysteemNaam(m)} adres {m.Index}: wisseladressen {van}-{tot}");
+            }
+            else uitleg.Add($"{SubsysteemNaam(m)} adres {m.Index}: geen blokken/melders/wissels afgeleid");
+        }
+        if (blokken.Count == 0 && wisselTot == 0) return null;
+        // aaneengesloten reeksen als tekst ("1-8,17-20")
+        var delen = new List<string>();
+        int? begin = null, vorige = null;
+        foreach (var b in blokken.Append(int.MaxValue))
+        {
+            if (begin is null) { begin = vorige = b; continue; }
+            if (b == vorige + 1) { vorige = b; continue; }
+            delen.Add(begin == vorige ? $"{begin}" : $"{begin}-{vorige}");
+            begin = vorige = b;
+        }
+        return new Capaciteit549(string.Join(",", delen), blokken.Count, hoogsteMelder, wisselTot == 0 ? 0 : wisselVan, wisselTot, uitleg);
+    }
+
+    /// <summary>WAT (BUG #549): snel alleen de modules uitlezen (centrale, subsysteeminfo en Power CTL van de TM-H's), ~20 s, voor het voorstel
+    /// van <see cref="BepaalCapaciteit549"/>. Alleen leescommando's.</summary>
+    public async Task LeesModulesAsync(Func<byte[], bool> stuur, IProgress<string>? voortgang = null, int pauzeMs = 120, CancellationToken stop = default)
+    {
+        var lijst = new List<byte[]> { new byte[] { 0x01, 0x02 }, new byte[] { 0x01, 0x0A } };
+        for (int tt = 0; tt < 4; tt++)
+            for (int y = 0; y < 32; y++) lijst.Add(new byte[] { 0x01, 0x0B, (byte)((tt << 5) | y) });
+        for (int i = 0; i < lijst.Count; i++)
+        {
+            stop.ThrowIfCancellationRequested();
+            stuur(lijst[i]);
+            if (i % 16 == 0) voortgang?.Report($"Hardware bepalen: {i}/{lijst.Count} modules gevraagd…");
+            await Task.Delay(pauzeMs, stop);
+        }
+        await Task.Delay(1500, stop);
+        List<byte[]> power;
+        lock (this) power = Gevonden.Where(m => m.TT == 1 && m.Type == 0).Select(m => new byte[] { 0x00, (byte)((m.TT << 5) | m.Index), 0x08, 12 }).ToList();
+        foreach (var v in power) { stuur(v); await Task.Delay(pauzeMs, stop); }
+        await Task.Delay(1200, stop);
+    }
+
     /// <summary>WAT: leest alles uit via de meegegeven verzendfunctie, met een pauze tussen de verzoeken zodat de gewone communicatie
     /// (bezetmeldingen, keepalive) gewoon doorloopt. Na het laatste verzoek nog even wachten op late antwoorden.</summary>
     public async Task LeesAsync(Func<byte[], bool> stuur, IProgress<string>? voortgang = null, int pauzeMs = 250, CancellationToken stop = default)

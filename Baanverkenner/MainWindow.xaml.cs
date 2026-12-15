@@ -319,6 +319,7 @@ public partial class MainWindow : Window
             if (!k.IsSimulatie && poort.Length == 0) throw new InvalidOperationException("Kies eerst een COM-poort.");
             await hw.VerbindenAsync(poort);
             _hw = hw;
+            _hardwareBepaald549 = false;   // BUG #549: nieuwe verbinding (misschien een andere Dinamo): bij de volgende verkenning opnieuw bepalen
             VerbindingStatus.Text = k.IsSimulatie
                 ? "Verbonden met de simulatie-proefbaan: een ovaal met inhaalspoor, kopspoor en twee zijsporen (melders 1-11, wissels 1, 2, 5, 9 en 14). De loc (adres 3) staat op melder 1."
                 : $"Verbonden met {hw.Naam} op {poort}.";
@@ -435,6 +436,8 @@ public partial class MainWindow : Window
             MessageBox.Show(this, "Maak eerst verbinding met de centrale (stap 1).", "Niet verbonden", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
+        // BUG #549: bij een nieuwe verkenning op een Dinamo eerst de hardware bepalen (één keer per verbinding) en de aantallen invullen
+        if (!_hardwareBepaald549 && _hw is DinamoHardware && !await BepaalHardware549(false)) return;
         VerkenInstellingen ins;
         try { ins = LeesInstellingen(); }
         catch (FormatException ex)
@@ -1312,6 +1315,68 @@ public partial class MainWindow : Window
 
         static string SysteemNaam(DinamoConfiguratie c) =>
             $"{DinamoConfiguratie.SysteemTypeNaam(c.SysteemType)} {c.SysteemVersie}, protocol {c.ProtocolVersie}, {c.Gevonden.Count()} module(s)";
+    }
+
+    /// <summary>BUG #549: de hardware is sinds het (laatste) verbinden al bepaald; dan niet bij elke nieuwe verkenning opnieuw.</summary>
+    private bool _hardwareBepaald549;
+
+    private async void HardwareBepalen_Click(object sender, RoutedEventArgs e) => await BepaalHardware549(true);
+
+    /// <summary>
+    /// WAT (BUG #549): leest de modules van de Dinamo uit (alleen lezen, ~20 s) en vult in het scherm in: de Dinamo-blokken, het hoogste
+    /// meldernummer en het bereik van de wisseladressen, afgeleid uit de gevonden TM-H/TM44's en PM32's (DinamoConfiguratie.BepaalCapaciteit549).
+    /// Daarna een melding met wat er gevonden en ingevuld is; alles blijft in het scherm aan te passen.
+    /// WAAROM (Marco 15-12): "bij een nieuwe verkenning eerst de hardware bepalen/uitlezen en dan zelf de aantallen secties, blokken en wissels
+    /// invullen". Op een andere baan (andere Dinamo) klopten de standaardwaarden (blok 1-16, melder 1-64, wissel 1-32) niet met de hardware.
+    /// </summary>
+    /// <returns>false als de gebruiker na de melding wil stoppen (bij het starten van een verkenning).</returns>
+    private async Task<bool> BepaalHardware549(bool handmatig)
+    {
+        if (_hw is not DinamoHardware dinamo || !dinamo.Verbonden)
+        {
+            if (handmatig) MessageBox.Show(this, "Verbind eerst met de Dinamo (centrale \"Dinamo\", knop Verbinden).", "Hardware bepalen", MessageBoxButton.OK, MessageBoxImage.Information);
+            return true;
+        }
+        var config = new DinamoConfiguratie();
+        void Antwoord(byte[] p) { lock (config) config.Verwerk(p); }
+        HardwareBepalenKnop.IsEnabled = false;
+        dinamo.SysteemAntwoord529 += Antwoord;
+        try
+        {
+            await config.LeesModulesAsync(dinamo.StuurLeesverzoek529, new Progress<string>(t => VerbindingStatus.Text = t));
+            DinamoConfiguratie.Capaciteit549? cap;
+            lock (config) cap = config.BepaalCapaciteit549();
+            _hardwareBepaald549 = true;
+            if (cap is null)
+            {
+                VerbindingStatus.Text = "Hardware bepalen: geen TM-H/TM44 of PM32 gevonden; de instellingen blijven zoals ze zijn.";
+                if (handmatig) MessageBox.Show(this, "De Dinamo meldde geen TM-H/TM44- of PM32-modules. De instellingen zijn niet veranderd.", "Hardware bepalen", MessageBoxButton.OK, MessageBoxImage.Information);
+                return true;
+            }
+            var ingevuld = new List<string>();
+            if (cap.AantalBlokken > 0) { DinamoBlokkenBox.Text = cap.Blokken; HoogsteMelderBox.Text = cap.HoogsteMelder.ToString(); ingevuld.Add($"Dinamo-blokken: {cap.Blokken}"); ingevuld.Add($"Hoogste meldernummer: {cap.HoogsteMelder}"); }
+            if (cap.WisselTot > 0) { AdresVanBox.Text = cap.WisselVan.ToString(); AdresTotBox.Text = cap.WisselTot.ToString(); ingevuld.Add($"Wisseladressen: {cap.WisselVan} t/m {cap.WisselTot}"); }
+            string tekst = "Gevonden hardware:\n- " + string.Join("\n- ", cap.Uitleg) + "\n\nIngevuld:\n- " + string.Join("\n- ", ingevuld)
+                + "\n\nDit is wat deze hardware kan aansturen; u kunt het in het scherm nog aanpassen (bijv. alleen de wisseladressen die echt gebruikt worden: dat scheelt veel tijd).";
+            HardwareCommunicatieLog.Log("Info", "Hardware bepaald (BUG #549): " + string.Join("; ", cap.Uitleg) + " -> " + string.Join("; ", ingevuld));
+            VerbindingStatus.Text = "Hardware bepaald: " + string.Join(", ", ingevuld) + ".";
+            if (handmatig)
+            {
+                MessageBox.Show(this, tekst, "Hardware bepalen", MessageBoxButton.OK, MessageBoxImage.Information);
+                return true;
+            }
+            return MessageBox.Show(this, tekst + "\n\nVerkenning nu starten met deze instellingen?", "Hardware bepaald", MessageBoxButton.OKCancel, MessageBoxImage.Information) == MessageBoxResult.OK;
+        }
+        catch (Exception ex)
+        {
+            if (handmatig) MessageBox.Show(this, "Hardware bepalen mislukt: " + ex.Message, "Hardware bepalen", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return true;
+        }
+        finally
+        {
+            dinamo.SysteemAntwoord529 -= Antwoord;
+            HardwareBepalenKnop.IsEnabled = true;
+        }
     }
 
     /// <summary>WAT: de klok voor de ijking: bij de simulatie de versnelde klok die de proefbaan laat bewegen, anders de gewone klok.</summary>

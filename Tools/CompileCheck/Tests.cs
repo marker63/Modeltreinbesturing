@@ -4166,6 +4166,10 @@ public static class Tests
             && r.Pm32[0].Tijd[5] == 0 && r.Pm32[0].StroomOpgeslagen[63] == 0 && r.MaakHtml().Contains("Master") && r.MaakHtml().Contains("200 ms")
             && r.ModuleVerzoeken().Count() == 3 * 24 + 2 * 129 && r.ModuleVerzoeken().All(v => v[0] == 0x00),
             $"dinamo #531: TM-H 0 Master (opgeslagen Auto), PWM 160 Hz, PM32 standaardtijd 200 ms ({r.ModuleVerzoeken().Count()} verzoeken)");
+        // BUG #549: Marco's systeem (3x TM-H, 1x PM32) -> blok 1-24, melder t/m 320, wissel 1-32 (Miniworld: blok 9 + melder 129 op TM-H 1)
+        var cap = r.BepaalCapaciteit549();
+        Eis(cap is { Blokken: "1-24", AantalBlokken: 24, HoogsteMelder: 320, WisselVan: 1, WisselTot: 32 },
+            $"dinamo #549: capaciteit uit de hardware ({cap?.Blokken} {cap?.HoogsteMelder} {cap?.WisselVan}-{cap?.WisselTot})");
         Eis(c.MaakHtml().Contains("RM-U") && Baanverkenner.Kern.DinamoConfiguratie.Verzoeken().All(v => v[0] == 0x01 && v[1] is 0x02 or 0x0A or 0x03 or 0x0D or 0x0B or 0x0E or 0x0F)
             && !Baanverkenner.Kern.DinamoConfiguratie.Verzoeken().Any(v => v[1] == 0x03 && v[2] == 127),
             "dinamo #529: alleen opvraag-commando's, rapport bevat de centrale");
