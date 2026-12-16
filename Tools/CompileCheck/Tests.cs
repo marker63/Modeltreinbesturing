@@ -4228,6 +4228,12 @@ public static class Tests
             && !Baanverkenner.Kern.DinamoConfiguratie.Verzoeken().Any(v => v[1] == 0x03 && v[2] == 127),
             "dinamo #529: alleen opvraag-commando's, rapport bevat de centrale");
 
+        // BUG #562: blok volgens de TM-H-indeling (Miniworld en tweede testbaan, blokproeven)
+        var echt562 = new (int m, int b)[] { (4,2),(11,2),(12,2),(5,3),(13,3),(14,3),(8,4),(15,4),(16,4),(17,5),(25,5),(26,5),(20,6),(27,6),(28,6),(21,7),(29,7),(30,7),(24,8),(129,9),
+            (133,11),(141,11),(142,11),(152,16),(385,25),(393,25),(395,26),(398,27),(399,28),(401,29),(409,29),(410,29),(404,30),(412,30),(405,31),(413,31),(414,31),(408,32),(655,44),(656,44),(665,45),(666,45) };
+        var fout562 = echt562.Where(x => Baanverkenner.Kern.Kennis2.VoorspelBlok562(x.m) != x.b).Select(x => $"{x.m}:{Baanverkenner.Kern.Kennis2.VoorspelBlok562(x.m)}").ToList();
+        Eis(fout562.Count == 0, $"module 2 #562: blok volgens TM-H-indeling ({string.Join(" ", fout562)})");
+
         // BUG #554: gemiste melder (vuil spoor): 133 -> 141 -> 142 -> 129 bekend; eens 133 -> 141 -> 129 (142 niet gezien)
         var k554 = new Baanverkenner.Kern.Kennis2();
         var nu554 = DateTime.Now;

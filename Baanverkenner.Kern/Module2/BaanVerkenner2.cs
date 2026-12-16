@@ -1447,6 +1447,11 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         if (slim453) kandidaten = kandidaten.Select((x, i) => (x, i)).OrderByDescending(q => Gewicht453(q.x)).ThenBy(q => q.i).Select(q => q.x).ToList();
         List<int> Helft453(List<int> kand)
         {
+            // BUG #563: zitten er kansrijke adressen (de groep van 32 met de gevonden wissels) én andere tussen, dan eerst die kansrijke als één groep:
+            // meestal zit het adres daarin, en dan wordt er daarna alleen nog binnen die kleine groep gehalveerd (minder adressen omzetten per proef).
+            var kans563 = KansrijkeAdressen563();
+            var k563 = kand.Where(kans563.Contains).ToList();
+            if (k563.Count > 0 && k563.Count < kand.Count) return k563;
             if (!slim453) return kand.Take(kand.Count / 2).ToList();
             double totaal = kand.Sum(Gewicht453), som = 0;
             var h = new List<int>();
@@ -1807,8 +1812,24 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     {
         if (!await VoerPlanUit(t.Plan!)) return false;
         await BlokProefAlsNodig();
-        return _k.Blokken.ContainsKey(t.Melder);
+        if (_k.Blokken.ContainsKey(t.Melder)) return true;
+        // WAT (BUG #565): lukte de blokproef voor deze melder al eerder niet (meestal: de loc kan er niet netjes alleen op gezet worden, de sectie is te kort),
+        // dan het blok volgens de vaste TM-H-indeling (#562) overnemen in plaats van het steeds opnieuw te proberen. Het staat in het log als voorspeld.
+        // WAAROM (log 16-12 09:32-09:35): drie keer achter elkaar "het Dinamo-blok van melder 388 bepalen": telkens schoot de loc door naar 655, parkeerde
+        // terug naar 395 en begon opnieuw.
+        _blokMislukt565[t.Melder] = _blokMislukt565.GetValueOrDefault(t.Melder) + 1;
+        if (_blokMislukt565[t.Melder] >= 2 && Environment.GetEnvironmentVariable("ZONDER565") != "1"
+            && Kennis2.VoorspelBlok562(t.Melder) is int vb && vb > 0 && AlleBlokken().Contains(vb))
+        {
+            _k.Blokken[t.Melder] = vb;
+            _log.Vondst($"Melder {t.Melder}: de blokproef lukte twee keer niet (de loc staat er niet netjes alleen op). Volgens de vaste indeling van de TM-H hoort hij bij Dinamo-blok {vb}; dat wordt overgenomen (voorspeld, BUG #565, nog niet getest op de baan).");
+            return true;
+        }
+        return false;
     }
+
+    /// <summary>BUG #565: hoe vaak de blokproef per melder niet lukte.</summary>
+    private readonly Dictionary<int, int> _blokMislukt565 = new();
 
     // ================================================================ afronden (fase 7)
 

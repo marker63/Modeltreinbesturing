@@ -5208,3 +5208,24 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Analyse log 16-12 07:32-09:02 (versie vóór 559/560): blokproeven samen ~18 min (o.a. melder 401: 7 min 43 s; met #560 hoogstens 8 blokken), loc zoeken 7 min,
   een kortsluiting na 394 die in 10 min niet zelf op te lossen was (geen enkele wissel hief hem op; mogelijk de keerdriehoek, #559), het omzetten van alle
   ~90 adressen per groepsproef ~75 s (met #560 in één keer). Nog niet getest op de baan.
+
+## #562 Baanverkenner module 2: blok voorspellen uit de vaste TM-H-indeling (Marco 16-12 "zie je nog een mogelijkheid om efficiënter te verkennen")
+- Uit alle kaarten: blok = 8a + 1 + 4*(bit 4 van o) + (o mod 8)/2, met a = (melder-1)/128 en o = (melder-1) - 128a (elk blok 4 secties: o, o+1, o+8, o+9).
+  Klopt voor alle 30 blokken van de Miniworld-baan en 26 van 28 op de tweede testbaan (melder 16 "blok 1" en 392 "blok 3" zijn waarschijnlijk foute
+  blokproeven; volgens de indeling 4 en 28). Gebruik: eerste kandidaat in de blokproef (één korte kruiprit). Test in CompileCheck.
+- Simulatie MARCO2: kerngetallen gelijk; tijd gewoon 89 -> 82, streng 73 -> 66, ruis 70 -> 61 min. ZONDER562=1 = uit. Nog niet getest op de baan.
+
+## #563 Module 2: kansrijke wisseladressen eerst (dezelfde groep van 32 als de gevonden wissels)
+- Tweede testbaan: alle 7 gevonden wissels in 1-32, toch werd steeds 1-96 getest. Vanaf 3 gevonden wissels: bij het halveren eerst die groep als één proef,
+  bij de kortsluitproef die adressen eerst. Andere adressen worden nooit overgeslagen. ZONDER563=1 = uit. Nog niet getest op de baan.
+
+## #564 Module 2: polariteit terug naar standaard als de loc stil in één blok staat (log 16-12 09:13-10:35)
+- Na de geleerde tegengestelde scheiding 394|395 bleven omgedraaide blokken omgedraaid; daarna gaven gewone scheidingen (398|401, 410|385, 399|401)
+  kortsluiting + een polariteitsproef. Nu: aan het begin van een rit, als de vorige rit gewoon eindigde met de loc op één melder (niet na een kortsluiting),
+  alle blokken weer positief; alleen tijdens een rit wordt vlak vóór een tegengestelde scheiding omgedraaid. Ballonlus-simulatie: start 2 32 -> 25 min,
+  start 5 15 min met minder kortsluitingen (8 -> 5); beide nog 'niet af' door adres-tests die door de lus niet te plannen zijn (bekend, #559).
+  ZONDER564=1 = uit. Nog niet getest op de baan.
+
+## #565 Module 2: blokproef die steeds mislukt niet eindeloos herhalen (log 16-12 09:32-09:35)
+- Drie keer "het Dinamo-blok van melder 388 bepalen": de loc schoot steeds door naar 655 (korte sectie). Na 2 mislukte pogingen het blok volgens #562
+  overnemen (als voorspeld in het log). ZONDER565=1 = uit. Nog niet getest op de baan.

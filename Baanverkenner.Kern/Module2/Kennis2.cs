@@ -489,6 +489,21 @@ public class Kennis2
         PolGrenzen559.Add($"{a}|{b}|{blokA}|{blokB}|{tegen}");
     }
 
+    /// <summary>
+    /// WAT (BUG #562): het Dinamo-blok dat volgens de vaste indeling van een TM-H bij melder <paramref name="m"/> hoort: TM-module a = (m-1)/128,
+    /// o = (m-1) - 128a; blok = 8a + 1 + 4*(bit 4 van o) + (o mod 8)/2. Elk blok heeft 4 secties (o, o+1, o+8, o+9).
+    /// WAAROM (Marco 16-12 "zie je nog een mogelijkheid om de verkenning efficiënter te maken"): alle 30 blokproeven op de Miniworld-baan en 26 van de 28
+    /// op de tweede testbaan klopten precies met deze indeling (de twee andere, melder 16 en 392, zijn waarschijnlijk foute blokproeven). Een blokproef
+    /// kostte tot 8 minuten; met dit blok als eerste kandidaat is het één korte kruiprit. Alleen een voorspelling: de blokproef blijft het bewijs.
+    /// </summary>
+    public static int VoorspelBlok562(int m)
+    {
+        if (m <= 0) return 0;
+        int a = (m - 1) / 128, o = (m - 1) - 128 * a;
+        if (o >= 32) return 0;   // buiten de 32 secties van een TM-H
+        return 8 * a + 1 + 4 * ((o >> 4) & 1) + ((o & 7) >> 1);
+    }
+
     public static string GemistSleutel554(int melder, Richting r, int tussen, int verder) => $"{melder}|{r}|{tussen}|{verder}";
 
     /// <summary>BUG #554: de melder die tussen <paramref name="melder"/> en <paramref name="verder"/> ligt volgens een bewezen gemiste melder (anders null).</summary>

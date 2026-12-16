@@ -154,6 +154,23 @@ public partial class BaanVerkenner2
     /// <summary>BUG #473: het rijcommando komt van een nieuwe melder onderweg (de loc rijdt al): dan hoeven blokken die al goed staan niets te krijgen.</summary>
     private bool _onderweg473;
 
+    /// <summary>
+    /// WAT (BUG #563): de adressen in dezelfde groepen van 32 (1-32, 33-64, ...) als de al gevonden wissels, zodra er minstens 3 wissels gevonden zijn en die
+    /// samen niet alle groepen beslaan; anders leeg. Wordt alleen gebruikt om die adressen EERST te proberen; de andere worden nooit overgeslagen.
+    /// WAAROM (tweede testbaan 16-12): de Dinamo meldt ook adressen terug waar niets op zit, dus de verkenner testte steeds 1-96. Alle 7 gevonden wissels
+    /// (5, 6, 9, 23, 24, 31) zitten in 1-32; bij een willekeurige verdeling over 1-96 is die kans kleiner dan 1 op 2000.
+    /// </summary>
+    private HashSet<int> KansrijkeAdressen563()
+    {
+        if (Environment.GetEnvironmentVariable("ZONDER563") == "1") return new HashSet<int>();
+        var gevonden = _k.Vondsten.Select(v => v.Adres).Distinct().ToList();
+        if (gevonden.Count < 3) return new HashSet<int>();
+        var groepen = gevonden.Select(a => (a - 1) / 32).ToHashSet();
+        var alle = _adressen.Select(a => (a - 1) / 32).ToHashSet();
+        if (groepen.Count >= alle.Count) return new HashSet<int>();
+        return _adressen.Where(a => groepen.Contains((a - 1) / 32)).ToHashSet();
+    }
+
     // ================================================================ BUG #559: polariteit (keerdriehoek / keerlus)
 
     /// <summary>De polariteit die blok <paramref name="blok"/> nu heeft volgens de laatst gestuurde commando's (standaard positief).</summary>
@@ -167,6 +184,25 @@ public partial class BaanVerkenner2
         _hw.ZetBlokPolariteit(blok, positief);
         _k.Polariteit559[blok] = positief;
         if (!altijd) _log.Rijden($"  Polariteit blok {blok}: {(positief ? "positief" : "negatief")} ({waarom}, BUG #559).");
+    }
+
+    /// <summary>
+    /// WAT (BUG #564): staat de loc bij het begin van een rit stil op één melder, dan krijgen alle blokken weer de standaardpolariteit (positief), ook het
+    /// blok van de loc zelf (hij overbrugt dan geen scheiding, dus dat kan veilig; een DCC-loc merkt er niets van). Alleen tijdens een rit wordt een blok
+    /// omgedraaid, vlak vóór een tegengestelde scheiding.
+    /// WAAROM (log 16-12 09:13-10:35): na de eerste geleerde tegengestelde scheiding (394|395) bleven omgedraaide blokken omgedraaid staan. Daarna gaven
+    /// gewone scheidingen (398|401, 410|385, 399|401) kortsluiting zodra de loc er vanaf een niet-omgedraaid blok overheen reed: elke keer een kortsluiting
+    /// plus een polariteitsproef die er niets nieuws uit haalde.
+    /// </summary>
+    private bool _polVrij564;
+
+    private void NormaliseerPol564(int start)
+    {
+        if (!_hw.OndersteuntPolariteit || !_k.KeerlusBewezen559 || Environment.GetEnvironmentVariable("ZONDER564") == "1") return;
+        var bezet = _monitor.Bezet.ToList();
+        if (!_polVrij564 || bezet.Count != 1 || bezet[0] != start) return;   // de loc overbrugt (misschien) een scheiding: niets omzetten
+        foreach (var b in _k.Polariteit559.Where(kv => !kv.Value).Select(kv => kv.Key).ToList())
+            ZetPol559(b, true, "terug naar de standaard: de loc staat stil op één melder (BUG #564)");
     }
 
     /// <summary>
@@ -465,6 +501,7 @@ public partial class BaanVerkenner2
         _log.Rijden($"Rit {(op.Reden.Length > 0 ? "(" + op.Reden + ") " : "")}{h.Tekst()} vanaf melder {start}" + (verwacht.Count > 0 ? $", verwacht: {string.Join(", ", verwacht)}" : "") +
                     (op.Verkennen ? ", daarna verkennen" : "") + (op.ExtraStappen > 0 ? $", daarna {op.ExtraStappen} onbekende stap(pen)" : "") + $" (wissels afbuigend: {(stand.Count == 0 ? "geen" : string.Join(",", stand))}).");
         if (!op.NietVastleggen) _k.Ritten++;
+        NormaliseerPol564(start);
         PolVoorOvergang559(start, verwacht.Count > 0 ? verwacht[0] : null, h);   // BUG #559
         StuurSnelheid(snelheid, h, BlokkenVoor(bezet, op.AlleBlokken));
         res.Binnen455.Add((_klok.Nu, snelheid));   // BUG #455: de start (index 0 in Reeks)
@@ -580,6 +617,8 @@ public partial class BaanVerkenner2
         }
         if (res.Einde == RitEinde2.Geparkeerd && res.Reeks.Count > op.Max) res.Einde = RitEinde2.Maximum;
         _log.Rijden($"Rit klaar ({res.Einde}): {string.Join(", ", res.Reeks)}.");
+        // BUG #564: alleen na een rit die gewoon eindigde met de loc op één melder staat hij zeker helemaal in één blok
+        _polVrij564 = res.Einde == RitEinde2.Geparkeerd && _monitor.Bezet.Count == 1 && !Kortsluiting();
         if (_doorgangen455 is not null) VerzamelDoorgangen455(res, h);
         // BUG #384 (Marco 08-11 09:29: "het melderschema wordt niet gevuld in de eerste rit"): de kaart (waar het melderschema en het blokkenschema uit tekenen) werd alleen bij
         // het bewaren na een hele taak opgebouwd, en de eerste ronde is één lange taak. Nu na elke rit bewaren (zoals module 1 na elke opdracht).
@@ -711,6 +750,8 @@ public partial class BaanVerkenner2
         var moduleBlokken560 = Environment.GetEnvironmentVariable("ZONDER560") == "1" ? new List<int>()
             : AlleBlokken().Where(b => (b - 1) / 8 == module560).ToList();
         int? viaBlok = _k.Blokken.TryGetValue(_k.LocVia, out var bv) ? bv : null;
+        // BUG #562: het blok volgens de vaste TM-H-indeling als allereerste kandidaat
+        if (Environment.GetEnvironmentVariable("ZONDER562") != "1" && Kennis2.VoorspelBlok562(m) is int vb562 && vb562 > 0 && AlleBlokken().Contains(vb562)) Voeg(vb562);
         if (moduleBlokken560.Count == 0 || viaBlok is int vb0 && moduleBlokken560.Contains(vb0)) Voeg(viaBlok);
         Voeg(Referentie?.BlokVan(m));
         foreach (var b in moduleBlokken560.Where(b => !_k.Blokken.ContainsValue(b))) Voeg(b);
@@ -998,6 +1039,7 @@ public partial class BaanVerkenner2
     {
         _k.Kortsluitingen++;
         _laatsteKortsluiting419 = _klok.Nu;   // BUG #419
+        _polVrij564 = false;   // BUG #564: na een kortsluiting staat de loc (misschien) nog op de scheiding
         int melder = _k.LocMelder;
         _log.Waarschuwing($"KORTSLUITING na melder {melder} ({r.Tekst()}). Zelf oplossen.");
         var t0 = _klok.Nu;
@@ -1025,8 +1067,10 @@ public partial class BaanVerkenner2
         // WAAROM: eerder werd eerst teruggereden; dan verdwijnt de kortsluiting doordat de loc wegrijdt en weet je niet welke wissel het was
         // (zo ontstond ook de valse vondst "wissel 3", #406). Met de loc stil kan alleen de wissel de oorzaak zijn.
         // volgorde: de wissels van deze knoop, dan die in de buurt van deze melder, dan de rest
+        // BUG #563: daarna eerst de kansrijke adressen (dezelfde groep van 32 als de al gevonden wissels), dan de rest
+        var kans563 = KansrijkeAdressen563();
         var proefKand = _k.RelevantInKnoop(melder, r).Concat(_adressen.Where(a => _k.Zone(a).Contains(melder) || _k.Zone(a).Contains(_k.LocVia)))
-                          .Concat(_adressen).Distinct().ToList();
+                          .Concat(_adressen.Where(kans563.Contains)).Concat(_adressen).Distinct().ToList();
         foreach (var a in proefKand)
         {
             if (_klok.Nu - t0 >= ZelfZoekenMaximaal / 2) break;
