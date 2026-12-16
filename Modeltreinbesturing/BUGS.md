@@ -5192,3 +5192,12 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
   melders, wissel 1, scheiding 3|6 als tegengesteld geleerd en de keerlus gereden; zonder de proef was de verbinding 6 -> 3 nooit te rijden (alleen
   "kortsluiting"). Nog open: in één start bleef een extra adres-test (adres 2+3) door de lus niet te plannen ("niet af").
 - Miniworld-simulaties (MARCO2, MARCO) ongewijzigd (de simulatie daar kent geen polariteit). ZONDER559=1 zet de proef uit. Nog niet getest op de baan.
+
+## #560 Baanverkenner module 2 sneller: wissels in één keer zetten, blokproef per TM-module (Marco 16-12: "loopt al uren, pas 3 wissels, veel te langzaam")
+- Log 15-12 14:05-15:22: 1620 wisselcommando's kostten 25 van de 76 minuten (elk commando wachtte apart op zijn terugmelding, ~0,9 s).
+  Nu: bij 3 of meer wissels (ook de basisstand bij de start en het hervatten) alle commando's in één keer naar Dinamo, daarna wachten op alle
+  terugmeldingen; wat niet terugkomt, gaat daarna nog één voor één (oude herhaling). ZONDER560=1 = oude gedrag.
+- Blokproef: een melder hoort bij een blok van dezelfde TM-module (adres a: melders a*128+1.., blokken a*8+1..a*8+8). Eerst die (hoogstens 8) blokken
+  proberen; op de tweede testbaan (48 blokken) kon één blokproef tot 48 x 10 s duren.
+- Simulatie (MARCO2): kerngetallen gelijk; tijd realistisch 113 -> 110, vertraagd 87 -> 85, uitval 89 -> 85, vertraagd6 110 -> 108 min (in de simulatie
+  is schakelen veel sneller dan op de baan, dus daar is de winst groter). Nog niet getest op de baan.

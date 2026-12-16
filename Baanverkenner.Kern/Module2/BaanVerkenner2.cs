@@ -351,7 +351,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         if (!_hervat)
         {
             _log.Stap("Alle wissels in de basisstand zetten (op de baan rechtdoor; overloopsets samen).");
-            foreach (var a in _adressen.ToList()) await ZetAdres(a, BasisStand(a), forceer: true);
+            await ZetSamen560(_adressen.Select(a => new KeyValuePair<int, bool>(a, BasisStand(a))).ToList(), forceer: true);   // BUG #560: in één keer
         }
         else
         {
@@ -362,7 +362,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             // de nog niet gevonden adressen die niet in de basisstand staan, gaan hieronder toch al terug naar de basisstand.
             bool alles557 = Environment.GetEnvironmentVariable("ALLES557") == "1";
             var opnieuw557 = _adressen.Where(a => alles557 || _k.IsGevonden(a) || !_k.Standen.ContainsKey(a)).ToList();
-            foreach (var a in opnieuw557) await ZetAdres(a, _k.Standen.TryGetValue(a, out var s) ? s : BasisStand(a), forceer: true);
+            await ZetSamen560(opnieuw557.Select(a => new KeyValuePair<int, bool>(a, _k.Standen.TryGetValue(a, out var s) ? s : BasisStand(a))).ToList(), forceer: true);   // BUG #560
             if (opnieuw557.Count < _adressen.Count) _log.Info($"Hervatten: {opnieuw557.Count} van de {_adressen.Count} adressen opnieuw gestuurd (de al gevonden wissels); de rest staat nog zoals bewaard (BUG #557, nog niet getest op de baan).");
             // Gestopt midden in een proef: de nog niet gevonden adressen gaan terug naar de basisstand (als dat hier veilig kan; anders bij de eerste geschikte plek).
             var proefStanden = _adressen.Where(a => !_k.IsGevonden(a) && Fysiek(a) != BasisStand(a)).ToDictionary(a => a, a => BasisStand(a));

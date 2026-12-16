@@ -704,8 +704,18 @@ public partial class BaanVerkenner2
         var terug = _k.LocRichting.Om();
         var kandidaten = new List<int>();
         void Voeg(int? b) { if (b is int x && AlleBlokken().Contains(x) && !kandidaten.Contains(x)) kandidaten.Add(x); }
-        Voeg(_k.Blokken.TryGetValue(_k.LocVia, out var bv) ? bv : null);
+        // WAT (BUG #560): een melder hoort altijd bij een blok van dezelfde TM-module (TM-H/TM44 adres a: melders a*128+1.., blokken a*8+1..a*8+8).
+        // Eerst de blokken van die module proberen, daarna pas de rest. WAAROM (Marco 16-12 "veel te langzaam"): op de tweede testbaan (6 TM-H's, 48 blokken)
+        // kon de blokproef voor één melder tot 48 x 10 s duren.
+        int module560 = (m - 1) / 128;
+        var moduleBlokken560 = Environment.GetEnvironmentVariable("ZONDER560") == "1" ? new List<int>()
+            : AlleBlokken().Where(b => (b - 1) / 8 == module560).ToList();
+        int? viaBlok = _k.Blokken.TryGetValue(_k.LocVia, out var bv) ? bv : null;
+        if (moduleBlokken560.Count == 0 || viaBlok is int vb0 && moduleBlokken560.Contains(vb0)) Voeg(viaBlok);
         Voeg(Referentie?.BlokVan(m));
+        foreach (var b in moduleBlokken560.Where(b => !_k.Blokken.ContainsValue(b))) Voeg(b);
+        foreach (var b in moduleBlokken560) Voeg(b);
+        Voeg(viaBlok);
         foreach (var s in _k.Stappen.Where(s => s.Melder == m && s.Uitkomst > 0)) Voeg(_k.Blokken.TryGetValue(s.Uitkomst, out var b2) ? b2 : null);
         foreach (var s in _k.Stappen.Where(s => s.Uitkomst == m)) Voeg(_k.Blokken.TryGetValue(s.Melder, out var b3) ? b3 : null);
         foreach (var b in AlleBlokken().Where(b => !_k.Blokken.ContainsValue(b))) Voeg(b);
@@ -822,8 +832,65 @@ public partial class BaanVerkenner2
                 _log.Waarschuwing($"Wissel {a} wordt niet omgezet: {waarom}.");
                 return false;
             }
-        foreach (var (a, v) in nodig) await ZetAdres(a, v);
+        await ZetSamen560(nodig);
         return true;
+    }
+
+    /// <summary>
+    /// WAT (BUG #560): veel wissels tegelijk zetten: alle commando's (met de volgers van de overloopsets) in één keer naar Dinamo sturen en daarna wachten
+    /// tot ze allemaal teruggemeld zijn; wat niet teruggemeld wordt, gaat daarna nog één voor één (met de bekende herhalingen). Bij 1 of 2 adressen, of
+    /// zonder terugmelding van de hardware, gewoon één voor één zoals altijd.
+    /// WAAROM (Marco 16-12: "de verkenning loopt nu al uren ... veel te langzaam"; log 15-12 14:05-15:22): 1620 wisselcommando's kostten 25 van de 76 minuten,
+    /// omdat elk commando apart op zijn terugmelding wachtte (gemiddeld 0,9 s). Dinamo voert de pulsen toch één voor één uit; door ze meteen allemaal in
+    /// de rij te zetten valt het wachten tussen de commando's weg.
+    /// </summary>
+    internal async Task ZetSamen560(List<KeyValuePair<int, bool>> nodig, bool forceer = false)
+    {
+        var bron = _hw as IWisselBevestiging;
+        // de volledige lijst commando's: meester en volgers, het laatste commando per adres telt
+        var lijst = new Dictionary<int, bool>();
+        foreach (var (a, v) in nodig)
+        {
+            if (!forceer && _k.Standen.TryGetValue(a, out var s0) && s0 == v) continue;
+            lijst[a] = v;
+            foreach (var (vo, dv) in Volgers(a, v)) lijst[vo] = dv;
+        }
+        if (!forceer) foreach (var a in lijst.Keys.Where(a => _k.Standen.TryGetValue(a, out var s1) && s1 == lijst[a]).ToList()) lijst.Remove(a);
+        if (lijst.Count <= 2 || bron is null || Environment.GetEnvironmentVariable("ZONDER560") == "1" || lijst.Keys.Any(_k.GeenTerugmelding553.Contains))
+        {
+            foreach (var (a, v) in nodig) await ZetAdres(a, v, forceer);
+            return;
+        }
+        if (_hw is IWisselPuls p && p.DinamoHold)
+            for (int i = 0; i < 25 && p.DinamoHold; i++) await Wacht(TimeSpan.FromMilliseconds(200));
+        var voor = lijst.ToDictionary(kv => kv.Key, kv => bron.BevestigingenVan(kv.Key, kv.Value));
+        foreach (var (a, v) in lijst)
+        {
+            _hw.ZetWissel(a, v);
+            _log.Rijden($"Adres {a}: {(v ? "afbuigend" : "rechtdoor")} (samen met {lijst.Count - 1} andere, BUG #560).");
+        }
+        // wachten tot alles teruggemeld is: per commando ruim 0,5 s (Dinamo-cyclus + puls), plus 4 s marge
+        int herh560 = _hw is IWisselPuls hp ? Math.Max(1, hp.WisselHerhalingen) : 1;   // elk datagram is een aparte puls (#352)
+        var eind = _klok.Nu + TimeSpan.FromSeconds(4 + 0.6 * lijst.Count * herh560);
+        var open = lijst.Keys.ToHashSet();
+        while (open.Count > 0 && _klok.Nu < eind)
+        {
+            await Wacht(TimeSpan.FromMilliseconds(100));
+            foreach (var a in open.ToList())
+            {
+                long n = bron.BevestigingenVan(a, lijst[a]);
+                if (n >= 0 && voor[a] >= 0 ? n > voor[a] : false)
+                {
+                    open.Remove(a);
+                    _k.Standen[a] = lijst[a];
+                    _geenTerug553.Remove(a);
+                    _laatsteTerugmelding553[a] = _klok.Nu;
+                }
+            }
+        }
+        await Wacht(TimeSpan.FromMilliseconds(300));   // de tongen de tijd geven
+        // niet teruggemeld (of de hardware telt per adres niet): alsnog één voor één, met de gewone herhalingen
+        foreach (var a in lijst.Keys.Where(open.Contains).ToList()) await Commando(a, lijst[a]);
     }
 
     /// <summary>WAT: één adres zetten, met de volger(s) van de overloopset. Zonder <paramref name="forceer"/> alleen als de stand anders is.</summary>
