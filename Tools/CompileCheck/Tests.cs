@@ -3374,6 +3374,74 @@ public static class Tests
     /// MARCO2_START (standaard 13), MARCO2_VARIANT (gewoon,streng,realistisch,vertraagd,uitval), MARCO_LOG = pad-voorvoegsel voor log en kaart.</summary>
     /// <summary>BUG #425: 'Voltooide baan nogmaals checken' met Marco's ECHTE opgeslagen voortgang (MARCO2_ECHT=pad naar voortgang.json) op de simulatie
     /// van zijn baan. Zo is te zien of de controle met zijn kennis alle overgangen kan plannen en rijden.</summary>
+    /// <summary>
+    /// BUG #566: MARCO2_KAART=pad = bouwt de kennis van module 2 opnieuw op uit een baankaart van een echte verkenning (alle gereden ritten met hun
+    /// wisselstand, de gevonden wissels en de Dinamo-blokken) en laat per openstaande taak zien of de planner er vanaf de laatste plek van de loc heen kan.
+    /// Benadering: de kortsluitproeven en sommige details uit het logboek zitten niet in de kaart.
+    /// </summary>
+    internal static (BaanVerkenner2 V, Baankaart K) KaartNaarVerkenner566(string pad, VerkenLog? log = null)
+    {
+        var kaart = Baankaart.VanJson(System.IO.File.ReadAllText(pad))!;
+        var k = new Kennis2();
+        GeredenRit? vorige = null;
+        foreach (var rit in kaart.Ritten)
+        {
+            var r = rit.Reeks; var h = rit.Richting; var stand = rit.Afbuigend ?? new List<int>();
+            if (r.Count == 0) continue;
+            int startVia = 0; bool terug = false;
+            if (vorige is not null && vorige.Reeks.Count > 0 && vorige.Reeks[^1] == r[0])
+            {
+                if (vorige.Richting == h) startVia = vorige.Reeks.Count >= 2 ? vorige.Reeks[^2] : 0;
+                else terug = true;
+            }
+            for (int i = 1; i < r.Count; i++)
+            {
+                bool eersteTerug = i == 1 && terug;
+                int via = i >= 2 ? r[i - 2] : (eersteTerug ? 0 : startVia);
+                k.Leg(via, r[i - 1], h, stand, r[i], rit.Tijd, terug: eersteTerug);
+            }
+            if (rit.Einde is RitEinde.Kortsluiting or RitEinde.Doodlopend)
+            {
+                int via = r.Count >= 2 ? r[^2] : (terug ? 0 : startVia);
+                k.Leg(via, r[^1], h, stand, rit.Einde == RitEinde.Kortsluiting ? StapUitkomst.Kortsluiting : StapUitkomst.Doodlopend, rit.Tijd, terug: r.Count == 1 && terug);
+            }
+            vorige = rit;
+        }
+        foreach (var w in kaart.Wissels)
+            foreach (var ob in w.Waarnemingen)
+            {
+                var sl = Kennis2.Sleutel(ob.Via ?? 0, ob.NaMelder, ob.Richting);
+                if (!k.Relevant.TryGetValue(sl, out var lijst)) k.Relevant[sl] = lijst = new List<int>();
+                if (!lijst.Contains(w.Adres)) lijst.Add(w.Adres);
+                k.Vondsten.Add(new WisselVondst2 { Adres = w.Adres, Via = ob.Via ?? 0, Melder = ob.NaMelder, Richting = ob.Richting,
+                    Rechtdoor = ob.Soort == WaarnemingSoort.KortsluitingBijOmzetten ? ob.VolgendeBijRechtdoor : (ob.KortsluitingBijRechtdoor ? StapUitkomst.Kortsluiting : ob.VolgendeBijRechtdoor),
+                    Afbuigend = ob.Soort == WaarnemingSoort.KortsluitingBijOmzetten ? StapUitkomst.Kortsluiting : ob.VolgendeBijAfbuigend });
+            }
+        foreach (var m in kaart.Melders) if (m.DinamoBlok is int b) k.Blokken[m.Nummer] = b;
+        var laatste = kaart.Ritten[^1];
+        k.LocMelder = laatste.Reeks[^1]; k.LocVia = laatste.Reeks.Count >= 2 ? laatste.Reeks[^2] : 0; k.LocRichting = laatste.Richting;
+        if (int.TryParse(Environment.GetEnvironmentVariable("MARCO2_KAART_START"), out var ks)) { k.LocMelder = ks; k.LocVia = int.TryParse(Environment.GetEnvironmentVariable("MARCO2_KAART_VIA"), out var kv) ? kv : 0;
+            if (Environment.GetEnvironmentVariable("MARCO2_KAART_R") == "A") k.LocRichting = Richting.Achteruit; else if (Environment.GetEnvironmentVariable("MARCO2_KAART_R") == "V") k.LocRichting = Richting.Vooruit; }
+        foreach (var a in kaart.OnbekendeWissels ?? new List<int>()) k.GeenTerugmelding553.Add(a);
+        var ins = new VerkenInstellingen { LocAdres = 5408, LocStappen = 28, Verkensnelheid = 20, Kruipsnelheid = 12, WisselAdresVan = kaart.WisselAdresVan, WisselAdresTot = kaart.WisselAdresTot,
+            DinamoBlokken = "1-48", HoogsteMelder = 700, Module2 = true };
+        var sim = Baanverkenner.Kern.Simulatie.MiniworldBaan.Maak(true, 13);
+        sim.VerbindenAsync("SIM").GetAwaiter().GetResult();
+        var klok = new VirtueleKlok();
+        log ??= new VerkenLog(klok);
+        var st = new VerkenStatus { Instellingen = ins, Module = 2, Module2 = k };
+        return (new BaanVerkenner2(sim, ins, klok, log, (kop, tekst) => Task.FromResult(true), st), kaart);
+    }
+
+    internal static void Marco2KaartDiagnose566(string pad)
+    {
+        var (v, kaart) = KaartNaarVerkenner566(pad);
+        Console.WriteLine($"KAART {System.IO.Path.GetFileName(pad)}: {kaart.Ritten.Count} ritten, {v.Kennis.Stappen.Count} stappen, loc op {v.Kennis.LocMelder} (via {v.Kennis.LocVia}, {v.Kennis.LocRichting})");
+        var regels = v.PlanDiagnose566();
+        foreach (var r in regels) Console.WriteLine("   " + r[..Math.Min(int.TryParse(Environment.GetEnvironmentVariable("MARCO2_KAART_BREED"), out var br) ? br : 260, r.Length)]);
+        Console.WriteLine($"KAART-DIAGNOSE: {regels.Count(r => r.StartsWith("ok"))} te plannen, {regels.Count(r => r.StartsWith("NIET"))} niet te plannen");
+    }
+
     internal static void Marco2EchteControle(string pad)
     {
         var st = VerkenStatus.VanJson(System.IO.File.ReadAllText(pad))!;
@@ -4233,6 +4301,15 @@ public static class Tests
             (133,11),(141,11),(142,11),(152,16),(385,25),(393,25),(395,26),(398,27),(399,28),(401,29),(409,29),(410,29),(404,30),(412,30),(405,31),(413,31),(414,31),(408,32),(655,44),(656,44),(665,45),(666,45) };
         var fout562 = echt562.Where(x => Baanverkenner.Kern.Kennis2.VoorspelBlok562(x.m) != x.b).Select(x => $"{x.m}:{Baanverkenner.Kern.Kennis2.VoorspelBlok562(x.m)}").ToList();
         Eis(fout562.Count == 0, $"module 2 #562: blok volgens TM-H-indeling ({string.Join(" ", fout562)})");
+
+        // BUG #566: na 152 (achteruit, vanaf 129) met dezelfde stand soms 405 en soms 413, en 405 -> 413 is gereden: voor het plannen telt alleen 405
+        var k566 = new Baanverkenner.Kern.Kennis2();
+        var nu566 = DateTime.Now;
+        k566.Leg(129, 152, Baanverkenner.Kern.Richting.Achteruit, new[] { 23 }, 405, nu566);
+        k566.Leg(129, 152, Baanverkenner.Kern.Richting.Achteruit, new[] { 23 }, 413, nu566);
+        k566.Leg(152, 405, Baanverkenner.Kern.Richting.Achteruit, new[] { 23 }, 413, nu566);
+        var mog566 = k566.Mogelijkheden(129, 152, Baanverkenner.Kern.Richting.Achteruit).Where(x => x.Uitkomst > 0).Select(x => x.Uitkomst).Distinct().ToList();
+        Eis(mog566.Count == 1 && mog566[0] == 405, $"module 2 #566: gemiste melder blokkeert de planning niet meer ({string.Join(",", mog566)})");
 
         // BUG #554: gemiste melder (vuil spoor): 133 -> 141 -> 142 -> 129 bekend; eens 133 -> 141 -> 129 (142 niet gezien)
         var k554 = new Baanverkenner.Kern.Kennis2();
@@ -5397,6 +5474,7 @@ public static class Tests
         if (Environment.GetEnvironmentVariable("MARCO") == "1") { MarcoBench(); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO2_BALLON") is { Length: > 0 } bal559) { BallonBench559(bal559); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO2") == "1") { Marco2Bench(); return 0; }
+        if (Environment.GetEnvironmentVariable("MARCO2_KAART") is { Length: > 0 } kaartPad566) { Marco2KaartDiagnose566(kaartPad566); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO2_ECHT") is { Length: > 0 } echtPad) { Marco2EchteControle(echtPad); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO2_HERVAT") == "1") { Marco2HervatBench(double.Parse(Environment.GetEnvironmentVariable("MARCO_MIN") ?? "40"), start: int.Parse(Environment.GetEnvironmentVariable("MARCO2_START") ?? "13"), realistisch: Environment.GetEnvironmentVariable("MARCO2_HERVAT_REALISTISCH") == "1"); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO_HERVAT") == "1") { foreach (var mn in (Environment.GetEnvironmentVariable("MARCO_MIN") ?? "40").Split(',')) MarcoHervatBench(double.Parse(mn)); return 0; }

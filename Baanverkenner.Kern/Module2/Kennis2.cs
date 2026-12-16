@@ -341,6 +341,26 @@ public class Kennis2
         foreach (var g in kand.GroupBy(s => string.Join(",", rel.OrderBy(a => a).Select(a => s.Stand.Contains(a) ? "A" : "R"))))
         {
             var uit = g.Select(s => s.Uitkomst).Distinct().ToList();
+            // WAT (BUG #566): kwam de loc met dezelfde stand soms op melder X en soms op Y, en ligt Y voorbij X (X -> Y, of X -> Z -> Y, in dezelfde richting
+            // gereden), dan is 'Y' vrijwel zeker een gemiste melder X (vuil spoor). Voor het plannen telt dan alleen X; de tegenspraak-taak blijft gewoon staan
+            // om het met een rit te bevestigen (#554).
+            // WAAROM (Marco 16-12 12:24, "waarom laat je de loc niet naar de nog ontbrekende secties rijden"): vanaf 142 kon de planner alleen nog naar 129, 133,
+            // 141 en 152. Na 152 (achteruit) was zowel 405 als 413 gezien met dezelfde stand (413 ligt voorbij 405): daardoor kende de planner geen enkele weg
+            // voorbij 152 meer, en de controlerit van #554 die het moest ophelderen was zelf ook niet te plannen. 18 taken bleven liggen en Marco moest uitzoeken
+            // waar de blokken fysiek liggen.
+            if (uit.Count > 1 && uit.All(u => u > 0) && Environment.GetEnvironmentVariable("ZONDER566") != "1")
+            {
+                bool Gereden(int x, int y) => Stappen.Any(s => s.Melder == x && s.Richting == r && s.Uitkomst == y && !s.Terug && !s.Afgeleid);
+                bool Voorbij(int x, int y) => Gereden(x, y)
+                    || Stappen.Any(s => s.Melder == x && s.Richting == r && s.Uitkomst > 0 && s.Uitkomst != y && !s.Terug && !s.Afgeleid && Gereden(s.Uitkomst, y));
+                var echt566 = uit.Where(x => uit.All(y => y == x || Voorbij(x, y))).ToList();
+                if (echt566.Count == 1)
+                {
+                    var sx = g.Where(s => s.Uitkomst == echt566[0]).ToList();
+                    res.Add((echt566[0], rel.ToDictionary(a => a, a => sx[0].Stand.Contains(a)), terugval, sx.Sum(x => x.Aantal)));
+                    continue;
+                }
+            }
             if (uit.Count != 1)
             {
                 // tegenstrijdig: er is nog een onbekende wissel van invloed. WAT: toch een weg aanbieden, met de hele stand van een stap die wél doorreed (alle adressen
@@ -539,6 +559,8 @@ public class Kennis2
     /// <summary>BUG #553: wisseladressen die meer dan 10 keer geen terugmelding van Dinamo gaven terwijl andere adressen wel teruggemeld werden
     /// ("onbekende wissels", Marco 15-12): daar zit geen PM32-uitgang op. Ze worden niet meer getest.</summary>
     public List<int> GeenTerugmelding553 { get; set; } = new();
+    /// <summary>BUG #567: melders waarvan het Dinamo-blok aan het eind van de verkenning voorspeld is uit de TM-H-indeling (geen blokproef).</summary>
+    public List<int> VoorspeldeBlokken567 { get; set; } = new();
     /// <summary>BUG #459: hoe vaak een melder bezet raakte vlak na een stroompiek (rijstroom op alle blokken of een kortsluitmelding), terwijl de loc op zijn
     /// eigen melder bleef staan. Twee keer = geen echte melder (spook, zie <see cref="VerwijderSpook"/>). Bewaard, zodat een hervatting verder telt.</summary>
     public Dictionary<int, int> Stroompiek459 { get; set; } = new();

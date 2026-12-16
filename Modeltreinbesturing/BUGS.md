@@ -5229,3 +5229,21 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 ## #565 Module 2: blokproef die steeds mislukt niet eindeloos herhalen (log 16-12 09:32-09:35)
 - Drie keer "het Dinamo-blok van melder 388 bepalen": de loc schoot steeds door naar 655 (korte sectie). Na 2 mislukte pogingen het blok volgens #562
   overnemen (als voorspeld in het log). ZONDER565=1 = uit. Nog niet getest op de baan.
+
+## #566 Gemiste melder blokkeerde de planner: loc reed niet naar de ontbrekende secties (Marco 16-12 12:24)
+- Kaart 16-12 12:24 opnieuw opgebouwd (MARCO2_KAART=pad, alle 425 ritten): vanaf 142 kende de planner alleen nog 129, 133, 141, 142 en 152.
+  Na 152 (achteruit) was met dezelfde stand zowel 405 als 413 gezien; 413 ligt voorbij 405 (vuil spoor, 405 gemist). Die tegenspraak haalde elke weg
+  voorbij 152 weg, en de #554-controlerit was daardoor zelf ook niet te plannen.
+- Kennis2.Mogelijkheden: ligt de ene uitkomst voorbij de andere (X -> Y of X -> Z -> Y gereden), dan telt voor het plannen alleen X. Na de wijziging
+  bereikbaar: 14 melders, te plannen taken 3 -> 12. ZONDER566=1 = oud.
+- Diagnose: BaanVerkenner2.PlanDiagnose566 (MARCO2_KAART, MARCO2_KAART_STAP=melders voor de stappen per melder).
+## #567 Dinamo-blok aan het eind voorspellen in plaats van Marco te laten zoeken
+- Afronden: melders zonder blokproef krijgen het blok uit de TM-H-indeling (#562); vondst in het log, waarschuwing "Dinamo-blok voorspeld" in kaart/rapport,
+  Kennis2.VoorspeldeBlokken567. Melder 4, 8, 15 en 16 gaven in module 1 (15-12) precies het voorspelde blok. ZONDER567=1 = oud.
+## #568 Omweg buiten het wisselgebied
+- PlanNaarIntern: naast de 14 dichtstbijzijnde tussenplekken ook tot 10 plekken buiten de zone van de wissel die nergens veilig om kon (tot 60 stappen). ZONDER568=1.
+## #569 'Een stukje verder rijden' steeds naar dezelfde melder
+- Log 12:22-12:24: 3x naar 142 (in het gebied van wissel 23). Nu eerst nog niet geprobeerde plekken en plekken buiten dat gebied. ZONDER569=1.
+- Bevinding: tussen het deel met melders 4-32 en de rest is nooit een rit gereden (rit 15 eindigde 15-12 12:02 bij 26, rit 16 begon bij 416). De verkenner kent
+  daar dus geen verbinding; die moet nog gevonden worden via de nog niet verkende uitgangen in het keerdriehoek-gebied (392, 540, 399).
+- Simulaties gelijk aan 565: MARCO2 gewoon/streng/uitval, ruis, vuil 0.05 (start 13, 8, 25), hervat, ballon. Nog niet getest op de baan.

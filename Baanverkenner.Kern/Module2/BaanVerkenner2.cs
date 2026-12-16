@@ -241,6 +241,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                     break;
                 }
                 verplaatst = 0;
+                _stukjeDoelen569.Clear();   // BUG #569
                 _bezig = taak.Omschrijving;
                 MeldVoortgang();
                 _log.Stap($"Taak: {taak.Omschrijving}.");
@@ -833,6 +834,35 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     /// verkennen, dan uitwegen bij een stap die alleen kortsluiting gaf, dan de tweede stand van gevonden wissels, dan alle nog niet gevonden adressen
     /// over de bekende baan testen, en als laatste melders waarvan het blok nog onbekend is. Binnen een soort: de dichtstbijzijnde.
     /// WAAROM: zo leert de verkenner eerst het geraamte en rijdt hij zo min mogelijk heen en weer (Marco 26-10: "dat scheelt heel veel tijd").</summary>
+    /// <summary>
+    /// WAT (BUG #566, alleen voor metingen): voor elke openstaande taak of de planner er vanaf de huidige plek een uitvoerbare route naartoe vindt, met de reden
+    /// als dat niet lukt. WAAROM: om met de kaart van een echte verkenning (Marco 16-12 12:24, "NIET af: 18 taken niet te plannen") na te gaan waarom de loc
+    /// niet zelf naar de ontbrekende secties reed, zonder dat Marco opnieuw hoeft te rijden.
+    /// </summary>
+    internal List<string> PlanDiagnose566()
+    {
+        var res = new List<string>();
+        var kaart = Dijkstra();
+        res.Add($"bereikbaar vanaf {Hier.M}: {string.Join(" ", kaart.Kosten.Keys.Select(x => x.M).Distinct().OrderBy(x => x))}");
+        res.Add($"alle melders: {string.Join(" ", _k.Melders.OrderBy(x => x))}");
+        if (Environment.GetEnvironmentVariable("MARCO2_KAART_STAP") is { Length: > 0 } dm)
+            foreach (var m in dm.Split(',').Select(int.Parse))
+                foreach (var r in new[] { Richting.Vooruit, Richting.Achteruit })
+                {
+                    res.Add($"  stappen {m} {r}: " + string.Join(" | ", _k.Stappen.Where(x => x.Melder == m && x.Richting == r).Select(x => $"{x.Via}>{x.Melder}->{x.Uitkomst} [{string.Join(",", x.Stand.Where(a => a <= 32))}{(x.Stand.Any(a => a > 32) ? ",+" + x.Stand.Count(a => a > 32) : "")}] x{x.Aantal}{(x.Afgeleid ? " afg" : "")}{(x.Terug ? " terug" : "")}")));
+                    foreach (var via in _k.Stappen.Where(x => x.Melder == m && x.Richting == r).Select(x => x.Via).Distinct())
+                        res.Add($"    mogelijkheden via {via}: rel [{string.Join(",", _k.RelevantInKnoop(m, r))}] " + string.Join(" | ", _k.Mogelijkheden(via, m, r).Select(x => $"->{x.Uitkomst} eis {string.Join(" ", x.Eis.Select(e => $"{e.Key}{(e.Value ? "A" : "R")}").Take(8))}{(x.Eis.Count > 8 ? " +" + (x.Eis.Count - 8) : "")}{(x.Terugval ? " tv" : "")}")));
+                }
+        foreach (var soort in new[] { Soort.Tegenspraak, Soort.Verken, Soort.NaProef, Soort.Uitweg, Soort.Bevestig, Soort.Andersom, Soort.Dekking, Soort.Blok })
+            foreach (var t in Kandidaten(soort))
+            {
+                _planFout = "";
+                var (plan, kosten) = PlanVoor(t, kaart);
+                res.Add(plan is null ? $"NIET {soort}: {t.Omschrijving} | {_planFout}" : $"ok   {soort}: {t.Omschrijving} | kosten {kosten}: {plan}");
+            }
+        return res;
+    }
+
     private Taak? KiesTaak()
     {
         var kaart = Dijkstra();
@@ -1198,14 +1228,26 @@ public partial class BaanVerkenner2 : IBaanVerkenner
 
     /// <summary>WAT: rijdt de loc een paar bekende melders verder (of terug) zonder wissels om te zetten. WAAROM: vanaf sommige plekken (bijv. in een
     /// wisselgebied) kan geen wissel veilig om; een paar melders verder wel.</summary>
+    /// <summary>BUG #569: de melders waar de loc sinds de laatste uitgevoerde taak al 'een stukje verder' heen gestuurd is.</summary>
+    private readonly HashSet<int> _stukjeDoelen569 = new();
+
     private async Task<bool> RijdStukjeVerder()
     {
         var kaart = Dijkstra();
         var kandidaten = kaart.Kosten.Where(kv => kv.Value >= 1 && kv.Value <= 12).OrderBy(kv => (kv.Key.M * 7919 + _k.Ritten) % 97).Select(kv => kv.Key).ToList();
+        // WAT (BUG #569): eerst plekken waar de loc bij dit 'loskomen' nog niet heen gestuurd is, en buiten het wisselgebied van de wissel die nergens veilig om
+        // kon; dan pas de rest. WAAROM (log 16-12 12:22-12:24): drie keer achter elkaar "een stukje verder rijden (naar melder 142)", juist de melder in het
+        // gebied van wissel 23 die het plannen tegenhield; daarna stopte de verkenning als NIET af.
+        if (Environment.GetEnvironmentVariable("ZONDER569") != "1")
+        {
+            var zone569 = _planFoutAdres > 0 ? _k.Zone(_planFoutAdres) : new HashSet<int>();
+            kandidaten = kandidaten.OrderBy(d => _stukjeDoelen569.Contains(d.M) ? 1 : 0).ThenBy(d => zone569.Contains(d.M) ? 1 : 0).ThenBy(d => kaart.Kosten[d]).ToList();
+        }
         foreach (var d in kandidaten)
         {
             var p = MaakPlan(kaart.Start, Pad(kaart, d), d, kaart.Kosten[d]);
             if (p is null) continue;
+            _stukjeDoelen569.Add(d.M);
             _log.Info($"Een stukje verder rijden (naar melder {d.M}) om van daaruit verder te kunnen.");
             return await VoerPlanUit(p);
         }
@@ -1837,6 +1879,30 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     private void Afronden()
     {
         _fase = "Afronden";
+        // WAT (BUG #567): melders waarvan het Dinamo-blok aan het eind nog niet met een blokproef bepaald is (meestal omdat de loc er niet heen kon), krijgen het
+        // blok volgens de vaste indeling van de TM-H (#562). Ze staan als 'voorspeld' in het logboek en als waarschuwing in de kaart en het rapport.
+        // WAAROM (Marco 16-12 12:24: "dit is weer zonde van mijn tijd om uit te zoeken waar die blokken fysiek zitten"): van 12 melders stond aan het eind
+        // "Dinamo-blok niet bepaald". De indeling klopte met alle 30 blokproeven van de Miniworld-baan en 26 van de 28 op deze baan; voor melder 4, 8, 15 en
+        // 16 gaf ook module 1 op 15-12 precies het voorspelde blok.
+        if (_hw.LocCommandoVereistBlok && Environment.GetEnvironmentVariable("ZONDER567") != "1")
+        {
+            var voorspeld567 = new List<string>();
+            foreach (var m in _k.Melders.Where(m => !_k.Blokken.ContainsKey(m)).OrderBy(x => x).ToList())
+            {
+                int vb = Kennis2.VoorspelBlok562(m);
+                if (vb <= 0 || !AlleBlokken().Contains(vb)) continue;
+                _k.Blokken[m] = vb;
+                if (!_k.VoorspeldeBlokken567.Contains(m)) _k.VoorspeldeBlokken567.Add(m);
+                voorspeld567.Add($"{m} -> blok {vb}");
+            }
+            if (voorspeld567.Count > 0)
+            {
+                _log.Vondst($"Dinamo-blok voorspeld uit de indeling van de TM-H (nog niet met een blokproef bevestigd): {string.Join(", ", voorspeld567)} (BUG #567, nog niet getest op de baan).");
+                var w567 = $"Dinamo-blok voorspeld (geen blokproef, de loc kwam er niet): melder {string.Join(", ", _k.VoorspeldeBlokken567.OrderBy(x => x).Select(x => $"{x} -> blok {_k.Blokken[x]}"))}.";
+                _status.Kaart.Waarschuwingen.RemoveAll(x => x.StartsWith("Dinamo-blok voorspeld"));
+                _status.Kaart.Waarschuwingen.Add(w567);
+            }
+        }
         ProjecteerKaart();
         var k = _status.Kaart;
         var zonderBlok = _hw.LocCommandoVereistBlok ? k.Melders.Where(m => m.DinamoBlok is null).Select(m => m.Nummer).OrderBy(x => x).ToList() : new List<int>();

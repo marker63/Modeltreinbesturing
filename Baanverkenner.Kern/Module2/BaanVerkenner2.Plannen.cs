@@ -366,7 +366,22 @@ public partial class BaanVerkenner2
             if (p is not null) return p;
         }
         if (_omwegCacheVoor != _k.Stappen.Count + _k.Relevant.Count * 1000) { _omwegCache.Clear(); _omwegCacheVoor = _k.Stappen.Count + _k.Relevant.Count * 1000; }
-        foreach (var (s, ks) in kaart.Kosten.Where(kv => kv.Value is >= 1 and <= 16).OrderBy(kv => kv.Value).Take(14))
+        // WAT (BUG #568): naast de 14 dichtstbijzijnde plekken ook de dichtstbijzijnde plekken BUITEN het wisselgebied van de wissel die nergens veilig om kon
+        // (tot 60 stappen ver): daarheen rijden, de wissel daar omzetten en dan de route rijden.
+        // WAAROM (Marco 16-12 12:24, "je weet waar ze liggen en kan ook een route berekenen"): wissel 23 hoort bij 129, 133, 141, 142, 152 en 413. Alle plekken
+        // binnen 16 stappen lagen in dat gebied, dus vond de planner nooit een plek om wissel 23 om te zetten, terwijl 411 of 405 een paar melders verder lag.
+        int foutAdres568 = _planFoutAdres;
+        var zone568 = new HashSet<int>();
+        if (Environment.GetEnvironmentVariable("ZONDER568") != "1" && foutAdres568 > 0)
+        {
+            zone568 = _k.Zone(foutAdres568);
+            foreach (var (vo, _) in Volgers(foutAdres568, false)) zone568.UnionWith(_k.Zone(vo));
+        }
+        var tussen568 = kaart.Kosten.Where(kv => kv.Value is >= 1 and <= 16).OrderBy(kv => kv.Value).Take(14).ToList();
+        if (zone568.Count > 0)
+            tussen568.AddRange(kaart.Kosten.Where(kv => kv.Value is >= 1 and <= 60 && !zone568.Contains(kv.Key.M) && ProefPlek(kv.Key.M) && !tussen568.Any(x => x.Key.Equals(kv.Key)))
+                .OrderBy(kv => kv.Value).Take(10));
+        foreach (var (s, ks) in tussen568)
         {
             if (!_omwegCache.TryGetValue(s, out var k2)) _omwegCache[s] = k2 = Dijkstra(s);
             if (!k2.Kosten.TryGetValue(doel, out var kd)) continue;
