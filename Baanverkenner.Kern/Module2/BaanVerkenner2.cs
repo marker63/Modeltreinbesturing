@@ -350,7 +350,13 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         {
             // Hervatten: dezelfde standen nog eens sturen. Een wissel die al zo staat beweegt daardoor niet (dus ook niet onder de loc).
             _log.Stap("Hervatten: de bewaarde wisselstanden opnieuw sturen (een wissel die al zo staat beweegt niet).");
-            foreach (var a in _adressen.ToList()) await ZetAdres(a, _k.Standen.TryGetValue(a, out var s) ? s : BasisStand(a), forceer: true);
+            // WAT (BUG #557): alleen de al gevonden wissels opnieuw sturen (en adressen waarvan geen stand bewaard is). WAAROM (Marco 15-12 "veel efficiënter";
+            // log 14:09): bij 96 adressen kostte het opnieuw sturen van alles ruim een minuut, bij elke hervatting. Een wissel verandert niet vanzelf van stand;
+            // de nog niet gevonden adressen die niet in de basisstand staan, gaan hieronder toch al terug naar de basisstand.
+            bool alles557 = Environment.GetEnvironmentVariable("ALLES557") == "1";
+            var opnieuw557 = _adressen.Where(a => alles557 || _k.IsGevonden(a) || !_k.Standen.ContainsKey(a)).ToList();
+            foreach (var a in opnieuw557) await ZetAdres(a, _k.Standen.TryGetValue(a, out var s) ? s : BasisStand(a), forceer: true);
+            if (opnieuw557.Count < _adressen.Count) _log.Info($"Hervatten: {opnieuw557.Count} van de {_adressen.Count} adressen opnieuw gestuurd (de al gevonden wissels); de rest staat nog zoals bewaard (BUG #557, nog niet getest op de baan).");
             // Gestopt midden in een proef: de nog niet gevonden adressen gaan terug naar de basisstand (als dat hier veilig kan; anders bij de eerste geschikte plek).
             var proefStanden = _adressen.Where(a => !_k.IsGevonden(a) && Fysiek(a) != BasisStand(a)).ToDictionary(a => a, a => BasisStand(a));
             if (proefStanden.Count > 0 && ProefPlek(_k.LocMelder)) await ZetStand(proefStanden, "na hervatten");
@@ -1046,6 +1052,9 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                     if (_k.Stappen.Any(s => s.Melder == s0.Melder && s.Richting == s0.Richting && s.Uitkomst != StapUitkomst.Kortsluiting)
                         && !(afgesneden388 && bereik388.Contains(s0.Melder))) continue;
                     if (_k.GeenUitweg.Contains("U|" + g.Key)) continue;   // BUG #420: hier is al vastgesteld dat er geen uitweg is
+                    // BUG #556: zijn alle kortsluitingen hier verklaard door een al gevonden wissel (die stand = kortsluiting, de andere stand = een melder),
+                    // dan is er geen uitweg te zoeken: de andere stand van die wissel ís de uitweg.
+                    if (Environment.GetEnvironmentVariable("ZONDER556") != "1" && g.All(KortsluitingVerklaard556)) continue;
                     yield return new Taak { Soort = soort, Sleutel = "U|" + g.Key, Via = s0.Via, Melder = s0.Melder, Richting = s0.Richting, A = s0,
                         Omschrijving = $"een uitweg zoeken na melder {s0.Melder} ({s0.Richting.Tekst()}): daar gaf elke stand tot nu toe kortsluiting" };
                 }
@@ -1304,6 +1313,35 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         bool bewezen423 = false;   // BUG #423: de kortsluitproef wees het adres al aan
         int opnieuw424 = 0;   // BUG #424: hoe vaak de proeven opnieuw begonnen omdat een andere wissel de kortsluiting gaf
 
+        // WAT (BUG #554): gaven de twee waarnemingen twee melders, en ligt de ene uitkomst voorbij de andere (melder -> X -> Y bekend, en nu ook melder -> Y), dan is
+        // de waarneming 'melder -> Y' waarschijnlijk een gemiste melder X (vuil spoor). Eerst die ene waarneming met precies zijn eigen stand opnieuw rijden
+        // (één rit). Komt de loc dan wél op X, dan was het ruis: vergeten en onthouden (GemisteMelders554), zodat het niet opnieuw een zoektocht wordt.
+        // WAAROM (Marco 15-12: "ik zie zo vaak dat hij meerdere keren heen en weer rijdt"; log 14:11-14:49): de stap 133 -> 141 gaf eens 129 i.p.v. 142
+        // (142 niet gezien). Daarna volgden vijf keer 6 tot 8 halveerritten die allemaal 142 gaven; pas aan het eind werd de oude waarneming gecontroleerd.
+        if (Environment.GetEnvironmentVariable("ZONDER554") != "1" && _k.MogelijkGemist554(a, b) is ({ } ruis554, { } echt554))
+        {
+            var sl554 = Kennis2.GemistSleutel554(t.Melder, t.Richting, echt554.Uitkomst, ruis554.Uitkomst);
+            if (_k.GemisteMelders554.Contains(sl554))
+            {
+                _log.Info($"Stap {t.Via} -> {t.Melder} ({t.Richting.Tekst()}): {StapUitkomst.Tekst(ruis554.Uitkomst)} is een bekende gemiste melder {echt554.Uitkomst}; de waarneming wordt vergeten zonder te rijden (BUG #554, nog niet getest op de baan).");
+                _k.Stappen.Remove(ruis554);
+                return true;
+            }
+            _log.Stap($"Controle (BUG #554): melder {echt554.Uitkomst} ligt tussen {t.Melder} en {ruis554.Uitkomst}; eerst de waarneming '{StapUitkomst.Tekst(ruis554.Uitkomst)}' met precies die stand opnieuw rijden (misschien was melder {echt554.Uitkomst} even niet gezien).");
+            var st554 = _adressen.ToDictionary(x => x, x => ruis554.Stand.Contains(x));
+            var u554 = await Proef(t.Via, t.Melder, t.Richting, st554, herstel: new Dictionary<int, bool>());
+            if (u554 is null) return false;
+            if (u554.Value == echt554.Uitkomst)
+            {
+                _log.Vondst($"Stap {t.Via} -> {t.Melder} ({t.Richting.Tekst()}): met dezelfde stand nu {StapUitkomst.Tekst(echt554.Uitkomst)}. De waarneming '{StapUitkomst.Tekst(ruis554.Uitkomst)}' was een gemiste melder {echt554.Uitkomst} (vuil spoor); vergeten en onthouden, geen wissel (BUG #554, nog niet getest op de baan).");
+                _k.Stappen.Remove(ruis554);
+                _k.GemisteMelders554.Add(sl554);
+                return true;
+            }
+            if (u554.Value != ruis554.Uitkomst) return true;   // weer iets anders: de taak komt met de nieuwe waarneming terug
+            if (ReferenceEquals(ruis554, a)) aGezien = true;   // de eerste uitkomst is net nog eens gezien
+        }
+
         // WAT: gaf een proef kortsluiting en hief de kortsluitproef die op door één van de kandidaten om te zetten naar de stand van de uitkomst zonder
         // kortsluiting, dan is dat het adres: de kortsluitproef heeft het al 3 keer bevestigd. Geen aparte controlerit meer nodig.
         // WAAROM (BUG #423, Marco 18-11 09:30 "ik krijg het idee dat ik in een loop ben beland", log 08:57-09:24): bij 8 -> 24 (achteruit) vond de kortsluitproef
@@ -1361,6 +1399,27 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         {
             _log.Info($"De kortsluitproef bij melder {t.Melder} ({t.Richting.Tekst()}) wees adres {vooraf446} al aan; dat adres wordt zonder nieuwe proeven vastgelegd (BUG #446, nog niet getest op de baan).");
             kandidaten = new() { vooraf446 }; bewezen423 = true; aGezien = true;
+        }
+        // WAT (BUG #555): hief bij het zelf oplossen van een kortsluiting op deze plek al TWEE keer het terugzetten van dezelfde wissel de kortsluiting op, dan
+        // is dat het adres: niet meer halveren en geen controlerit (net als een kortsluitproef die het adres aanwees, #446). Twee keer, met de loc stil en
+        // telkens alleen die ene wissel teruggezet, is samen met de kortsluitingen zelf de bevestiging die Marco vraagt (#414).
+        // WAAROM (Marco 15-12 "je rijdt steeds tegen dezelfde kortsluitingen aan"; log 14:54-15:05): "Zelf opgelost: wissel 24 terugzetten hief de kortsluiting
+        // op" na 129 (achteruit), meerdere keren. Toch halveerde de verkenner met alle adressen; elke helft met wissel 24 erin reed dezelfde kortsluiting.
+        // Bij één keer gebeurt er niets bijzonders: een eerste versie die dan meteen een controlerit deed, gaf in de simulatie met vuil spoor méér kortsluitingen.
+        if (Environment.GetEnvironmentVariable("ZONDER555") != "1" && kandidaten.Count > 1 && !bewezen423
+            && (a.Uitkomst == StapUitkomst.Kortsluiting || b.Uitkomst == StapUitkomst.Kortsluiting))
+        {
+            var schoon555 = a.Uitkomst == StapUitkomst.Kortsluiting ? b : a;
+            foreach (var (h, n555) in _k.Hints555.ToList())
+            {
+                var d = h.Split('|');
+                if (n555 < 2 || d.Length != 4 || d[0] != t.Melder.ToString() || d[1] != t.Richting.ToString() || !int.TryParse(d[2], out var x) || !bool.TryParse(d[3], out var v555)) continue;
+                if (!kandidaten.Contains(x) || schoon555.Stand.Contains(x) != v555 || kruis.Contains(x)) continue;
+                _k.Hints555.Remove(h);
+                _log.Info($"Bij het zelf oplossen van de kortsluiting na melder {t.Melder} ({t.Richting.Tekst()}) hief wissel {x} terugzetten de kortsluiting {n555} keer op; dat adres wordt zonder nieuwe proeven vastgelegd (BUG #555, nog niet getest op de baan).");
+                kandidaten = new() { x }; bewezen423 = true; aGezien = true;
+                break;
+            }
         }
         // WAT (BUG #453, slimme volgorde): elke kandidaat krijgt een gewicht = hoe waarschijnlijk hij de wissel op deze plek is. Een adres dat al eens
         // omgezet over precies deze overgang (melder -> uitkomst) reed zonder dat de uitkomst veranderde, is hier vrijwel zeker niet de wissel: laag gewicht.
@@ -1685,11 +1744,30 @@ public partial class BaanVerkenner2 : IBaanVerkenner
 
     /// <summary>WAT: na melder m gaf elke stand tot nu toe kortsluiting. Alle andere adressen tegelijk omzetten en het nog eens proberen; lukt het dan,
     /// dan zoekt de tegenspraak-taak uit welk adres de uitweg geeft. WAAROM: één proef laat zien of er überhaupt een uitweg met een ander adres is.</summary>
+    /// <summary>BUG #556: is deze kortsluit-waarneming verklaard door een gevonden wissel bij dezelfde melder en richting (in deze stand kortsluiting, in de andere een melder)?</summary>
+    private bool KortsluitingVerklaard556(StapWaarneming s)
+        => _k.Vondsten.Any(v => v.Melder == s.Melder && v.Richting == s.Richting
+            && (s.Stand.Contains(v.Adres) ? v.Afbuigend == StapUitkomst.Kortsluiting && v.Rechtdoor > 0 : v.Rechtdoor == StapUitkomst.Kortsluiting && v.Afbuigend > 0));
+
     private async Task<bool> DoeUitweg(Taak t)
     {
         var a = t.A!;
         var rel = _k.RelevantInKnoop(t.Melder, t.Richting);
         var stand = rel.ToDictionary(x => x, x => a.Stand.Contains(x));
+        // WAT (BUG #556): een al gevonden wissel van deze knoop waarvan bekend is dat één stand hier kortsluiting geeft, krijgt de andere stand (ook wat de
+        // kortsluitproef hier aanwees). WAAROM (log 15-12 15:05-15:07): direct nadat wissel 24 na 129 (achteruit) gevonden was (afbuigend = kortsluiting),
+        // hield de uitweg-proef de gevonden wissels in de stand van de oude kortsluit-waarneming, dus wissel 24 afbuigend: dezelfde kortsluiting nog eens.
+        if (Environment.GetEnvironmentVariable("ZONDER556") != "1")
+        {
+            foreach (var x in rel)
+            {
+                var v = _k.Vondsten.FirstOrDefault(w => w.Adres == x && w.Melder == t.Melder && w.Richting == t.Richting);
+                if (v is null) continue;
+                if (v.Afbuigend == StapUitkomst.Kortsluiting && v.Rechtdoor != StapUitkomst.Kortsluiting) stand[x] = false;
+                else if (v.Rechtdoor == StapUitkomst.Kortsluiting && v.Afbuigend != StapUitkomst.Kortsluiting) stand[x] = true;
+            }
+            foreach (var (x, v) in _k.ProefOplossingenBij(t.Melder, t.Richting)) if (rel.Contains(x)) stand[x] = v;
+        }
         var flips = _adressen.Where(x => !rel.Contains(x)).ToHashSet();
         foreach (var x in flips) stand[x] = !a.Stand.Contains(x);
         _log.Stap($"Uitweg na melder {t.Melder}: alle adressen buiten de bekende wissels van die knoop omgezet (behalve wat nodig is om er te komen).");

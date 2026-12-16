@@ -3476,6 +3476,9 @@ public static class Tests
                 }
                 // BUG #421: MARCO2_RUIS=1 = ruis zoals in de hardwarelogs (niet-bestaande melder 268, soms gemiste 24/129)
                 if (Environment.GetEnvironmentVariable("MARCO2_RUIS") == "1") { sim.KansNietBestaandeMelder = 0.05; sim.GemisteMelders[24] = 0.1; sim.GemisteMelders[129] = 0.1; }
+                // BUG #554: MARCO2_VUIL=kans = vuil spoor: elke melder wordt met deze kans even niet gezien (Marco 15-12: "deze baan is erg vuil")
+                if (double.TryParse(Environment.GetEnvironmentVariable("MARCO2_VUIL"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var vuil554))
+                    for (int m554 = 1; m554 <= 400; m554++) sim.GemisteMelders[m554] = vuil554;
                 // BUG #459: MARCO2_PIEK=1 = Dinamo meldt melder 268 (bestaat niet) bezet als (bijna) alle blokken rijstroom krijgen (hardwarelog Marco 30-11)
                 if (Environment.GetEnvironmentVariable("MARCO2_PIEK") == "1") sim.StroompiekMelder = 268;
                 // BUG #396: MARCO2_STIL=1 = Dinamo meldt bij de start niet dat de loc al op een melder staat (alleen wijzigingen)
@@ -4174,6 +4177,18 @@ public static class Tests
         Eis(c.MaakHtml().Contains("RM-U") && Baanverkenner.Kern.DinamoConfiguratie.Verzoeken().All(v => v[0] == 0x01 && v[1] is 0x02 or 0x0A or 0x03 or 0x0D or 0x0B or 0x0E or 0x0F)
             && !Baanverkenner.Kern.DinamoConfiguratie.Verzoeken().Any(v => v[1] == 0x03 && v[2] == 127),
             "dinamo #529: alleen opvraag-commando's, rapport bevat de centrale");
+
+        // BUG #554: gemiste melder (vuil spoor): 133 -> 141 -> 142 -> 129 bekend; eens 133 -> 141 -> 129 (142 niet gezien)
+        var k554 = new Baanverkenner.Kern.Kennis2();
+        var nu554 = DateTime.Now;
+        var echt554 = k554.Leg(133, 141, Baanverkenner.Kern.Richting.Achteruit, new int[0], 142, nu554);
+        k554.Leg(141, 142, Baanverkenner.Kern.Richting.Achteruit, new int[0], 129, nu554);
+        var ruis554 = k554.Leg(133, 141, Baanverkenner.Kern.Richting.Achteruit, new[] { 5 }, 129, nu554);
+        var (r554, e554) = k554.MogelijkGemist554(echt554, ruis554);
+        Eis(ReferenceEquals(r554, ruis554) && ReferenceEquals(e554, echt554), "module 2 #554: '141 -> 129' herkend als mogelijk gemiste melder 142");
+        k554.GemisteMelders554.Add(Baanverkenner.Kern.Kennis2.GemistSleutel554(141, Baanverkenner.Kern.Richting.Achteruit, 142, 129));
+        var later554 = k554.Leg(133, 141, Baanverkenner.Kern.Richting.Achteruit, new[] { 7 }, 129, nu554);
+        Eis(later554.Uitkomst == 142, "module 2 #554: bewezen gemiste melder: '141 -> 129' wordt vastgelegd als '141 -> 142'");
     }
 
     static void Analoog458Test()

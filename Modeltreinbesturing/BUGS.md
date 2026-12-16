@@ -5144,3 +5144,34 @@ Simulatie module 2: gelijk aan #419.
   op de lijst onbekende wissels (Kennis2.GeenTerugmelding553, kaart OnbekendeWissels, rapport) en wordt niet meer gestuurd of getest. Eerder
   werd zo'n commando eindeloos herhaald (na 10 min vraag aan Marco). Valt de terugmelding van alle wissels weg (#419), dan telt het niet.
 - MARCO2=1 gelijk aan de vorige versie. Nog niet getest op de baan.
+
+## #554 Module 2: gemiste melder (vuil spoor) gaf telkens een lange zoektocht naar een wissel (Marco 15-12 "veel efficiënter", log 14:11-14:49)
+- 133 -> 141 (achteruit) gaf eens 129 (142 niet gezien) en daarna steeds 142. Vijf keer begon "uitzoeken welk adres de stap verandert", elk 6-8 ritten.
+- Nu: ligt de ene uitkomst voorbij de andere (melder -> X -> Y bekend, en ook melder -> Y), dan eerst één controlerit met precies de stand van die waarneming.
+  Komt de loc dan op X: waarneming vergeten en als gemiste melder onthouden (Kennis2.GemisteMelders554); latere waarnemingen 'melder -> Y' worden als
+  'melder -> X' vastgelegd, en een bekende gemiste melder wordt zonder rit vergeten. ZONDER554=1 zet het uit (meting).
+- Nog niet getest op de baan.
+
+## #555 Module 2: "Zelf opgelost: wissel W terugzetten" werd niet gebruikt bij het uitzoeken (log 15-12 14:54-15:05)
+- Na 129 (achteruit) hief wissel 24 terugzetten de kortsluiting op; daarna halveerde de verkenner toch met alle adressen (3 keer dezelfde kortsluiting, 8 ritten).
+- Nu: zo'n wissel wordt als hint bewaard en geteld (Kennis2.Hints555). Hief dezelfde wissel op die plek al 2 keer de kortsluiting op, dan wordt hij bij het
+  uitzoeken direct vastgelegd (geen halveren, geen controlerit, zoals #446). Een eerste versie met een controlerit na 1 keer gaf in de simulatie met vuil
+  spoor méér kortsluitingen (22 -> 30), daarom pas na 2 keer. ZONDER555=1 zet het uit.
+- Nog niet getest op de baan.
+
+## #556 Module 2: uitweg-proef reed een net gevonden kortsluitstand opnieuw (log 15-12 15:05-15:07)
+- Wissel 24 gevonden (afbuigend = kortsluiting na 129 achteruit), daarna "uitweg na 129" met de gevonden wissels in de stand van de oude kortsluit-waarneming: 24 afbuigend, weer kortsluiting.
+- Nu: gevonden wissels krijgen bij de uitweg de stand die géén kortsluiting geeft (ook wat de kortsluitproef aanwees), en een uitweg-taak vervalt als alle
+  kortsluitingen daar door een gevonden wissel verklaard zijn. ZONDER556=1 zet het uit.
+- Nog niet getest op de baan.
+
+## #557 Module 2: hervatten stuurde alle 96 adressen opnieuw (ruim een minuut)
+- Nu alleen de al gevonden wissels (en adressen zonder bewaarde stand). ALLES557=1 = oude gedrag. Nog niet getest op de baan.
+
+## #558 Baanverkenner: melding "loc stilgevallen" (Marco 16-12)
+- Is tijdens een verkenning 5 minuten lang precies dezelfde ene melder bezet, dan verschijnt een (niet-blokkerend) venster "Loc stilgevallen".
+  Verandert er iets aan de bezette melders (de loc rijdt weer), dan gaat het vanzelf dicht. Niet in de simulatie. Nog niet getest op de baan.
+
+Metingen #554-#557 (MARCO2, start 13): gewoon/streng/realistisch/vertraagd, met ruis (MARCO2_RUIS), met vuil spoor (nieuw: MARCO2_VUIL=0.05) en
+MARCO2_HERVAT: alle kerngetallen precies gelijk aan versie 553 (voltooid, 23/23, valse 0, gebruiker 0, zonder-effect [3,4,7,8,11,12]). De situaties uit
+Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) komen in de simulatie niet zo voor; #554 heeft een eigen test.

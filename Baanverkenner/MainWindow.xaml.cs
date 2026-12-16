@@ -92,6 +92,7 @@ public partial class MainWindow : Window
             // BUG #226: elke AutoTussenstandMinuten (standaard 10) automatisch een tussenstand wegschrijven
             if (_bezig && _autoIns is { } ai && AutoTussenstand.IsTijd(_laatsteAutoTussenstand ?? _startTijd, DateTime.Now, ai.AutoTussenstandMinuten))
                 SchrijfAutoTussenstand("elke " + ai.AutoTussenstandMinuten + " minuten");
+            ControleerStilgevallen558();
         };
         HardwareCommunicatieLog.NieuweRegel += HardwareRegelBinnen;
         WerkKnoppenBij();
@@ -851,10 +852,67 @@ public partial class MainWindow : Window
             if (_autoIns is { AutoTussenstandMinuten: > 0 }) SchrijfAutoTussenstand("einde van de verkenning");
             _bezig = false;
             _tijdTimer.Stop();
+            SluitStilgevallen558();
             _cts?.Dispose();
             _cts = null;
             WerkKnoppenBij();
         }
+    }
+
+    // ===================================================================== BUG #558: loc stilgevallen
+
+    /// <summary>Welke melders bezet waren bij de laatste controle, en sinds wanneer dat zo is.</summary>
+    private string _bezet558 = "";
+    private DateTime _bezetSinds558 = DateTime.Now;
+    /// <summary>Het melding-venster "loc stilgevallen" (null = niet open).</summary>
+    private Window? _stilVenster558;
+    /// <summary>Al getoond voor deze stand van de melders (zelf dichtgeklikt = niet elke seconde opnieuw).</summary>
+    private bool _getoond558;
+    private static readonly TimeSpan StilNa558 = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// WAT (BUG #558): elke seconde tijdens een verkenning kijken welke melders bezet zijn. Is al 5 minuten precies dezelfde ene melder bezet, dan een venster
+    /// "de loc is stilgevallen" tonen (zonder de verkenning te stoppen). Verandert er daarna iets aan de bezette melders (de loc rijdt weer), dan gaat het
+    /// venster vanzelf dicht.
+    /// WAAROM (Marco 16-12): op een vuile baan valt de loc soms stil op één melder; dan zie je dat nu meteen, in plaats van pas na lang zoeken in het log.
+    /// Niet in de simulatie (daar loopt de tijd sneller).
+    /// </summary>
+    private void ControleerStilgevallen558()
+    {
+        if (!_bezig || _sim is not null) { SluitStilgevallen558(); return; }
+        var bezet = HuidigBezet().OrderBy(x => x).ToList();
+        var sleutel = string.Join(",", bezet);
+        if (sleutel != _bezet558)
+        {
+            _bezet558 = sleutel;
+            _bezetSinds558 = DateTime.Now;
+            _getoond558 = false;
+            SluitStilgevallen558();   // er veranderde iets: de loc rijdt weer
+            return;
+        }
+        if (bezet.Count != 1 || _getoond558 || DateTime.Now - _bezetSinds558 < StilNa558) return;
+        var tekst = new TextBlock
+        {
+            Text = $"De loc staat al {(DateTime.Now - _bezetSinds558).TotalMinutes:0} minuten op melder {bezet[0]} en er verandert niets: de loc is waarschijnlijk stilgevallen " +
+                   "(bijvoorbeeld door vuil spoor of wielen).\n\nDuw de loc even aan of maak het spoor schoon. De verkenning loopt gewoon door; dit venster " +
+                   "verdwijnt vanzelf zodra de loc weer rijdt.",
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(16), FontSize = 14
+        };
+        _stilVenster558 = new Window
+        {
+            Title = "Loc stilgevallen", Content = tekst, Owner = this, Width = 460, SizeToContent = SizeToContent.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, Topmost = true, ShowInTaskbar = false, ResizeMode = ResizeMode.NoResize
+        };
+        _getoond558 = true;
+        _stilVenster558.Closed += (_, _) => _stilVenster558 = null;
+        _stilVenster558.Show();   // niet-modaal: de verkenning en het scherm blijven werken
+    }
+
+    private void SluitStilgevallen558()
+    {
+        var v = _stilVenster558;
+        _stilVenster558 = null;
+        v?.Close();
     }
 
     private void ToonResultaat(VerkenStatus st)

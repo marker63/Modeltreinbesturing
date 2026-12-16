@@ -873,7 +873,14 @@ public partial class BaanVerkenner2
         foreach (var (a, v) in terug.Where(kv => Fysiek(kv.Key) != kv.Value).ToList())
         {
             await ZetAdres(a, v);
-            if (await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(2))) { _log.Info($"Zelf opgelost: wissel {a} terugzetten hief de kortsluiting op."); OnthoudOnderLoc395(a); return true; }
+            if (await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(2)))
+            {
+                _log.Info($"Zelf opgelost: wissel {a} terugzetten hief de kortsluiting op.");
+                OnthoudOnderLoc395(a);
+                // BUG #555: onthouden als eerste kandidaat voor het uitzoeken van deze kortsluiting (zie DoeTegenspraak)
+                var h555 = $"{melder}|{r}|{a}|{v}"; _k.Hints555[h555] = _k.Hints555.GetValueOrDefault(h555) + 1;
+                return true;
+            }
         }
         // 1b. KORTSLUITPROEF volgens Marco's stappenplan (14-11, "Stappen plan.docx"; akkoord 09:18 om wissels om te zetten terwijl de loc stilstaat, ook als hij
         // er vlak bij of op staat). WAT: met de loc STIL de wissels van deze plek één voor één omzetten, steeds 5 s wachten (de Dinamo voert elk datagram als

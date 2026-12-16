@@ -111,6 +111,10 @@ public class Kennis2
     public StapWaarneming Leg(int via, int melder, Richting r, IEnumerable<int> stand, int uitkomst, DateTime nu, bool terug = false, double seconden = 0)
     {
         var st = stand.Distinct().OrderBy(a => a).ToList();
+        // WAT (BUG #554): is al bewezen dat de loc vanaf deze melder (in deze richting) eerst over melder X komt, en sloeg de detectie X nu over (vuil spoor),
+        // dan wordt de stap vastgelegd als 'melder -> X'. WAAROM: anders lijkt het alsof een wissel de uitkomst verandert, en begint er telkens opnieuw een
+        // lange zoektocht naar dat adres (log 15-12 14:11-14:49: vijf keer "uitzoeken welk adres de stap 133 -> 141 verandert (129 of 142)").
+        if (uitkomst > 0 && GemistTussen554(melder, r, uitkomst) is int tussen554) { uitkomst = tussen554; seconden = 0; }
         var w = Stappen.FirstOrDefault(s => s.Via == via && s.Melder == melder && s.Richting == r && s.Terug == terug && !s.Afgeleid
                                             && s.Uitkomst == uitkomst && s.Stand.SequenceEqual(st));
         if (w is null)
@@ -446,6 +450,46 @@ public class Kennis2
                 else if (Overstemd432(t.B, t.A, l)) res.Add(t.A);
             }
         return res;
+    }
+
+    /// <summary>
+    /// BUG #554: bewezen gemiste melders, als "melder|richting|tussen|verder": vanaf <c>melder</c> komt de loc in die richting altijd eerst over <c>tussen</c>;
+    /// een waarneming 'melder -> verder' betekende dat de detectie van <c>tussen</c> even wegviel (vuil spoor, Marco 15-12). Bewaard zodat een hervatting het ook weet.
+    /// </summary>
+    public HashSet<string> GemisteMelders554 { get; set; } = new();
+    /// <summary>
+    /// BUG #555: hints uit het zelf oplossen van een kortsluiting: "melder|richting|adres|stand" (stand = de stand die de kortsluiting ophief, Dinamo).
+    /// Per hint hoe vaak het gebeurde. Eén keer is geen bewijs; twee keer (op verschillende momenten) telt, samen met de kortsluiting zelf, als bevestiging.
+    /// </summary>
+    public Dictionary<string, int> Hints555 { get; set; } = new();
+
+    public static string GemistSleutel554(int melder, Richting r, int tussen, int verder) => $"{melder}|{r}|{tussen}|{verder}";
+
+    /// <summary>BUG #554: de melder die tussen <paramref name="melder"/> en <paramref name="verder"/> ligt volgens een bewezen gemiste melder (anders null).</summary>
+    public int? GemistTussen554(int melder, Richting r, int verder)
+    {
+        foreach (var g in GemisteMelders554)
+        {
+            var d = g.Split('|');
+            if (d.Length == 4 && d[0] == melder.ToString() && d[1] == r.ToString() && d[3] == verder.ToString() && int.TryParse(d[2], out var x)) return x;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// WAT (BUG #554): gaven twee waarnemingen vanaf dezelfde ingang twee verschillende melders, en is het ene uitkomst-melder een bekende buur VOORBIJ de andere
+    /// (melder -> X en ook X -> Y in dezelfde richting), dan kan 'melder -> Y' een gemiste melder X zijn. Geeft (mogelijke ruis, de waarneming die het
+    /// verklaart) terug, of (null, null). WAAROM: op een vuile baan valt de detectie geregeld even weg; dat is geen wissel.
+    /// </summary>
+    public (StapWaarneming? Ruis, StapWaarneming? Echt) MogelijkGemist554(StapWaarneming a, StapWaarneming b)
+    {
+        if (a.Uitkomst <= 0 || b.Uitkomst <= 0 || a.Richting != b.Richting || a.Uitkomst == b.Uitkomst) return (null, null);
+        bool Voorbij(StapWaarneming echt, StapWaarneming ruis)
+            => Stappen.Any(s => s.Melder == echt.Uitkomst && s.Richting == echt.Richting && s.Uitkomst == ruis.Uitkomst && !s.Terug);
+        bool ab = Voorbij(a, b), ba = Voorbij(b, a);
+        if (ab && !ba) return (b, a);
+        if (ba && !ab) return (a, b);
+        return (null, null);
     }
 
     /// <summary>Alle melders die ooit gezien zijn.</summary>
