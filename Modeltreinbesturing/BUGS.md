@@ -5175,3 +5175,20 @@ Simulatie module 2: gelijk aan #419.
 Metingen #554-#557 (MARCO2, start 13): gewoon/streng/realistisch/vertraagd, met ruis (MARCO2_RUIS), met vuil spoor (nieuw: MARCO2_VUIL=0.05) en
 MARCO2_HERVAT: alle kerngetallen precies gelijk aan versie 553 (voltooid, 23/23, valse 0, gebruiker 0, zonder-effect [3,4,7,8,11,12]). De situaties uit
 Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) komen in de simulatie niet zo voor; #554 heeft een eigen test.
+
+## #559 Baanverkenner module 2: kortsluiting op een keerdriehoek/keerlus niet op te lossen (Marco 16-12: "daar moet je goed op polariteit van secties/blokken letten")
+- Oorzaak: op een keerdriehoek/keerlus ligt een blokscheiding waar de linker rail van het ene blok aan de rechter rail van het andere grenst. Met alle blokken
+  dezelfde polariteit is die scheiding een kortsluiting; geen wisselstand of terugrijden lost dat op. De verkenner kon de polariteit niet instellen.
+- Nu:
+  - Hardware: ZetBlokPolariteit (Dinamo Blokbesturing (011111B)(bbbbbbb)(000PP00), alleen de polariteit; DCC-pakketten blijven). Ook in de logvertaler.
+  - Start/hervat: alle blokken een bekende polariteit (bewaard, anders positief).
+  - Polariteitsproef bij een kortsluiting op een blokscheiding (vóór de kortsluitproef met wissels): per blok de polariteit omdraaien met de loc stil,
+    3 keer bevestigen (zoals #414). Lukt het: scheiding geleerd (Kennis2.PolGrenzen559: melders, blokken, gelijk/tegengesteld).
+  - Vóór elke overgang krijgt het blok aan de andere kant de juiste polariteit (geleerde scheiding; anders gewone scheiding = gelijk), alleen als er een
+    tegengestelde scheiding bewezen is (dus nooit op de Miniworld-baan).
+  - Is een tegengestelde scheiding bewezen (keerlus bewezen), dan wordt de kaartrichting weer gespiegeld als de loc 'andersom' terugkomt (#422 alleen nog
+    als er geen keerlus bewezen is). LegRitVast: de stap die de nieuwe melder binnenkomt telt nog in de oude richting.
+- Simulatie: SimulatieBaan.PolariteitsModel + OmgekeerdeVerbindingen; MARCO2_BALLON=1 (ballonlus, 6 melders, wissel 1) en =zonder. Met de proef: alle 6
+  melders, wissel 1, scheiding 3|6 als tegengesteld geleerd en de keerlus gereden; zonder de proef was de verbinding 6 -> 3 nooit te rijden (alleen
+  "kortsluiting"). Nog open: in één start bleef een extra adres-test (adres 2+3) door de lus niet te plannen ("niet af").
+- Miniworld-simulaties (MARCO2, MARCO) ongewijzigd (de simulatie daar kent geen polariteit). ZONDER559=1 zet de proef uit. Nog niet getest op de baan.

@@ -340,6 +340,13 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         }
         NormaliseerAchteren426();   // BUG #426: ook een bestaande voortgang corrigeren
         await WachtTotDinamoRustig();
+        // WAT (BUG #559): alle blokken een bekende polariteit geven (de bewaarde, anders positief). WAAROM: de polariteitsproef en het omzetten vóór een
+        // keerdriehoek rekenen met wat elk blok heeft; Modeltreinbesturing laat vrije blokken bijvoorbeeld negatief achter (#523).
+        if (_hw.OndersteuntPolariteit && _hw.LocCommandoVereistBlok)
+        {
+            foreach (var b in _ins.DinamoBlokLijst()) ZetPol559(b, Pol559(b), "start", altijd: true);
+            _log.Info($"Polariteit van alle blokken ingesteld ({_k.Polariteit559.Count(kv => !kv.Value)} negatief, de rest positief; BUG #559).");
+        }
         await BepaalPlek();
         if (!_hervat)
         {

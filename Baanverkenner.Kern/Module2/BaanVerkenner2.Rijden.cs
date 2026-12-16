@@ -154,6 +154,56 @@ public partial class BaanVerkenner2
     /// <summary>BUG #473: het rijcommando komt van een nieuwe melder onderweg (de loc rijdt al): dan hoeven blokken die al goed staan niets te krijgen.</summary>
     private bool _onderweg473;
 
+    // ================================================================ BUG #559: polariteit (keerdriehoek / keerlus)
+
+    /// <summary>De polariteit die blok <paramref name="blok"/> nu heeft volgens de laatst gestuurde commando's (standaard positief).</summary>
+    private bool Pol559(int blok) => !_k.Polariteit559.TryGetValue(blok, out var p) || p;
+
+    /// <summary>WAT: de polariteit van één blok zetten (alleen als die anders is dan de laatst gestuurde, of met <paramref name="altijd"/>).</summary>
+    private void ZetPol559(int blok, bool positief, string waarom, bool altijd = false)
+    {
+        if (!_hw.OndersteuntPolariteit || blok <= 0) return;
+        if (!altijd && Pol559(blok) == positief && _k.Polariteit559.ContainsKey(blok)) return;
+        _hw.ZetBlokPolariteit(blok, positief);
+        _k.Polariteit559[blok] = positief;
+        if (!altijd) _log.Rijden($"  Polariteit blok {blok}: {(positief ? "positief" : "negatief")} ({waarom}, BUG #559).");
+    }
+
+    /// <summary>
+    /// WAT (BUG #559): vóór de loc vanaf melder <paramref name="cur"/> een geleerde polariteits-scheiding oversteekt, krijgt het blok aan de andere kant de
+    /// polariteit die daar hoort (gelijk aan het blok van de loc, of juist tegengesteld). Is de volgende melder bekend (<paramref name="volgende"/>), dan alleen
+    /// voor die overgang; anders voor de scheidingen aan de kant waar de loc in richting <paramref name="r"/> heen rijdt (als die eenduidig zijn).
+    /// Een blok waar de loc zelf (ook) op staat, wordt nooit omgezet.
+    /// WAAROM (Marco 16-12: "waarschijnlijk stond je op een keerdriehoek, en daar moet je goed op polariteit van secties/blokken letten"): op een keerlus of
+    /// keerdriehoek ligt ergens een scheiding waar de linker rail van het ene blok aan de rechter rail van het andere blok grenst. Hebben beide blokken dezelfde
+    /// polariteit, dan is die scheiding een kortsluiting zodra de loc eroverheen rijdt. Dat lost geen enkele wisselstand op; alleen de polariteit van het blok
+    /// waar de loc naartoe rijdt (op tijd) omzetten.
+    /// </summary>
+    private void PolVoorOvergang559(int cur, int? volgende, Richting r)
+    {
+        if (!_hw.OndersteuntPolariteit || !_k.KeerlusBewezen559 || cur <= 0) return;
+        var locBlokken = _monitor.Bezet.Where(_k.Blokken.ContainsKey).Select(m => _k.Blokken[m]).ToHashSet();
+        if (_k.Blokken.TryGetValue(cur, out var bc)) locBlokken.Add(bc);
+        var gewenst = new Dictionary<int, List<(bool Pos, string Waarom)>>();
+        // de mogelijke volgende melders: de opgegeven, anders de bekende buren aan de kant waar de loc heen rijdt
+        var naarLijst = volgende is int v ? new HashSet<int> { v } : _k.KantBuren(cur, r);
+        var geleerd = _k.PolGrenzenLijst559.ToList();
+        foreach (var naar in naarLijst)
+        {
+            // een geleerde scheiding (gelijk of tegengesteld); anders een gewone scheiding (gelijke polariteit), als beide blokken bekend zijn
+            var g = geleerd.FirstOrDefault(x => (x.A == cur && x.B == naar) || (x.B == cur && x.A == naar));
+            int bVan, bNaar; bool tegen;
+            if (g.A > 0) { (bVan, bNaar) = g.A == cur ? (g.BlokA, g.BlokB) : (g.BlokB, g.BlokA); tegen = g.Tegen; }
+            else if (_k.Blokken.TryGetValue(cur, out var b1) && _k.Blokken.TryGetValue(naar, out var b2)) { (bVan, bNaar) = (b1, b2); tegen = false; }
+            else continue;
+            if (locBlokken.Contains(bNaar) || bVan == bNaar) continue;
+            if (!gewenst.TryGetValue(bNaar, out var l)) gewenst[bNaar] = l = new();
+            l.Add((Pol559(bVan) ^ tegen, $"overgang {cur} -> {naar}{(tegen ? ", tegengesteld" : "")}"));
+        }
+        foreach (var (blok, l) in gewenst)
+            if (l.Select(x => x.Pos).Distinct().Count() == 1) ZetPol559(blok, l[0].Pos, l[0].Waarom);
+    }
+
     /// <summary>WAT: stuurt het rijcommando naar de blokken (zonder te wachten; Dinamo verwerkt ze één per 200 ms).</summary>
     private void StuurSnelheid(int stap, Richting r, IEnumerable<int> blokken)
     {
@@ -333,6 +383,19 @@ public partial class BaanVerkenner2
                 _log.Info($"Melder {n} paste niet bij de rijrichting vanaf melder {vorigeM}; de loc stond waarschijnlijk niet (alleen) op melder {vorigeM}. Rijrichting blijft zoals hij was; deze stap wordt niet vastgelegd (BUG #386, nog niet getest op de baan).");
                 tegen = false;
             }
+            if (tegen && !mee && _k.KeerlusBewezen559)
+            {
+                // WAT (BUG #559): is er een polariteits-scheiding met tegengestelde blokken gevonden, dan heeft deze baan een keerdriehoek of keerlus. Dan kan
+                // de loc na een rondje echt andersom over de baan rijden: de kaartrichting wordt vanaf hier gespiegeld (zoals vóór #422).
+                // WAAROM: #422 ging uit van de Miniworld-baan (geen keerlus, Marco 17-11). Op Marco's tweede testbaan zit wel een keerdriehoek (16-12); daar
+                // stopte elke rit door de driehoek anders met "past niet bij de rijrichting".
+                _k.Omgedraaid = !_k.Omgedraaid;
+                h = h.Om();
+                _log.Vondst($"Keerdriehoek/keerlus gereden: van melder {vorigeM} naar {n} is volgens de kaart {h.Tekst()}. De loc rijdt door in dezelfde decoderrichting; de kaartrichting wordt vanaf nu gespiegeld (BUG #559, nog niet getest op de baan).");
+                omgedraaidInRit = true;
+                draaiIndex = res.Reeks.Count;   // index die n zo krijgt
+                tegen = false;
+            }
             if (tegen && !mee)
             {
                 // WAT: de loc kwam melder n binnen vanaf de kant waar volgens de kaart de andere richting heen gaat. De rit stopt hier en deze stap (en wat
@@ -390,6 +453,8 @@ public partial class BaanVerkenner2
             }
             if (res.Reeks.Count > op.Max) parkeren = true;
             if (parkeren) snelheid = kruip;
+            // BUG #559: polariteit van het blok voorbij een geleerde scheiding op tijd goed zetten
+            PolVoorOvergang559(n, idx + 1 >= 0 && idx + 1 < verwacht.Count ? verwacht[idx + 1] : null, h);
             // rijstroom ook naar het blok van de nieuwe melder (anders blijft de loc op de blokgrens staan)
             _onderweg473 = true;
             StuurSnelheid(snelheid, h, BlokkenVoor(new[] { n }.Concat(bezet)));
@@ -400,6 +465,7 @@ public partial class BaanVerkenner2
         _log.Rijden($"Rit {(op.Reden.Length > 0 ? "(" + op.Reden + ") " : "")}{h.Tekst()} vanaf melder {start}" + (verwacht.Count > 0 ? $", verwacht: {string.Join(", ", verwacht)}" : "") +
                     (op.Verkennen ? ", daarna verkennen" : "") + (op.ExtraStappen > 0 ? $", daarna {op.ExtraStappen} onbekende stap(pen)" : "") + $" (wissels afbuigend: {(stand.Count == 0 ? "geen" : string.Join(",", stand))}).");
         if (!op.NietVastleggen) _k.Ritten++;
+        PolVoorOvergang559(start, verwacht.Count > 0 ? verwacht[0] : null, h);   // BUG #559
         StuurSnelheid(snelheid, h, BlokkenVoor(bezet, op.AlleBlokken));
         res.Binnen455.Add((_klok.Nu, snelheid));   // BUG #455: de start (index 0 in Reeks)
         // staat de loc al op de grens met de eerste verwachte melder, dan telt die als binnengekomen
@@ -570,7 +636,8 @@ public partial class BaanVerkenner2
         {
             if (res.NietVastleggenVanaf is int nv422 && i >= nv422) break;   // BUG #422
             // bleek de loc halverwege andersom te rijden (keerlus), dan hebben de stappen daarvóór nog de oude kaartrichting; bij de eerste stap is alles de nieuwe
-            var hi = draaiIndex > 1 && i < draaiIndex ? h.Om() : h;
+            // BUG #559: de stap die de nieuwe melder binnenkomt (i == draaiIndex) is ook nog in de oude richting gereden (de loc reed op de vorige melder nog 'oud')
+            var hi = draaiIndex > 1 && i <= draaiIndex ? h.Om() : h;
             bool eersteTerug = i == 1 && terug && draaiIndex != 1;
             int via = res.EersteStapOnzeker && i == 3 ? 0 : i >= 2 ? r[i - 2] : (eersteTerug || draaiIndex == 1 ? 0 : startVia);
             _k.Leg(via, r[i - 1], hi, stand, r[i], _klok.Nu, terug: eersteTerug, seconden: i - 1 < res.Seconden.Count ? res.Seconden[i - 1] : 0);
@@ -882,6 +949,8 @@ public partial class BaanVerkenner2
                 return true;
             }
         }
+        // 1a. POLARITEITSPROEF (BUG #559)
+        if (await PolariteitsProef559(melder, r)) return true;
         // 1b. KORTSLUITPROEF volgens Marco's stappenplan (14-11, "Stappen plan.docx"; akkoord 09:18 om wissels om te zetten terwijl de loc stilstaat, ook als hij
         // er vlak bij of op staat). WAT: met de loc STIL de wissels van deze plek één voor één omzetten, steeds 5 s wachten (de Dinamo voert elk datagram als
         // aparte puls uit, #352). Verdwijnt de kortsluiting, dan de proef herhalen (terug: kortsluiting moet terugkomen; weer om: weg) tot 3 keer gelukt.
@@ -959,6 +1028,78 @@ public partial class BaanVerkenner2
         _monitor.Bijwerken();
         _k.LocMelder = doel; _k.LocVia = 0;
         return !Kortsluiting();
+    }
+
+    /// <summary>
+    /// WAT (BUG #559): staat de loc op een blokscheiding (twee blokken bezet of in alarm), dan eerst de polariteit van de blokken één voor één omdraaien,
+    /// met de loc stil (eerst het blok waar hij naartoe reed). Verdwijnt de kortsluiting, dan 3 keer bevestigen (terug: kortsluiting komt terug; weer om:
+    /// weg), net als de kortsluitproef van Marco (#414). Lukt dat, dan wordt de scheiding geleerd: voortaan krijgt dat blok vóór de overgang de juiste
+    /// polariteit (zie <see cref="PolVoorOvergang559"/>).
+    /// WAAROM (Marco 16-12): de verkenner bleef hangen op een kortsluiting die hij niet kon oplossen, waarschijnlijk op een keerdriehoek. Daar zit de
+    /// kortsluiting in de blokscheiding zelf (linker rail tegen rechter rail); geen wissel en geen terugrijden lost dat op.
+    /// </summary>
+    private async Task<bool> PolariteitsProef559(int melder, Richting r)
+    {
+        if (!_hw.OndersteuntPolariteit || Environment.GetEnvironmentVariable("ZONDER559") == "1") return false;
+        var bezet = _monitor.Bezet.ToList();
+        var alarm = _hw is IBlokAlarmBron ab ? ab.ActieveAlarmBlokken.ToList() : new List<int>();
+        int? BlokVan(int m) => _k.Blokken.TryGetValue(m, out var b) ? b : null;
+        // de melder aan de andere kant van de scheiding: een andere bezette melder in een ander blok, anders de vorige melder
+        int ander = bezet.FirstOrDefault(m => m != melder && BlokVan(m) is int ba && alarm.Contains(ba) && BlokVan(melder) != ba);
+        if (ander == 0) ander = bezet.FirstOrDefault(m => m != melder && BlokVan(m) is int bm && BlokVan(melder) is int bn && bm != bn);
+        if (ander == 0) ander = bezet.FirstOrDefault(m => m != melder);
+        if (ander == 0) ander = _k.LocVia;
+        var kandidaten = new List<int>();
+        void Voeg(int? b) { if (b is int x && x > 0 && !kandidaten.Contains(x)) kandidaten.Add(x); }
+        Voeg(BlokVan(melder));
+        foreach (var b in alarm) Voeg(b);
+        Voeg(ander > 0 ? BlokVan(ander) : null);
+        foreach (var m in bezet) Voeg(BlokVan(m));
+        // alleen zinvol op een scheiding: minstens twee verschillende blokken betrokken
+        if (kandidaten.Count < 2) return false;
+        _log.Stap($"Polariteitsproef na melder {melder} ({r.Tekst()}): de loc staat stil op een blokscheiding (blok {string.Join(", ", kandidaten)}); eerst de polariteit per blok omdraaien (keerdriehoek/keerlus, BUG #559).");
+        foreach (var b in kandidaten)
+        {
+            if (!Kortsluiting()) { _log.Info("Zelf opgelost: de kortsluiting is weg."); return true; }
+            bool oud = Pol559(b);
+            ZetPol559(b, !oud, "polariteitsproef");
+            if (!await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(4))) { ZetPol559(b, oud, "polariteitsproef terug"); await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(1)); continue; }
+            int gelukt = 1;
+            while (gelukt < KortsluitProefHerhalen)
+            {
+                ZetPol559(b, oud, "polariteitsproef, herhaling");
+                if (await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(4))) break;          // kwam niet terug: niet zeker
+                ZetPol559(b, !oud, "polariteitsproef, herhaling");
+                if (!await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(4))) break;         // ging niet weg: niet zeker
+                gelukt++;
+            }
+            if (Kortsluiting()) { ZetPol559(b, !Pol559(b), "polariteitsproef"); await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(4)); }
+            if (Kortsluiting()) continue;
+            if (gelukt < KortsluitProefHerhalen)
+            {
+                _log.Info($"Kortsluiting weg na het omdraaien van de polariteit van blok {b}, maar de herhaling klopte niet ({gelukt} van {KortsluitProefHerhalen}): niet vastgelegd (BUG #559).");
+                return true;
+            }
+            // vastleggen: welke twee melders en blokken liggen aan weerszijden van de scheiding?
+            int? bMelder = BlokVan(melder), bAnder = ander > 0 ? BlokVan(ander) : null;
+            if (bMelder is null && bAnder is int ba0 && ba0 != b) bMelder = b;
+            if (bAnder is null && bMelder is int bm0) bAnder = bm0 == b ? kandidaten.FirstOrDefault(x => x != b) : b;
+            if (ander > 0 && bMelder is int bm1 && bAnder is int ba1 && bm1 != ba1 && bm1 > 0 && ba1 > 0)
+            {
+                bool tegen = Pol559(bm1) != Pol559(ba1);
+                _k.LegPolGrens559(melder, ander, bm1, ba1, tegen);
+                // Ligt de andere melder vóór de loc (niet de melder waar hij vandaan kwam), dan is de stap melder -> ander nu ook gezien: de loc overbrugt
+                // de scheiding. Vastleggen, zodat bekend is aan welke kant van melder 'melder' de andere melder ligt (nodig om bij een keerlus te zien dat de
+                // loc later vanaf die kant terugkomt en dus 'andersom' rijdt).
+                if (ander != _k.LocVia && bezet.Contains(ander) && !_k.Stappen.Any(x => x.Melder == melder && x.Richting == r && x.Uitkomst == ander))
+                    _k.Leg(_k.LocVia, melder, r, HuidigeStand(), ander, _klok.Nu);
+                _log.Vondst($"Polariteitsproef na melder {melder} ({r.Tekst()}): blok {b} omdraaien hief de kortsluiting {gelukt} keer op. De scheiding tussen melder {ander} (blok {ba1}) en melder {melder} (blok {bm1}) vraagt {(tegen ? "TEGENGESTELDE" : "gelijke")} polariteit{(tegen ? ": hier zit een keerdriehoek of keerlus" : "")}. Dat wordt voortaan vóór de overgang goed gezet (BUG #559, nog niet getest op de baan).");
+            }
+            else
+                _log.Vondst($"Polariteitsproef na melder {melder} ({r.Tekst()}): blok {b} omdraaien hief de kortsluiting {gelukt} keer op, maar welke twee melders bij de scheiding horen is nog onbekend; niet vastgelegd (BUG #559).");
+            return true;
+        }
+        return false;
     }
 
     private async Task<bool> WachtOpGeenKortsluiting(TimeSpan max)

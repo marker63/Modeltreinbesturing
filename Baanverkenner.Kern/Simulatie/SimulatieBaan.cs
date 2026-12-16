@@ -458,6 +458,66 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
 
     public void ZetFunctie(int decoderAdres, int functieNummer, bool aan, int blokNummer = 0) { }
 
+    // ---------------- BUG #559: polariteit (keerdriehoek / keerlus) ----------------
+    /// <summary>Test: de simulatie houdt per blok de polariteit bij (Dinamo 'Blokbesturing' PP). Standaard uit, zodat de bestaande tests gelijk blijven.</summary>
+    public bool PolariteitsModel { get; set; }
+    public bool OndersteuntPolariteit => PolariteitsModel;
+    /// <summary>Test: verbindingen (element-paren) waar de linker rail van het ene element aan de rechter rail van het andere grenst (keerlus/keerdriehoek).
+    /// Zijn de blokken aan weerszijden dan gelijk van polariteit, of bij een gewone verbinding tussen twee blokken juist tegengesteld, dan geeft het
+    /// oversteken kortsluiting.</summary>
+    public HashSet<(object, object)> OmgekeerdeVerbindingen { get; } = new();
+    private readonly Dictionary<int, bool> _pol559 = new();
+    private (int BlokOud, int BlokNieuw, bool Tegen)? _polKort559;
+    public int PolariteitsKortsluitingen { get; private set; }
+    private bool Pol559(int blok) => !_pol559.TryGetValue(blok, out var p) || p;
+    private static int BlokVanElement559(object e) => e is Sectie s ? s.Blok : ((Wissel)e).Blok;
+
+    public void ZetBlokPolariteit(int blokNummer, bool positief) => InWachtrij(() =>
+    {
+        _pol559[blokNummer] = positief;
+        // de loc staat (stil) op de scheiding: de polariteit bepaalt meteen of er kortsluiting is (op de echte baan overbruggen de wielen de scheiding)
+        if (_polKort559 is not { } pk) return;
+        bool goed = (Pol559(pk.BlokOud) != Pol559(pk.BlokNieuw)) == pk.Tegen;
+        if (goed && _kortsluiting)
+        {
+            _kortsluiting = false; AlarmUit();
+            if (MeldtKortsluiting) KortsluitingStatusGewijzigd?.Invoke(false);
+        }
+        else if (!goed && !_kortsluiting)
+        {
+            PolariteitsKortsluitingen++;
+            _kortsluiting = true;
+            BijwerkenMelders(false);
+            _volgendeHerstelpoging = (_vorigeTik ?? DateTime.Now) + TimeSpan.FromSeconds(2);
+            AlarmAan(pk.BlokOud);
+            MeldKortsluitingStraks(pk.BlokNieuw, _vorigeTik ?? DateTime.Now);
+        }
+    });
+
+    /// <summary>BUG #559: geeft het oversteken van het huidige element naar <paramref name="volgend"/> kortsluiting door de polariteit? Zo ja: kortsluiting
+    /// zoals op de echte baan (de loc staat op de scheiding, beide blokken in alarm, beide melders bezet).</summary>
+    private bool PolariteitsKortsluiting559(object volgend, DateTime nu)
+    {
+        if (!PolariteitsModel || _element is null) return false;
+        int bOud = BlokVanElement559(_element), bNieuw = BlokVanElement559(volgend);
+        bool tegen = OmgekeerdeVerbindingen.Contains((_element, volgend)) || OmgekeerdeVerbindingen.Contains((volgend, _element));
+        if (bOud == bNieuw || (Pol559(bOud) != Pol559(bNieuw)) == tegen) return false;
+        PolariteitsKortsluitingen++;
+        var bev = BezetteMelders();
+        int mNieuw = volgend is Sectie vs ? vs.Melder : ((Wissel)volgend).Melder;
+        if (mNieuw > 0) bev.Add(mNieuw);
+        _bevroren = bev;
+        _omzetOud = null;
+        _kortsluiting = true;
+        _polKort559 = (bOud, bNieuw, tegen);
+        BijwerkenMelders(false);
+        _volgendeHerstelpoging = nu + TimeSpan.FromSeconds(2);
+        StatusBericht?.Invoke($"[Simulatie] KORTSLUITING op de blokscheiding {bOud}|{bNieuw} (polariteit).");
+        AlarmAan(bOud);
+        MeldKortsluitingStraks(bNieuw, nu);
+        return true;
+    }
+
     // ---------------- Analoge loc (ijking van een analoge loc, Marco 30-11 09:47) ----------------
     /// <summary>Test: de loc in de simulatie is een analoge loc. Dan rijdt hij op de analoge spanning van het blok (stap 0..63, polariteit = richting) en
     /// reageert hij niet op DCC-commando's voor zijn adres. De snelheid volgt <see cref="SnelheidBijStap"/> met de analoge stap.</summary>
@@ -691,6 +751,7 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
 
     private void BeweegAfstand(double afstand, int v, DateTime nu)
     {
+        if (afstand > 1e-9 && !_kortsluiting) _polKort559 = null;   // BUG #559: de loc rijdt weer: niet meer (stil) op de scheiding
         while (afstand > 1e-9 && !_kortsluiting)
         {
             int t = _orientatie * v;
@@ -730,6 +791,7 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
             return false;
         }
         _tegenStootjuk = false;
+        if (PolariteitsKortsluiting559((object?)volgende.Sectie ?? volgende.Wissel!, nu)) return false;   // BUG #559
 
         if (volgende.Sectie is { } ns)
         {

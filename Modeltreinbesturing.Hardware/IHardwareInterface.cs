@@ -1,4 +1,4 @@
-namespace Modeltreinbesturing.Hardware;
+﻿namespace Modeltreinbesturing.Hardware;
 
 /// <summary>
 /// Abstractie voor een fysieke hardware-koppeling (Dinamo, Intellibox, of geen - puur
@@ -65,6 +65,14 @@ public interface IHardwareInterface
     /// <summary>BUG #458: de HFI-verlichting van een analoog blok aan of uit (licht van een analoge loc, ook als hij stilstaat; dan ziet de
     /// bezetmelder hem ook).</summary>
     void ZetAnaloogLicht(int blokNummer, bool aan) { }
+
+    /// <summary>BUG #559 (keerdriehoek/keerlus, Marco 16-12): kan deze koppeling de polariteit van een blok los instellen? Alleen Dinamo.</summary>
+    bool OndersteuntPolariteit => false;
+
+    /// <summary>BUG #559: de polariteit van blok <paramref name="blokNummer"/> instellen (true = positief), zonder iets aan de rijstroom te veranderen.
+    /// Nodig bij een keerdriehoek of keerlus: daar moeten twee aangrenzende blokken soms tegengestelde polariteit hebben, anders geeft de blokscheiding
+    /// kortsluiting zodra een loc eroverheen rijdt.</summary>
+    void ZetBlokPolariteit(int blokNummer, bool positief) { }
 
     /// <summary>GEBRUIKERSVERZOEK ("de wissels worden bij het opstarten niet sequentieel
     /// geïnitialiseerd") - de EIGENLIJKE oorzaak, dieper dan de eerder gerepareerde race

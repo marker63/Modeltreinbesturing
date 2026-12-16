@@ -567,6 +567,22 @@ public class DinamoHardware : IHardwareInterface, IBlokAlarmBron, IVerbindingsBr
         VerstuurDatagram(new byte[] { (byte)(0x3E | ((a >> 7) & 0x01)), (byte)(a & 0x7F), 0x10 }, urgent: true);
     }
 
+    public bool OndersteuntPolariteit => true;
+
+    /// <summary>
+    /// WAT (BUG #559): de polariteit van één blok instellen met "Blokbesturing" (§3.4: (011111B)(bbbbbbb)(ADXPPUU)) met ADX = 000 (geen actie),
+    /// PP = 11 (positief) of 10 (negatief) en UU = 00: alleen de polariteit verandert, de DCC-pakketten en de snelheid blijven zoals ze waren
+    /// (een DCC-loc rijdt op het richting-bit in zijn pakket, niet op de polariteit).
+    /// WAAROM (Marco 16-12, keerdriehoek): op een keerdriehoek of keerlus moeten twee blokken aan weerszijden van een scheiding soms tegengestelde
+    /// polariteit hebben; anders is de scheiding een kortsluiting zodra de loc eroverheen rijdt.
+    /// </summary>
+    public void ZetBlokPolariteit(int blokNummer, bool positief)
+    {
+        if (blokNummer <= 0) return;
+        int a = blokNummer - 1;
+        VerstuurDatagram(new byte[] { (byte)(0x3E | ((a >> 7) & 0x01)), (byte)(a & 0x7F), (byte)(positief ? 0x0C : 0x08) });
+    }
+
     public void ZetSein(int adres, bool onveiligRood)
     {
         int a = Math.Clamp(adres - 1, 0, 511);

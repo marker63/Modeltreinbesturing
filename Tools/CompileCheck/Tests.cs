@@ -3444,6 +3444,50 @@ public static class Tests
         return st;
     }
 
+    /// <summary>
+    /// BUG #559 (Marco 16-12: "waarschijnlijk stond je op een keerdriehoek, en daar moet je goed op polariteit van secties/blokken letten"):
+    /// MARCO2_BALLON=1 (of =zonder: zonder polariteitsproef) = module 2 op een kleine baan met een keerlus (ballonlus):
+    /// 1 - 2 - 3 - wissel 1 (rechtdoor) - 4 - 5 - 6 - wissel 1 (afbuigend) terug. Blok 1 = melder 1+2, blok 2 = melder 3 + wissel, blok 3 = 4+5, blok 4 = 6.
+    /// De verbinding 6 -> wissel 1 is 'omgekeerd': daar moeten blok 4 en blok 2 tegengestelde polariteit hebben.
+    /// </summary>
+    internal static void BallonBench559(string modus)
+    {
+        var A = Baanverkenner.Kern.Simulatie.SimulatieBaan.Eind.A; var B = Baanverkenner.Kern.Simulatie.SimulatieBaan.Eind.B;
+        var P = Baanverkenner.Kern.Simulatie.SimulatieBaan.Poort.Stam; var R = Baanverkenner.Kern.Simulatie.SimulatieBaan.Poort.Recht; var Af = Baanverkenner.Kern.Simulatie.SimulatieBaan.Poort.Af;
+        foreach (int start in new[] { 2, 5 })
+        {
+            var sim = new Baanverkenner.Kern.Simulatie.SimulatieBaan { DinamoGedrag = true, StaatStilZonderBlokcommando = true, StilstaanRemtOpGrens = true, LocAdres = 3,
+                MeldersBevrorenBijKortsluiting = true, MeldBlokAlarm = true, OmzettenOnderLocGeeftKortsluiting = true, PolariteitsModel = true };
+            var s1 = sim.NieuweSectie(1, 150, 1); var s2 = sim.NieuweSectie(2, 150, 1); var s3 = sim.NieuweSectie(3, 100, 2);
+            var s4 = sim.NieuweSectie(4, 200, 3); var s5 = sim.NieuweSectie(5, 200, 3); var s6 = sim.NieuweSectie(6, 200, 4);
+            var w1 = sim.NieuweWissel(1, true, 2); w1.Lengte = 8; w1.Melder = 3;
+            sim.Verbind(s1, B, s2, A); sim.Verbind(s2, B, s3, A); sim.Verbind(w1, P, s3, B);
+            sim.Verbind(w1, R, s4, A); sim.Verbind(s4, B, s5, A); sim.Verbind(s5, B, s6, A); sim.Verbind(w1, Af, s6, B);
+            sim.OmgekeerdeVerbindingen.Add((s6, w1));
+            var st = start == 2 ? s2 : s5;
+            sim.PlaatsLoc(st, st.Lengte / 2, +1);
+            var ins = new VerkenInstellingen { LocAdres = 3, LocStappen = 28, Verkensnelheid = 12, Kruipsnelheid = 5, WisselAdresVan = 1, WisselAdresTot = 3, DinamoBlokken = "1-4", HoogsteMelder = 8 };
+            sim.VerbindenAsync("SIM").GetAwaiter().GetResult();
+            var klok = new VirtueleKlok(); klok.Getikt += sim.Tik;
+            var log = new VerkenLog(klok);
+            if (modus == "zonder") Environment.SetEnvironmentVariable("ZONDER559", "1");
+            var v = new BaanVerkenner2(sim, ins, klok, log, (kop, tekst) => Task.FromResult(true), new VerkenStatus { Instellingen = ins });
+            using var cts = new CancellationTokenSource();
+            var t0 = klok.Nu;
+            klok.Getikt += nu => { if ((nu - t0).TotalHours > 4) cts.Cancel(); };
+            string einde = "klaar";
+            try { v.VoerUit(cts.Token).GetAwaiter().GetResult(); } catch (OperationCanceledException) { einde = "tijdslimiet"; } catch (Exception ex) { einde = "FOUT: " + ex.Message; Console.WriteLine(ex); }
+            Environment.SetEnvironmentVariable("ZONDER559", null);
+            var k = v.Kaart;
+            var regels = log.Regels.Select(x => x.Tekst).ToList();
+            var gevonden = k.Wissels.Where(w => w.Waarnemingen.Count > 0).Select(w => w.Adres).ToList();
+            Console.WriteLine($"BALLON start {start} {modus}: {einde} {(k.Voltooid ? "voltooid" : "NIET-voltooid")} melders {k.Melders.Count}/6 met-blok {k.Melders.Count(m => m.DinamoBlok is not null)} wissels [{string.Join(",", gevonden)}] " +
+                $"kortsl {v.Kennis.Kortsluitingen} pol-kortsl {sim.PolariteitsKortsluitingen} gebruiker {regels.Count(x => x.Contains("Gebruiker heeft de loc"))} zelf-mis {regels.Count(x => x.Contains("Zelf oplossen lukte niet"))} " +
+                $"ritten {v.Kennis.Ritten} grenzen [{string.Join("; ", v.Kennis.PolGrenzen559)}] {(klok.Nu - t0).TotalMinutes:0} min");
+            if (Environment.GetEnvironmentVariable("MARCO_LOG") is { Length: > 0 } lp) System.IO.File.WriteAllLines($"{lp}_ballon{start}{modus}.txt", log.Regels.Select(x => x.Tijd.ToString("HH:mm:ss.f") + "  " + x.Tekst));
+        }
+    }
+
     internal static List<string> Marco2Bench(string? starts = null, string? varianten = null)
     {
         var uit = new List<string>();
@@ -4136,6 +4180,12 @@ public static class Tests
         hw.VraagMelderStatusOp(30);
         var vraag = alle.SelectMany(q => q).Concat(gewoon.Select(g => g.Payload)).SingleOrDefault();
         Eis(vraag != null && vraag.SequenceEqual(new byte[] { 0x60, 29 }), $"standvraag #539: melder 30 -> 60 1D ({(vraag is null ? "niets" : Convert.ToHexString(vraag))})");
+        // BUG #559: polariteit via Blokbesturing (011111B)(bbbbbbb)(000PP00): blok 9 negatief = 3E 08 08, blok 130 positief = 3F 01 0C
+        foreach (var q in alle) q.Clear();
+        gewoon.Clear();
+        hw.ZetBlokPolariteit(9, false); hw.ZetBlokPolariteit(130, true);
+        var pol = alle.SelectMany(q => q).Concat(gewoon.Select(g => g.Payload)).Select(Convert.ToHexString).ToList();
+        Eis(pol.SequenceEqual(new[] { "3E0808", "3F010C" }), $"polariteit #559: Blokbesturing PP ({string.Join(" | ", pol)})");
     }
 
     static void DinamoConfiguratie529Test()
@@ -5339,6 +5389,7 @@ public static class Tests
         if (Environment.GetEnvironmentVariable("ALLEEN_308") == "1") { AlarmVoorTerugmeldingTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("BENCH") == "1") { BenchTest(); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO") == "1") { MarcoBench(); return 0; }
+        if (Environment.GetEnvironmentVariable("MARCO2_BALLON") is { Length: > 0 } bal559) { BallonBench559(bal559); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO2") == "1") { Marco2Bench(); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO2_ECHT") is { Length: > 0 } echtPad) { Marco2EchteControle(echtPad); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO2_HERVAT") == "1") { Marco2HervatBench(double.Parse(Environment.GetEnvironmentVariable("MARCO_MIN") ?? "40"), start: int.Parse(Environment.GetEnvironmentVariable("MARCO2_START") ?? "13"), realistisch: Environment.GetEnvironmentVariable("MARCO2_HERVAT_REALISTISCH") == "1"); return 0; }

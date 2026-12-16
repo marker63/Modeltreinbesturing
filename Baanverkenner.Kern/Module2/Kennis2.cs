@@ -463,6 +463,32 @@ public class Kennis2
     /// </summary>
     public Dictionary<string, int> Hints555 { get; set; } = new();
 
+    /// <summary>
+    /// BUG #559 (keerdriehoek, Marco 16-12): geleerde blokscheidingen waar de polariteit telt, als "melderA|melderB|blokA|blokB|tegengesteld".
+    /// Bij de overgang tussen melder A (in blok A) en melder B (in blok B) moeten de twee blokken dezelfde polariteit hebben (tegengesteld = false) of juist
+    /// tegengestelde (true, bij een keerdriehoek of keerlus). Geleerd met de polariteitsproef (3 keer bevestigd, zoals de kortsluitproef #414).
+    /// </summary>
+    public HashSet<string> PolGrenzen559 { get; set; } = new();
+    /// <summary>BUG #559: laatst gestuurde polariteit per Dinamo-blok (true = positief). Bij de start worden alle blokken positief gezet.</summary>
+    public Dictionary<int, bool> Polariteit559 { get; set; } = new();
+
+    /// <summary>BUG #559: de geleerde scheidingen als (melder A, melder B, blok A, blok B, tegengesteld).</summary>
+    [JsonIgnore] public IEnumerable<(int A, int B, int BlokA, int BlokB, bool Tegen)> PolGrenzenLijst559 => PolGrenzen559.Select(g => g.Split('|'))
+        .Where(d => d.Length == 5 && int.TryParse(d[0], out _) && int.TryParse(d[1], out _) && int.TryParse(d[2], out _) && int.TryParse(d[3], out _) && bool.TryParse(d[4], out _))
+        .Select(d => (int.Parse(d[0]), int.Parse(d[1]), int.Parse(d[2]), int.Parse(d[3]), bool.Parse(d[4])));
+
+    /// <summary>BUG #559: er is een scheiding gevonden waar de blokken tegengestelde polariteit moeten hebben: dan heeft de baan een keerdriehoek of
+    /// keerlus, en kan de loc na een rondje dus echt "andersom" over de baan rijden (anders dan op de Miniworld-baan, #422).</summary>
+    [JsonIgnore] public bool KeerlusBewezen559 => PolGrenzenLijst559.Any(g => g.Tegen);
+
+    /// <summary>BUG #559: legt een polariteits-scheiding vast (vervangt een eerdere voor hetzelfde melderpaar).</summary>
+    public void LegPolGrens559(int a, int b, int blokA, int blokB, bool tegen)
+    {
+        if (a > b) (a, b, blokA, blokB) = (b, a, blokB, blokA);
+        PolGrenzen559.RemoveWhere(g => g.StartsWith($"{a}|{b}|"));
+        PolGrenzen559.Add($"{a}|{b}|{blokA}|{blokB}|{tegen}");
+    }
+
     public static string GemistSleutel554(int melder, Richting r, int tussen, int verder) => $"{melder}|{r}|{tussen}|{verder}";
 
     /// <summary>BUG #554: de melder die tussen <paramref name="melder"/> en <paramref name="verder"/> ligt volgens een bewezen gemiste melder (anders null).</summary>
