@@ -5201,3 +5201,10 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
   proberen; op de tweede testbaan (48 blokken) kon één blokproef tot 48 x 10 s duren.
 - Simulatie (MARCO2): kerngetallen gelijk; tijd realistisch 113 -> 110, vertraagd 87 -> 85, uitval 89 -> 85, vertraagd6 110 -> 108 min (in de simulatie
   is schakelen veel sneller dan op de baan, dus daar is de winst groter). Nog niet getest op de baan.
+
+## #561 Baanverkenner module 2: loc zoeken met rijstroom per blok (#408) eerst binnen de eigen TM-module (log 16-12 07:41-07:49)
+- Na melder 385 duurde het zoeken 7 minuten: blok 25 tegen elk van de 47 andere blokken, op volgorde van nummer. Nu eerst de blokken van dezelfde
+  TM-module als de melder (zelfde regel als de blokproef, #560), ook als geen enkel blok bekend is. ZONDER560=1 = oude volgorde.
+- Analyse log 16-12 07:32-09:02 (versie vóór 559/560): blokproeven samen ~18 min (o.a. melder 401: 7 min 43 s; met #560 hoogstens 8 blokken), loc zoeken 7 min,
+  een kortsluiting na 394 die in 10 min niet zelf op te lossen was (geen enkele wissel hief hem op; mogelijk de keerdriehoek, #559), het omzetten van alle
+  ~90 adressen per groepsproef ~75 s (met #560 in één keer). Nog niet getest op de baan.

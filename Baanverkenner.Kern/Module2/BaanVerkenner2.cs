@@ -672,7 +672,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         // Dan elk blok alleen proberen (achteruit en vooruit); paren van blokken dan niet (alle paren zou te lang duren). Op de baan werkte om 09:03 juist
         // "alleen blok 3".
         bool onbekend415 = blokken.Count == 0;
-        if (onbekend415) blokken = AlleBlokken().ToList();
+        if (onbekend415) blokken = AlleBlokken().OrderBy(x => Environment.GetEnvironmentVariable("ZONDER560") != "1" && (x - 1) / 8 == (_k.LocMelder - 1) / 128 ? 0 : 1).ToList();   // BUG #560: eigen TM-module eerst
         if (blokken.Count == 0) return new List<int>();
         if (!onbekend415) blokken = blokken.Take(3).ToList();
         _log.Waarschuwing($"De loc staat waarschijnlijk op een sectiescheiding bij melder {_k.LocMelder}: rijstroom per blok proberen (blok {string.Join(", ", blokken)}) (BUG #408, nog niet getest op de baan).");
@@ -688,7 +688,10 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         bool onbekendeBuur459 = Uit459 || melders.Any(m => !_k.Blokken.ContainsKey(m));
         if (!onbekend415 && !onbekendeBuur459)
             _log.Info($"De blokken van melder {_k.LocMelder} en zijn buren zijn bekend (blok {string.Join(", ", blokken)}): geen rijstroom naar andere blokken (BUG #459).");
-        foreach (var ander in AlleBlokken().Where(x => !blokken.Contains(x) && onbekendeBuur459))
+        // BUG #560: eerst de blokken van dezelfde TM-module als de loc (daar ligt een onbekende buurmelder vrijwel altijd), daarna de rest
+        int module560 = (_k.LocMelder - 1) / 128;
+        foreach (var ander in AlleBlokken().Where(x => !blokken.Contains(x) && onbekendeBuur459)
+                     .OrderBy(x => Environment.GetEnvironmentVariable("ZONDER560") != "1" && (x - 1) / 8 == module560 ? 0 : 1))
             {
                 pogingen.Add((blokken[0], Richting.Vooruit, ander));
                 pogingen.Add((ander, Richting.Vooruit, blokken[0]));
