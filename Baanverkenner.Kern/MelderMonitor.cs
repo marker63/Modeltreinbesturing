@@ -56,7 +56,10 @@ public class MelderMonitor
                 _ruw[melder] = new Ruw(bezet, _klok.Nu);
                 // BUG #586: alleen als er tegelijk een ANDERE melder bezet is (de loc staat elders, zoals 137/138 naast 129/10). Knippert juist de enige melder,
                 // dan staat de loc daar zelf (bijv. op de rand vlak voor een stootjuk) en is het geen spookmelder.
-                bool anderBezet586 = Environment.GetEnvironmentVariable("ZONDER586") == "1" || _stabiel.Any(kv => kv.Value && kv.Key != melder);
+                // (ook als een andere, BEKENDE melder in dezelfde tijd bezet was, al knippert die zelf ook: zoals 137 naast 129 in de log van #262)
+                if (bezet) _laatstBezet586[melder] = _klok.Nu;
+                bool anderBezet586 = Environment.GetEnvironmentVariable("ZONDER586") == "1" || _stabiel.Any(kv => kv.Value && kv.Key != melder)
+                    || (_isBekend is { } bek586 && _laatstBezet586.Any(kv => kv.Key != melder && bek586(kv.Key) && _klok.Nu - kv.Value < FlikkerVenster));
                 if (r is not null && anderBezet586 && !_flikkeraars.Contains(melder) && _isBekend is { } bekend && !bekend(melder))
                 {
                     if (!_wisselTijden.TryGetValue(melder, out var lijst)) _wisselTijden[melder] = lijst = new List<DateTime>();
@@ -141,6 +144,7 @@ public class MelderMonitor
     }
 
     private readonly HashSet<int> _hersteld586 = new();
+    private readonly Dictionary<int, DateTime> _laatstBezet586 = new();
     /// <summary>BUG #586: melders die als knipperaar/spook genegeerd werden en weer als echte melder gelden (de verkenner haalt ze op en zet ze terug in de kennis).</summary>
     public List<int> HaalHersteld586() { lock (_slot) { var l = _hersteld586.ToList(); _hersteld586.Clear(); return l; } }
 
