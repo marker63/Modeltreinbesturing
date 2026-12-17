@@ -4317,12 +4317,16 @@ public static class Tests
         // niet gevonden adressen mag de planner niet meer als weg aanbieden (anders rijdt de loc steeds weer tegen het stootjuk).
         var k573 = new Baanverkenner.Kern.Kennis2();
         var nu573 = DateTime.Now;
-        k573.Leg(32, 24, Baanverkenner.Kern.Richting.Vooruit, new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }, 32, nu573);
-        k573.Leg(32, 24, Baanverkenner.Kern.Richting.Vooruit, new[] { 20 }, 0, nu573);
-        int voor573 = k573.Mogelijkheden(32, 24, Baanverkenner.Kern.Richting.Vooruit).Count(x => x.Uitkomst == 32);
-        k573.Leg(32, 24, Baanverkenner.Kern.Richting.Vooruit, new[] { 17, 20 }, 0, nu573);
-        int na573 = k573.Mogelijkheden(32, 24, Baanverkenner.Kern.Richting.Vooruit).Count(x => x.Uitkomst == 32);
+        k573.Leg(31, 24, Baanverkenner.Kern.Richting.Vooruit, new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }, 32, nu573);
+        k573.Leg(31, 24, Baanverkenner.Kern.Richting.Vooruit, new[] { 20 }, 0, nu573);
+        int voor573 = k573.Mogelijkheden(31, 24, Baanverkenner.Kern.Richting.Vooruit).Count(x => x.Uitkomst == 32);
+        k573.Leg(31, 24, Baanverkenner.Kern.Richting.Vooruit, new[] { 17, 20 }, 0, nu573);
+        int na573 = k573.Mogelijkheden(31, 24, Baanverkenner.Kern.Richting.Vooruit).Count(x => x.Uitkomst == 32);
         Eis(voor573 > 0 && na573 == 0, $"module 2 #573: na twee keer doodlopend geen weg meer via de losse oude rit 24 -> 32 (voor {voor573}, na {na573})");
+        // BUG #577: een stap die in dezelfde richting meteen terug op de vorige melder uitkomt (32 -> 31 -> 32 achteruit) kan niet en wordt niet aangeboden
+        var k577 = new Baanverkenner.Kern.Kennis2();
+        k577.Leg(32, 31, Baanverkenner.Kern.Richting.Achteruit, new[] { 2, 3 }, 32, nu573);
+        Eis(!k577.Mogelijkheden(32, 31, Baanverkenner.Kern.Richting.Achteruit).Any(x => x.Uitkomst == 32), "module 2 #577: geen weg die in dezelfde richting meteen terug naar de vorige melder gaat");
 
         // BUG #554: gemiste melder (vuil spoor): 133 -> 141 -> 142 -> 129 bekend; eens 133 -> 141 -> 129 (142 niet gezien)
         var k554 = new Baanverkenner.Kern.Kennis2();

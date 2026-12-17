@@ -435,6 +435,10 @@ public class Kennis2
         // WAAROM (Marco 17-12 09:46-09:49, versie 572 "je ramt nog steeds tegen het stootjuk in sectie 24"): het einde na 24 (vooruit) werd wel vastgelegd, maar
         // de planner hield een weg 24 -> 32 (vooruit) aan die ooit één keer gezien was met een andere stand van ~20 nog niet gevonden adressen. Die adressen konden
         // onderweg niet om (#389: "rijdt door en kijkt waar hij uitkomt"), dus reed de loc steeds weer tegen het stootjuk.
+        // WAT (BUG #577): een stap via -> m die in dezelfde rijrichting meteen weer op 'via' uitkomt, kan niet (daarvoor moet de loc omkeren); zo'n waarneming
+        // komt van een verwarde rijrichting en wordt niet als weg aangeboden. WAAROM (log 17-12 11:07-11:10): de proef "31 -> 32 (achteruit)" werd gepland als
+        // 24 -> 32 -> 31 -> 32 achteruit; de loc reed vier keer 24 -> 17 en weer terug naar 24 (bij het stootjuk), steeds met "de proef ging niet zoals gepland".
+        if (via > 0 && (Environment.GetEnvironmentVariable("ZONDER577") != "1" && Environment.GetEnvironmentVariable("ZONDER577A") != "1")) res.RemoveAll(x => x.Item1 == via);
         if (Environment.GetEnvironmentVariable("ZONDER573") != "1")
         {
             int dood573 = Stappen.Where(s => s.Melder == m && s.Richting == r && s.Uitkomst == StapUitkomst.Doodlopend && !s.Afgeleid).Sum(s => s.Aantal);

@@ -592,13 +592,22 @@ public partial class BaanVerkenner2
             if (!parkeren && _stilGrens473 is double sg) grens = Math.Max(grens, sg);
             if ((_klok.Nu - laatsteWijziging).TotalSeconds > grens)
             {
-                if (stilPogingen++ == 0)
+                // WAT (BUG #577): staat de loc stil op een melder waarvan in deze richting al bekend is dat het spoor daar doodloopt (stootjuk), dan meteen
+                // stoppen: niet nog eens met rijstroom op alle blokken doorduwen. (Ook bij een onbekend einde op kruipsnelheid doorduwen is geprobeerd: in de
+                // simulatie met vuil spoor bleef de loc dan vaker hangen, 83 -> 87 min.)
+                // WAAROM (Marco 17-12 11:23 "je reed net weer meerdere keren tegen een stootjuk aan"; log 11:18-11:21): na melder 24 en 153 stond de loc
+                // tegen het stootjuk; na 30 s ging de rijstroom met snelheid 20 naar alle blokken en duwde de loc nog bijna een halve minuut door.
+                int laatste577 = res.Reeks.Count > 0 ? res.Reeks[^1] : 0;
+                bool bekendEinde577 = (Environment.GetEnvironmentVariable("ZONDER577") != "1" && Environment.GetEnvironmentVariable("ZONDER577C") != "1") && laatste577 > 0
+                    && _k.Stappen.Any(x => x.Melder == laatste577 && x.Richting == h && x.Uitkomst == StapUitkomst.Doodlopend && !x.Afgeleid);
+                if (stilPogingen++ == 0 && !bekendEinde577)
                 {
                     _log.Rijden("De loc lijkt stil te staan: rijcommando naar alle blokken.");
                     StuurSnelheid(snelheid, h, AlleBlokken());
                     laatsteWijziging = _klok.Nu - TimeSpan.FromSeconds(grens / 2);
                     continue;
                 }
+                if (bekendEinde577) _log.Rijden($"De loc staat stil na melder {laatste577}: daar loopt het spoor in deze richting dood (stootjuk); niet verder duwen (BUG #577).");
                 einde = parkeren ? (res.AfwijkingIndex is null ? RitEinde2.Geparkeerd : RitEinde2.Afwijking) : RitEinde2.Doodlopend;
                 break;
             }

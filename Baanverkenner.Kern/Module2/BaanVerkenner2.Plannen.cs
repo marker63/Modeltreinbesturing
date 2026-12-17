@@ -532,6 +532,7 @@ public partial class BaanVerkenner2
         Func<int, Dictionary<int, bool>?>? terugProef = null)
     {
         _terugUitslag453 = null;
+        string? vorigeAfwijking577 = null;
         for (int poging = 0; poging < 3; poging++)
         {
             var keuze = KiesProefStart(Dijkstra(), via, m, r, stand, zacht);
@@ -568,6 +569,12 @@ public partial class BaanVerkenner2
             { await TerugritProef453(richting, reeks, viaIndex, terugStand453); terug453 = true; }
             // na een terugrit-proef staat de loc op 'via' of (als die niet goed ging) ergens anders: dan niet blind 'langs dezelfde weg' verder
             if (!terug453 || reeks.Contains(_k.LocMelder)) await TerugNaarIndex(richting, reeks, viaIndex);
+            // WAT (BUG #577): ging de proef twee keer op precies dezelfde manier anders dan gepland, dan klopt de geplande weg niet: niet nog eens proberen.
+            // WAAROM (log 17-12 11:07-11:10): vier keer dezelfde rit 24 -> 32 -> 31 -> 17 en terug naar 24, vlak bij het stootjuk.
+            string afw577 = string.Join(",", reeks);
+            if (uitkomst is null && afw577 == vorigeAfwijking577 && (Environment.GetEnvironmentVariable("ZONDER577") != "1" && Environment.GetEnvironmentVariable("ZONDER577B") != "1"))
+            { _log.Waarschuwing($"De proef op {via} -> {m} ({r.Tekst()}) ging twee keer op dezelfde manier anders dan gepland ({afw577}); niet nog eens (BUG #577)."); return null; }
+            vorigeAfwijking577 = afw577;
             if (uitkomst is null) { _log.Info("De proef ging niet zoals gepland; opnieuw."); continue; }
             _log.Vondst($"Proef {via} -> {m} ({r.Tekst()}): {StapUitkomst.Tekst(uitkomst.Value)}.");
             // proefstanden van nog niet gevonden adressen terug (de loc staat nu een melder voor de knoop)

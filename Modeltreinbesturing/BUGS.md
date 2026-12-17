@@ -5287,3 +5287,14 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 ## #576 (open) Simulatie met verkeerde-melder-ruis (MARCO2_SPOOK=0.03) wordt NIET voltooid, ook zonder #575
 - Start 13/8/25: 22/23, 18/23, 22/23 melders, soms een valse wissel, 140-170 min. Dit lijkt op wat Marco op de baan ziet (veel heen en weer, steeds
   dezelfde stukjes). Ook met 40 adressen (MARCO2_ADRESTOT=40) is de verkenning veel minder stabiel (start 25: 406 min, 19/23). Volgende ronde.
+## #577 Stootjuk (log 17-12 11:07-11:21): loskomen-rit de doodlopende kant op, doorduwen met alle blokken, en een proef die 4x hetzelfde misging
+- "Eén melder verder rijden" (loskomen) koos vanaf melder 24 twee keer vooruit, terwijl daar al vele keren doodlopend was vastgesteld (de controle keek
+  alleen naar de huidige herkomst/wisselstand). Nu: nooit de kant op waar na die melder doodlopend bekend is; lopen beide kanten dood, dan niet rijden.
+- Bij stilstand na een melder met bekend doodlopend einde in die richting: meteen stoppen, niet na 30 s nog met rijstroom op alle blokken doorduwen.
+  (Kruipsnelheid bij het doorduwen in het algemeen is geprobeerd: vuil spoor start 13 83 -> 87 min, niet gedaan.)
+- De proef "31 -> 32 (achteruit)" was gepland als 24 -> 32 -> 31 -> 32 achteruit: een stap die in dezelfde richting meteen terug op de vorige melder
+  uitkomt kan niet (Kennis2.Mogelijkheden laat die nu weg). En een proef die twee keer precies hetzelfde misgaat, wordt niet nog eens geprobeerd.
+- ZONDER577=1 = oud (ZONDER577A..D per onderdeel). Simulaties gelijk aan 575; ballon start 2 nu voltooid (25 -> 23 min). Nog niet getest op de baan.
+## #578 (open) "Keerdriehoek/keerlus gereden" (#559) op 17-12 10:29 (32 -> 17) en 11:21 (154 -> 24)
+- Na het spiegelen van 10:29 volgde direct een kortsluiting bij 17 die niet zelf op te lossen was. Nagaan of het spiegelen daar terecht was (154 was een
+  nieuwe melder vlak na een stilstand met alle blokken onder stroom). Volgende ronde.

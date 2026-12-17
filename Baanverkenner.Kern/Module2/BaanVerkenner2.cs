@@ -1257,6 +1257,19 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         // niet de kant op waar volgens de kennis een kortsluiting zit
         if (_k.Voorspel(_k.LocVia, _k.LocMelder, r, Fysiek) is { Uitkomst: <= 0 } || _k.Stappen.Any(x => x.Melder == _k.LocMelder && x.Richting == r && x.Uitkomst == StapUitkomst.Kortsluiting && x.Stand.SequenceEqual(HuidigeStand())))
             r = r.Om();
+        // WAT (BUG #577): ook niet de kant op waar het spoor na deze melder doodloopt (bij welke wisselstand of herkomst ook gezien), als de andere kant dat
+        // niet doet. WAAROM (log 17-12 11:18-11:21): de loc stond op melder 24; "één melder verder" koos twee keer vooruit, terwijl na 24 vooruit al vele
+        // keren het stootjuk was vastgesteld. De controle hierboven keek alleen naar de huidige herkomst en wisselstand.
+        if ((Environment.GetEnvironmentVariable("ZONDER577") != "1" && Environment.GetEnvironmentVariable("ZONDER577D") != "1"))
+        {
+            bool Dood(Richting rr) => _k.Stappen.Any(x => x.Melder == _k.LocMelder && x.Richting == rr && x.Uitkomst == StapUitkomst.Doodlopend && !x.Afgeleid);
+            if (Dood(r) && !Dood(r.Om())) r = r.Om();
+            else if (Dood(r) && Dood(r.Om()))
+            {
+                _log.Waarschuwing($"Na melder {_k.LocMelder} loopt het spoor in beide richtingen dood volgens de kennis; de loc rijdt niet 'een melder verder' (BUG #577).");
+                return false;
+            }
+        }
         await Rijd(new RitOpdracht2 { Richting = r, ExtraStappen = 1, Reden = "loskomen" });
         return true;
     }
