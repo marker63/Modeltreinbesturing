@@ -517,6 +517,8 @@ public class Kennis2
     /// tegengestelde (true, bij een keerdriehoek of keerlus). Geleerd met de polariteitsproef (3 keer bevestigd, zoals de kortsluitproef #414).
     /// </summary>
     public HashSet<string> PolGrenzen559 { get; set; } = new();
+    /// <summary>BUG #593: hoe vaak het omdraaien van een blok bij een melder de kortsluiting ophief zonder volledige bevestiging ("melder|blok").</summary>
+    public Dictionary<string, int> PolHint593 { get; set; } = new();
     /// <summary>BUG #559: laatst gestuurde polariteit per Dinamo-blok (true = positief). Bij de start worden alle blokken positief gezet.</summary>
     public Dictionary<int, bool> Polariteit559 { get; set; } = new();
 

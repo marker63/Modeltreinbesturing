@@ -3588,6 +3588,8 @@ public static class Tests
             sim.Verbind(s1, B, s2, A); sim.Verbind(s2, B, s3, A); sim.Verbind(w1, P, s3, B);
             sim.Verbind(w1, R, s4, A); sim.Verbind(s4, B, s5, A); sim.Verbind(s5, B, s6, A); sim.Verbind(w1, Af, s6, B);
             sim.OmgekeerdeVerbindingen.Add((s6, w1));
+            // BUG #593: MARCO2_BALLON_TRAAG=1 = Dinamo meldt een polariteitskortsluiting pas na 1,2 s (zoals log Marco 17-12 bij melder 153)
+            if (Environment.GetEnvironmentVariable("MARCO2_BALLON_TRAAG") == "1") { sim.PolAlarmVertraagd593 = true; sim.KortsluitMeldVertraging = 1.2; }
             var st = start == 2 ? s2 : s5;
             sim.PlaatsLoc(st, st.Lengte / 2, +1);
             var ins = new VerkenInstellingen { LocAdres = 3, LocStappen = 28, Verkensnelheid = 12, Kruipsnelheid = 5, WisselAdresVan = 1, WisselAdresTot = 3, DinamoBlokken = "1-4", HoogsteMelder = 8 };

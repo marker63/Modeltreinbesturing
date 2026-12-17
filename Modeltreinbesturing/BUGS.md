@@ -5344,4 +5344,14 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Eerst rondritten met een vaste wisselstand zonder onderweg iets om te zetten (alles rechtdoor, alles afbuigend, dan steeds de helft), tot de loc
   weer op de startmelder staat, een stuk opnieuw tegenkomt of op een stootjuk/kortsluiting stuit. Daarna de gewone verkenning. De rondritten bewijzen
   ook meteen voor veel adressen 'geen effect' en verkleinen de kandidaten bij het halveren.
-- Zie werkplan/meting: alle melders sneller in beeld, totale tijd nog niet beter. Nog niet getest op de baan.
+- Gemeten: alle 23 melders van de Miniworld-baan na 12,5 min (gewone werkwijze 20 min), maar de complete kaart duurt langer (Miniworld 106-122 i.p.v.
+  82 min, kopsporenbaan 133/117/153 i.p.v. 120/102/105 min, meer keren tegen een stootjuk). De tijd zit in het aanwijzen van de wissels, niet in het
+  vinden van de melders. Daarom standaard uit; blijft als proefoptie. Grote 'niet samen'-groepen (#397) uit rondritwaarnemingen worden niet gemaakt.
+  Nog niet getest op de baan.
+## #592 Stuk waar de loc steeds kwijtraakt overslaan en aan het eind opnieuw proberen (Marco 17-12: "vuil/defect/los contact??")
+- Raakt de loc voor de tweede keer kwijt na dezelfde melder in dezelfde richting, dan wordt dat stuk 'verdacht': melding in de log, de planning mijdt het,
+  en pas als al het andere klaar is volgt nog één poging. Gaat het dan weer mis, dan blijft het gemeden, komt er een waarschuwing in de kaart/het rapport
+  ("controleer het spoor daar") en is de verkenning niet 'voltooid'. ZONDER592=1 = oud.
+- Simulatie met een dode plek (MARCO2_DOOD=melder:kans, de loc verliest daar stroom en komt alleen achteruit weer los): Miniworld met slecht contact na
+  melder 30 (60%): 79 -> 48 min, 12 -> 5 keer vastgelopen. Zonder dode plek alle simulaties gelijk. Nog niet getest op de baan.
+- (Regressietest #262 faalde door #586: een onbekende knipperende melder naast een bekende die zelf ook knippert telt weer als knipperaar.)

@@ -1201,7 +1201,9 @@ public partial class BaanVerkenner2
             while (gelukt < KortsluitProefHerhalen)
             {
                 await ZetAdres(a, oud);
-                if (await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(5))) break;          // kwam niet terug: niet zeker
+                // BUG #593: wachten tot de kortsluiting terugkomt (Dinamo meldt hem pas na ongeveer een seconde), niet na 0,7 s al "kwam niet terug"
+                if (Environment.GetEnvironmentVariable("ZONDER593") != "1") { if (!await WachtOpKortsluiting593(TimeSpan.FromSeconds(5))) break; }
+                else if (await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(5))) break;          // kwam niet terug: niet zeker
                 await ZetAdres(a, !oud);
                 if (!await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(5))) break;         // ging niet weg: niet zeker
                 gelukt++;
@@ -1294,10 +1296,15 @@ public partial class BaanVerkenner2
             ZetPol559(b, !oud, "polariteitsproef");
             if (!await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(4))) { ZetPol559(b, oud, "polariteitsproef terug"); await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(1)); continue; }
             int gelukt = 1;
+            bool met593 = Environment.GetEnvironmentVariable("ZONDER593") != "1";
             while (gelukt < KortsluitProefHerhalen)
             {
                 ZetPol559(b, oud, "polariteitsproef, herhaling");
-                if (await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(4))) break;          // kwam niet terug: niet zeker
+                // WAT (BUG #593): wachten tot de kortsluiting TERUGKOMT (hoogstens 4 s). WAAROM (log Marco 17-12 15:00-15:44, melder 153): Dinamo meldt een
+                // kortsluiting pas na ongeveer een seconde; er werd maar 0,7 s gewacht, dus "kwam niet terug", en blok 9 bleef in de foute stand staan. Elke
+                // volgende rit gaf weer kortsluiting: 45 minuten lang dezelfde lus.
+                if (met593) { if (!await WachtOpKortsluiting593(TimeSpan.FromSeconds(4))) break; }
+                else if (await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(4))) break;          // kwam niet terug: niet zeker
                 ZetPol559(b, !oud, "polariteitsproef, herhaling");
                 if (!await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(4))) break;         // ging niet weg: niet zeker
                 gelukt++;
@@ -1306,8 +1313,18 @@ public partial class BaanVerkenner2
             if (Kortsluiting()) continue;
             if (gelukt < KortsluitProefHerhalen)
             {
-                _log.Info($"Kortsluiting weg na het omdraaien van de polariteit van blok {b}, maar de herhaling klopte niet ({gelukt} van {KortsluitProefHerhalen}): niet vastgelegd (BUG #559).");
-                return true;
+                // WAT (BUG #593): het blok blijft in de stand die de kortsluiting ophief (niet terug naar de stand die kortsluiting gaf). Gebeurt hetzelfde bij
+                // deze melder en dit blok voor de tweede keer, dan geldt het toch als geleerd (Marco 17-12: "als je dat toch 1 keer hebt, dan kan je dat
+                // voorkomen bij een volgende rit").
+                if (met593 && Pol559(b) == oud) { ZetPol559(b, !oud, "polariteitsproef: de stand zonder kortsluiting houden"); await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(2)); }
+                string sleutel593 = $"{melder}|{b}";
+                int keer593 = _k.PolHint593[sleutel593] = _k.PolHint593.GetValueOrDefault(sleutel593) + 1;
+                if (!met593 || keer593 < 2)
+                {
+                    _log.Info($"Kortsluiting weg na het omdraaien van de polariteit van blok {b}, maar de herhaling klopte niet ({gelukt} van {KortsluitProefHerhalen}): nog niet vastgelegd (BUG #559/#593).");
+                    return true;
+                }
+                _log.Info($"Bij melder {melder} hief het omdraaien van blok {b} de kortsluiting nu {keer593} keer op: dat geldt als geleerd (BUG #593, nog niet getest op de baan).");
             }
             // vastleggen: welke twee melders en blokken liggen aan weerszijden van de scheiding?
             int? bMelder = BlokVan(melder), bAnder = ander > 0 ? BlokVan(ander) : null;
@@ -1327,6 +1344,18 @@ public partial class BaanVerkenner2
             else
                 _log.Vondst($"Polariteitsproef na melder {melder} ({r.Tekst()}): blok {b} omdraaien hief de kortsluiting {gelukt} keer op, maar welke twee melders bij de scheiding horen is nog onbekend; niet vastgelegd (BUG #559).");
             return true;
+        }
+        return false;
+    }
+
+    /// <summary>BUG #593: wacht tot er een kortsluiting gemeld wordt (true) of tot de tijd om is (false).</summary>
+    private async Task<bool> WachtOpKortsluiting593(TimeSpan max)
+    {
+        var eind = _klok.Nu + max;
+        while (_klok.Nu < eind)
+        {
+            await Wacht(TimeSpan.FromMilliseconds(100));
+            if (Kortsluiting()) return true;
         }
         return false;
     }

@@ -479,6 +479,9 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
     private readonly Dictionary<int, bool> _pol559 = new();
     private (int BlokOud, int BlokNieuw, bool Tegen)? _polKort559;
     public int PolariteitsKortsluitingen { get; private set; }
+    /// <summary>BUG #593 (log Marco 17-12, melder 153): na het terugdraaien van de polariteit (de loc stil op de scheiding) meldt Dinamo de kortsluiting pas
+    /// na de gewone meldvertraging (ongeveer een seconde), niet meteen.</summary>
+    public bool PolAlarmVertraagd593 { get; set; }
     private bool Pol559(int blok) => !_pol559.TryGetValue(blok, out var p) || p;
     private static int BlokVanElement559(object e) => e is Sectie s ? s.Blok : ((Wissel)e).Blok;
 
@@ -499,7 +502,7 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
             _kortsluiting = true;
             BijwerkenMelders(false);
             _volgendeHerstelpoging = (_vorigeTik ?? DateTime.Now) + TimeSpan.FromSeconds(2);
-            AlarmAan(pk.BlokOud);
+            if (!PolAlarmVertraagd593) AlarmAan(pk.BlokOud);   // BUG #593: echte Dinamo meldt ook dit pas na de meldvertraging
             MeldKortsluitingStraks(pk.BlokNieuw, _vorigeTik ?? DateTime.Now);
         }
     });

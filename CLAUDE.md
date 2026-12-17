@@ -42,6 +42,10 @@ niet) en `Modeltreinbesturing/BLOKKENSCHEMA.md`.
 - Kortsluitproef (Marco 14-11 09:18, BUG #414): bij een kortsluiting mogen wissels omgezet worden terwijl de loc stilstaat, ook vlak bij/op de wissel (3x herhalen ter bevestiging). Het kerngetal onder-loc telt die herhalingen mee; let bij metingen op onder-loc buiten de kortsluitproef.
 - Baan (Marco 17-11 08:15): er zit GEEN keerlus in de baan (de loc draait nooit om, ook #390). Melder 129 bestaat uit de twee wissels 6 en 9. Vanuit 14 bereik je de kruiswissel (24) direct op de ene poot met wissel 5 rechtdoor, en de andere poot via 129 met wissel 5 (+6) afbuigend en wissel 9 op de baan afbuigend (Dinamo rechtdoor, omgekeerd). Melder 268 bestaat niet (meermaals bevestigd, niet opnieuw vragen); alleen kennis voor de analyse, niet hard coderen.
 - Blokken (Marco 29-11 18:32): in één blok mogen NOOIT meerdere locs tegelijk staan; er kan dus nooit een analoge en een digitale (DCC) loc samen in één blok zijn. Elk ontwerp (analoog rijden, ijken, dienst) gaat daarvan uit.
+- Kopsporen/stootjukken (Marco 17-12, BUG #583): `MARCO2_STOOTJUK=1` (MARCO2_STOOTJUK_VARIANT gewoon,knipper,spook,vuil,klein; MARCO2_STOOTJUK_START 26,17,12).
+  Kerngetallen: voltooid, melders 22/22, valse 0, "stootjuk Nx Ys" (aantal keer en seconden tegen een stootjuk) zo laag mogelijk.
+  Dode plek (BUG #592): `MARCO2_DOOD=melder:kans` (slecht contact, werkt in MARCO2 en MARCO2_STOOTJUK). Rondritten-proef (BUG #591): `MARCO2_RONDE=1` (standaard uit).
+  Meetscript met alle simulaties: Tools/alle_simulaties.sh <map> (kopie in /home/claude/meet/alles.sh) (EXTRA="..." voor extra variabelen).
 - Keerdriehoek/keerlus (Marco 16-12, tweede testbaan): daar telt de polariteit per blok. Baanverkenner module 2 leert polariteits-scheidingen zelf (BUG #559,
   polariteitsproef, Kennis2.PolGrenzen559) en zet vóór een overgang het blok aan de andere kant goed. Meten: `MARCO2_BALLON=1` (ballonlus in de simulatie).
   De Miniworld-baan heeft GEEN keerlus: daar blijft #422 gelden zolang er geen tegengestelde scheiding bewezen is.
