@@ -650,7 +650,7 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
             if (KansVerkeerdeMelder > 0 && nieuwM > 0 && _spookTot is null && _toeval421.NextDouble() < KansVerkeerdeMelder)
             {
                 var andere = _secties.Where(x => x.Melder > 0 && x.Melder != nieuwM).Select(x => x.Melder).Distinct().ToList();
-                _gemistNu421.Add(nieuwM);
+                _gemistNu421.Add(nieuwM); _verborgen575 = nieuwM;
                 _spookMelder = andere[_toeval421.Next(andere.Count)];
                 _spookTot = nu + TimeSpan.FromMilliseconds(1500);
             }
@@ -660,7 +660,12 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
                 _spookTot = nu + TimeSpan.FromMilliseconds(300);
             }
         }
-        if (_spookTot is DateTime st421 && nu >= st421 && SpookpulsenPerMinuut <= 0) _spookTot = null;
+        if (_spookTot is DateTime st421 && nu >= st421 && SpookpulsenPerMinuut <= 0)
+        {
+            _spookTot = null;
+            // BUG #583: de echte melder was alleen verborgen zolang de verkeerde melder meldde (anders bleef een loc op een kopspoor voor altijd onzichtbaar)
+            if (_verborgen575 > 0) { _gemistNu421.Remove(_verborgen575); _verborgen575 = 0; }
+        }
         if (SpookpulsenPerMinuut > 0)
         {
             if (_spookTot is DateTime tot && nu >= tot) _spookTot = null;
@@ -756,8 +761,15 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
         double doelV = DoelSnelheid(_decoderStap);
         if (TraagheidCmPerS2 > 0) _vHuidig = _vHuidig < doelV ? Math.Min(doelV, _vHuidig + TraagheidCmPerS2 * dt) : Math.Max(doelV, _vHuidig - TraagheidCmPerS2 * dt);
         else _vHuidig = doelV;
+        bool tegenVoor583 = _tegenStootjuk;
         BeweegAfstand(_vHuidig * dt, v, nu);
+        // BUG #583: hoe lang de loc in totaal met rijstroom tegen een stootjuk stond (de eerste tik van een aanrijding telt niet: dan reed hij er net tegenaan)
+        if (_tegenStootjuk && tegenVoor583) StootjukSeconden += dt;
     }
+
+    /// <summary>BUG #583 (Marco 17-12 "je blijft tegen de stootjukken knallen"): totaal aantal seconden dat de loc met rijstroom tegen een stootjuk duwde.
+    /// Dit kerngetal ontbrak in de simulaties, daarom zagen die het rammen nooit.</summary>
+    public double StootjukSeconden { get; private set; }
 
     private void BeweegAfstand(double afstand, int v, DateTime nu)
     {
@@ -769,6 +781,7 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
             double ruimte = t > 0 ? lengte - _pos : _pos;
             if (afstand <= ruimte)
             {
+                if (afstand > 1e-6) _tegenStootjuk = false;   // BUG #583: de loc rijdt (weer) over het spoor, dus niet (meer) tegen het stootjuk
                 _pos += t * afstand;
                 _x += v * afstand;
                 break;
@@ -905,8 +918,14 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
         // BUG #421: melders die deze keer gemist worden (alleen als er nog een andere melder bezet is, anders is de loc 'weg')
         if (_gemistNu421.Count > 0 && res.Count > 1) res.ExceptWith(_gemistNu421);
         if (FlikkerMelder > 0 && _flikkerTotActief()) res.Remove(FlikkerMelder);
+        // BUG #583: staat de loc met rijstroom tegen een stootjuk, dan knippert de melder van dat stuk (slecht contact op de rand; hardwarelog Marco 17-12 11:37)
+        if (StootjukKnippert && _tegenStootjuk && _decoderStap > 0 && _element is Sectie ks && ks.Melder > 0 && ((long)(SimTijd.TimeOfDay.TotalMilliseconds / 500)) % 2 == 1) res.Remove(ks.Melder);
         return res;
     }
+
+    /// <summary>BUG #583: de melder knippert (bezet/vrij elke halve seconde) zolang de loc met rijstroom tegen een stootjuk staat.</summary>
+    public bool StootjukKnippert { get; set; }
+    private int _verborgen575;
 
     /// <summary>BUG #421: melders onder de loc zonder ruis (om te bepalen of een gemiste melder nog onder de loc is).</summary>
     private HashSet<int> BezetteMeldersRuw()
