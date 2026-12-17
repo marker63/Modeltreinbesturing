@@ -379,6 +379,11 @@ public partial class MainWindow : Window
             // BUG #120 (Marco 17:16: "op het scherm alleen In-berichten, geen Uit"): de Dinamo stuurt 5x per seconde een In-statusbericht; de lijst liep
             // daarmee vol en bleef bovenaan staan, zodat de (zeldzame) Uit-berichten niet te zien waren. Nu worden herhalende statusberichten
             // (kop 4A/0A met een melderstand die niet veranderd is) standaard verborgen en scrolt de lijst mee met de nieuwste regel.
+            // BUG #582: bijhouden sinds wanneer elke melder bezet is (voor het alarm: knipperen telt niet als bezet)
+            if (r.Richting == "In" && MelderRegel582.Match(r.Tekst) is { Success: true } mm582 && int.TryParse(mm582.Groups[1].Value, out var mel582))
+            {
+                if (mm582.Groups[2].Value == "bezet") _bezetSinds582.TryAdd(mel582, DateTime.Now); else _bezetSinds582.Remove(mel582);   // herhaalde statusberichten verschuiven het begin niet
+            }
             if (r.Richting == "In" && VerbergInBox.IsChecked == true && IsHerhaaldStatusBericht(r.Tekst)) return;
             var kleur = r.Richting switch { "Uit" => Brushes.DarkOrange, "In" => Brushes.SteelBlue, _ => Brushes.DarkGoldenrod };
             _hardwareRegels.Add(new LogItem { Tekst = $"{r.Tijdstip:HH:mm:ss.fff}  {r.Richting,-4} {r.Tekst}", Kleur = kleur });
@@ -922,6 +927,9 @@ public partial class MainWindow : Window
 
     /// <summary>Sinds wanneer er tijdens de verkenning geen enkele melder bezet is (null = er is er wel een bezet).</summary>
     private DateTime? _leegSinds570;
+    /// <summary>BUG #582: sinds wanneer een melder (volgens het laatste 'bezet'-bericht van de centrale) bezet is; bij 'vrij' gaat hij eruit.</summary>
+    private readonly Dictionary<int, DateTime> _bezetSinds582 = new();
+    private static readonly System.Text.RegularExpressions.Regex MelderRegel582 = new(@"melder (\d+) (bezet|vrij)");
     /// <summary>De speler van de alarmtoon (null = er klinkt geen alarm).</summary>
     private System.Media.SoundPlayer? _alarm570;
     /// <summary>Het venster bij het alarm, met de knop om de toon uit te zetten.</summary>
@@ -941,7 +949,11 @@ public partial class MainWindow : Window
     {
         // (pas als de verkenner draait: tijdens het verbinden en het eerste uitlezen van de melders is er nog niets bezet)
         if (!_bezig || _sim is not null || _verkenner is null) { StopAlarm570(); _leegSinds570 = null; return; }
-        if (HuidigBezet().Any())
+        // WAT (BUG #582): een melder telt pas als "gezien" als hij minstens 3 tellen achter elkaar bezet is. WAAROM (Marco 17-12: "je meldt niet dat er geen
+        // bezetmelding is (alarm)"): melder 24 knipperde elke halve seconde bezet/vrij terwijl de loc stil tegen het stootjuk stond; elk kort 'bezet' zette
+        // de teller van het alarm weer op nul.
+        var nu582 = DateTime.Now;
+        if (HuidigBezet().Any(m => !_bezetSinds582.TryGetValue(m, out var sinds) || nu582 - sinds >= TimeSpan.FromSeconds(3)))
         {
             _leegSinds570 = null;
             _alarmUit570 = false;

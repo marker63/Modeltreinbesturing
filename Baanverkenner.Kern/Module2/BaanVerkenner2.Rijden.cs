@@ -419,6 +419,17 @@ public partial class BaanVerkenner2
                 _log.Info($"Melder {n} paste niet bij de rijrichting vanaf melder {vorigeM}; de loc stond waarschijnlijk niet (alleen) op melder {vorigeM}. Rijrichting blijft zoals hij was; deze stap wordt niet vastgelegd (BUG #386, nog niet getest op de baan).");
                 tegen = false;
             }
+            // WAT (BUG #581): de kaartrichting alleen spiegelen ("keerlus gereden") als de loc in deze rit al minstens twee melders na elkaar netjes gereden
+            // heeft. Anders is de tegenstrijdige melder meestal een knipperende of gemiste melder bij de start van de rit. WAAROM (log 17-12 10:29, 11:21 en
+            // 11:37): drie keer "keerlus gereden" op de tweede melder van een rit (32 -> 17, 154 -> 24, 24 -> 31); daarna reed de loc met omgedraaide richting
+            // de verkeerde kant op, tegen het stootjuk bij 24, en volgde een kortsluiting die niet zelf op te lossen was.
+            if (tegen && !mee && _k.KeerlusBewezen559 && res.Reeks.Count < 3 && Environment.GetEnvironmentVariable("ZONDER581") != "1")
+            {
+                _log.Info($"Melder {n} na melder {vorigeM} past niet bij de rijrichting; te vroeg in de rit om een keerlus aan te nemen: de rit stopt hier, de richting blijft (BUG #581, nog niet getest op de baan).");
+                res.NietVastleggenVanaf ??= res.Reeks.Count;
+                omgedraaidInRit = true;
+                tegen = false;
+            }
             if (tegen && !mee && _k.KeerlusBewezen559)
             {
                 // WAT (BUG #559): is er een polariteits-scheiding met tegengestelde blokken gevonden, dan heeft deze baan een keerdriehoek of keerlus. Dan kan
@@ -530,7 +541,13 @@ public partial class BaanVerkenner2
             }
             foreach (var w in _monitor.Bijwerken().OrderBy(x => x.Tijd))
             {
-                laatsteWijziging = _klok.Nu;
+                // WAT (BUG #580): alleen een echte verandering telt als "de loc beweegt": een nieuwe melder, of een melder achter de loc die vrij komt.
+                // Gaat de melder waar de loc nu op staat steeds bezet/vrij (slecht contact, de loc staat met de wielen op de rand vlak voor een stootjuk),
+                // dan is dat geen beweging. WAAROM (Marco 17-12 11:4x: "de loc beweegt helemaal niet, hij staat stil voor een stootjuk" en "je meldt dat
+                // bezetmelders veranderen terwijl de loc niet beweegt"; hardwarelog 11:37: melder 24 elke halve seconde bezet/vrij): door dat knipperen
+                // begon de stilstand-teller steeds opnieuw, dus bleef de rijstroom aan en duwde de loc tegen het stootjuk.
+                bool knipper580 = Environment.GetEnvironmentVariable("ZONDER580") != "1" && res.Reeks.Count > 0 && w.Melder == res.Reeks[^1];
+                if (!knipper580) laatsteWijziging = _klok.Nu;
                 if (w.Bezet)
                 {
                     // BUG #459: kan dit een stroompiek-melding zijn, dan pas meetellen als de loc de melder waar hij op staat verlaat

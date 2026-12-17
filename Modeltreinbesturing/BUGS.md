@@ -5298,3 +5298,18 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 ## #578 (open) "Keerdriehoek/keerlus gereden" (#559) op 17-12 10:29 (32 -> 17) en 11:21 (154 -> 24)
 - Na het spiegelen van 10:29 volgde direct een kortsluiting bij 17 die niet zelf op te lossen was. Nagaan of het spiegelen daar terecht was (154 was een
   nieuwe melder vlak na een stilstand met alle blokken onder stroom). Volgende ronde.
+## #579 (open) Tegenspraak: al gevonden wissels in de buurt eerst als verdachte testen
+- Log 17-12 11:29-11:37: "25 -> 17 (achteruit): melder 30 of 27" verschilde ook in wissel 19 (gevonden na melder 17), maar gevonden wissels doen niet mee
+  bij het halveren; er werd tussen ~90 andere adressen gezocht die allemaal 30 gaven. Eerste versie gemaakt, maar in de simulatie slechter (vuil spoor
+  start 8 niet meer voltooid) en een regressietest faalde: niet meegeleverd (git stash "579-proef"). Volgende ronde.
+## #580 Knipperende melder onder de stilstaande loc telde als beweging (Marco 17-12 "hij staat stil voor een stootjuk")
+- Hardwarelog 11:37: melder 24 elke halve seconde bezet/vrij terwijl de loc stil tegen het stootjuk stond. Elk knipperen zette de stilstand-teller op
+  nul, dus bleef de rijstroom aan. Nu telt bezet/vrij van de melder waar de loc op staat niet meer als beweging. ZONDER580=1 = oud.
+## #581 "Keerlus gereden" (#559) niet meer op de eerste of tweede melder van een rit (lost #578 op)
+- 10:29 (32 -> 17), 11:21 (154 -> 24) en 11:37 (24 -> 31): telkens op de tweede melder van een rit, waarna de loc met omgedraaide richting de verkeerde
+  kant op reed (o.a. naar het stootjuk bij 24). Nu pas spiegelen als de loc in die rit al twee melders netjes gereden heeft; anders stopt de rit en
+  blijft de richting. ZONDER581=1 = oud. Simulatie ballon gelijk aan 577.
+## #582 Alarm "geen bezetmelder" ging niet af bij een knipperende melder
+- Een melder telt voor het alarm pas als bezet als hij minstens 3 s achter elkaar bezet is (bijgehouden uit de 'bezet'/'vrij'-berichten van de
+  centrale). Nog niet getest op Marco's pc.
+- Alle simulaties gelijk aan 577. Nog niet getest op de baan.
