@@ -84,6 +84,9 @@ public class Kennis2
     public Dictionary<int, int> Blokken { get; set; } = new();
     /// <summary>Hoe lang (s, op kruipsnelheid) de loc alléén op deze melder staat als hij er doorheen rijdt; voor netjes in het midden parkeren.</summary>
     public Dictionary<int, double> SoloTijd { get; set; } = new();
+    /// <summary>BUG #585: langste gemeten tijd x snelheid tussen twee melders (maat voor het langste stuk) en het aantal metingen.</summary>
+    public double LangsteStuk585 { get; set; }
+    public int StukMetingen585 { get; set; }
     /// <summary>Laatst gestuurde (en teruggemelde) Dinamo-stand per adres (true = afbuigend).</summary>
     public Dictionary<int, bool> Standen { get; set; } = new();
     /// <summary>Waar de loc staat: melder, waar hij vandaan kwam (0 = onbekend) en in welke kaartrichting hij reed.</summary>

@@ -1209,6 +1209,8 @@ public partial class MainWindow : Window
         TellerAdressen.Text = $"Nog te testen adressen: {v.TeTestenAdressen}";
         TellerOpdrachten.Text = $"Opdrachten: {v.AfgerondeOpdrachten} klaar, {v.OpenOpdrachten} open";
         TellerKortsluit.Text = $"Kortsluitingen: {v.Kortsluitingen}";
+        // BUG #589 (Marco 17-12): aantal gevonden kopsporen/stootjukken bovenin
+        TellerKopsporen.Text = v.Kopsporen >= 0 ? $"Kopsporen/stootjukken: {v.Kopsporen}" : "Kopsporen/stootjukken: -";
     }
 
     // =====================================================================

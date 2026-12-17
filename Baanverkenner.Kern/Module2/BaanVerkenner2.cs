@@ -1150,7 +1150,8 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                             var s0 = g.First();
                             if (_k.Stappen.Any(x => x.IngangSleutel == g.Key && x.Stand.Contains(v.Adres) != afb)) continue;   // al eens met de andere stand gereden
                             if (_k.Relevant.TryGetValue(g.Key, out var rel421) && rel421.Contains(v.Adres)) continue;            // daar al gevonden
-                            if (_andersomMislukt421.GetValueOrDefault($"A|{v.Adres}|{g.Key}") >= ((v.Rechtdoor > 0 && v.Afbuigend > 0) ? 3 : 1)) continue;   // lukt hier niet (#587: van achteren gevonden: maar één poging)
+                            if (_andersomMislukt421.GetValueOrDefault($"A|{v.Adres}|{g.Key}") >= 3) continue;                  // lukt hier niet
+                            if (!(v.Rechtdoor > 0 && v.Afbuigend > 0) && _gedaan587.Contains($"A|{v.Adres}|{g.Key}")) continue;   // #587: al eens geprobeerd
                             yield return new Taak { Soort = soort, Sleutel = $"A|{v.Adres}|{g.Key}", Via = s0.Via, Melder = u, Richting = s0.Richting, Vondst = v, A = s0,
                                 Omschrijving = $"wissel {v.Adres} andersom: stap {s0.Via} -> {u} ({s0.Richting.Tekst()}) met wissel {v.Adres} {(afb ? "rechtdoor" : "afbuigend")}" };
                         }
@@ -1318,6 +1319,8 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     private readonly Dictionary<string, List<int>> _halveren571 = new();
     /// <summary>BUG #575: tegenspraken (taak|uitkomst a|uitkomst b) waarvoor de controle "alle andere adressen afbuigend / rechtdoor" al gedaan is.</summary>
     private readonly HashSet<string> _gedaan575 = new();
+    /// <summary>BUG #587: taken 'wissel van de puntzijde' voor wissels die alleen van achteren gevonden zijn, die al uitgevoerd zijn (maar één keer).</summary>
+    private readonly HashSet<string> _gedaan587 = new();
 
     private async Task<bool> DoeTegenspraak(Taak t)
     {
@@ -1777,6 +1780,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     private async Task<bool> DoeAndersom(Taak t)
     {
         var v = t.Vondst!;
+        if (!(v.Rechtdoor > 0 && v.Afbuigend > 0)) _gedaan587.Add(t.Sleutel);   // BUG #587: een wissel die alleen van achteren gevonden is: maar één keer proberen
         bool nieuw = !t.A!.Stand.Contains(v.Adres);
         var stand = AndersomStand(t);
         var herstel = new Dictionary<int, bool> { [v.Adres] = !nieuw };
@@ -2087,7 +2091,9 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     {
         int teTesten = _adressen.Count(a => !_k.IsGevonden(a));
         VoortgangGewijzigd?.Invoke(new VerkenVoortgang(_gepauzeerd ? "Gepauzeerd" : _fase, _bezig, _k.Ritten, 0,
-            _k.Melders.Count(), _adressen.Count(a => _k.IsGevonden(a)), teTesten, _k.Kortsluitingen));
+            _k.Melders.Count(), _adressen.Count(a => _k.IsGevonden(a)), teTesten, _k.Kortsluitingen,
+            // BUG #589 (Marco 17-12: "het aantal kopsporen/stootjukken bovenin tellen"): elk einde (melder + richting) waar echt doodlopend is gezien
+            _k.Stappen.Where(x => x.Uitkomst == StapUitkomst.Doodlopend && !x.Afgeleid && !_k.Spookmelders.Contains(x.Melder)).Select(x => (x.Melder, x.Richting)).Distinct().Count()));
     }
 }
 

@@ -131,7 +131,8 @@ public record VerkenVoortgang(
     int GevondenMelders,
     int GevondenWissels,
     int TeTestenAdressen,
-    int Kortsluitingen);
+    int Kortsluitingen,
+    int Kopsporen = -1);   // BUG #589 (Marco 17-12): aantal gevonden kopsporen/stootjukken (doodlopende einden), -1 = onbekend
 
 /// <summary>
 /// De Baanverkenner: brengt met één testloc de bezetmelders, hun volgorde, de wissels
@@ -3552,7 +3553,7 @@ public partial class BaanVerkenner : IBaanVerkenner
         VoortgangGewijzigd?.Invoke(new VerkenVoortgang(
             _gepauzeerd ? "Gepauzeerd" : _fase, _bezig,
             _status.AfgerondeOpdrachten, _status.Wachtrij.Count + (_status.Huidig is null ? 0 : 1),
-            _kaart.Melders.Count, _kaart.Wissels.Count, teTesten, _kortsluitingenTotaal));
+            _kaart.Melders.Count, _kaart.Wissels.Count, teTesten, _kortsluitingenTotaal, _kaart.Kopsporen.Count));
     }
 
     public static string EindeTekst(RitEinde e) => e switch

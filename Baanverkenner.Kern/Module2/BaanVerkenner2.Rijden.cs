@@ -422,6 +422,14 @@ public partial class BaanVerkenner2
             // WAAROM (BUG #416, Marco 14-11 10:35): op de sectiescheiding 4/129 meldde melder 4 zich twee keer ("129, 4, 4"); dat werd de stap "4 -> 4", en
             // daaruit volgde de valse vondst "wissel 3 na melder 4: rechtdoor -> melder 4, afbuigend -> melder 129" (wissel 3 bestaat op de baan niet).
             if (res.Reeks.Count > 0 && res.Reeks[^1] == n) return;
+            // BUG #585: de langste gemeten tijd van melder tot melder (tijd x snelheid, een maat voor de lengte), alleen tussen twee melders die de loc
+            // allebei rijdend binnenkwam (niet vanuit stilstand)
+            if (res.Reeks.Count >= 2 && snelheid > 0)
+            {
+                double stuk = (tijd - binnenTijd).TotalSeconds * snelheid;
+                if (stuk > _k.LangsteStuk585) _k.LangsteStuk585 = stuk;
+                _k.StukMetingen585++;
+            }
             if (soloStart is DateTime ss && soloSnelheid > 0 && res.Reeks.Count >= 2)
             {
                 // hoe lang stond de loc alleen op de vorige melder? (om later netjes in het midden te parkeren)
@@ -658,12 +666,12 @@ public partial class BaanVerkenner2
                 double langste585 = _k.SoloTijd.Values.Where(x => x > 0).Max() * kruip / snelheid;
                 grens = Math.Min(grens, Math.Max(_ins.MinSecondenTussenMelders, 3 * langste585 + 4));
             }
-            // BUG #585b: staat de loc nog op de laatste melder (die is net nog bezet gezien) en is bekend hoe lang die melder duurt, dan hoeft er niet langer
-            // gewacht te worden dan 2x die tijd + 3 s: rijdt hij er dan nog niet af, dan staat hij ergens tegenaan (stootjuk). Rijdt de loc van de melder af
-            // (een stuk zonder melder), dan geldt weer de gewone wachttijd.
+            // BUG #585b: staat de loc nog op de laatste melder (die is net nog bezet gezien), dan hoeft er niet langer gewacht te worden dan 1,5x de langste
+            // gemeten tijd van melder tot melder (bij deze snelheid) + 3 s: rijdt hij er dan nog niet af, dan staat hij ergens tegenaan (stootjuk). Rijdt de
+            // loc van de melder af (een stuk zonder melder), dan geldt weer de gewone wachttijd.
             if (!parkeren && Environment.GetEnvironmentVariable("ZONDER585") != "1" && res.Reeks.Count > 0 && snelheid > 0 && (_klok.Nu - opLaatste585).TotalSeconds < 1.5
-                && _k.SoloTijd.TryGetValue(res.Reeks[^1], out var eigen585) && eigen585 > 0)
-                grens = Math.Min(grens, Math.Max(6, 2 * eigen585 * kruip / snelheid + 3));
+                && _k.StukMetingen585 >= 3 && _k.LangsteStuk585 > 0)
+                grens = Math.Min(grens, Math.Max(8, 1.5 * _k.LangsteStuk585 / snelheid + 3));
             // BUG #473: bij de treinlengte is de snelheid bekend (ijking): wacht zo lang als 4 m baan duurt (op de baan duurde melder 144, 280 cm, op stap 8 al 52 s)
             if (!parkeren && _stilGrens473 is double sg) grens = Math.Max(grens, sg);
             if ((_klok.Nu - laatsteWijziging).TotalSeconds > grens)
