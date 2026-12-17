@@ -5247,3 +5247,9 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Bevinding: tussen het deel met melders 4-32 en de rest is nooit een rit gereden (rit 15 eindigde 15-12 12:02 bij 26, rit 16 begon bij 416). De verkenner kent
   daar dus geen verbinding; die moet nog gevonden worden via de nog niet verkende uitgangen in het keerdriehoek-gebied (392, 540, 399).
 - Simulaties gelijk aan 565: MARCO2 gewoon/streng/uitval, ruis, vuil 0.05 (start 13, 8, 25), hervat, ballon. Nog niet getest op de baan.
+
+## #570 Baanverkenner: luid alarm als er meer dan 1 minuut geen bezetmelder is (Marco 17-12)
+- MainWindow.ControleerGeenMelders570 (elke seconde in de tijdtimer, alleen bij een echte verkenning, niet in de simulatie): na 1 minuut zonder enige
+  bezette melder een herhaalde alarmtoon (WAV in het geheugen, 880/1320 Hz om en om, vol volume, SoundPlayer.PlayLooping) en een venster met "Alarm uit".
+- Stopt vanzelf zodra er weer een melder bezet is, bij het einde van de verkenning, of met de knop (dan pas weer na een volgende keer zonder melders).
+- WAV-formaat gecontroleerd (mono 16-bit 22050 Hz, 1 s, piek 30000). Nog niet getest op Marco's pc; hoe luid hangt ook af van het Windows-volume.

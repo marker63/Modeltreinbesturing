@@ -93,6 +93,7 @@ public partial class MainWindow : Window
             if (_bezig && _autoIns is { } ai && AutoTussenstand.IsTijd(_laatsteAutoTussenstand ?? _startTijd, DateTime.Now, ai.AutoTussenstandMinuten))
                 SchrijfAutoTussenstand("elke " + ai.AutoTussenstandMinuten + " minuten");
             ControleerStilgevallen558();
+            ControleerGeenMelders570();
         };
         HardwareCommunicatieLog.NieuweRegel += HardwareRegelBinnen;
         WerkKnoppenBij();
@@ -853,6 +854,7 @@ public partial class MainWindow : Window
             _bezig = false;
             _tijdTimer.Stop();
             SluitStilgevallen558();
+            StopAlarm570();
             _cts?.Dispose();
             _cts = null;
             WerkKnoppenBij();
@@ -913,6 +915,93 @@ public partial class MainWindow : Window
         var v = _stilVenster558;
         _stilVenster558 = null;
         v?.Close();
+    }
+
+    // ===================================================================== BUG #570: luid alarm als er geen melder bezet is
+
+    /// <summary>Sinds wanneer er tijdens de verkenning geen enkele melder bezet is (null = er is er wel een bezet).</summary>
+    private DateTime? _leegSinds570;
+    /// <summary>De speler van de alarmtoon (null = er klinkt geen alarm).</summary>
+    private System.Media.SoundPlayer? _alarm570;
+    /// <summary>Het venster bij het alarm, met de knop om de toon uit te zetten.</summary>
+    private Window? _alarmVenster570;
+    /// <summary>Zelf uitgezet met de knop: pas weer alarm nadat er eerst weer een melder bezet is geweest.</summary>
+    private bool _alarmUit570;
+    private static readonly TimeSpan AlarmNa570 = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// WAT (BUG #570): elke seconde tijdens een verkenning kijken of er een melder bezet is. Is er al meer dan 1 minuut geen enkele melder bezet, dan klinkt
+    /// een luide, steeds herhaalde alarmtoon en verschijnt een venster met een knop om hem uit te zetten. Zodra er weer een melder bezet is, stopt de toon
+    /// vanzelf en gaat het venster dicht. De verkenning zelf loopt gewoon door.
+    /// WAAROM (Marco 17-12): "dan hoef ik niet steeds bij de laptop te blijven". Op de vuile testbaan valt de detectie soms weg of staat de loc stil op een
+    /// stuk zonder stroom; dan hoor je dat nu door de ruimte heen. Niet in de simulatie (daar loopt de tijd sneller). Nog niet getest op Marco's pc.
+    /// </summary>
+    private void ControleerGeenMelders570()
+    {
+        // (pas als de verkenner draait: tijdens het verbinden en het eerste uitlezen van de melders is er nog niets bezet)
+        if (!_bezig || _sim is not null || _verkenner is null) { StopAlarm570(); _leegSinds570 = null; return; }
+        if (HuidigBezet().Any())
+        {
+            _leegSinds570 = null;
+            _alarmUit570 = false;
+            StopAlarm570();   // er is weer een melder bezet: toon uit
+            return;
+        }
+        _leegSinds570 ??= DateTime.Now;
+        if (_alarm570 is not null || _alarmUit570 || DateTime.Now - _leegSinds570 < AlarmNa570) return;
+        try
+        {
+            _alarm570 = new System.Media.SoundPlayer(new System.IO.MemoryStream(MaakAlarmToon570()));
+            _alarm570.PlayLooping();
+        }
+        catch { _alarm570 = null; }   // geen geluidskaart: dan in ieder geval het venster
+        var knop = new Button { Content = "Alarm uit", Padding = new Thickness(16, 6, 16, 6), Margin = new Thickness(16, 0, 16, 16), HorizontalAlignment = HorizontalAlignment.Right };
+        var paneel = new StackPanel();
+        paneel.Children.Add(new TextBlock
+        {
+            Text = $"Al meer dan {AlarmNa570.TotalMinutes:0} minuut is er geen enkele bezetmelder gezien. De loc is waarschijnlijk stilgevallen op een stuk zonder " +
+                   "stroom (vuil spoor of wielen) of ontspoord.\n\nKijk even bij de baan. Het alarm stopt vanzelf zodra er weer een melder bezet is; de verkenning loopt door.",
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(16), FontSize = 14
+        });
+        paneel.Children.Add(knop);
+        _alarmVenster570 = new Window
+        {
+            Title = "Geen bezetmelder gezien", Content = paneel, Owner = this, Width = 460, SizeToContent = SizeToContent.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, Topmost = true, ShowInTaskbar = false, ResizeMode = ResizeMode.NoResize
+        };
+        knop.Click += (_, _) => { _alarmUit570 = true; StopAlarm570(); };
+        _alarmVenster570.Closed += (_, _) => { if (_alarmVenster570 is not null) { _alarmVenster570 = null; _alarmUit570 = true; StopAlarm570(); } };
+        _alarmVenster570.Show();   // niet-modaal
+    }
+
+    private void StopAlarm570()
+    {
+        var a = _alarm570; _alarm570 = null;
+        try { a?.Stop(); a?.Dispose(); } catch { }
+        var v = _alarmVenster570; _alarmVenster570 = null;
+        v?.Close();
+    }
+
+    /// <summary>
+    /// WAT (BUG #570): maakt de alarmtoon als WAV-bestand in het geheugen: twee hoge tonen om en om (880 en 1320 Hz, elk 0,35 s), op vol volume, zodat hij
+    /// boven het geluid van de baan uit komt. WAAROM: een gewoon Windows-geluidje is kort en zacht; dit klinkt door tot er weer een melder bezet is.
+    /// </summary>
+    internal static byte[] MaakAlarmToon570()
+    {
+        const int rate = 22050;
+        var monsters = new List<short>();
+        void Toon(double hz, double sec) { int n = (int)(rate * sec); for (int i = 0; i < n; i++) { double v = Math.Sin(2 * Math.PI * hz * i / rate) * 1.6; monsters.Add((short)(Math.Clamp(v, -1, 1) * 30000)); } }
+        void Stilte(double sec) { for (int i = 0; i < (int)(rate * sec); i++) monsters.Add(0); }
+        Toon(880, 0.35); Stilte(0.05); Toon(1320, 0.35); Stilte(0.25);
+        using var ms = new System.IO.MemoryStream();
+        using var w = new System.IO.BinaryWriter(ms);
+        int data = monsters.Count * 2;
+        w.Write("RIFF"u8.ToArray()); w.Write(36 + data); w.Write("WAVE"u8.ToArray());
+        w.Write("fmt "u8.ToArray()); w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(rate); w.Write(rate * 2); w.Write((short)2); w.Write((short)16);
+        w.Write("data"u8.ToArray()); w.Write(data);
+        foreach (var m in monsters) w.Write(m);
+        w.Flush();
+        return ms.ToArray();
     }
 
     private void ToonResultaat(VerkenStatus st)
