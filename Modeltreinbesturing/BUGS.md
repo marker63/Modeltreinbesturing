@@ -5355,3 +5355,12 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Simulatie met een dode plek (MARCO2_DOOD=melder:kans, de loc verliest daar stroom en komt alleen achteruit weer los): Miniworld met slecht contact na
   melder 30 (60%): 79 -> 48 min, 12 -> 5 keer vastgelopen. Zonder dode plek alle simulaties gelijk. Nog niet getest op de baan.
 - (Regressietest #262 faalde door #586: een onbekende knipperende melder naast een bekende die zelf ook knippert telt weer als knipperaar.)
+## #593 Kortsluiting bij melder 153 steeds opnieuw (log Marco 17-12 15:00-15:44, 45 minuten dezelfde lus)
+- De polariteitsproef draaide blok 9 om (kortsluiting weg), draaide het ter controle terug en keek al na 0,7 s of de kortsluiting terugkwam. Dinamo meldt
+  een kortsluiting pas na ongeveer een seconde, dus "niet zeker": niets geleerd, en blok 9 bleef in de stand die kortsluiting gaf. Elke volgende rit
+  gaf weer kortsluiting. Hetzelfde zat in de kortsluitproef met wissels (#414).
+- Nu: bij de controle wachten tot de kortsluiting echt terugkomt (hoogstens 4-5 s); bij twijfel blijft het blok in de stand zonder kortsluiting; de
+  tweede keer bij dezelfde melder en hetzelfde blok geldt als geleerd (Marco: "als je dat toch 1 keer hebt, dan kan je dat voorkomen bij een volgende rit").
+  ZONDER593=1 = oud.
+- Simulatie: MARCO2_BALLON_TRAAG=1 (Dinamo meldt een polariteitskortsluiting pas na 1,2 s). Zonder #593: dezelfde lus als bij Marco (591 kortsluitingen,
+  afgebroken); met #593: 12 kortsluitingen, grens geleerd. Alle andere simulaties gelijk of iets sneller. Nog niet getest op de baan.
