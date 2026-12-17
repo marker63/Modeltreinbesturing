@@ -894,6 +894,24 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             }
             if (beste is not null) return beste;
         }
+        // BUG #587: is er verder niets meer te doen, dan de wissels die alleen van achteren gevonden zijn ook vanaf de puntzijde verkennen
+        if (Environment.GetEnvironmentVariable("ZONDER587") != "1")
+        {
+            _laatsteRonde587 = true;
+            try
+            {
+                Taak? beste587 = null; int kosten587 = int.MaxValue;
+                foreach (var t in Kandidaten(Soort.Andersom).Where(x => x.Vondst is { } vv && !(vv.Rechtdoor > 0 && vv.Afbuigend > 0)))
+                {
+                    if (_k.Overgeslagen.Contains(t.Sleutel)) continue;
+                    var (plan, kosten) = PlanVoor(t, kaart);
+                    if (plan is null || kosten >= kosten587) continue;
+                    t.Plan = plan; beste587 = t; kosten587 = kosten;
+                }
+                if (beste587 is not null) return beste587;
+            }
+            finally { _laatsteRonde587 = false; }
+        }
         // WAT: is er verder niets meer te doen, dan de 'andersom'- en 'na de kortsluitproef'-ritten die niet te plannen waren nog eens plannen, nu met de geteste
         // wissel al in de proefstand vóór de melder waar hij werkt. WAAROM (BUG #424, Marco 18-11 10:03, log 09:57: "wissel 13 na melder 24 (achteruit) ook afbuigend
         // rijden": steeds "geen veilige plek"). Alleen aan het eind: eerder gaf dat in de simulatie met ruis een andere volgorde en een slechtere verkenning.
@@ -1135,7 +1153,9 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                 // rijden met de stand die van achteren kortsluiting gaf. Van die kant is de wissel een splitsing en komt de loc op de nog onbekende tak.
                 // WAAROM (simulatie kopsporen 17-12, start 17 en 12): wissel 1 werd alleen gevonden als "na melder 4: rechtdoor 15, afbuigend kortsluiting";
                 // het kopspoor 5-13-14 achter de afbuigende tak werd nooit gereden en de verkenning eindigde 'voltooid' met 19 van de 22 melders.
-                bool met587 = Environment.GetEnvironmentVariable("ZONDER587") != "1";
+                // (alleen in de laatste ronde, als er verder niets meer te doen is: eerder gaven deze extra ritten in de Miniworld-simulatie met ruis een slechtere
+        // volgorde, 61 -> 93 min)
+        bool met587 = Environment.GetEnvironmentVariable("ZONDER587") != "1" && _laatsteRonde587;
                 foreach (var v in _k.Vondsten.Where(v => (v.Rechtdoor > 0 && v.Afbuigend > 0)
                              || (met587 && ((v.Rechtdoor > 0 && v.Afbuigend == StapUitkomst.Kortsluiting) || (v.Afbuigend > 0 && v.Rechtdoor == StapUitkomst.Kortsluiting))
                                  // alleen als deze wissel nog nergens als splitsing (twee melders) bekend is, en niet bij de Engelse wissel: in de Miniworld-simulatie
@@ -1321,6 +1341,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     private readonly HashSet<string> _gedaan575 = new();
     /// <summary>BUG #587: taken 'wissel van de puntzijde' voor wissels die alleen van achteren gevonden zijn, die al uitgevoerd zijn (maar één keer).</summary>
     private readonly HashSet<string> _gedaan587 = new();
+    private bool _laatsteRonde587;
 
     private async Task<bool> DoeTegenspraak(Taak t)
     {
