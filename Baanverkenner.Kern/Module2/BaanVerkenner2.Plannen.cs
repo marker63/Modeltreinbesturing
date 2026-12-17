@@ -471,16 +471,27 @@ public partial class BaanVerkenner2
             // nog niet gevonden adressen gaan op Q om: Q moet een geschikte plek zijn
             if (zet.Any(kv => !_k.IsGevonden(kv.Key) && Fysiek(kv.Key) != kv.Value) && !ProefPlek(q.M)) continue;
             // veilig op Q?
+            // WAT (BUG #590): de route naar Q kan zelf wissels omzetten; kijk daarom naar de stand zoals die ná de route is, niet naar de stand van nu.
+            // WAAROM (simulatie kopsporen, vuil spoor, start 12): de route naar 17 zette wissel 21 rechtdoor, de proef had hem afbuigend nodig, en op 17
+            // (het wisselgebied van 21) mocht hij niet meer om: de taak mislukte elke keer en kopspoor 416-408 werd nooit gevonden.
+            var naRoute590 = new Dictionary<int, bool>();
+            Plan? plan590 = null;
+            if (Environment.GetEnvironmentVariable("ZONDER590") != "1")
+            {
+                plan590 = PlanNaar(kaart, q);
+                if (plan590 is null) continue;
+                foreach (var been in plan590.Benen) foreach (var (za, zv) in been.Zetten) naRoute590[za] = zv;
+            }
             bool veilig = true;
             foreach (var (a, v) in zet)
             {
-                if (Fysiek(a) == v) continue;
+                if ((naRoute590.TryGetValue(a, out var nr590) ? nr590 : Fysiek(a)) == v) continue;
                 var zone = _k.Zone(a);
                 foreach (var (vv, _) in Volgers(a, false)) zone.UnionWith(_k.Zone(vv));
                 if (zone.Contains(q.M)) { veilig = false; break; }
             }
             if (!veilig) continue;
-            var plan = PlanNaar(kaart, q);
+            var plan = plan590 ?? PlanNaar(kaart, q);
             if (plan is null) continue;
             int totaal = plan.Kosten + 2 * keten.Count;
             if (totaal < besteKosten) { besteKosten = totaal; beste = (plan, keten); }

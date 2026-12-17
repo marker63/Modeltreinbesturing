@@ -78,6 +78,8 @@ public class Kennis2
     /// <summary>Per ingang (sleutel <see cref="Sleutel"/>) de wisseladressen die daar bewezen invloed hebben.</summary>
     public Dictionary<string, List<int>> Relevant { get; set; } = new();
     public List<WisselVondst2> Vondsten { get; set; } = new();
+    /// <summary>BUG #591: de rondritten (werkwijze van Marco) zijn gedaan; bij hervatten niet opnieuw.</summary>
+    public bool RondeKlaar591 { get; set; }
     /// <summary>Per adres de overgangen ("a-b", kleinste melder eerst) waarover het adres al omgezet is zonder dat er iets veranderde.</summary>
     public Dictionary<int, List<string>> Getest { get; set; } = new();
     /// <summary>Dinamo-blok per melder.</summary>

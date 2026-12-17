@@ -42,6 +42,9 @@ public partial class BaanVerkenner2
         public string Reden = "";
         /// <summary>Bij kortsluiting eerst deze wissels zo zetten (de stand die bewezen goed ging), zie <see cref="HerstelKortsluiting"/>.</summary>
         public Dictionary<int, bool>? Herstel;
+        /// <summary>BUG #591 (werkwijze van Marco, 17-12): een rondrit. Doorrijden zonder te stoppen bij nieuwe of bekende melders, tot de loc weer op de
+        /// startmelder komt, een stuk van deze rit opnieuw tegenkomt (een ander rondje) of op een stootjuk/kortsluiting stuit.</summary>
+        public bool Rondrit591;
     }
 
     internal sealed class RitUitslag2
@@ -530,10 +533,11 @@ public partial class BaanVerkenner2
             {
                 int extra = idx - verwacht.Count + 1;
                 if (op.ExtraStappen > 0 && extra >= op.ExtraStappen) parkeren = true;
-                if (op.Verkennen && (_k.Voorspel(res.Reeks[^2], n, h, Fysiek) is not null || LusGesloten(res.Reeks))) parkeren = true;
+                if (op.Rondrit591) { if (n == start || LusGesloten(res.Reeks) || res.Reeks.Take(res.Reeks.Count - 1).Contains(n)) parkeren = true; }
+                else if (op.Verkennen && (_k.Voorspel(res.Reeks[^2], n, h, Fysiek) is not null || LusGesloten(res.Reeks))) parkeren = true;
                 // BUG #394 (werkwijze van Marco, 09-11 17:23): bij verkennen stoppen op de eerste nieuwe melder (of een melder waarvan het blok nog onbekend is). Daar volgt
                 // meteen de blokproef (begin van de takenlus); daarna rijdt de verkenning verder.
-                if (op.Verkennen && W3a && (!bekendVoor394.Contains(n) || (_hw.LocCommandoVereistBlok && !_k.Blokken.ContainsKey(n)))) parkeren = true;
+                if (op.Verkennen && !op.Rondrit591 && W3a && (!bekendVoor394.Contains(n) || (_hw.LocCommandoVereistBlok && !_k.Blokken.ContainsKey(n)))) parkeren = true;
                 if (!op.Verkennen && op.ExtraStappen == 0) parkeren = true;
             }
             if (res.Reeks.Count > op.Max) parkeren = true;

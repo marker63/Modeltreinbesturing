@@ -140,6 +140,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                 _log.Stap("Controle: er zijn fouten gevonden; de verkenning lost ze nu zelf op en controleert daarna opnieuw (BUG #412, nog niet getest op de baan).");
                 naControle412 = true;
             }
+            if (!_status.Controle && Environment.GetEnvironmentVariable("MARCO2_RONDE") == "1") await Rondritten591();
             int taken = 0;
             int verplaatst = 0;
             while (taken++ < MaxTaken)
@@ -295,6 +296,86 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             _hw.BezetmeldingGewijzigd -= _monitor.Ontvang;
             _hw.KortsluitingStatusGewijzigd -= KortsluitStatus;
         }
+    }
+
+    /// <summary>
+    /// WAT (BUG #591, werkwijze van Marco 17-12): eerst een reeks rondritten, elk met een vaste wisselstand en zonder onderweg iets om te zetten:
+    /// alles rechtdoor, alles afbuigend, en daarna steeds de helft van de adressen afbuigend (per bit van het volgnummer: eerst om de 16, dan om de 8, ...,
+    /// telkens ook het omgekeerde). Elke rit begint op de startmelder en gaat in dezelfde richting door tot de loc weer op de startmelder staat, een stuk van
+    /// de rit opnieuw tegenkomt (een ander rondje) of op een stootjuk of kortsluiting stuit. Alle gereden stappen gaan als gewone waarnemingen in de kennis;
+    /// daarna gaat de gewone verkenning verder (blokproeven, wissels aanwijzen met de halveringsproef, ontbrekende stukken).
+    /// WAAROM: Marco wilde zien of de baan zo sneller in beeld komt dan stap voor stap: met weinig ritten is meteen bijna alles bereden en weet de
+    /// verkenner bij de blokproeven al wat er komt. Alleen aan met MARCO2_RONDE=1 (proef in de simulatie, nog niet getest op de baan).
+    /// </summary>
+    private async Task Rondritten591()
+    {
+        if (_k.RondeKlaar591) return;
+        _monitor.Bijwerken();
+        if (_monitor.Bezet.Count != 1 || Kortsluiting()) { _log.Info("Rondritten (BUG #591) overgeslagen: de loc staat niet netjes op één melder."); return; }
+        int s = _k.LocMelder; var h = _k.LocRichting;
+        var adr = _adressen.Where(a => !KruisMotoren().Contains(a) && !_paren.Any(p => p.Volger == a)).OrderBy(a => a).ToList();
+        var standen = new List<(string Naam, Func<int, int, bool> Afb)> { ("alles rechtdoor", (_, _) => false), ("alles afbuigend", (_, _) => true) };
+        int bits = 0; while ((1 << bits) < adr.Count) bits++;
+        for (int b = bits - 1; b >= 0; b--)
+        {
+            int bb = b;
+            standen.Add(($"helft {bits - b}a", (_, i) => ((i >> bb) & 1) == 1));
+            standen.Add(($"helft {bits - b}b", (_, i) => ((i >> bb) & 1) == 0));
+        }
+        _log.Stap($"Rondritten vanaf melder {s} ({h.Tekst()}): {standen.Count} ritten, elk met een vaste wisselstand (BUG #591, werkwijze van Marco, nog niet getest op de baan).");
+        var reeks591 = standen.Select(x => (x.Naam, x.Afb, Om: false)).ToList();
+        if (Environment.GetEnvironmentVariable("MARCO2_RONDE_BEIDE") == "1") reeks591.AddRange(standen.Select(x => (x.Naam + " (andersom)", x.Afb, Om: true)));
+        var h0 = h;
+        foreach (var (naam, afbFn, om) in reeks591)
+        {
+            if (om && h == h0) { h = h0.Om(); s = _k.LocMelder; }
+            _token.ThrowIfCancellationRequested();
+            await PauzeMoment();
+            // terug naar de startmelder (in de rijrichting van de rondrit)
+            _monitor.Bijwerken();
+            if (Kortsluiting()) { await HerstelKortsluiting(new Dictionary<int, bool>(), _k.LocRichting); _monitor.Bijwerken(); }
+            if (_k.LocMelder != s || _k.LocRichting != h)
+            {
+                var kaart = Dijkstra();
+                var doel = kaart.Kosten.Keys.Where(x => x.M == s && x.H == h).OrderBy(x => kaart.Kosten[x]).Cast<Toestand?>().FirstOrDefault();
+                bool terug = false;
+                if (doel is { } d) { var plan = PlanNaar(kaart, d); if (plan is not null) { try { terug = await VoerPlanUit(plan); } catch (PlanFout) { } } }
+                if (!terug)
+                {
+                    _monitor.Bijwerken();
+                    if (_monitor.Bezet.Count != 1 || Kortsluiting()) { _log.Info($"Rondrit '{naam}': de startmelder {s} is niet te bereiken en de loc staat niet netjes; de rondritten stoppen (BUG #591)."); break; }
+                    _log.Info($"Rondrit '{naam}': de startmelder {s} is nu niet te bereiken; deze rondrit begint op melder {_k.LocMelder} ({_k.LocRichting.Tekst()}) (BUG #591).");
+                    s = _k.LocMelder; h = _k.LocRichting;
+                }
+            }
+            var stand = new Dictionary<int, bool>();
+            for (int i = 0; i < adr.Count; i++) stand[adr[i]] = afbFn(adr[i], i);
+            // adressen die hier niet veilig om kunnen (de loc staat in hun wisselgebied) blijven zoals ze staan
+            _monitor.Bijwerken();
+            var bezet = _monitor.Bezet.ToList();
+            foreach (var a in stand.Keys.ToList()) if (Fysiek(a) != stand[a] && !Veilig(a, bezet, out _)) stand.Remove(a);
+            if (!await ZetStand(stand, "rondrit")) { _log.Info($"Rondrit '{naam}': de wisselstand kon niet gezet worden; overgeslagen."); continue; }
+            var uit = await Rijd(new RitOpdracht2 { Richting = h, Verkennen = true, Rondrit591 = true, StopBijAfwijking = false, AlleBlokken = true, Max = 80, Reden = "rondrit " + naam });
+            _log.Info($"Rondrit '{naam}': {string.Join(", ", uit.Reeks)} ({uit.Einde}).");
+        }
+        // WAT: elke overgang die in twee rondritten met een verschillende wisselstand toch dezelfde uitkomst gaf, bewijst voor elk adres dat tussen die twee
+        // ritten anders stond dat het daar geen effect heeft (net als een dekkingsrit met een groep adressen). WAAROM: anders rijdt de verkenning daarna nog
+        // tientallen dekkingsritten voor wat de rondritten al lieten zien (simulatie Miniworld: 12 dekkingsritten met één adres, 23 minuten).
+        int gemarkeerd = 0;
+        foreach (var g in _k.Stappen.Where(x => !x.Afgeleid && x.Uitkomst > 0 && x.Melder > 0).GroupBy(x => (x.IngangSleutel, x.Uitkomst)))
+        {
+            var l = g.ToList();
+            for (int i = 0; i < l.Count; i++)
+                for (int j = i + 1; j < l.Count; j++)
+                    foreach (var a in _adressen.Where(q => !_k.IsGevonden(q) && l[i].Stand.Contains(q) != l[j].Stand.Contains(q)))
+                        if (!_k.IsGetest(a, l[i].Melder, l[i].Uitkomst)) { _k.MarkeerGetest(a, l[i].Melder, l[i].Uitkomst); gemarkeerd++; }
+        }
+        _log.Info($"Rondritten: {gemarkeerd} keer een adres zonder effect op een overgang vastgesteld (BUG #591).");
+        // de nog niet gevonden adressen terug naar de basisstand (als dat hier veilig kan)
+        var basis = _adressen.Where(a => !_k.IsGevonden(a) && Fysiek(a) != BasisStand(a)).ToDictionary(a => a, a => BasisStand(a));
+        if (basis.Count > 0 && ProefPlek(_k.LocMelder)) await ZetStand(basis, "na de rondritten");
+        _k.RondeKlaar591 = true;
+        BewaarNu();
     }
 
     private async Task PauzeMoment()
@@ -905,6 +986,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                 {
                     if (_k.Overgeslagen.Contains(t.Sleutel)) continue;
                     var (plan, kosten) = PlanVoor(t, kaart);
+                    if (Environment.GetEnvironmentVariable("DEBUG587") == "1") _log.Info($"DEBUG587 plan {t.Omschrijving}: {(plan is null ? "geen" : kosten.ToString())} overgeslagen {_k.Overgeslagen.Contains(t.Sleutel)}");
                     if (plan is null || kosten >= kosten587) continue;
                     t.Plan = plan; beste587 = t; kosten587 = kosten;
                 }
@@ -915,16 +997,20 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         // WAT: is er verder niets meer te doen, dan de 'andersom'- en 'na de kortsluitproef'-ritten die niet te plannen waren nog eens plannen, nu met de geteste
         // wissel al in de proefstand vóór de melder waar hij werkt. WAAROM (BUG #424, Marco 18-11 10:03, log 09:57: "wissel 13 na melder 24 (achteruit) ook afbuigend
         // rijden": steeds "geen veilige plek"). Alleen aan het eind: eerder gaf dat in de simulatie met ruis een andere volgorde en een slechtere verkenning.
+        // (BUG #590: ook de #587-taken, 'wissel alleen van achteren gevonden': in de simulatie kopsporen (vuil, start 12) was 'wissel 7 andersom' anders nooit te plannen)
+        _laatsteRonde587 = Environment.GetEnvironmentVariable("ZONDER590") != "1" && Environment.GetEnvironmentVariable("ZONDER587") != "1";
         foreach (var soort in new[] { Soort.NaProef, Soort.Andersom })
-            foreach (var t in Kandidaten(soort))
+            foreach (var t in Kandidaten(soort).ToList())
             {
+                if (Environment.GetEnvironmentVariable("DEBUG587") == "1") _log.Info($"DEBUG587 vrij {t.Omschrijving}");
                 if (_k.Overgeslagen.Contains(t.Sleutel)) continue;
                 t.VrijNaM = true;
                 _vrijNaM424.Clear(); _vrijNaM424.UnionWith(AndersomStand(t).Keys);
                 var (plan, _) = PlanVoor(t, kaart);
                 _vrijNaM424.Clear();
-                if (plan is not null) { t.Plan = plan; return t; }
+                if (plan is not null) { t.Plan = plan; _laatsteRonde587 = false; return t; }
             }
+        _laatsteRonde587 = false;
         // WAT: is er niets te plannen, probeer dan één keer de andere aanname over hoe de loc staat (omgedraaid of niet). De eerste rit controleert dat meteen (#379/#386).
         // WAAROM (BUG #388, Marco 09-11 12:03: "je vraagt nog steeds om de loc op een bepaalde melder te zetten, terwijl je er gewoon zelf naar toe kan rijden"; log 09:26-09:28 en
         // 12:01-12:03): na de keerlus stond de loc volgens de kennis "omgedraaid". Vanaf 10, 129, 4, 11 en 1 vond de planning geen enkele weg naar de buitenring meer; na zes keer
@@ -1164,17 +1250,24 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                                  && !kruis426.Contains(v.Adres) && !KruisMidden456().Contains(v.Melder)
                                  && !(v.Rechtdoor is int r587 && KruisMidden456().Contains(r587)) && !(v.Afbuigend is int a587 && KruisMidden456().Contains(a587))
                                  && !new[] { v.Melder, v.Rechtdoor ?? 0, v.Afbuigend ?? 0 }.Any(x => x > 0 && (_k.RelevantInKnoop(x, Richting.Vooruit).Overlaps(kruis426) || _k.RelevantInKnoop(x, Richting.Achteruit).Overlaps(kruis426))))))
+                {
+                    if (met587 && Environment.GetEnvironmentVariable("DEBUG587") == "1") _log.Info($"DEBUG587 vondst {v.Adres} m {v.Melder} {v.Richting}");
                     foreach (var (u, afb) in new[] { (v.Rechtdoor ?? 0, false), (v.Afbuigend ?? 0, true) }.Where(x => x.Item1 > 0))
                         foreach (var g in _k.Stappen.Where(x => !x.Afgeleid && !x.Terug && x.Via > 0 && x.Melder == u && x.Richting == v.Richting.Om() && x.Uitkomst == v.Melder).GroupBy(x => x.IngangSleutel))
                         {
                             var s0 = g.First();
+                            if (met587 && Environment.GetEnvironmentVariable("DEBUG587") == "1") _log.Info($"DEBUG587 adres {v.Adres} u {u} afb {afb} ingang {g.Key} andere {_k.Stappen.Any(x => x.IngangSleutel == g.Key && x.Stand.Contains(v.Adres) != afb)} rel {(_k.Relevant.TryGetValue(g.Key, out var rr) && rr.Contains(v.Adres))} gedaan {_gedaan587.Contains($"A|{v.Adres}|{g.Key}")} ander {_k.Stappen.Any(x => x.Uitkomst == u && x.Richting == v.Richting && x.Melder > 0 && x.Melder != v.Melder)}");
                             if (_k.Stappen.Any(x => x.IngangSleutel == g.Key && x.Stand.Contains(v.Adres) != afb)) continue;   // al eens met de andere stand gereden
                             if (_k.Relevant.TryGetValue(g.Key, out var rel421) && rel421.Contains(v.Adres)) continue;            // daar al gevonden
                             if (_andersomMislukt421.GetValueOrDefault($"A|{v.Adres}|{g.Key}") >= 3) continue;                  // lukt hier niet
                             if (!(v.Rechtdoor > 0 && v.Afbuigend > 0) && _gedaan587.Contains($"A|{v.Adres}|{g.Key}")) continue;   // #587: al eens geprobeerd
+                            // #587: komt de loc in deze richting al vanaf een ANDERE melder op melder u uit, dan is de andere tak van deze wissel al bekend: niet nodig
+                            // (Miniworld-simulatie met vuil spoor: zulke extra ritten gaven alleen nieuwe adres-testritten, 117 -> 163 min)
+                            if (!(v.Rechtdoor > 0 && v.Afbuigend > 0) && _k.Stappen.Any(x => x.Uitkomst == u && x.Richting == v.Richting && x.Melder > 0 && x.Melder != v.Melder)) continue;
                             yield return new Taak { Soort = soort, Sleutel = $"A|{v.Adres}|{g.Key}", Via = s0.Via, Melder = u, Richting = s0.Richting, Vondst = v, A = s0,
                                 Omschrijving = $"wissel {v.Adres} andersom: stap {s0.Via} -> {u} ({s0.Richting.Tekst()}) met wissel {v.Adres} {(afb ? "rechtdoor" : "afbuigend")}" };
                         }
+                }
                 // (BUG #426: een taak 'wissel vanaf de andere kant rijden' voor wissels die alleen van achteren gevonden zijn is geprobeerd en weer uitgezet:
                 // in de simulatie gaf dat veel meer kortsluitingen en niet voltooide verkenningen.)
                 // WAT (BUG #456): elke ingang van de kruiswissel (vorige melder -> kruiswisselmelder, met een bekende uitkomst) ook eens rijden met elke motor
@@ -1413,6 +1506,24 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         var basis = new Dictionary<int, bool>();
         foreach (var x in _adressen) basis[x] = a.Stand.Contains(x);
         var kandidaten = verschil.ToList();
+        // WAT (BUG #591): na de rondritten zijn er bij deze ingang vaak meer dan twee waarnemingen, elk met een andere wisselstand. Het adres dat de uitkomst
+        // bepaalt, moet bij ALLE waarnemingen kloppen: afbuigend steeds de ene uitkomst, rechtdoor steeds de andere. Alleen die adressen blijven kandidaat;
+        // de halveringsproeven hieronder zijn dan veel korter of meteen klaar. WAAROM: Marco's werkwijze (steeds de helft van de wissels omzetten) geeft
+        // precies die informatie al tijdens het rijden.
+        if (_k.RondeKlaar591 && kandidaten.Count > 1)
+        {
+            var obs = _k.Stappen.Where(x => !x.Afgeleid && x.IngangSleutel == a.IngangSleutel && (x.Uitkomst == a.Uitkomst || x.Uitkomst == b.Uitkomst)).ToList();
+            if (_k.Stappen.Where(x => !x.Afgeleid && x.IngangSleutel == a.IngangSleutel).Select(x => x.Uitkomst).Distinct().Count() == 2)
+            {
+                var pas = kandidaten.Where(c => obs.Where(x => x.Stand.Contains(c)).Select(x => x.Uitkomst).Distinct().Count() <= 1
+                                             && obs.Where(x => !x.Stand.Contains(c)).Select(x => x.Uitkomst).Distinct().Count() <= 1).ToList();
+                if (pas.Count > 0 && pas.Count < kandidaten.Count)
+                {
+                    _log.Info($"Na de rondritten passen bij {t.Via} -> {t.Melder} nog {pas.Count} van de {kandidaten.Count} adressen: {string.Join(", ", pas)} (BUG #591, nog niet getest op de baan).");
+                    kandidaten = pas;
+                }
+            }
+        }
         int? uitkomstLos = null;   // uitkomst met alleen de gevonden kandidaat omgezet (als die proef gedaan is)
         int proeven = 0;
         bool aGezien = false;   // BUG #380: kwam de eerste uitkomst in deze ronde nog terug?
@@ -2047,7 +2158,23 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         var onbekendeTak426 = _k.Vondsten.Where(v => !KruisMotoren().Contains(v.Adres) && ((v.Rechtdoor > 0 && v.Afbuigend == StapUitkomst.Kortsluiting) || (v.Afbuigend > 0 && v.Rechtdoor == StapUitkomst.Kortsluiting))
             && !_k.Stappen.Any(x => !x.Afgeleid && x.Melder == (v.Afbuigend > 0 ? v.Afbuigend : v.Rechtdoor) && x.Richting == v.Richting.Om() && x.Stand.Contains(v.Adres) != (v.Afbuigend > 0))
             && !_k.Vondsten.Any(w => w.Adres == v.Adres && w.Rechtdoor > 0 && w.Afbuigend > 0)).Select(v => v.Adres).Distinct().ToList();
-        k.Voltooid = zonderBlok.Count == 0 && _locKwijt402 is null && _onbereikbaar == 0 && overgeslagen424 <= 2 && onverkend421.Count == 0;
+        // WAT (BUG #590): een gevonden wissel waarvan één tak nog "nog niet gereden" is, betekent dat daar nog onbekende baan kan liggen: dan is de verkenning
+        // niet af. WAAROM (simulatie kopsporen, vuil spoor, start 12): wissel 7 "afbuigend: nog niet gereden" en toch 'voltooid', terwijl het kopspoor
+        // 416-408 daarachter nooit gevonden was.
+        var halveWissel590 = Environment.GetEnvironmentVariable("ZONDER590A") == "1" ? new List<int>()
+            : _k.Vondsten.Where(v => (v.Rechtdoor is null || v.Afbuigend is null) && !KruisMotoren().Contains(v.Adres)
+                && v.Rechtdoor != v.Afbuigend
+                // (niet als dezelfde ingang de tak al heeft, of als de wissel ergens als splitsing met twee melders bekend is: dan zijn beide takken bekend en is
+                // de halve vondst een ruisvondst; simulatie kopsporen vuil start 17: 22/22 melders en toch 'niet af' door "7 na melder 26")
+                && !_k.Vondsten.Any(w => w.Adres == v.Adres && w.Melder == v.Melder && w.Richting == v.Richting && w.Rechtdoor is not null && w.Afbuigend is not null)
+                && !_k.Vondsten.Any(w => w.Adres == v.Adres && w.Rechtdoor > 0 && w.Afbuigend > 0 && w.Rechtdoor != w.Afbuigend)
+                // (ook niet als dezelfde wissel al vlak ervoor gevonden is, op de overgang via -> melder van deze vondst: een wissel ligt maar op één plek, dus is
+                // dit hetzelfde wisselgebied en een ruisvondst; simulatie kopsporen vuil start 12: "1 na 15 vanaf 4" naast "1 na 4: rechtdoor 15")
+                && !_k.Vondsten.Any(w => w != v && w.Adres == v.Adres && w.Richting == v.Richting && w.Melder == v.Via && (w.Rechtdoor == v.Melder || w.Afbuigend == v.Melder)))
+                .Select(v => v.Adres).Distinct().ToList();
+        if (Environment.GetEnvironmentVariable("DEBUG590") == "1") foreach (var dv in _k.Vondsten) _log.Info($"DEBUG590 {dv.Adres} via {dv.Via} m {dv.Melder} {dv.Richting} rd {dv.Rechtdoor} af {dv.Afbuigend}");
+        if (halveWissel590.Count > 0) _log.Waarschuwing($"Van wissel {string.Join(", ", halveWissel590)} is een tak nog niet gereden: de verkenning is nog niet af (BUG #590).");
+        k.Voltooid = zonderBlok.Count == 0 && _locKwijt402 is null && _onbereikbaar == 0 && overgeslagen424 <= 2 && onverkend421.Count == 0 && halveWissel590.Count == 0;
         // (een niet gereden onbekende tak houdt 'voltooid' niet tegen: in de simulatie bleek die vaak geen nieuwe tak te hebben; alleen een melding)
         if (onbekendeTak426.Count > 0) _log.Info($"Achter wissel {string.Join(", ", onbekendeTak426)} is de stand vanaf de andere kant nog niet gereden (BUG #426).");
         // WAT (BUG #456): een Engelse wissel heeft aan elke kant twee poten. Is van de kruiswisselmelder aan de ene kant maar één buur bekend en aan de andere kant
