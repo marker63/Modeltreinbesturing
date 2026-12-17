@@ -1289,6 +1289,9 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     /// <summary>WAT: bij dezelfde ingang en dezelfde stand van de bekende wissels kwam de loc twee keer ergens anders uit. Een van de adressen die
     /// toen anders stonden heeft dus invloed. Door steeds de helft van die adressen om te zetten (en daarna heen en terug) wordt binnen een paar
     /// proeven gevonden welk adres het is. WAAROM: zo kost het vinden van één wissel tussen bijv. 12 adressen hooguit 4 korte proeven.</summary>
+    /// <summary>BUG #571b: hoe ver het halveren per tegenspraak was (sleutel = taak|uitkomst a|uitkomst b), zodat het na een onderbreking verder gaat.</summary>
+    private readonly Dictionary<string, List<int>> _halveren571 = new();
+
     private async Task<bool> DoeTegenspraak(Taak t)
     {
         var a = t.A!; var b = t.B!;
@@ -1502,6 +1505,38 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             return h;
         }
         // BUG #453: de terugrit-proef kan alleen als de ene waarneming een melder gaf en de andere kortsluiting
+        // WAT (BUG #571, Marco 17-12 "als je nu alle andere wissels 1 keer op rechtdoor en 1 keer op afbuigend zet en er verandert niets..."): voordat de
+        // adressen gehalveerd worden, eerst één rit met ALLE verschillende adressen zoals bij de tweede (afwijkende) uitkomst. Komt dan gewoon de eerste
+        // uitkomst, dan was de afwijking geen wissel maar ruis (vuil spoor, loc even kwijt): die waarneming wordt vergeten en er wordt niet verder gezocht.
+        // Komt de afwijking terug, dan zit de wissel er echt tussen en begint het halveren. Alleen als één uitkomst terug naar de vorige melder is (dat kan
+        // na een rechte stap niet echt): in de simulatie maakte deze controle bij gewone tegenspraken de verkenning langer (82 -> 97 min).
+        // WAAROM (log 17-12 07:54-07:58): "30 -> 29 (achteruit): melder 21 of melder 30" kostte 6 proefritten die allemaal melder 21 gaven; het halveren ging
+        // ervan uit dat de afwijking echt was. Eén rit had genoeg geweest.
+        // Daarnaast (BUG #571b): raakte de loc tijdens het halveren kwijt (vuil spoor), dan begon de taak later weer helemaal opnieuw; de taak "25 -> 17
+        // (melder 30 of 27)" begon zo vier keer op nieuw. Nu gaat het halveren verder waar het was.
+        string sl571 = t.Sleutel + "|" + a.Uitkomst + "|" + b.Uitkomst;
+        bool zonder571 = Environment.GetEnvironmentVariable("MET571") != "1";   // BUG #571: standaard UIT, in de simulatie langer (82 -> 118 min) en start 8 met vuil spoor niet meer voltooid
+        if (!zonder571 && _halveren571.TryGetValue(sl571, out var eerder571) && eerder571.Count >= 1 && eerder571.All(kandidaten.Contains) && eerder571.Count < kandidaten.Count)
+        {
+            _log.Info($"Het uitzoeken bij {t.Via} -> {t.Melder} ({t.Richting.Tekst()}) gaat verder waar het was: nog adres {string.Join(", ", eerder571)} (BUG #571, nog niet getest op de baan).");
+            kandidaten = eerder571.ToList();
+            aGezien = true;
+        }
+        else if (!zonder571 && kandidaten.Count > 1 && !bewezen423 && b.Uitkomst > 0 && a.Uitkomst > 0 && (b.Uitkomst == t.Via || a.Uitkomst == t.Via))
+        {
+            var st571 = new Dictionary<int, bool>(basis);
+            foreach (var x in kandidaten) st571[x] = b.Stand.Contains(x);
+            _log.Stap($"Controle eerst (BUG #571): alle {kandidaten.Count} verschillende adressen zoals bij de afwijkende uitkomst ({StapUitkomst.Tekst(b.Uitkomst)}). Komt de afwijking niet terug, dan was het geen wissel.");
+            var u571 = await Proef(t.Via, t.Melder, t.Richting, st571, herstel: new Dictionary<int, bool>(basis));
+            if (u571 is null) return false;
+            if (u571.Value == a.Uitkomst)
+            {
+                _log.Vondst($"Stap {t.Via} -> {t.Melder} ({t.Richting.Tekst()}): met precies de stand van de afwijking nu gewoon {StapUitkomst.Tekst(a.Uitkomst)}. De waarneming '{StapUitkomst.Tekst(b.Uitkomst)}' was geen wissel (vuil spoor of loc even kwijt) en wordt vergeten; geen verdere proeven (BUG #571, nog niet getest op de baan).");
+                _k.Stappen.Remove(b);
+                return true;
+            }
+            if (u571.Value != b.Uitkomst) return true;   // weer iets anders: de taak komt met de nieuwe waarneming terug
+        }
         var kort453 = a.Uitkomst == StapUitkomst.Kortsluiting ? a : b.Uitkomst == StapUitkomst.Kortsluiting ? b : null;
         var goed453 = kort453 is null ? null : ReferenceEquals(kort453, a) ? b : a;
         bool terug453 = Environment.GetEnvironmentVariable("MET453") == "1" && kort453 is not null && goed453!.Uitkomst > 0;
@@ -1534,6 +1569,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             if (u is null) return false;
             if (u.Value != a.Uitkomst) { kandidaten = helft; uitkomstLos = helft.Count == 1 ? u : null; }
             else { kandidaten = kandidaten.Except(helft).ToList(); uitkomstLos = null; aGezien = true; }
+            if (!zonder571) _halveren571[sl571] = kandidaten.ToList();   // BUG #571b: voortgang onthouden
             if (helft2 is not null && _terugUitslag453 is true && helft2.All(kandidaten.Contains))
             {
                 bool schuldig453 = true;

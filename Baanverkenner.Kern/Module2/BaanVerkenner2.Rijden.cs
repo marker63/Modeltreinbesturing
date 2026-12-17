@@ -698,6 +698,19 @@ public partial class BaanVerkenner2
             var bekend = _k.Voorspel(viaD, r[0], h, a => stand.Contains(a));
             if (bekend is { Uitkomst: > 0 } vb0 && Verdacht459(vb0.Uitkomst))
                 _log.Info($"Na melder {r[0]} ({h.Tekst()}) was eerder melder {vb0.Uitkomst} gezien, maar dat was een stroompiek-melding: dat telt niet als bewijs dat het spoor doorloopt (BUG #459).");
+            else if (bekend is { Uitkomst: > 0 } vb2 && Environment.GetEnvironmentVariable("ZONDER572") != "1"
+                     && (_nietWeg572[$"{r[0]}|{h}"] = _nietWeg572.GetValueOrDefault($"{r[0]}|{h}") + 1) >= 2
+                     && _k.Stappen.Where(x => x.Melder == r[0] && x.Richting == h && x.Uitkomst == vb2.Uitkomst && !x.Afgeleid).Sum(x => x.Aantal) <= 1)
+            {
+                // WAT (BUG #572): kwam de loc al twee keer niet weg van deze melder in deze richting, terwijl de 'andere uitkomst' maar één keer gezien is, dan
+                // is het een doodlopend spoor (stootjuk) en was die ene waarneming ruis. Die waarneming wordt vergeten en het einde wordt vastgelegd, zodat de
+                // planner er niet meer heen rijdt.
+                // WAAROM (Marco 17-12: "je sloopt nu de hele loc door steeds tegen het stootjuk aan te blijven rijden"): na melder 24 (vooruit) was één keer
+                // melder 154 gezien (vuil spoor/ruis). Daardoor gold elke rit tegen het stootjuk als "de loc kwam niet weg" (#410) en werd het einde nooit
+                // vastgelegd: 16-12 15:34-15:41 zes keer achter elkaar, 17-12 opnieuw in een lus.
+                foreach (var ruis in _k.Stappen.Where(x => x.Melder == r[0] && x.Richting == h && x.Uitkomst == vb2.Uitkomst).ToList()) _k.Stappen.Remove(ruis);
+                _log.Vondst($"De loc kwam al {_nietWeg572[$"{r[0]}|{h}"]} keer niet verder dan melder {r[0]} ({h.Tekst()}); de ene keer dat daarna melder {vb2.Uitkomst} gezien werd, was ruis. Na melder {r[0]} ({h.Tekst()}) is het spoor hier doodlopend (BUG #572, nog niet getest op de baan).");
+            }
             else if (bekend is { Uitkomst: > 0 } vb)
             {
                 locKwijt = true;
@@ -718,6 +731,9 @@ public partial class BaanVerkenner2
             Einde = res.Einde switch { RitEinde2.Kortsluiting => RitEinde.Kortsluiting, RitEinde2.Doodlopend => RitEinde.Doodlopend, RitEinde2.Maximum => RitEinde.Maximum, RitEinde2.Afwijking => RitEinde.AfwijkingGevonden, _ => RitEinde.DoelBereikt }
         });
     }
+
+    /// <summary>BUG #572: hoe vaak de loc per melder en richting "niet weg kwam" (#410).</summary>
+    private readonly Dictionary<string, int> _nietWeg572 = new();
 
     /// <summary>WAT: alleen netjes op één melder gaan staan (kruipen in richting <paramref name="r"/> tot de loc alleen op één melder staat, plus het doorrijstuk).</summary>
     private async Task Herparkeer(Richting r, bool alleBlokken = false)

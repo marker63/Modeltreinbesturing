@@ -5253,3 +5253,13 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
   bezette melder een herhaalde alarmtoon (WAV in het geheugen, 880/1320 Hz om en om, vol volume, SoundPlayer.PlayLooping) en een venster met "Alarm uit".
 - Stopt vanzelf zodra er weer een melder bezet is, bij het einde van de verkenning, of met de knop (dan pas weer na een volgende keer zonder melders).
 - WAV-formaat gecontroleerd (mono 16-bit 22050 Hz, 1 s, piek 30000). Nog niet getest op Marco's pc; hoe luid hangt ook af van het Windows-volume.
+
+## #571 Tegenspraak: eerst de afwijkende stand in zijn geheel herhalen (Marco 17-12, "alle andere wissels 1 keer rechtdoor en 1 keer afbuigend")
+- Gebouwd (controle-rit met alle verschillende adressen zoals bij de afwijking, en het halveren na een onderbreking laten doorgaan), maar in de simulatie
+  slechter: gewoon 82 -> 118 min, vuil spoor start 8 niet meer voltooid. Daarom standaard UIT (MET571=1 zet het aan). Nog uitzoeken waarom.
+## #572 Stootjuk na melder 24: steeds opnieuw ertegenaan gereden (Marco 17-12 "je sloopt mijn loc")
+- Na 24 (vooruit) was één keer melder 154 gezien (ruis). Daardoor gold elke rit tegen het stootjuk als "kwam niet weg" (#410) en werd het einde nooit
+  vastgelegd: 16-12 15:34-15:41 zes keer, 17-12 opnieuw in een lus.
+- Nu: na 2 keer "niet weg" op dezelfde melder/richting, terwijl de andere uitkomst maar 1 keer gezien is, wordt die waarneming vergeten en het
+  doodlopende einde vastgelegd. ZONDER572=1 = oud. Simulaties gelijk aan 570 (komt daar niet voor). Nog niet getest op de baan.
+- Melding "loc stilgevallen" (#558) zegt niet meer stellig "vuil spoor": ook stootjuk genoemd.

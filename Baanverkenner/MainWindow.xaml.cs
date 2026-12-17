@@ -895,9 +895,10 @@ public partial class MainWindow : Window
         if (bezet.Count != 1 || _getoond558 || DateTime.Now - _bezetSinds558 < StilNa558) return;
         var tekst = new TextBlock
         {
-            Text = $"De loc staat al {(DateTime.Now - _bezetSinds558).TotalMinutes:0} minuten op melder {bezet[0]} en er verandert niets: de loc is waarschijnlijk stilgevallen " +
-                   "(bijvoorbeeld door vuil spoor of wielen).\n\nDuw de loc even aan of maak het spoor schoon. De verkenning loopt gewoon door; dit venster " +
-                   "verdwijnt vanzelf zodra de loc weer rijdt.",
+            // BUG #572: niet meer stellig "vuil spoor"; de loc kan ook steeds tegen een stootjuk rijden (Marco 17-12, melder 24)
+            Text = $"De loc staat al {(DateTime.Now - _bezetSinds558).TotalMinutes:0} minuten op melder {bezet[0]} en komt niet verder. Kijk even bij de baan: " +
+                   "staat hij tegen het einde van het spoor (stootjuk), dan stop de verkenning en meld het; is hij stilgevallen (vuil spoor of wielen), " +
+                   "duw hem dan even aan.\n\nDe verkenning loopt door; dit venster verdwijnt vanzelf zodra de loc weer rijdt.",
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(16), FontSize = 14
         };
         _stilVenster558 = new Window
