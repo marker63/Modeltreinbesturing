@@ -54,7 +54,10 @@ public class MelderMonitor
             if (!_ruw.TryGetValue(melder, out var r) || r.Bezet != bezet)
             {
                 _ruw[melder] = new Ruw(bezet, _klok.Nu);
-                if (r is not null && !_flikkeraars.Contains(melder) && _isBekend is { } bekend && !bekend(melder))
+                // BUG #586: alleen als er tegelijk een ANDERE melder bezet is (de loc staat elders, zoals 137/138 naast 129/10). Knippert juist de enige melder,
+                // dan staat de loc daar zelf (bijv. op de rand vlak voor een stootjuk) en is het geen spookmelder.
+                bool anderBezet586 = Environment.GetEnvironmentVariable("ZONDER586") == "1" || _stabiel.Any(kv => kv.Value && kv.Key != melder);
+                if (r is not null && anderBezet586 && !_flikkeraars.Contains(melder) && _isBekend is { } bekend && !bekend(melder))
                 {
                     if (!_wisselTijden.TryGetValue(melder, out var lijst)) _wisselTijden[melder] = lijst = new List<DateTime>();
                     lijst.Add(_klok.Nu);
@@ -81,6 +84,19 @@ public class MelderMonitor
         var gevonden = new List<int>();
         lock (_slot)
         {
+            // WAT (BUG #586): een melder die als knipperaar of spook genegeerd werd, maar nu minstens 2 s bezet is terwijl GEEN enkele andere melder bezet is,
+            // is de plek van de loc: dan is het toch een echte melder en telt hij weer mee. WAAROM (simulatie kopsporen 17-12): een kopspoormelder (20) werd na
+            // één verkeerde melding als spook weggegooid; daarna was de loc op dat kopspoor onzichtbaar ("de loc is kwijt") en reed hij steeds weer tegen het
+            // stootjuk. Dat soort permanente, verkeerde conclusies moet terug te draaien zijn.
+            if (Environment.GetEnvironmentVariable("ZONDER586") != "1")
+                foreach (var f in _flikkeraars.ToList())
+                    if (_ruw.TryGetValue(f, out var rf) && rf.Bezet && nu - rf.Sinds >= TimeSpan.FromSeconds(2) && !_stabiel.Any(kv => kv.Value && kv.Key != f)
+                        && !_ruw.Any(kv => kv.Key != f && kv.Value.Bezet))
+                    {
+                        _flikkeraars.Remove(f);
+                        _wisselTijden.Remove(f);
+                        _hersteld586.Add(f);
+                    }
             foreach (var (melder, ruw) in _ruw)
             {
                 if (_flikkeraars.Contains(melder)) continue;   // BUG #262
@@ -123,6 +139,10 @@ public class MelderMonitor
         res.Sort((a, b) => a.Tijd.CompareTo(b.Tijd));
         return res;
     }
+
+    private readonly HashSet<int> _hersteld586 = new();
+    /// <summary>BUG #586: melders die als knipperaar/spook genegeerd werden en weer als echte melder gelden (de verkenner haalt ze op en zet ze terug in de kennis).</summary>
+    public List<int> HaalHersteld586() { lock (_slot) { var l = _hersteld586.ToList(); _hersteld586.Clear(); return l; } }
 
     /// <summary>Melders die op dit moment (ontdenderd) bezet zijn.</summary>
     public HashSet<int> Bezet

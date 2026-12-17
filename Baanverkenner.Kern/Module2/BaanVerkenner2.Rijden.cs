@@ -357,6 +357,16 @@ public partial class BaanVerkenner2
         return true;
     }
 
+    /// <summary>BUG #586: melders die de monitor weer als echt ziet (de loc stond er alleen op), ook uit de spooklijst van de kennis halen.</summary>
+    private void VerwerkHersteld586()
+    {
+        foreach (var m in _monitor.HaalHersteld586())
+        {
+            _k.Spookmelders.Remove(m);
+            _log.Vondst($"Melder {m} is toch een echte melder: de loc stond er minstens 2 s alleen op. Hij telt weer mee (BUG #586, nog niet getest op de baan).");
+        }
+    }
+
     private List<int> HuidigeStand() => _k.Standen.Where(kv => kv.Value).Select(kv => kv.Key).OrderBy(a => a).ToList();
     private bool Fysiek(int a) => _k.Standen.TryGetValue(a, out var s) && s;
 
@@ -571,7 +581,9 @@ public partial class BaanVerkenner2
                 if (piekM > 0) { int k459 = piekM; piekM = 0; if (bezet.Add(k459)) Binnen(k459, piekTijd); }
                 einde = RitEinde2.Kortsluiting; break;
             }
-            foreach (var w in _monitor.Bijwerken().OrderBy(x => x.Tijd))
+            var wijzigingen586 = _monitor.Bijwerken();
+            VerwerkHersteld586();
+            foreach (var w in wijzigingen586.OrderBy(x => x.Tijd))
             {
                 // WAT (BUG #580): alleen een echte verandering telt als "de loc beweegt": een nieuwe melder, of een melder achter de loc die vrij komt.
                 // Gaat de melder waar de loc nu op staat steeds bezet/vrij (slecht contact, de loc staat met de wielen op de rand vlak voor een stootjuk),

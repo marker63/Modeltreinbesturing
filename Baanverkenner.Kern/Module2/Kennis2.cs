@@ -616,7 +616,8 @@ public class Kennis2
             if (Blokken.ContainsKey(m) || Echt.Contains(m)) continue;
             var naarM = Stappen.Where(s => !s.Afgeleid && s.Melder == a && s.Richting == x.Richting && s.Uitkomst == m).ToList();
             var naarB = Stappen.Where(s => !s.Afgeleid && s.Melder == a && s.Richting == x.Richting && s.Uitkomst == b).ToList();
-            if (naarM.Any(s1 => naarB.Any(s2 => s1.Stand.SequenceEqual(s2.Stand)))) return m;
+            // BUG #586: pas een spook als het minstens 2 keer zo gezien is (één verkeerde melding maakte een echte kopspoormelder tot spook)
+            if (naarM.Any(s1 => naarB.Any(s2 => s1.Stand.SequenceEqual(s2.Stand))) && (Environment.GetEnvironmentVariable("ZONDER586") == "1" || naarM.Sum(s1 => s1.Aantal) >= 2)) return m;
         }
         return null;
     }

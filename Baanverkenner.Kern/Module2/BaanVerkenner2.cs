@@ -1131,14 +1131,26 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                 // werd de stap 12 -> 5 alleen met wissel 2 afbuigend gereden, dan bleef de kant 12 -> 1 (wissel 2 rechtdoor) onbekend. De verkenning
                 // eindigde dan als 'voltooid' zonder melders 1, 9 en 10. Per gevonden wissel: voor elke tak (uitkomst) de stap terug naar de wissel, als die
                 // stap nog nooit met de andere stand van deze wissel gereden is.
-                foreach (var v in _k.Vondsten.Where(v => v.Rechtdoor > 0 && v.Afbuigend > 0))
-                    foreach (var (u, afb) in new[] { (v.Rechtdoor!.Value, false), (v.Afbuigend!.Value, true) })
+                // WAT (BUG #587): ook een wissel die alleen van achteren gevonden is (één stand gaf kortsluiting): vanaf de kant van de melder-uitkomst terug
+                // rijden met de stand die van achteren kortsluiting gaf. Van die kant is de wissel een splitsing en komt de loc op de nog onbekende tak.
+                // WAAROM (simulatie kopsporen 17-12, start 17 en 12): wissel 1 werd alleen gevonden als "na melder 4: rechtdoor 15, afbuigend kortsluiting";
+                // het kopspoor 5-13-14 achter de afbuigende tak werd nooit gereden en de verkenning eindigde 'voltooid' met 19 van de 22 melders.
+                bool met587 = Environment.GetEnvironmentVariable("ZONDER587") != "1";
+                foreach (var v in _k.Vondsten.Where(v => (v.Rechtdoor > 0 && v.Afbuigend > 0)
+                             || (met587 && ((v.Rechtdoor > 0 && v.Afbuigend == StapUitkomst.Kortsluiting) || (v.Afbuigend > 0 && v.Rechtdoor == StapUitkomst.Kortsluiting))
+                                 // alleen als deze wissel nog nergens als splitsing (twee melders) bekend is, en niet bij de Engelse wissel: in de Miniworld-simulatie
+                                 // gaven die extra ritten bij de kruiswissel veel kortsluitingen (82 -> 166 min, net als bij #426)
+                                 && !_k.Vondsten.Any(w => w.Adres == v.Adres && w.Rechtdoor > 0 && w.Afbuigend > 0)
+                                 && !kruis426.Contains(v.Adres) && !KruisMidden456().Contains(v.Melder)
+                                 && !(v.Rechtdoor is int r587 && KruisMidden456().Contains(r587)) && !(v.Afbuigend is int a587 && KruisMidden456().Contains(a587))
+                                 && !new[] { v.Melder, v.Rechtdoor ?? 0, v.Afbuigend ?? 0 }.Any(x => x > 0 && (_k.RelevantInKnoop(x, Richting.Vooruit).Overlaps(kruis426) || _k.RelevantInKnoop(x, Richting.Achteruit).Overlaps(kruis426))))))
+                    foreach (var (u, afb) in new[] { (v.Rechtdoor ?? 0, false), (v.Afbuigend ?? 0, true) }.Where(x => x.Item1 > 0))
                         foreach (var g in _k.Stappen.Where(x => !x.Afgeleid && !x.Terug && x.Via > 0 && x.Melder == u && x.Richting == v.Richting.Om() && x.Uitkomst == v.Melder).GroupBy(x => x.IngangSleutel))
                         {
                             var s0 = g.First();
                             if (_k.Stappen.Any(x => x.IngangSleutel == g.Key && x.Stand.Contains(v.Adres) != afb)) continue;   // al eens met de andere stand gereden
                             if (_k.Relevant.TryGetValue(g.Key, out var rel421) && rel421.Contains(v.Adres)) continue;            // daar al gevonden
-                            if (_andersomMislukt421.GetValueOrDefault($"A|{v.Adres}|{g.Key}") >= 3) continue;                  // lukt hier niet
+                            if (_andersomMislukt421.GetValueOrDefault($"A|{v.Adres}|{g.Key}") >= ((v.Rechtdoor > 0 && v.Afbuigend > 0) ? 3 : 1)) continue;   // lukt hier niet (#587: van achteren gevonden: maar één poging)
                             yield return new Taak { Soort = soort, Sleutel = $"A|{v.Adres}|{g.Key}", Via = s0.Via, Melder = u, Richting = s0.Richting, Vondst = v, A = s0,
                                 Omschrijving = $"wissel {v.Adres} andersom: stap {s0.Via} -> {u} ({s0.Richting.Tekst()}) met wissel {v.Adres} {(afb ? "rechtdoor" : "afbuigend")}" };
                         }
