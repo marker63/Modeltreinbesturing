@@ -1316,14 +1316,21 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                         foreach (var g in _k.Stappen.Where(x => !x.Afgeleid && !x.Terug && x.Via > 0 && x.Melder == u && x.Richting == v.Richting.Om() && x.Uitkomst == v.Melder).GroupBy(x => x.IngangSleutel))
                         {
                             var s0 = g.First();
-                            if (met587 && Environment.GetEnvironmentVariable("DEBUG587") == "1") _log.Info($"DEBUG587 adres {v.Adres} u {u} afb {afb} ingang {g.Key} andere {_k.Stappen.Any(x => x.IngangSleutel == g.Key && x.Stand.Contains(v.Adres) != afb)} rel {(_k.Relevant.TryGetValue(g.Key, out var rr) && rr.Contains(v.Adres))} gedaan {_gedaan587.Contains($"A|{v.Adres}|{g.Key}")} ander {_k.Stappen.Any(x => x.Uitkomst == u && x.Richting == v.Richting && x.Melder > 0 && x.Melder != v.Melder)}");
-                            if (_k.Stappen.Any(x => x.IngangSleutel == g.Key && x.Stand.Contains(v.Adres) != afb)) continue;   // al eens met de andere stand gereden
+                            if (met587 && Environment.GetEnvironmentVariable("DEBUG587") == "1") _log.Info($"DEBUG587 adres {v.Adres} vstand [{string.Join(",", v.Stand)}] mislukt {_andersomMislukt421.GetValueOrDefault($"A|{v.Adres}|{g.Key}")} u {u} afb {afb} ingang {g.Key} andere {_k.Stappen.Any(x => x.IngangSleutel == g.Key && x.Stand.Contains(v.Adres) != afb)} rel {(_k.Relevant.TryGetValue(g.Key, out var rr) && rr.Contains(v.Adres))} gedaan {_gedaan587.Contains($"A|{v.Adres}|{g.Key}")} ander {_k.Stappen.Any(x => x.Uitkomst == u && x.Richting == v.Richting && x.Melder > 0 && x.Melder != v.Melder)}");
+                            // al eens met de andere stand gereden (BUG #595: bij een wissel die alleen van achteren bekend is alleen als die rit ook echt ergens uitkwam;
+                            // een kortsluiting of doodlopend met tientallen adressen tegelijk om zegt niets over de andere tak; kopsporenbaan vuil start 12)
+                            if (_k.Stappen.Any(x => x.IngangSleutel == g.Key && x.Stand.Contains(v.Adres) != afb
+                                && ((v.Rechtdoor > 0 && v.Afbuigend > 0) || Environment.GetEnvironmentVariable("ZONDER595") == "1"
+                                    // en met de wissels die voor deze vondst afbuigend moesten staan (bijv. wissel 20 vóór wissel 19) ook zo
+                                    || (x.Uitkomst > 0 && v.Stand.Where(a => a != v.Adres).All(a => x.Stand.Contains(a)))))) continue;
                             if (_k.Relevant.TryGetValue(g.Key, out var rel421) && rel421.Contains(v.Adres)) continue;            // daar al gevonden
                             if (_andersomMislukt421.GetValueOrDefault($"A|{v.Adres}|{g.Key}") >= 3) continue;                  // lukt hier niet
                             if (!(v.Rechtdoor > 0 && v.Afbuigend > 0) && _gedaan587.Contains($"A|{v.Adres}|{g.Key}")) continue;   // #587: al eens geprobeerd
                             // #587: komt de loc in deze richting al vanaf een ANDERE melder op melder u uit, dan is de andere tak van deze wissel al bekend: niet nodig
                             // (Miniworld-simulatie met vuil spoor: zulke extra ritten gaven alleen nieuwe adres-testritten, 117 -> 163 min)
-                            if (!(v.Rechtdoor > 0 && v.Afbuigend > 0) && _k.Stappen.Any(x => x.Uitkomst == u && x.Richting == v.Richting && x.Melder > 0 && x.Melder != v.Melder)) continue;
+                            // (let op: de loc kan op melder u ook via een ANDERE wissel binnenkomen, zoals 31 -> 17 via wissel 20; zonder dit filter (ZONDER587B=1)
+                            // werd op de kopsporenbaan wel meer gevonden, maar eindigde de Miniworld-simulatie met ruis 'niet voltooid' door een halve vondst van wissel 9)
+                            if (Environment.GetEnvironmentVariable("ZONDER587B") != "1" && !(v.Rechtdoor > 0 && v.Afbuigend > 0) && _k.Stappen.Any(x => x.Uitkomst == u && x.Richting == v.Richting && x.Melder > 0 && x.Melder != v.Melder)) continue;
                             yield return new Taak { Soort = soort, Sleutel = $"A|{v.Adres}|{g.Key}", Via = s0.Via, Melder = u, Richting = s0.Richting, Vondst = v, A = s0,
                                 Omschrijving = $"wissel {v.Adres} andersom: stap {s0.Via} -> {u} ({s0.Richting.Tekst()}) met wissel {v.Adres} {(afb ? "rechtdoor" : "afbuigend")}" };
                         }
@@ -1928,7 +1935,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                 var stukken397 = _k.Stappen.Where(x => x.Melder == t.Melder && x.Richting == t.Richting && x.Uitkomst > 0).Select(x => (t.Melder, x.Uitkomst)).Append((t.Via, t.Melder)).Distinct().ToList();
                 // (BUG #591: na de rondritten verschillen twee waarnemingen vaak in tientallen adressen; zo'n grote groep liet daarna elke dekkingsrit maar één
                 // adres testen (kopsporenbaan: 182 dekkingsritten, 250 minuten). Dan geen groep.)
-                if (!(_k.RondeKlaar591 && alleVerschil.Count > 8))
+                if (!((_k.RondeKlaar591 || Environment.GetEnvironmentVariable("MET595A") == "1") && alleVerschil.Count > 8))
                 foreach (var (van, naar) in stukken397) _k.NietSamen.Add($"{string.Join(",", alleVerschil.OrderBy(x => x))}|{van}>{naar}");
                 return true;
             }
@@ -2071,6 +2078,15 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         bool nieuw = !t.A!.Stand.Contains(t.Vondst!.Adres);
         var stand = new Dictionary<int, bool> { [t.Vondst.Adres] = nieuw };
         foreach (var (vo, dv) in Volgers(t.Vondst.Adres, nieuw)) stand[vo] = dv;
+        // WAT (BUG #595): bij een wissel die alleen van achteren gevonden is ook de andere wissels die daarvoor afbuigend moesten staan (de stand van de vondst)
+        // in de proefstand zetten. WAAROM (kopsporenbaan vuil start 12): wissel 19 ligt achter de afbuigende tak van wissel 20; de proef 25 -> 17 met alleen
+        // wissel 19 om kwam bij 31 uit (wissel 20 rechtdoor) en het kopspoor 27-28-20 werd nooit gevonden.
+        if (Environment.GetEnvironmentVariable("ZONDER595") != "1" && !(t.Vondst.Rechtdoor > 0 && t.Vondst.Afbuigend > 0))
+            foreach (var a in t.Vondst.Stand.Where(a => a != t.Vondst.Adres && !stand.ContainsKey(a)))
+            {
+                stand[a] = true;
+                foreach (var (vo, dv) in Volgers(a, true)) stand.TryAdd(vo, dv);
+            }
         return stand;
     }
     internal readonly Dictionary<string, int> _andersomMislukt421 = new();

@@ -5368,3 +5368,10 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Idee na de lus bij melder 153: 4 kortsluitingen in 15 minuten bij dezelfde melder = stuk mijden. In de simulaties veel slechter (Miniworld 82 -> 631 min,
   vuil start 25 'voltooid' met 17/23, hervatten niet voltooid): de kortsluitproeven zelf geven bij de kruiswissel ook vaak kortsluiting. Niet meegeleverd;
   de echte oorzaak van de lus is met #593 opgelost.
+## #595 Wissel alleen van achteren bekend: proef van de puntzijde ook met de wissel(s) die daarvoor nodig zijn
+- Kopsporenbaan vuil start 12: wissel 19 ligt achter de afbuigende tak van wissel 20. De proef 'wissel 19 andersom' zette alleen 19 om en kwam (met 20
+  rechtdoor) bij 31 uit; het kopspoor 27-28-20 werd niet gevonden. Nu zet de proef ook de wissels uit de stand van de vondst (hier 20 afbuigend), en
+  telt "al eens met de andere stand gereden" alleen als die rit ook met die wissels zo stond. ZONDER595=1 = oud. Alle simulaties gelijk aan #593.
+- Geprobeerd en niet standaard aan: 'niet samen'-groepen (#397) groter dan 8 adressen niet maken (MET595A=1): kopsporenbaan vuil veel sneller (286 -> 162 min),
+  maar vuil spoor start 25 niet meer voltooid en kopsporenbaan vuil start 12 'voltooid' met 19/22. Het filter uit #587 (ZONDER587B=1 = uit) blijft:
+  zonder dat filter eindigde de Miniworld-simulatie met ruis 'niet voltooid'. Nog niet getest op de baan.
