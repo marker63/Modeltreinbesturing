@@ -5263,3 +5263,13 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Nu: na 2 keer "niet weg" op dezelfde melder/richting, terwijl de andere uitkomst maar 1 keer gezien is, wordt die waarneming vergeten en het
   doodlopende einde vastgelegd. ZONDER572=1 = oud. Simulaties gelijk aan 570 (komt daar niet voor). Nog niet getest op de baan.
 - Melding "loc stilgevallen" (#558) zegt niet meer stellig "vuil spoor": ook stootjuk genoemd.
+## #573 Stootjuk na melder 24, deel 2: #572 was niet genoeg (Marco 17-12 09:49 "je ramt nog steeds tegen het stootjuk in sectie 24")
+- Met 572 werd het einde na 24 (vooruit) wél vastgelegd, maar de planner bleef de route "24 -> 32 (vooruit, 17R 18R ... 32R)" kiezen. Die stap was ooit één
+  keer gezien bij een rit waarin de rijrichting verward was, met een stand van ~90 adressen. Omdat die stand anders was dan bij de doodlopende ritten, gold
+  het niet als tegenspraak; de wissels konden onderweg niet om (#389 "rijdt door en kijkt waar hij uitkomt"), dus reed de loc weer tegen het stootjuk.
+- Nu (Kennis2.Mogelijkheden): is na een melder in een richting al 2x of vaker doodlopend gezien, dan vervallen wegen die alleen op een minder vaak geziene
+  terugval-waarneming rusten (of waarvan de herkomst onbekend is). Een echte tak die met een gevonden wissel doodloopt blijft bestaan. ZONDER573=1 = oud.
+- Gecontroleerd met de baankaart van 09:49: vanuit 32 wordt 24 -> 32 (vooruit) niet meer aangeboden. Regressietest toegevoegd. Simulaties gelijk aan 572.
+  Nog niet getest op de baan.
+## #574 (open) Simulatie vuil spoor start 25 'streng': "voltooid" met maar 16/23 melders
+- Bestond al in 572 (zelfde uitkomst met de vorige versie gemeten). Een verkenning hoort niet als voltooid te eindigen zolang er melders ontbreken. Volgende ronde.

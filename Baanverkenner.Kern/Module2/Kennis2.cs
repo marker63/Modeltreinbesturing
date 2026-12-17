@@ -429,6 +429,17 @@ public class Kennis2
             if (erbij.Count == 0) break;
             res.AddRange(erbij);
         }
+        // WAT (BUG #573): is na deze melder in deze richting al minstens twee keer "doodlopend" gezien, dan vervallen de wegen die alleen op een losse, minder vaak
+        // geziene waarneming rusten (een terugval met de hele wisselstand als eis, niet verklaard door een gevonden wissel). Een weg die een gevonden wissel
+        // verklaart (een tak die met de andere stand doodloopt) blijft gewoon staan.
+        // WAAROM (Marco 17-12 09:46-09:49, versie 572 "je ramt nog steeds tegen het stootjuk in sectie 24"): het einde na 24 (vooruit) werd wel vastgelegd, maar
+        // de planner hield een weg 24 -> 32 (vooruit) aan die ooit één keer gezien was met een andere stand van ~20 nog niet gevonden adressen. Die adressen konden
+        // onderweg niet om (#389: "rijdt door en kijkt waar hij uitkomt"), dus reed de loc steeds weer tegen het stootjuk.
+        if (Environment.GetEnvironmentVariable("ZONDER573") != "1")
+        {
+            int dood573 = Stappen.Where(s => s.Melder == m && s.Richting == r && s.Uitkomst == StapUitkomst.Doodlopend && !s.Afgeleid).Sum(s => s.Aantal);
+            if (dood573 >= 2) res.RemoveAll(x => x.Item1 > 0 && (x.Item3 || via == 0) && x.Item4 < dood573);   // via 0 = herkomst onbekend (na omkeren)
+        }
         return res;
     }
 

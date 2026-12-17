@@ -4311,6 +4311,17 @@ public static class Tests
         var mog566 = k566.Mogelijkheden(129, 152, Baanverkenner.Kern.Richting.Achteruit).Where(x => x.Uitkomst > 0).Select(x => x.Uitkomst).Distinct().ToList();
         Eis(mog566.Count == 1 && mog566[0] == 405, $"module 2 #566: gemiste melder blokkeert de planning niet meer ({string.Join(",", mog566)})");
 
+        // BUG #573 (log Marco 17-12 09:46-09:49): na 24 (vooruit) twee keer doodlopend gezien; één oude rit 24 -> 32 met een heel andere stand van veel
+        // niet gevonden adressen mag de planner niet meer als weg aanbieden (anders rijdt de loc steeds weer tegen het stootjuk).
+        var k573 = new Baanverkenner.Kern.Kennis2();
+        var nu573 = DateTime.Now;
+        k573.Leg(32, 24, Baanverkenner.Kern.Richting.Vooruit, new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }, 32, nu573);
+        k573.Leg(32, 24, Baanverkenner.Kern.Richting.Vooruit, new[] { 20 }, 0, nu573);
+        int voor573 = k573.Mogelijkheden(32, 24, Baanverkenner.Kern.Richting.Vooruit).Count(x => x.Uitkomst == 32);
+        k573.Leg(32, 24, Baanverkenner.Kern.Richting.Vooruit, new[] { 17, 20 }, 0, nu573);
+        int na573 = k573.Mogelijkheden(32, 24, Baanverkenner.Kern.Richting.Vooruit).Count(x => x.Uitkomst == 32);
+        Eis(voor573 > 0 && na573 == 0, $"module 2 #573: na twee keer doodlopend geen weg meer via de losse oude rit 24 -> 32 (voor {voor573}, na {na573})");
+
         // BUG #554: gemiste melder (vuil spoor): 133 -> 141 -> 142 -> 129 bekend; eens 133 -> 141 -> 129 (142 niet gezien)
         var k554 = new Baanverkenner.Kern.Kennis2();
         var nu554 = DateTime.Now;
