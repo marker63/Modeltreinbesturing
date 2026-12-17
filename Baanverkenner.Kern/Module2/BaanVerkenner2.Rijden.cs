@@ -673,8 +673,10 @@ public partial class BaanVerkenner2
             // BUG #585b: staat de loc nog op de laatste melder (die is net nog bezet gezien), dan hoeft er niet langer gewacht te worden dan 1,5x de langste
             // gemeten tijd van melder tot melder (bij deze snelheid) + 3 s: rijdt hij er dan nog niet af, dan staat hij ergens tegenaan (stootjuk). Rijdt de
             // loc van de melder af (een stuk zonder melder), dan geldt weer de gewone wachttijd.
+            // (BUG #596: al vanaf de eerste gemeten overgang in plaats van pas na drie; kopsporenbaan start 26: het eerste stootjuk kwam na twee metingen en
+            // de loc duwde 30 s + 17 s; totaal duwen 120 -> 97 s, andere simulaties gelijk. ZONDER596=1 = oud)
             if (!parkeren && Environment.GetEnvironmentVariable("ZONDER585") != "1" && res.Reeks.Count > 0 && snelheid > 0 && (_klok.Nu - opLaatste585).TotalSeconds < 1.5
-                && _k.StukMetingen585 >= 3 && _k.LangsteStuk585 > 0)
+                && _k.StukMetingen585 >= (Environment.GetEnvironmentVariable("ZONDER596") == "1" ? 3 : 1) && _k.LangsteStuk585 > 0)   // BUG #596: al vanaf de eerste meting
                 grens = Math.Min(grens, Math.Max(8, 1.5 * _k.LangsteStuk585 / snelheid + 3));
             // BUG #473: bij de treinlengte is de snelheid bekend (ijking): wacht zo lang als 4 m baan duurt (op de baan duurde melder 144, 280 cm, op stap 8 al 52 s)
             if (!parkeren && _stilGrens473 is double sg) grens = Math.Max(grens, sg);

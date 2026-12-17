@@ -5375,3 +5375,7 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Geprobeerd en niet standaard aan: 'niet samen'-groepen (#397) groter dan 8 adressen niet maken (MET595A=1): kopsporenbaan vuil veel sneller (286 -> 162 min),
   maar vuil spoor start 25 niet meer voltooid en kopsporenbaan vuil start 12 'voltooid' met 19/22. Het filter uit #587 (ZONDER587B=1 = uit) blijft:
   zonder dat filter eindigde de Miniworld-simulatie met ruis 'niet voltooid'. Nog niet getest op de baan.
+## #596 Stilstand tegen een nieuw stootjuk al vanaf de eerste meting sneller herkend
+- De kortere wachttijd van #585b gold pas na drie gemeten overgangen; het eerste stootjuk kwam vaak eerder (kopsporenbaan start 26: 30 s + 17 s duwen).
+  Nu vanaf de eerste meting. Kopsporenbaan start 26: duwen 120 -> 97 s, spook 66 -> 43 s; alle andere simulaties gelijk. ZONDER596=1 = oud.
+  Nog niet getest op de baan.
