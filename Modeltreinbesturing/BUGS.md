@@ -5364,3 +5364,7 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
   ZONDER593=1 = oud.
 - Simulatie: MARCO2_BALLON_TRAAG=1 (Dinamo meldt een polariteitskortsluiting pas na 1,2 s). Zonder #593: dezelfde lus als bij Marco (591 kortsluitingen,
   afgebroken); met #593: 12 kortsluitingen, grens geleerd. Alle andere simulaties gelijk of iets sneller. Nog niet getest op de baan.
+## #594 (teruggedraaid) Stuk met steeds kortsluiting automatisch mijden
+- Idee na de lus bij melder 153: 4 kortsluitingen in 15 minuten bij dezelfde melder = stuk mijden. In de simulaties veel slechter (Miniworld 82 -> 631 min,
+  vuil start 25 'voltooid' met 17/23, hervatten niet voltooid): de kortsluitproeven zelf geven bij de kruiswissel ook vaak kortsluiting. Niet meegeleverd;
+  de echte oorzaak van de lus is met #593 opgelost.
