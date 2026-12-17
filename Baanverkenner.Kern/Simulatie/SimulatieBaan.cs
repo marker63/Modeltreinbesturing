@@ -167,6 +167,8 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
     /// (300 ms) een melder meldt die niet op de baan bestaat (in de logs: 268 tussen 25-17, 29-30, ...).
     /// </summary>
     public double KansNietBestaandeMelder { get; set; }
+    /// <summary>BUG #575: kans per overgang dat in plaats van de echte melder kort een andere (bestaande) melder meldt.</summary>
+    public double KansVerkeerdeMelder { get; set; }
     public int NietBestaandeMelder { get; set; } = 268;
     /// <summary>
     /// Test (BUG #421): melders die af en toe niet melden als de loc er overheen rijdt (in de logs: 24 en 129),
@@ -644,6 +646,14 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
             int nieuwM = _element is Sectie ns421 ? ns421.Melder : _element is Wissel nw421 ? nw421.Melder : 0;
             _gemistNu421.RemoveWhere(m => m != nieuwM && !BezetteMeldersRuw().Contains(m));
             if (nieuwM > 0 && GemisteMelders.TryGetValue(nieuwM, out var kans421) && _toeval421.NextDouble() < kans421) _gemistNu421.Add(nieuwM);
+            // BUG #575: verkeerde melder (zoals "melder 27 in plaats van 30" op de baan, 17-12): de echte melder meldt even niet, een andere bestaande melder wel
+            if (KansVerkeerdeMelder > 0 && nieuwM > 0 && _spookTot is null && _toeval421.NextDouble() < KansVerkeerdeMelder)
+            {
+                var andere = _secties.Where(x => x.Melder > 0 && x.Melder != nieuwM).Select(x => x.Melder).Distinct().ToList();
+                _gemistNu421.Add(nieuwM);
+                _spookMelder = andere[_toeval421.Next(andere.Count)];
+                _spookTot = nu + TimeSpan.FromMilliseconds(1500);
+            }
             if (KansNietBestaandeMelder > 0 && _spookTot is null && _toeval421.NextDouble() < KansNietBestaandeMelder)
             {
                 _spookMelder = NietBestaandeMelder;

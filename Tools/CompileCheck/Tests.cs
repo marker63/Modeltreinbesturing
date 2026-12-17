@@ -3593,11 +3593,13 @@ public static class Tests
                     for (int m554 = 1; m554 <= 400; m554++) sim.GemisteMelders[m554] = vuil554;
                 // BUG #459: MARCO2_PIEK=1 = Dinamo meldt melder 268 (bestaat niet) bezet als (bijna) alle blokken rijstroom krijgen (hardwarelog Marco 30-11)
                 if (Environment.GetEnvironmentVariable("MARCO2_PIEK") == "1") sim.StroompiekMelder = 268;
+                // BUG #575: MARCO2_SPOOK=kans = per overgang kans dat een andere bestaande melder meldt in plaats van de echte (zoals de "melder 27 in plaats van 30" op de baan)
+                if (double.TryParse(Environment.GetEnvironmentVariable("MARCO2_SPOOK"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var spook575)) sim.KansVerkeerdeMelder = spook575;
                 // BUG #396: MARCO2_STIL=1 = Dinamo meldt bij de start niet dat de loc al op een melder staat (alleen wijzigingen)
                 if (Environment.GetEnvironmentVariable("MARCO2_STIL") == "1") sim.StatusOpvraagbaar = false;
                 var simMeld = new List<(DateTime T, string S)>();
                 sim.StatusBericht += t => { if (t.Contains("KORTSLUITING") || t.Contains("met de hand")) simMeld.Add((sim.HuidigeSimTijd, "##SIM## " + t)); };
-                var ins = new VerkenInstellingen { LocAdres = 5408, LocStappen = 28, Verkensnelheid = 12, Kruipsnelheid = 5, WisselAdresVan = 1, WisselAdresTot = 14, DinamoBlokken = "1-12", KruisMotoren = "10+13", HoogsteMelder = 150,
+                var ins = new VerkenInstellingen { LocAdres = 5408, LocStappen = 28, Verkensnelheid = 12, Kruipsnelheid = 5, WisselAdresVan = 1, WisselAdresTot = int.TryParse(Environment.GetEnvironmentVariable("MARCO2_ADRESTOT"), out var at575) ? at575 : 14 /* BUG #575: groter bereik zoals op Marco's baan */, DinamoBlokken = "1-12", KruisMotoren = "10+13", HoogsteMelder = 150,
                     GekoppeldeWissels = "5+6,2+1", OmgekeerdAangesloten = Environment.GetEnvironmentVariable("MARCO_OUD9") == "1" ? "6" : "6,9", WisselHerhalingen = variant == "vertraagd6" ? 6 : 1 };
                 sim.VerbindenAsync("SIM").GetAwaiter().GetResult();
                 var klok = new VirtueleKlok(); klok.Getikt += sim.Tik;

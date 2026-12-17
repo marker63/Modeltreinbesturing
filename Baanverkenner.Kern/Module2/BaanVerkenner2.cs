@@ -1291,6 +1291,8 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     /// proeven gevonden welk adres het is. WAAROM: zo kost het vinden van één wissel tussen bijv. 12 adressen hooguit 4 korte proeven.</summary>
     /// <summary>BUG #571b: hoe ver het halveren per tegenspraak was (sleutel = taak|uitkomst a|uitkomst b), zodat het na een onderbreking verder gaat.</summary>
     private readonly Dictionary<string, List<int>> _halveren571 = new();
+    /// <summary>BUG #575: tegenspraken (taak|uitkomst a|uitkomst b) waarvoor de controle "alle andere adressen afbuigend / rechtdoor" al gedaan is.</summary>
+    private readonly HashSet<string> _gedaan575 = new();
 
     private async Task<bool> DoeTegenspraak(Taak t)
     {
@@ -1536,6 +1538,46 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                 return true;
             }
             if (u571.Value != b.Uitkomst) return true;   // weer iets anders: de taak komt met de nieuwe waarneming terug
+        }
+        // WAT (BUG #575, methode van Marco 17-12): voordat er gehalveerd wordt, het traject twee keer rijden met de al gevonden wissels zoals bij de eerste
+        // uitkomst, en ALLE andere (verdachte) adressen één keer allemaal afbuigend en één keer allemaal rechtdoor. Komt de loc beide keren gewoon op de eerste
+        // uitkomst, dan zit er in dit traject geen andere wissel: de afwijkende waarneming was ruis (vuil spoor, loc even kwijt) en wordt vergeten. Geeft één
+        // van de twee ritten de afwijking, dan zit er echt een wissel tussen en begint pas dan het halveren.
+        // WAAROM (Marco 17-12: "je rijdt tig keer heen en weer en er worden steeds vele wissels geschakeld; rijd het traject 1 keer met alle andere wissels
+        // afbuigend en 1 keer rechtdoor"): op de echte baan bleken de meeste tegenspraken ruis, en het halveren ging ervan uit dat de afwijking echt was
+        // (6 tot 8 proefritten per keer, elk met tientallen wissels anders). Twee ritten zijn dan genoeg. Alleen bij twee melders (geen kortsluiting) en
+        // vanaf 4 verdachte adressen; met minder is het halveren zelf even snel. En alleen als de eerste uitkomst al minstens 2 keer gezien is en de afwijking
+        // maar 1 keer (zo ziet ruis eruit): bij een echte wissel die net voor het eerst opvalt kostte de extra rit in de simulatie 82 -> 110 min.
+        // (Geprobeerd: bij 16 of meer verdachte adressen altijd deze controle. In de simulatie met 40 adressen gaf dat bij een echte wissel 2 van de 6 keer een
+        // veel langere verkenning, 99 -> 339 min, doordat de controlerit met alle adressen afbuigend de loc ergens anders bracht. Daarom alleen bij het ruispatroon.)
+        // Eén keer per tegenspraak (taak + beide uitkomsten): is de controle al gedaan of niet te plannen, dan meteen halveren (simulatie: zonder dit werd
+        // dezelfde onplanbare controle bij melder 21 tientallen keren opnieuw geprobeerd).
+        string sl575 = t.Sleutel + "|" + a.Uitkomst + "|" + b.Uitkomst;
+        // hoe vaak deze stap (zelfde ingang en richting, welke stand ook) echt gereden naar uitkomst u ging
+        int Gezien575(int u) => _k.Stappen.Where(s => s.Via == t.Via && s.Melder == t.Melder && s.Richting == t.Richting && s.Uitkomst == u && !s.Afgeleid).Sum(s => s.Aantal);
+        if (Environment.GetEnvironmentVariable("ZONDER575") != "1" && kandidaten.Count >= 4 && !bewezen423 && a.Uitkomst > 0 && b.Uitkomst > 0 && Gezien575(a.Uitkomst) >= 2 && Gezien575(b.Uitkomst) == 1 && _gedaan575.Add(sl575))
+        {
+            // eerst de rit die het meest op de afwijkende stand lijkt: geeft die de afwijking, dan is de tweede rit niet meer nodig
+            bool eersteAfb = kandidaten.Count(x => b.Stand.Contains(x)) * 2 >= kandidaten.Count;
+            bool echt575 = false;
+            foreach (var afb in new[] { eersteAfb, !eersteAfb })
+            {
+                var st575 = new Dictionary<int, bool>(basis);
+                foreach (var x in kandidaten) st575[x] = afb;
+                proeven++;
+                _log.Stap($"Controle (BUG #575, methode Marco): gevonden wissels zoals bij {StapUitkomst.Tekst(a.Uitkomst)}, alle {kandidaten.Count} andere adressen {(afb ? "afbuigend" : "rechtdoor")}. Komt de loc beide keren op {StapUitkomst.Tekst(a.Uitkomst)}, dan zit er geen andere wissel in dit traject.");
+                var u575 = await Proef(t.Via, t.Melder, t.Richting, st575, herstel: new Dictionary<int, bool>(basis));
+                // niet te plannen (een van de adressen kan nergens veilig om): dan gewoon halveren, net als zonder deze controle
+                if (u575 is null) { echt575 = true; _log.Info($"De controle (BUG #575) is hier niet te rijden; verder met halveren."); break; }
+                if (u575.Value != a.Uitkomst) { echt575 = true; break; }
+            }
+            if (!echt575)
+            {
+                _log.Vondst($"Stap {t.Via} -> {t.Melder} ({t.Richting.Tekst()}): met alle andere adressen afbuigend én met alle andere rechtdoor steeds {StapUitkomst.Tekst(a.Uitkomst)}. Er zit hier geen andere wissel; de waarneming '{StapUitkomst.Tekst(b.Uitkomst)}' was ruis en wordt vergeten (BUG #575, nog niet getest op de baan).");
+                _k.Stappen.Remove(b);
+                return true;
+            }
+            _log.Info($"Stap {t.Via} -> {t.Melder} ({t.Richting.Tekst()}): de afwijking kwam terug, er zit echt een wissel tussen; nu halveren (BUG #575).");
         }
         var kort453 = a.Uitkomst == StapUitkomst.Kortsluiting ? a : b.Uitkomst == StapUitkomst.Kortsluiting ? b : null;
         var goed453 = kort453 is null ? null : ReferenceEquals(kort453, a) ? b : a;

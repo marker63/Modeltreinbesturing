@@ -5273,3 +5273,17 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
   Nog niet getest op de baan.
 ## #574 (open) Simulatie vuil spoor start 25 'streng': "voltooid" met maar 16/23 melders
 - Bestond al in 572 (zelfde uitkomst met de vorige versie gemeten). Een verkenning hoort niet als voltooid te eindigen zolang er melders ontbreken. Volgende ronde.
+## #575 Tegenspraak: methode van Marco (17-12) "traject 1x met alle andere wissels afbuigend en 1x rechtdoor"
+- Log 17-12 08:45-08:58: "25 -> 17 (achteruit): melder 30 of 27" kostte 7 halveerproeven (steeds tientallen adressen om) die allemaal 30 gaven: de 27
+  was ruis. Daarna begon dezelfde taak opnieuw.
+- Nu: vóór het halveren twee ritten met de gevonden wissels zoals bij de vaak geziene uitkomst en alle andere verdachte adressen één keer allemaal
+  afbuigend, één keer allemaal rechtdoor. Beide keren de gewone uitkomst = geen andere wissel, de afwijking wordt vergeten. Anders pas halveren.
+  Eén keer per tegenspraak; niet te plannen = gewoon halveren. ZONDER575=1 = oud.
+- Alleen bij het ruispatroon (gewone uitkomst al minstens 2x gezien, afwijking 1x, beide melders, minstens 4 verdachte adressen). Altijd toepassen
+  (bij 16+ adressen) is geprobeerd: in de simulatie met 40 adressen 2 van de 6 keer veel langer (99 -> 339 min).
+- Simulaties gewoon/streng/uitval/ruis/vuil/hervat/ballon gelijk aan 573 (dit patroon komt daar niet voor). Nieuw in de simulatie: MARCO2_SPOOK=kans
+  (verkeerde melder in plaats van de echte) en MARCO2_ADRESTOT=n (groter adresbereik zoals op de baan). Met SPOOK herkent #575 de ruis wel
+  ("melder 26 was ruis en wordt vergeten"). Nog niet getest op de baan.
+## #576 (open) Simulatie met verkeerde-melder-ruis (MARCO2_SPOOK=0.03) wordt NIET voltooid, ook zonder #575
+- Start 13/8/25: 22/23, 18/23, 22/23 melders, soms een valse wissel, 140-170 min. Dit lijkt op wat Marco op de baan ziet (veel heen en weer, steeds
+  dezelfde stukjes). Ook met 40 adressen (MARCO2_ADRESTOT=40) is de verkenning veel minder stabiel (start 25: 406 min, 19/23). Volgende ronde.
