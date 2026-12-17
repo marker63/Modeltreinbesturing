@@ -175,6 +175,14 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
     /// met de kans per keer dat de loc de sectie binnenrijdt.
     /// </summary>
     public Dictionary<int, double> GemisteMelders { get; } = new();
+    /// <summary>BUG #592 (Marco 17-12: "op sommige punten zit er kennelijk een probleempje, vuil/defect/los contact"): melder -> kans dat de loc bij het
+    /// binnenrijden van die sectie zijn stroom verliest. Hij blijft dan staan, de melder ziet hem niet meer; alleen achteruit (de kant waar hij vandaan kwam)
+    /// komt hij weer los.</summary>
+    public Dictionary<int, double> DodePlekken { get; } = new();
+    /// <summary>BUG #592: hoe vaak de loc op een dode plek bleef staan.</summary>
+    public int DodePlekGeraakt { get; private set; }
+    private Sectie? _dood592; private int _doodV592;
+    private readonly Random _toeval592 = new(592);
     private object? _vorigElement421;
     private readonly HashSet<int> _gemistNu421 = new();
     private readonly Random _toeval421 = new(421);
@@ -761,6 +769,13 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
         double doelV = DoelSnelheid(_decoderStap);
         if (TraagheidCmPerS2 > 0) _vHuidig = _vHuidig < doelV ? Math.Min(doelV, _vHuidig + TraagheidCmPerS2 * dt) : Math.Max(doelV, _vHuidig - TraagheidCmPerS2 * dt);
         else _vHuidig = doelV;
+        // BUG #592: op een dode plek staat de loc vast in de richting waarin hij binnenkwam
+        if (_dood592 is not null)
+        {
+            if (!ReferenceEquals(_element, _dood592)) _dood592 = null;
+            else if (v == _doodV592) { _bewegend = false; return; }
+            else _dood592 = null;
+        }
         bool tegenVoor583 = _tegenStootjuk;
         BeweegAfstand(_vHuidig * dt, v, nu);
         // BUG #583: hoe lang de loc in totaal met rijstroom tegen een stootjuk stond (de eerste tik van een aanrijding telt niet: dan reed hij er net tegenaan)
@@ -824,6 +839,12 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
             int tNieuw = bijA ? 1 : -1;
             _orientatie = tNieuw * v;
             Registreer(ns, ns.Lengte, v);
+            if (ns.Melder > 0 && DodePlekken.TryGetValue(ns.Melder, out var kans592) && _toeval592.NextDouble() < kans592)
+            {
+                _dood592 = ns; _doodV592 = v; DodePlekGeraakt++;
+                _pos = bijA ? Math.Min(ns.Lengte / 2, 3) : Math.Max(ns.Lengte / 2, ns.Lengte - 3);   // net binnen de sectie
+                return false;
+            }
             return true;
         }
 
@@ -906,6 +927,7 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
         if (_kortsluiting && MeldersBevrorenBijKortsluiting && _bevroren is not null) return new HashSet<int>(_bevroren);
         if (_kortsluiting || _element is null) return res; // geen spanning = geen stroomdetectie
         if (_vastOpGrens) return res;   // BUG #410: vast op de sectiescheiding, geen stroom = geen detectie
+        if (_dood592 is not null && ReferenceEquals(_element, _dood592)) return res;   // BUG #592: geen stroom op de dode plek = geen detectie
         if (_element is Sectie s && s.Melder > 0) res.Add(s.Melder);
         if (_element is Wissel kw && kw.Melder > 0) res.Add(kw.Melder);
         if (_spookTot is not null) res.Add(_spookMelder);

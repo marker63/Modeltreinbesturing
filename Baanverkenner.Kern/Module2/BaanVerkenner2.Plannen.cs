@@ -112,6 +112,7 @@ public partial class BaanVerkenner2
             foreach (var (n, stap, c) in Buren(t))
             {
                 if (verboden is not null && verboden.Contains((t, stap.Naar, stap.H))) continue;
+                if (Gemeden592(t.M, stap.H)) continue;   // BUG #592: hier raakt de loc steeds kwijt
                 int nk = k + c;
                 if (kaart.Kosten.TryGetValue(n, out var oud) && oud <= nk) continue;
                 kaart.Kosten[n] = nk;

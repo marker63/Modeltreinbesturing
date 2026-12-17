@@ -3498,6 +3498,16 @@ public static class Tests
     /// <summary>BUG #445: MARCO2_TRAJECT2=1 = de verkenning begint met de kennis van het (fysiek gescheiden) tweede traject 132-144, zoals bij Marco op 29-11 15:07:
     /// eerst daar verkend, daarna de loc met de hand op de hoofdbaan gezet. Anders een lege start.</summary>
     private static string? _traject2Klaar445;
+    /// <summary>BUG #592: MARCO2_DOOD="melder:kans,melder:kans" = dode plekken (vuil/defect/los contact) in de simulatie.</summary>
+    internal static void ZetDodePlekken592(Baanverkenner.Kern.Simulatie.SimulatieBaan sim)
+    {
+        foreach (var d in (Environment.GetEnvironmentVariable("MARCO2_DOOD") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var p = d.Split(':');
+            if (int.TryParse(p[0], out var m) && double.TryParse(p.Length > 1 ? p[1] : "0.5", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var kans)) sim.DodePlekken[m] = kans;
+        }
+    }
+
     /// <summary>
     /// BUG #583: MARCO2_STOOTJUK=1 = module 2 op de kopsporen-baan (StootjukBaan). Kerngetallen: voltooid, melders 22/22, valse 0, gebruiker 0 en vooral
     /// "stootjuk Nx Ys": hoe vaak en hoe lang de loc met rijstroom tegen een stootjuk duwde. Er zijn 5 doodlopende kopsporen; elk mag hooguit een paar
@@ -3515,6 +3525,7 @@ public static class Tests
             if (variant is "knipper" or "spook" or "vuil") sim.StootjukKnippert = true;
             if (variant == "spook") sim.KansVerkeerdeMelder = 0.03;
             if (variant == "vuil") for (int m = 1; m <= 500; m++) sim.GemisteMelders[m] = 0.05;
+            ZetDodePlekken592(sim);
             var ins = new VerkenInstellingen { LocAdres = 5408, LocStappen = 28, Verkensnelheid = 12, Kruipsnelheid = 5, WisselAdresVan = 1, WisselAdresTot = variant == "klein" ? 24 : 96,
                 DinamoBlokken = "1-32", KruisMotoren = "", HoogsteMelder = 700, GekoppeldeWissels = "", OmgekeerdAangesloten = "" };
             sim.VerbindenAsync("SIM").GetAwaiter().GetResult();
@@ -3535,7 +3546,7 @@ public static class Tests
             var regels = log.Regels.Select(x => x.Tekst).ToList();
             var gevonden = k.Wissels.Where(w => w.Waarnemingen.Count > 0).Select(w => w.Adres).ToList();
             int juist = k.Melders.Count(mm => Baanverkenner.Kern.Simulatie.StootjukBaan.Melders.Contains(mm.Nummer));
-            string regel = $"STOOTJUK start {start,3} {variant,-8}: {einde,-12} {(k.Voltooid ? "voltooid" : "NIET-voltooid"),-13} melders {juist,2}/22 (+{k.Melders.Count - juist} vals)  wissels [{string.Join(",", gevonden.OrderBy(x => x))}]  valse {gevonden.Count(a => !echt.Contains(a))}  kortsl {v.Kennis.Kortsluitingen,2}  onder-loc {sim.OnderLocOmgezet,2}  gebruiker {regels.Count(x => x.Contains("Gebruiker heeft de loc"))}  ritten {v.Kennis.Ritten}  {(klok.Nu - t0).TotalMinutes:0} min  stootjuk {sim.StootjukGeraakt}x {sim.StootjukSeconden:0}s  doodlopend-vondsten {regels.Count(x => x.Contains("komt geen nieuwe melder: doodlopend"))}";
+            string regel = $"STOOTJUK start {start,3} {variant,-8}: {einde,-12} {(k.Voltooid ? "voltooid" : "NIET-voltooid"),-13} melders {juist,2}/22 (+{k.Melders.Count - juist} vals)  wissels [{string.Join(",", gevonden.OrderBy(x => x))}]  valse {gevonden.Count(a => !echt.Contains(a))}  kortsl {v.Kennis.Kortsluitingen,2}  onder-loc {sim.OnderLocOmgezet,2}  gebruiker {regels.Count(x => x.Contains("Gebruiker heeft de loc"))}  ritten {v.Kennis.Ritten}  {(klok.Nu - t0).TotalMinutes:0} min  stootjuk {sim.StootjukGeraakt}x {sim.StootjukSeconden:0}s  dood {sim.DodePlekGeraakt}x  doodlopend-vondsten {regels.Count(x => x.Contains("komt geen nieuwe melder: doodlopend"))}";
             Console.WriteLine(regel);
             uit.Add(regel);
             if (Environment.GetEnvironmentVariable("MARCO_LOG") is { Length: > 0 } lp) System.IO.File.WriteAllLines($"{lp}_stootjuk_{start}_{variant}.txt", log.Regels.Select(x => x.Tijd.ToString("HH:mm:ss.f") + "  " + x.Tekst));
@@ -3636,6 +3647,7 @@ public static class Tests
                 // BUG #554: MARCO2_VUIL=kans = vuil spoor: elke melder wordt met deze kans even niet gezien (Marco 15-12: "deze baan is erg vuil")
                 if (double.TryParse(Environment.GetEnvironmentVariable("MARCO2_VUIL"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var vuil554))
                     for (int m554 = 1; m554 <= 400; m554++) sim.GemisteMelders[m554] = vuil554;
+                ZetDodePlekken592(sim);
                 // BUG #459: MARCO2_PIEK=1 = Dinamo meldt melder 268 (bestaat niet) bezet als (bijna) alle blokken rijstroom krijgen (hardwarelog Marco 30-11)
                 if (Environment.GetEnvironmentVariable("MARCO2_PIEK") == "1") sim.StroompiekMelder = 268;
                 // BUG #575: MARCO2_SPOOK=kans = per overgang kans dat een andere bestaande melder meldt in plaats van de echte (zoals de "melder 27 in plaats van 30" op de baan)
@@ -3663,7 +3675,7 @@ public static class Tests
                 var k = v.Kaart;
                 var regels = log.Regels.Select(x => x.Tekst).ToList();
                 var gevonden = k.Wissels.Where(w => w.Waarnemingen.Count > 0).Select(w => w.Adres).ToList();
-                string regel = $"MARCO2 start {start,3} {variant,-11}: {einde,-12} {(k.Voltooid ? "voltooid" : "NIET-voltooid"),-13} melders {k.Melders.Count,2}/23  met-blok {k.Melders.Count(m => m.DinamoBlok is not null),2}  wissels [{string.Join(",", gevonden.OrderBy(x => x))}]  valse {gevonden.Count(a => !echt.Contains(a))}  kortsl {v.Kennis.Kortsluitingen,2}  onder-loc {sim.OnderLocOmgezet,2}  gebruiker {regels.Count(x => x.Contains("Gebruiker heeft de loc"))}  zelf-ok {regels.Count(x => x.Contains("Zelf opgelost"))}  zelf-mis {regels.Count(x => x.Contains("Zelf oplossen lukte niet"))}  ritten {v.Kennis.Ritten}  proeven {v.Kennis.Experimenten}  zonder-effect [{string.Join(",", k.AdressenZonderEffect)}]  overgeslagen {v.Kennis.Overgeslagen.Count}  {(klok.Nu - t0).TotalMinutes:0} min{(sim.Sectiescheidingen.Count > 0 ? $"  vast-op-grens {sim.KeerVastOpGrens}" : "")}  tak-8-24 {(k.Overgangen.Any(o => (o.Van == 8 && o.Naar == 24) || (o.Van == 24 && o.Naar == 8)) ? "ja" : "nee")}  stootjuk {sim.StootjukGeraakt}x {sim.StootjukSeconden:0}s";   // BUG #456, #583
+                string regel = $"MARCO2 start {start,3} {variant,-11}: {einde,-12} {(k.Voltooid ? "voltooid" : "NIET-voltooid"),-13} melders {k.Melders.Count,2}/23  met-blok {k.Melders.Count(m => m.DinamoBlok is not null),2}  wissels [{string.Join(",", gevonden.OrderBy(x => x))}]  valse {gevonden.Count(a => !echt.Contains(a))}  kortsl {v.Kennis.Kortsluitingen,2}  onder-loc {sim.OnderLocOmgezet,2}  gebruiker {regels.Count(x => x.Contains("Gebruiker heeft de loc"))}  zelf-ok {regels.Count(x => x.Contains("Zelf opgelost"))}  zelf-mis {regels.Count(x => x.Contains("Zelf oplossen lukte niet"))}  ritten {v.Kennis.Ritten}  proeven {v.Kennis.Experimenten}  zonder-effect [{string.Join(",", k.AdressenZonderEffect)}]  overgeslagen {v.Kennis.Overgeslagen.Count}  {(klok.Nu - t0).TotalMinutes:0} min{(sim.Sectiescheidingen.Count > 0 ? $"  vast-op-grens {sim.KeerVastOpGrens}" : "")}  tak-8-24 {(k.Overgangen.Any(o => (o.Van == 8 && o.Naar == 24) || (o.Van == 24 && o.Naar == 8)) ? "ja" : "nee")}  stootjuk {sim.StootjukGeraakt}x {sim.StootjukSeconden:0}s  dood {sim.DodePlekGeraakt}x";   // BUG #456, #583, #592
                 if (sim.StroompiekMelder > 0) regel += $"  piek {sim.StroompiekenGemeld}x, 268 in kaart {(k.Melders.Any(m => m.Nummer == 268) ? "JA" : "nee")}, blok-tegen-ander {regels.Count(x => x.Contains("Rijstroom: snelheid") && x.Contains("naar blok") && !x.Contains("alle"))}";   // BUG #459
                 if (uv is { VertraagdeUitvoering: true }) regel += $"  (langste achterstand Dinamo {uv.LangsteAchterstand.TotalSeconds:0} s)";
                 if (uv is { NegeerHelftBijKortsluiting: true } || uv is { UitvalVanafCommando: < 1000 }) regel += $"  (uitval: {uv!.GenegeerdeCommandos} genegeerd, bij kortsluiting {uv.GenegeerdBijKortsluiting})";

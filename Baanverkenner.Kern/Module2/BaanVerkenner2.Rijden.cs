@@ -786,7 +786,10 @@ public partial class BaanVerkenner2
         _monitor.Bijwerken();
         bool locKwijt = res.Einde == RitEinde2.Doodlopend && _monitor.Bezet.Count == 0;
         if (locKwijt)
+        {
             _log.Waarschuwing($"Na melder {r[^1]} ({h.Tekst()}) is geen enkele melder meer bezet: de loc is kwijt, dit wordt NIET als doodlopend vastgelegd (BUG #402).");
+            Kwijt592(r[^1], h);   // BUG #592
+        }
         // WAT: is de loc in deze rit geen melder verder gekomen, terwijl al bekend is waar hij met deze wisselstand uitkomt, dan is het geen doodlopend spoor
         // maar kon de loc niet weg. Niet vastleggen; daarna probeert de verkenner de rijstroom per blok (#408).
         // WAAROM (BUG #410, Marco 12-11 16:24): "na melder 129 (vooruit) komt geen nieuwe melder: doodlopend", terwijl 129 vooruit met wissel 9 rechtdoor al vaak

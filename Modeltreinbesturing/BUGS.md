@@ -5313,3 +5313,35 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Een melder telt voor het alarm pas als bezet als hij minstens 3 s achter elkaar bezet is (bijgehouden uit de 'bezet'/'vrij'-berichten van de
   centrale). Nog niet getest op Marco's pc.
 - Alle simulaties gelijk aan 577. Nog niet getest op de baan.
+## #583 Nieuwe simulatiebaan met kopsporen/stootjukken (StootjukBaan, MARCO2_STOOTJUK=1)
+- Ring met vijf kopsporen (416-408, 5-13-14, 31-32-24, 30-29-21, 27-28-20) en wissels 1, 7, 19, 20, 21; varianten gewoon, knipper (melder knippert
+  tegen het stootjuk, zoals hardwarelog 17-12 11:37), spook (3% verkeerde melder), vuil (5% gemist) en klein (24 adressen); starts 26, 17, 12.
+  Telt hoe vaak en hoe lang de loc tegen een stootjuk duwt ("stootjuk Nx Ys"). Hiermee zijn #580, #584-#590 gevonden en gemeten.
+## #584 Bekend stootjuk: de loc parkeert ervoor en rijdt er niet meer tegenaan
+- Na twee keer 'doodlopend' na dezelfde melder (of één keer met dezelfde wisselstand) parkeert de loc op die melder in plaats van door te duwen.
+  Niet als de volgende stap daar met dezelfde stand echt gereden is. Na escalatie naar alle blokken hoogstens 8 s wachten.
+## #585 Stilstand bij een nieuw stootjuk sneller herkend
+- De wachttijd volgt nu uit de gemeten tijd per melder (langste stuk dat de loc ooit binnen één melder reed): duwen per nieuw stootjuk van ~42 s naar
+  ~24 s (kopsporenbaan: 5 stootjukken 165 s -> 120 s). ZONDER585=1 = oud.
+## #586 Eén valse of knipperende melder maakte een echte kopspoormelder voor altijd 'spook' of 'knipperaar'
+- Daarna was de loc op dat kopspoor onzichtbaar en ramde hij in een lus (spook-variant 62-145 keer). Nu: een knipperaar alleen als er tegelijk een
+  andere melder stabiel bezet is; een melder die 2 s bezet is zonder andere bezette melder komt terug. Spook pas na minstens twee waarnemingen.
+## #587 Wissel die alleen van achteren gevonden is (één stand = kortsluiting) ook vanaf de puntzijde verkennen
+- Anders bleef het kopspoor achter de andere tak onbekend en eindigde de verkenning 'voltooid' met 19/22 melders. Alleen in de laatste ronde (eerder
+  gaf het in de Miniworld-simulatie met ruis een slechtere volgorde), één poging per wissel, niet bij de Engelse wissel. ZONDER587=1 = oud.
+## #588 (teruggedraaid) Niet naar alle blokken escaleren als de loc alleen op de laatste melder staat
+- Gaf in de simulaties met ruis/vuil binnen minuten 'niet voltooid'. Niet meegeleverd.
+## #589 Teller "Kopsporen/stootjukken" bovenin de Baanverkenner (Marco 17-12)
+- Aantal verschillende kopsporen (melder + richting met bewezen doodlopend einde, zonder spookmelders); module 1 telt de kopsporen uit de kaart.
+## #590 'Voltooid' met een wissel waarvan een tak nooit gereden is; proef die steeds mislukte omdat de route zelf een wissel omzette
+- Kopsporenbaan vuil start 12: 'voltooid' met 17/22 melders en "wissel 7 afbuigend -> nog niet gereden". Nu niet voltooid zolang een gevonden wissel
+  een niet gereden tak heeft (behalve ruisvondsten: als dezelfde wissel elders al als splitsing met twee melders bekend is, of vlak ervoor al gevonden is).
+- Oorzaak dat die tak nooit gereden werd: de route naar de beginplek van de proef zette wissel 21 zelf om, en op die beginplek mocht hij niet meer terug.
+  De keuze van de beginplek kijkt nu naar de wisselstand ná de route. Ook de #587-taken doen nu mee in de laatste plan-ronde. ZONDER590=1 / ZONDER590A=1 = oud.
+- Kopsporenbaan vuil: alle starts nu 22/22 (was 22/19/17), wel langzamer (290/253/375 min). Miniworld-simulaties gelijk, ruis 71/64/88/68.
+  Nog niet getest op de baan.
+## #591 (proef) Rondritten volgens Marco's werkwijze (17-12), aan met MARCO2_RONDE=1
+- Eerst rondritten met een vaste wisselstand zonder onderweg iets om te zetten (alles rechtdoor, alles afbuigend, dan steeds de helft), tot de loc
+  weer op de startmelder staat, een stuk opnieuw tegenkomt of op een stootjuk/kortsluiting stuit. Daarna de gewone verkenning. De rondritten bewijzen
+  ook meteen voor veel adressen 'geen effect' en verkleinen de kandidaten bij het halveren.
+- Zie werkplan/meting: alle melders sneller in beeld, totale tijd nog niet beter. Nog niet getest op de baan.

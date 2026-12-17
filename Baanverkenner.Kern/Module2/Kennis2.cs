@@ -80,6 +80,14 @@ public class Kennis2
     public List<WisselVondst2> Vondsten { get; set; } = new();
     /// <summary>BUG #591: de rondritten (werkwijze van Marco) zijn gedaan; bij hervatten niet opnieuw.</summary>
     public bool RondeKlaar591 { get; set; }
+    /// <summary>BUG #592: hoe vaak de loc kwijtraakte na een melder in een richting (sleutel "melder|richting").</summary>
+    public Dictionary<string, int> Kwijt592 { get; set; } = new();
+    /// <summary>BUG #592: stukken waar de loc steeds kwijtraakt (vuil, defect, los contact?); worden gemeden tot het eind.</summary>
+    public HashSet<string> Verdacht592 { get; set; } = new();
+    /// <summary>BUG #592: ook aan het eind niet gelukt: blijft gemeden en staat als waarschuwing in het rapport.</summary>
+    public HashSet<string> Definitief592 { get; set; } = new();
+    /// <summary>BUG #592: de laatste poging op de verdachte stukken is begonnen.</summary>
+    public bool EindPoging592 { get; set; }
     /// <summary>Per adres de overgangen ("a-b", kleinste melder eerst) waarover het adres al omgezet is zonder dat er iets veranderde.</summary>
     public Dictionary<int, List<string>> Getest { get; set; } = new();
     /// <summary>Dinamo-blok per melder.</summary>
