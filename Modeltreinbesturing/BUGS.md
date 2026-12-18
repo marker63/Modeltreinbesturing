@@ -5395,3 +5395,5 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 ## #599 (proef, standaard uit: MET599=1) Kortsluiting op de grens met de andere uitkomst telt niet als proefuitkomst
 - Haalt de valse wissel uit #598 weg en maakt de Miniworld-simulatie zonder ruis sneller (80 -> 58 min), maar met ruis en vuil spoor veel langzamer
   (68 -> 114, 87 -> 152 min) en met de spook-variant meer valse wissels. Daarom niet aan.
+## #600 (geprobeerd, teruggedraaid) Omkeren eist alleen de wissels tussen Via en M
+- Bedoeld voor ballonlus start 5 (blijft 'niet af'). Loste dat niet op en de kopsporenbaan 'vuil' start 26 vond nog maar 19 van de 22 melders. Niet overgenomen.
