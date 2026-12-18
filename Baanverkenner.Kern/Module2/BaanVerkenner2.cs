@@ -1506,6 +1506,15 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     private async Task<bool> DoeTegenspraak(Taak t)
     {
         var a = t.A!; var b = t.B!;
+        _tegenspraak599 = (a.Uitkomst, b.Uitkomst);   // BUG #599: voor Proef(): een kortsluiting op de grens met precies de andere uitkomst is niet bruikbaar
+        try { return await DoeTegenspraak599(t, a, b); } finally { _tegenspraak599 = null; }
+    }
+
+    private (int, int)? _tegenspraak599;
+    private bool _enkel599;   // BUG #599: alleen bij een proef met één adres (daar valt de beslissing welk adres het is)
+
+    private async Task<bool> DoeTegenspraak599(Taak t, StapWaarneming a, StapWaarneming b)
+    {
         // A = de 'schoonste' stand (het minst afwijkend van de basisstand): de proeven zetten dan adressen ERBIJ, zodat een effect dat alleen door een
         // combinatie ontstaat niet ten onrechte aan één adres wordt toegeschreven.
         int Vuil(StapWaarneming x) => _adressen.Count(q => x.Stand.Contains(q) != BasisStand(q));
@@ -1834,7 +1843,9 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                     helft2 = Helft453(over);
                     return helft2.ToDictionary(x => x, x => kort453!.Stand.Contains(x));
                 };
+            _enkel599 = helft.Count == 1;
             var u = await Proef(t.Via, t.Melder, t.Richting, stand, herstel: a.Uitkomst > 0 ? new Dictionary<int, bool>(basis) : new Dictionary<int, bool>(), terugProef: terugProef453);
+            _enkel599 = false;
             if (u is null) return false;
             if (u.Value != a.Uitkomst) { kandidaten = helft; uitkomstLos = helft.Count == 1 ? u : null; }
             else { kandidaten = kandidaten.Except(helft).ToList(); uitkomstLos = null; aGezien = true; }
@@ -1882,7 +1893,9 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             // combinatie van adressen (bijv. wissel 5 en motor 13 samen bij de Engelse wissel); die waarneming wordt dan vergeten.
             var stand1 = new Dictionary<int, bool>(basis) { [adres] = b.Stand.Contains(adres) };
             _log.Stap($"Controle: alleen adres {adres} zoals bij de tweede uitkomst.");
+            _enkel599 = true;
             var u1 = await Proef(t.Via, t.Melder, t.Richting, stand1, herstel: a.Uitkomst > 0 ? new Dictionary<int, bool>(basis) : new Dictionary<int, bool>());
+            _enkel599 = false;
             // BUG #423: niet te plannen, maar een eerdere kortsluitproef op deze plek wees precies dit adres al aan: dat geldt als controle
             if (u1 is null && KortsluitproefWijst423(new HashSet<string>(), new() { adres }) is int)
             {

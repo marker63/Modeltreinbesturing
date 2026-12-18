@@ -421,6 +421,28 @@ public partial class BaanVerkenner2
             var p = PlanNaar(kaart, d, t.Soort == Soort.Dekking ? t.Dekking!.Eis : null);
             if (p is not null) return (p, p.Kosten);
         }
+        if (t.Soort == Soort.Dekking) _binnen598.Add(t.Dekking!.Start);   // BUG #598: volgende keer de rit vanaf deze plek met de binnenkomst-stand opbouwen
+        // WAT (BUG #598): lukt een dekkingsrit niet omdat de kortste weg naar het begin een wissel in de andere stand nodig heeft, en die wissel op de
+        // beginplek niet veilig om kan, dan opnieuw zoeken over alleen stappen die met de stand van de dekkingsrit kunnen (een langere weg).
+        // WAAROM (simulatie ballonlus): de rit 6-5-4-3-2-1 (achteruit) moest via 3 -> 6 (wissel 1 afbuigend) beginnen en op 6 had wissel 1 rechtdoor gemoeten;
+        // de weg 3-4-5-6 en daar omkeren kan met wissel 1 rechtdoor. De verkenning bleef 'niet af' omdat deze ene rit nooit te plannen was.
+        if (t.Soort == Soort.Dekking && Environment.GetEnvironmentVariable("ZONDER598") != "1" && Environment.GetEnvironmentVariable("ZONDER598A") != "1")
+        {
+            var eis598 = t.Dekking!.Eis;
+            var verboden598 = new HashSet<(Toestand, int, Richting)>();
+            foreach (var (tt, _) in kaart.Kosten)
+                foreach (var (_, stap, _) in Buren(tt))
+                    if (stap.Eis.Any(kv => eis598.TryGetValue(kv.Key, out var w) && w != kv.Value)) verboden598.Add((tt, stap.Naar, stap.H));
+            if (verboden598.Count > 0)
+            {
+                var kaart598 = Dijkstra(null, verboden598);
+                foreach (var d in doelen.Where(kaart598.Kosten.ContainsKey).OrderBy(d => kaart598.Kosten[d]).Take(3))
+                {
+                    var p = PlanNaar(kaart598, d, eis598);
+                    if (p is not null) return (p, p.Kosten);
+                }
+            }
+        }
         return (null, 0);
     }
 
@@ -452,7 +474,7 @@ public partial class BaanVerkenner2
         {
             if (kost >= besteKosten) break;
             var keten = ZoekKeten(q, via, m, r, 3);
-            if (keten is null) continue;
+            if (keten is null) { Dbg598("geen keten"); continue; }
             // eisen van de keten mogen niet botsen met de proefstand
             var zet = new Dictionary<int, bool>();
             bool botst = false;
@@ -467,10 +489,10 @@ public partial class BaanVerkenner2
                     if (stand.TryGetValue(a, out var w) && w != v && zacht?.Contains(a) != true && !laatsteNaM) botst = true;
                     zet[a] = v;
                 }
-            if (botst) continue;
+            if (botst) { Dbg598("botst"); continue; }
             foreach (var (a, v) in stand) if (!(zacht?.Contains(a) == true && zet.ContainsKey(a))) zet[a] = v;
             // nog niet gevonden adressen gaan op Q om: Q moet een geschikte plek zijn
-            if (zet.Any(kv => !_k.IsGevonden(kv.Key) && Fysiek(kv.Key) != kv.Value) && !ProefPlek(q.M)) continue;
+            if (zet.Any(kv => !_k.IsGevonden(kv.Key) && Fysiek(kv.Key) != kv.Value) && !ProefPlek(q.M)) { Dbg598($"geen proefplek {q.M}"); continue; }
             // veilig op Q?
             // WAT (BUG #590): de route naar Q kan zelf wissels omzetten; kijk daarom naar de stand zoals die ná de route is, niet naar de stand van nu.
             // WAAROM (simulatie kopsporen, vuil spoor, start 12): de route naar 17 zette wissel 21 rechtdoor, de proef had hem afbuigend nodig, en op 17
@@ -480,7 +502,7 @@ public partial class BaanVerkenner2
             if (Environment.GetEnvironmentVariable("ZONDER590") != "1")
             {
                 plan590 = PlanNaar(kaart, q);
-                if (plan590 is null) continue;
+                if (plan590 is null) { Dbg598("geen plan"); continue; }
                 foreach (var been in plan590.Benen) foreach (var (za, zv) in been.Zetten) naRoute590[za] = zv;
             }
             bool veilig = true;
@@ -491,7 +513,7 @@ public partial class BaanVerkenner2
                 foreach (var (vv, _) in Volgers(a, false)) zone.UnionWith(_k.Zone(vv));
                 if (zone.Contains(q.M)) { veilig = false; break; }
             }
-            if (!veilig) continue;
+            if (!veilig) { Dbg598($"niet veilig op {q.M}"); continue; }
             var plan = plan590 ?? PlanNaar(kaart, q);
             if (plan is null) continue;
             int totaal = plan.Kosten + 2 * keten.Count;
@@ -561,6 +583,7 @@ public partial class BaanVerkenner2
             var richting = r;
             // bij kortsluiting: de proefwissels terug naar de stand waarmee deze stap eerder goed ging (als die er is), anders langzaam terug
             var herstelStand = herstel ?? HerstelStand(via, m, r, stand);
+            _grensMelder599 = 0;
             var uit = await Rijd(new RitOpdracht2 { Richting = richting, Verwacht = melders, ExtraStappen = 1, StopBijAfwijking = true, Reden = "proef", Herstel = herstelStand });
             var reeks = uit.Reeks;
             int idxM = reeks.IndexOf(m);
@@ -588,6 +611,15 @@ public partial class BaanVerkenner2
             { _log.Waarschuwing($"De proef op {via} -> {m} ({r.Tekst()}) ging twee keer op dezelfde manier anders dan gepland ({afw577}); niet nog eens (BUG #577)."); return null; }
             vorigeAfwijking577 = afw577;
             if (uitkomst is null) { _log.Info("De proef ging niet zoals gepland; opnieuw."); continue; }
+            // WAT (BUG #599): de tegenspraak is "melder Y of kortsluiting", en deze proef gaf een kortsluiting precies op de grens met melder Y (de loc stond
+            // al half op Y). Dan zegt deze proef niets: het verschil tussen de twee uitkomsten is alleen of melder Y nog net gezien werd vóór de kortsluiting.
+            // WAAROM (kopsporenbaan vuil start 17): zo werd adres 2 vastgelegd als wissel bij 416 (vals); de kortsluiting kwam in beide ritten van wissel 7.
+            if (Environment.GetEnvironmentVariable("MET599") == "1" && uitkomst == StapUitkomst.Kortsluiting && _grensMelder599 > 0 && _enkel599 && _tegenspraak599 is (int ua, int ub)
+                && (ua == StapUitkomst.Kortsluiting && ub == _grensMelder599 || ub == StapUitkomst.Kortsluiting && ua == _grensMelder599))
+            {
+                _log.Waarschuwing($"Proef {via} -> {m} ({r.Tekst()}): kortsluiting op de grens met melder {_grensMelder599}; dat is geen bruikbare uitkomst voor 'melder {_grensMelder599} of kortsluiting' (BUG #599, nog niet getest op de baan).");
+                return null;
+            }
             _log.Vondst($"Proef {via} -> {m} ({r.Tekst()}): {StapUitkomst.Tekst(uitkomst.Value)}.");
             // proefstanden van nog niet gevonden adressen terug (de loc staat nu een melder voor de knoop)
             var basis = _adressen.Where(a => !_k.IsGevonden(a) && Fysiek(a) != BasisStand(a)).ToDictionary(a => a, a => BasisStand(a));
@@ -670,6 +702,11 @@ public partial class BaanVerkenner2
     /// <summary>WAT: mag hier een nog niet gevonden adres omgezet worden? Alleen op een melder die geen kruising is (niet aan beide kanten twee of meer buren,
     /// niet afhankelijk van de ingang) en die niet heel kort is. WAAROM: een nog niet gevonden wissel kan overal liggen; in het midden van een gewone
     /// melder staat de loc er niet op, maar op een Engelse wissel (zoals melder 24) ligt de tong overal onder de loc (simulatie: wissel 10 bij melder 24).</summary>
+    private readonly HashSet<Toestand> _binnen598 = new();
+    private int _grensMelder599;
+
+    private static void Dbg598(string reden) { if (Environment.GetEnvironmentVariable("DEBUG598") == "1") Console.WriteLine("      proefstart: " + reden); }
+
     private bool ProefPlek(int m)
     {
         if (m <= 0) return false;
@@ -721,9 +758,19 @@ public partial class BaanVerkenner2
         var t = s;
         var gebruikt = new HashSet<string>();
         var eisVanStap411 = new List<List<int>>();   // per stap de eisen die die stap als eerste toevoegde (BUG #411)
+        // WAT (BUG #598): de stand die nodig is om op het begin van de rit aan te komen (Via -> M) telt mee: de rit kan geen stap nemen waarvoor een wissel
+        // anders moet staan dan bij het binnenkomen. WAAROM (simulatie ballonlus): de rit 6-5-4-3 begon met binnenkomen 3 -> 6 (wissel 1 afbuigend) en had
+        // voor 4 -> 3 wissel 1 rechtdoor nodig: in een keerlus komt de loc twee keer over dezelfde wissel. Die rit was nooit uit te voeren en de verkenning
+        // bleef daardoor 'niet af'. Zonder bekende eis (of ZONDER598=1) blijft het zoals het was.
+        Dictionary<int, bool> binnen598 = new();
+        // (alleen voor een beginplek waarvoor de dekkingsrit eerder niet te plannen was: altijd toepassen maakte de ritten korter en de simulaties met vuil
+        // spoor langzamer, 133 -> 154 min, met één valse wissel op de kopsporenbaan)
+        if (s.Via > 0 && _binnen598.Contains(s) && Environment.GetEnvironmentVariable("ZONDER598") != "1" && Environment.GetEnvironmentVariable("ZONDER598B") != "1" && EisVoorOvergang(s.Via, s.M, s.H) is { } e598)
+            binnen598 = e598.Where(kv => _k.IsGevonden(kv.Key) && _k.RelevantInKnoop(s.Via, s.H).Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);   // alleen gevonden wissels van deze knoop
         for (int stap = 0; stap < 25; stap++)
         {
-            var opties = _k.Mogelijkheden(t.Via, t.M, t.H).Where(o => o.Uitkomst > 0 && o.Eis.All(e => !rit.Eis.TryGetValue(e.Key, out var v) || v == e.Value)).ToList();
+            var opties = _k.Mogelijkheden(t.Via, t.M, t.H).Where(o => o.Uitkomst > 0 && o.Eis.All(e => (!rit.Eis.TryGetValue(e.Key, out var v) || v == e.Value)
+                && (!binnen598.TryGetValue(e.Key, out var b598) || b598 == e.Value))).ToList();
             if (opties.Count == 0) break;
             // WAT: kies de tak met de meeste nog niet geteste overgangen, en kijk daarbij ook één stap verder.
             // WAAROM (BUG #421, simulatie start 13): bij 24 (achteruit vanaf 21) was 24 -> 14 en 24 -> 129 gelijk 'nieuw' gewogen op deze stap alleen;

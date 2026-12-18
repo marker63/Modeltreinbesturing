@@ -5385,3 +5385,13 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
   proeven nergens konden beginnen ("Geen veilige plek"): ruim een uur verloren. Zulke stappen worden nu niet meer vastgelegd. ZONDER597=1 = oud.
 - Met de kaartdiagnose (MARCO2_KAART) op Marco's kaart van 17-12 16:04: de schijntegenspraken "413 -> 414 (408 of 413)", "414 -> 408 (414 of 416)",
   "413 -> 405 (kortsluiting of 413)" en "413 -> 414 achteruit (413 of 408)" verdwijnen. Alle simulaties gelijk. Nog niet getest op de baan.
+## #598 Dekkingsrit in een keerlus: binnenkomst-stand telt mee
+- Simulatie ballonlus (keerlus, zoals op de tweede testbaan): de dekkingsrit 6-5-4-3 begon met binnenkomen 3 -> 6 (wissel 1 afbuigend) en had voor 4 -> 3
+  wissel 1 rechtdoor nodig; in een keerlus komt de loc twee keer over dezelfde wissel. Die rit was nooit uit te voeren en de verkenning bleef 'niet af'.
+  Nu: was een dekkingsrit vanaf een plek niet te plannen, dan wordt hij vanaf die plek opnieuw opgebouwd met de stand van de binnenkomst (alleen gevonden
+  wissels van die knoop). Ballonlus start 2: nu voltooid (was niet voltooid); start 5 nog niet. Miniworld gelijk. Kopsporenbaan vuil start 17: één valse
+  wissel (adres 2 bij 416; een kortsluiting op de grens 416/26 die in de ene rit als 'kortsluiting' en in de andere als 'melder 26' telde).
+  ZONDER598=1 = oud. Nog niet getest op de baan.
+## #599 (proef, standaard uit: MET599=1) Kortsluiting op de grens met de andere uitkomst telt niet als proefuitkomst
+- Haalt de valse wissel uit #598 weg en maakt de Miniworld-simulatie zonder ruis sneller (80 -> 58 min), maar met ruis en vuil spoor veel langzamer
+  (68 -> 114, 87 -> 152 min) en met de spook-variant meer valse wissels. Daarom niet aan.

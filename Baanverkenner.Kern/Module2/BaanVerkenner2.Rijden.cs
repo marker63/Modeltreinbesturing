@@ -712,6 +712,7 @@ public partial class BaanVerkenner2
             // De loc stond nog op beide melders: de kortsluiting zit in de knoop tussen die twee (de wisseltong ligt al in het gebied van de nieuwe melder,
             // zoals 16 -> 5 bij wissel 2). De nieuwe melder is dus niet echt bereikt.
             _log.Rijden($"Kortsluiting op de grens van melder {res.Reeks[^2]} en {res.Reeks[^1]}: telt als kortsluiting na melder {res.Reeks[^2]}.");
+            _grensMelder599 = res.Reeks[^1];   // BUG #599
             res.Reeks.RemoveAt(res.Reeks.Count - 1);
             if (res.Seconden.Count > res.Reeks.Count - 1) res.Seconden.RemoveAt(res.Seconden.Count - 1);
             if (res.AfwijkingIndex >= res.Reeks.Count) res.AfwijkingIndex = null;
