@@ -128,6 +128,12 @@ public class Kennis2
         // dan wordt de stap vastgelegd als 'melder -> X'. WAAROM: anders lijkt het alsof een wissel de uitkomst verandert, en begint er telkens opnieuw een
         // lange zoektocht naar dat adres (log 15-12 14:11-14:49: vijf keer "uitzoeken welk adres de stap 133 -> 141 verandert (129 of 142)").
         if (uitkomst > 0 && GemistTussen554(melder, r, uitkomst) is int tussen554) { uitkomst = tussen554; seconden = 0; }
+        // WAT (BUG #597): een stap die fysiek niet kan, wordt niet vastgelegd: van melder X naar melder X, of in dezelfde rijrichting terug naar de melder
+        // waar de loc net vandaan kwam (Via -> X -> Via). WAAROM (log Marco 17-12, tweede testbaan): een loc die op de grens van twee korte secties staat,
+        // laat de melders om en om bezet zien; daar kwamen stappen als "414 -> 414" en "414 -> 408 -> 414" uit. Die gaven telkens een schijnbare tegenspraak
+        // ("welk adres verandert 414 -> 413: melder 405 of melder 414?"), en de proeven daarvoor konden nergens beginnen: ruim een uur verloren.
+        if (Environment.GetEnvironmentVariable("ZONDER597") != "1" && (via > 0 && via == melder || uitkomst > 0 && (uitkomst == melder || via > 0 && uitkomst == via)))
+            return new StapWaarneming { Via = via, Melder = melder, Richting = r, Stand = st, Uitkomst = uitkomst, Terug = terug };
         var w = Stappen.FirstOrDefault(s => s.Via == via && s.Melder == melder && s.Richting == r && s.Terug == terug && !s.Afgeleid
                                             && s.Uitkomst == uitkomst && s.Stand.SequenceEqual(st));
         if (w is null)

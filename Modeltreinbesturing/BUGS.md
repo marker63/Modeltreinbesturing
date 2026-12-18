@@ -5379,3 +5379,9 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - De kortere wachttijd van #585b gold pas na drie gemeten overgangen; het eerste stootjuk kwam vaak eerder (kopsporenbaan start 26: 30 s + 17 s duwen).
   Nu vanaf de eerste meting. Kopsporenbaan start 26: duwen 120 -> 97 s, spook 66 -> 43 s; alle andere simulaties gelijk. ZONDER596=1 = oud.
   Nog niet getest op de baan.
+## #597 Onmogelijke stappen niet vastleggen (X -> X, of Via -> X -> Via in dezelfde richting)
+- Log Marco 17-12 (tweede testbaan, korte secties 405-413-414-408-416): een loc op de grens van twee secties gaf melders om en om; daaruit kwamen stappen
+  als "414 -> 414" en "414 -> 408 -> 414". Die gaven schijnbare tegenspraken ("welk adres verandert 414 -> 408: melder 414 of melder 416?") waarvoor de
+  proeven nergens konden beginnen ("Geen veilige plek"): ruim een uur verloren. Zulke stappen worden nu niet meer vastgelegd. ZONDER597=1 = oud.
+- Met de kaartdiagnose (MARCO2_KAART) op Marco's kaart van 17-12 16:04: de schijntegenspraken "413 -> 414 (408 of 413)", "414 -> 408 (414 of 416)",
+  "413 -> 405 (kortsluiting of 413)" en "413 -> 414 achteruit (413 of 408)" verdwijnen. Alle simulaties gelijk. Nog niet getest op de baan.
