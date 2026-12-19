@@ -1635,6 +1635,35 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             if (ReferenceEquals(ruis554, a)) aGezien = true;   // de eerste uitkomst is net nog eens gezien
         }
 
+        // WAT (BUG #579): verschillen ook al gevonden wissels die vlak bij deze stap liggen (gevonden bij melder t.Melder, of met t.Melder als tak), dan eerst
+        // één proef met alleen die wissels in de stand van de tweede uitkomst. Geeft dat de tweede uitkomst, dan wordt alleen tussen die wissels verder
+        // gezocht. Zo niet, dan gaat het zoeken gewoon door zoals altijd (dat kost één rit extra).
+        // WAAROM (log Marco 17-12 11:29-11:37): bij "25 -> 17 (achteruit): melder 30 of 27" verschilde ook wissel 19 (gevonden na melder 17). Gevonden wissels
+        // deden pas mee na een complete zoektocht tussen ~90 andere adressen, die allemaal hetzelfde gaven: een half uur heen en weer rijden.
+        if (Environment.GetEnvironmentVariable("ZONDER579") != "1" && !_tegenspraakBreed.Contains(t.Sleutel) && a.Uitkomst > 0 && b.Uitkomst > 0)
+        {
+            var dichtbij = alleVerschil.Where(x => !verschil.Contains(x) && _k.Vondsten.Any(v => v.Adres == x
+                               && (v.Melder == t.Melder || v.Rechtdoor == t.Melder || v.Afbuigend == t.Melder))).ToList();
+            if (dichtbij.Count > 0 && dichtbij.Count <= 3)
+            {
+                var st579 = new Dictionary<int, bool>(basis);
+                foreach (var x in dichtbij) st579[x] = b.Stand.Contains(x);
+                _log.Stap($"Proef (BUG #579): eerst alleen de al gevonden wissel(s) {string.Join(", ", dichtbij)} vlak bij melder {t.Melder} zoals bij de tweede uitkomst.");
+                var u579 = await Proef(t.Via, t.Melder, t.Richting, st579, herstel: new Dictionary<int, bool>(basis));
+                // niet te plannen: geen reden om de taak op te geven, dan gewoon zoeken zoals altijd
+                if (u579 is null) _log.Info("De proef met alleen de gevonden wissel(s) is niet te plannen; verder met het gewone zoeken (BUG #579).");
+                else if (u579.Value == b.Uitkomst)
+                {
+                    _log.Info($"Het verschil bij {t.Via} -> {t.Melder} komt van de al gevonden wissel(s) {string.Join(", ", dichtbij)} (BUG #579, nog niet getest op de baan).");
+                    _tegenspraakBreed.Add(t.Sleutel);
+                    verschil = dichtbij;
+                    kandidaten = dichtbij.ToList();
+                }
+                else if (u579.Value != a.Uitkomst) return true;   // weer iets anders: de taak komt met de nieuwe waarneming terug
+                else aGezien = true;
+            }
+        }
+
         // WAT: gaf een proef kortsluiting en hief de kortsluitproef die op door één van de kandidaten om te zetten naar de stand van de uitkomst zonder
         // kortsluiting, dan is dat het adres: de kortsluitproef heeft het al 3 keer bevestigd. Geen aparte controlerit meer nodig.
         // WAAROM (BUG #423, Marco 18-11 09:30 "ik krijg het idee dat ik in een loop ben beland", log 08:57-09:24): bij 8 -> 24 (achteruit) vond de kortsluitproef

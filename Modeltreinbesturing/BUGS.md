@@ -5298,10 +5298,13 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 ## #578 (open) "Keerdriehoek/keerlus gereden" (#559) op 17-12 10:29 (32 -> 17) en 11:21 (154 -> 24)
 - Na het spiegelen van 10:29 volgde direct een kortsluiting bij 17 die niet zelf op te lossen was. Nagaan of het spiegelen daar terecht was (154 was een
   nieuwe melder vlak na een stilstand met alle blokken onder stroom). Volgende ronde.
-## #579 (open) Tegenspraak: al gevonden wissels in de buurt eerst als verdachte testen
+## #579 Tegenspraak: al gevonden wissels in de buurt eerst als verdachte testen
 - Log 17-12 11:29-11:37: "25 -> 17 (achteruit): melder 30 of 27" verschilde ook in wissel 19 (gevonden na melder 17), maar gevonden wissels doen niet mee
   bij het halveren; er werd tussen ~90 andere adressen gezocht die allemaal 30 gaven. Eerste versie gemaakt, maar in de simulatie slechter (vuil spoor
   start 8 niet meer voltooid) en een regressietest faalde: niet meegeleverd (git stash "579-proef"). Volgende ronde.
+- Opgelost 19-12 (nieuwe versie): verschillen 1 tot 3 al gevonden wissels vlak bij de stap (gevonden bij die melder of met die melder als tak), dan eerst één
+  proef met alleen die wissels omgezet. Geeft dat de tweede uitkomst, dan wordt alleen daartussen gezocht; anders (of als die proef niet te plannen is)
+  gaat het zoeken door zoals vroeger. Alle simulaties gelijk aan de vorige versie, regressietests ALLES OK. ZONDER579=1 = oud. Nog niet getest op de baan.
 ## #580 Knipperende melder onder de stilstaande loc telde als beweging (Marco 17-12 "hij staat stil voor een stootjuk")
 - Hardwarelog 11:37: melder 24 elke halve seconde bezet/vrij terwijl de loc stil tegen het stootjuk stond. Elk knipperen zette de stilstand-teller op
   nul, dus bleef de rijstroom aan. Nu telt bezet/vrij van de melder waar de loc op staat niet meer als beweging. ZONDER580=1 = oud.
