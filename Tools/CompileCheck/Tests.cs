@@ -2897,6 +2897,17 @@ public static class Tests
             var lab605 = Melderschema.Maak(k605).Randen.Where(r => r.A == 8 && r.B == 24).SelectMany(r => r.Labels).ToList();
             Eis(lab605.Any(l => l.StartsWith("W13 ") && l.Contains("kortsl.proef")), "melderschema (#605): wissel uit de kortsluitproef bij de lijn 8 - 24 (labels: " + string.Join(", ", lab605) + ")");
         }
+        // BUG #612: de eindset van een verkenning blijft bewaard in "Voltooide verkenningen", ook als er daarna drie nieuwe tussenstanden komen
+        {
+            var map612 = Path.Combine(Path.GetTempPath(), "t612_" + Guid.NewGuid().ToString("N"));
+            var t612 = new DateTime(2026, 12, 20, 10, 57, 0);
+            AutoTussenstand.Schrijf(map612, null, "log", "hw", t612, "einde van de verkenning", out _);
+            for (int i = 1; i <= 4; i++) AutoTussenstand.Schrijf(map612, null, "log", "hw", t612.AddMinutes(10 * i), "elke 10 minuten", out _);
+            bool weg612 = !File.Exists(Path.Combine(map612, "baanverkenner-log_2026-12-20_1057.txt"));
+            bool bewaard612 = File.Exists(Path.Combine(map612, AutoTussenstand.BewaarMap612, "baanverkenner-log_2026-12-20_1057.txt"));
+            Eis(weg612 && bewaard612, $"tussenstand (#612): eindset in de hoofdmap opgeruimd ({weg612}) maar bewaard in '{AutoTussenstand.BewaarMap612}' ({bewaard612})");
+            try { Directory.Delete(map612, true); } catch { }
+        }
         // BUG #296: kruiswissel bij 24, van been 14: naar 21 met 13 rechtdoor, naar 8 met 13 afbuigend; van been 21 (achteruit): naar 14 met 10 rechtdoor, naar 129 met 10 afbuigend
         var k296 = Laad("baankaart_2026-10-21_1729.json");
         var d296a = BaanVerkenner.DoorgangEisen(k296, 14, 24, 8, Richting.Vooruit);
