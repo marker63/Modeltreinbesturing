@@ -26,7 +26,7 @@ niet) en `Modeltreinbesturing/BLOKKENSCHEMA.md`.
 - WPF-compilecontrole (BUG #466, Marco 30-11 15:42 na buildfout CS0103): vóór ELKE levering `bash Tools/WpfCheck/controleer.sh` (moet "WPF OK" geven).
   Compileert Modeltreinbesturing en Baanverkenner (alle .xaml.cs, x:Name-velden, event-handlers uit de XAML) tegen de WPF-referentiebestanden in
   /home/claude/wpfref. Ontbreken die (nieuwe container): opnieuw ophalen van Marco's pc uit
-  `C:\Program Files\dotnet\packs\Microsoft.WindowsDesktop.App.Ref\8.0.31\ref\net8.0\*.dll` (toegang is al gegeven). Bindingen/stijlen in XAML
+  `C:\Program Files\dotnet\packs\Microsoft.WindowsDesktop.App.Ref\8.0.34\ref\net8.0\*.dll` (toegang is al gegeven). Bindingen/stijlen in XAML
   worden niet gecontroleerd.
 - Wisselstanden gelden in beide richtingen (Marco 17-10): staat 5→12 vast met wissel 2 (en 1) afbuigend, dan moet 12→5 dezelfde stand krijgen, ook in blokkenschema en wisselstraten. Staat als open punt in BUGS.md; in de volgende versie meenemen.
 - Fysiek ontdekt/niet ontdekt (Marco 18-10): wissels 3, 4, 7, 8, 11 en 12 bestaan op de baan niet (niet ontdekt). Dit is ALLEEN kennis om logs en rapporten beter te analyseren: nooit hard coderen of uit de kaart/instellingen verwijderen, het programma moet zelflerend blijven. Een vondst voor zo'n adres is dus een aanwijzing voor een valse vondst (zoals #210), geen reden om het adres uit te sluiten.
