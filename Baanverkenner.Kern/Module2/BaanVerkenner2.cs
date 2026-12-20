@@ -1892,7 +1892,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             // toepassen, na elke proef die kortsluiting gaf. WAAROM (log Marco 20-12 09:17-09:23): bij 29 -> 21 hief "wissel 13 terugzetten" de kortsluiting
             // om 09:17:20 en 09:18:41 op, maar het halveren was al begonnen; pas na nog drie proeven en twee kortsluitingen (09:23:09) werd wissel 13
             // vastgelegd. Ook stond wissel 13 daardoor zo lang niet in het melderschema (Marco 20-12).
-            if (u.Value == StapUitkomst.Kortsluiting && kandidaten.Count > 1 && Environment.GetEnvironmentVariable("MET607") == "1" && Environment.GetEnvironmentVariable("ZONDER555") != "1")
+            if (u.Value == StapUitkomst.Kortsluiting && kandidaten.Count > 1 && (Environment.GetEnvironmentVariable("MET607") == "1" || Environment.GetEnvironmentVariable("MET607B") == "1") && Environment.GetEnvironmentVariable("ZONDER555") != "1")
             {
                 var schoon607 = a.Uitkomst == StapUitkomst.Kortsluiting ? b : a;
                 int? x607 = null;
@@ -1902,11 +1902,12 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                     if (n607 < 2 || d.Length != 4 || d[0] != t.Melder.ToString() || d[1] != t.Richting.ToString() || !int.TryParse(d[2], out var x) || !bool.TryParse(d[3], out var v607)) continue;
                     if (!kandidaten.Contains(x) || schoon607.Stand.Contains(x) != v607 || kruis.Contains(x)) continue;
                     _k.Hints555.Remove(h);
-                    _log.Info($"Tijdens het halveren bij {t.Via} -> {t.Melder}: wissel {x} terugzetten hief de kortsluiting {n607} keer op; dat adres wordt nu vastgelegd zonder verdere proeven (BUG #607, nog niet getest op de baan).");
+                    _log.Info($"Tijdens het halveren bij {t.Via} -> {t.Melder}: wissel {x} terugzetten hief de kortsluiting {n607} keer op; nu meteen de controlerit met alleen dat adres in plaats van verder halveren (BUG #607, nog niet getest op de baan).");
                     x607 = x;
                     break;
                 }
-                if (x607 is int xx) { kandidaten = new() { xx }; bewezen423 = true; aGezien = true; break; }
+                // standaard (#607b): niet meteen vastleggen, maar direct de controlerit "alleen adres x" (in plaats van verder halveren); MET607=1 = meteen vastleggen
+                if (x607 is int xx) { kandidaten = new() { xx }; uitkomstLos = null; if (Environment.GetEnvironmentVariable("MET607") == "1") { bewezen423 = true; aGezien = true; } break; }
             }
             // WAT: hief de kortsluitproef de kortsluiting op met een al gevonden wissel die GEEN kandidaat is, dan kwam de kortsluiting door die wissel en zegt
             // deze proef niets over de kandidaten. Die wissel gaat in de basisstand zoals de kortsluitproef liet zien, en de stand A wordt aan het eind opnieuw gecontroleerd.
