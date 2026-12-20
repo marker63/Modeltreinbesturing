@@ -1196,7 +1196,8 @@ public partial class BaanVerkenner2
             }
         }
         // 1a. POLARITEITSPROEF (BUG #559)
-        if (await PolariteitsProef559(melder, r)) return true;
+        bool overgeslagen609 = PolUitstellen609();
+        if (!overgeslagen609 && await PolariteitsProef559(melder, r)) return true;
         // 1b. KORTSLUITPROEF volgens Marco's stappenplan (14-11, "Stappen plan.docx"; akkoord 09:18 om wissels om te zetten terwijl de loc stilstaat, ook als hij
         // er vlak bij of op staat). WAT: met de loc STIL de wissels van deze plek één voor één omzetten, steeds 5 s wachten (de Dinamo voert elk datagram als
         // aparte puls uit, #352). Verdwijnt de kortsluiting, dan de proef herhalen (terug: kortsluiting moet terugkomen; weer om: weg) tot 3 keer gelukt.
@@ -1240,6 +1241,8 @@ public partial class BaanVerkenner2
             if (Kortsluiting()) { await ZetAdres(a, !Fysiek(a)); await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(5)); }
             if (!Kortsluiting()) { _log.Info($"Kortsluiting weg na omzetten van wissel {a}, maar de herhaling klopte niet ({gelukt} van {KortsluitProefHerhalen}): niet als oorzaak vastgelegd (BUG #414)."); return true; }
         }
+        // BUG #609: de polariteitsproef was uitgesteld omdat hij op deze baan steeds niets opleverde; de kortsluitproef hielp ook niet, dan nu toch proberen
+        if (overgeslagen609 && Kortsluiting() && await PolariteitsProef559(melder, r)) return true;
         // 2. langzaam terugrijden (van het puntstuk af)
         for (int poging = 0; poging < 2; poging++)
         {
@@ -1290,6 +1293,20 @@ public partial class BaanVerkenner2
     /// WAAROM (Marco 16-12): de verkenner bleef hangen op een kortsluiting die hij niet kon oplossen, waarschijnlijk op een keerdriehoek. Daar zit de
     /// kortsluiting in de blokscheiding zelf (linker rail tegen rechter rail); geen wissel en geen terugrijden lost dat op.
     /// </summary>
+    /// <summary>WAT (BUG #609): de polariteitsproef uitstellen (eerst de kortsluitproef met de wissels) als hij op deze baan al 3 keer na elkaar niets
+    /// opleverde, er nog geen enkele polariteitsscheiding geleerd is en er geen keerlus bewezen is. Hielp de kortsluitproef dan ook niet, dan komt de
+    /// polariteitsproef alsnog (niets wordt uitgesloten, het programma blijft zelflerend).
+    /// WAAROM (log Marco 20-12 09:25-09:55, Miniworld-baan zonder keerlus): bij elke kortsluiting op een blokgrens eerst ~10 s polariteit omdraaien, geen
+    /// enkele keer met resultaat; daarna loste de kortsluitproef (wissel 5, 9, 10) het steeds op.</summary>
+    private bool PolUitstellen609()
+    {
+        if (Environment.GetEnvironmentVariable("ZONDER609") == "1" || !_hw.OndersteuntPolariteit) return false;
+        if (_k.PolNutteloos609 < 3 || _k.PolGrenzen559.Count > 0 || _k.KeerlusBewezen559) return false;
+        if (!_pol609Gemeld) { _log.Info($"De polariteitsproef leverde op deze baan {_k.PolNutteloos609} keer na elkaar niets op: voortaan eerst de wissels proberen, de polariteit pas als dat niet helpt (BUG #609, nog niet getest op de baan)."); _pol609Gemeld = true; }
+        return true;
+    }
+    private bool _pol609Gemeld;
+
     private async Task<bool> PolariteitsProef559(int melder, Richting r)
     {
         if (!_hw.OndersteuntPolariteit || Environment.GetEnvironmentVariable("ZONDER559") == "1") return false;
@@ -1312,7 +1329,7 @@ public partial class BaanVerkenner2
         _log.Stap($"Polariteitsproef na melder {melder} ({r.Tekst()}): de loc staat stil op een blokscheiding (blok {string.Join(", ", kandidaten)}); eerst de polariteit per blok omdraaien (keerdriehoek/keerlus, BUG #559).");
         foreach (var b in kandidaten)
         {
-            if (!Kortsluiting()) { _log.Info("Zelf opgelost: de kortsluiting is weg."); return true; }
+            if (!Kortsluiting()) { _log.Info("Zelf opgelost: de kortsluiting is weg."); if (b == kandidaten[0]) _k.PolNutteloos609++; return true; }   // BUG #609: de proef zelf deed niets
             bool oud = Pol559(b);
             ZetPol559(b, !oud, "polariteitsproef");
             if (!await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(4))) { ZetPol559(b, oud, "polariteitsproef terug"); await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(1)); continue; }
@@ -1364,8 +1381,10 @@ public partial class BaanVerkenner2
             }
             else
                 _log.Vondst($"Polariteitsproef na melder {melder} ({r.Tekst()}): blok {b} omdraaien hief de kortsluiting {gelukt} keer op, maar welke twee melders bij de scheiding horen is nog onbekend; niet vastgelegd (BUG #559).");
+            _k.PolNutteloos609 = 0;   // BUG #609: de proef hielp
             return true;
         }
+        _k.PolNutteloos609++;   // BUG #609: geen enkel blok hielp
         return false;
     }
 
