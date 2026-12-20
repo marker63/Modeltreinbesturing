@@ -523,6 +523,8 @@ public class Kennis2
     /// tegengestelde (true, bij een keerdriehoek of keerlus). Geleerd met de polariteitsproef (3 keer bevestigd, zoals de kortsluitproef #414).
     /// </summary>
     public HashSet<string> PolGrenzen559 { get; set; } = new();
+    /// <summary>BUG #609: hoe vaak de polariteitsproef na elkaar niets opleverde (0 zodra hij een keer helpt).</summary>
+    public int PolNutteloos609 { get; set; }
     /// <summary>BUG #593: hoe vaak het omdraaien van een blok bij een melder de kortsluiting ophief zonder volledige bevestiging ("melder|blok").</summary>
     public Dictionary<string, int> PolHint593 { get; set; } = new();
     /// <summary>BUG #559: laatst gestuurde polariteit per Dinamo-blok (true = positief). Bij de start worden alle blokken positief gezet.</summary>
@@ -618,6 +620,8 @@ public class Kennis2
     /// Daarmee rijdt de verkenner die stap later opnieuw, nu met die stand, om te zien welke melder er achter de wissel ligt (Marco 14-11 15:22).
     /// </summary>
     public HashSet<string> ProefOplossingen { get; set; } = new();
+    /// <summary>BUG #605: bij een kortsluitproef op de grens van twee melders: de melder aan de andere kant (sleutel melder|richting|adres).</summary>
+    public Dictionary<string, int> ProefNaar605 { get; set; } = new();
 
     /// <summary>WAT: zoekt een melder X die tussen a en b ligt (a -> X -> b), terwijl de loc met precies dezelfde wisselstand ook rechtstreeks van a naar b reed.
     /// Een echte melder kan de loc niet overslaan; dan is X een spook (Dinamo-ingang die zonder sectie bezet raakt).

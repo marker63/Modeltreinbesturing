@@ -1,0 +1,9302 @@
+﻿{
+  "FormaatVersie": 1,
+  "Programma": "Baanverkenner module 2",
+  "Gestart": "2026-12-20T08:55:36.3407108+01:00",
+  "Bijgewerkt": "2026-12-20T10:57:30.4132951+01:00",
+  "Voltooid": true,
+  "Hardware": "VPEB Dinamo",
+  "LocAdres": 5408,
+  "LocStappen": 28,
+  "RefSnelheid": 12,
+  "StartMelder": 14,
+  "EerdereStartMelders": [],
+  "WisselAdresVan": 1,
+  "OmgekeerdeWissels": [],
+  "WisselAdresTot": 32,
+  "Melders": [
+    {
+      "Nummer": 1,
+      "DinamoBlok": 1
+    },
+    {
+      "Nummer": 4,
+      "DinamoBlok": 2
+    },
+    {
+      "Nummer": 5,
+      "DinamoBlok": 3
+    },
+    {
+      "Nummer": 8,
+      "DinamoBlok": 4
+    },
+    {
+      "Nummer": 9,
+      "DinamoBlok": 1
+    },
+    {
+      "Nummer": 10,
+      "DinamoBlok": 1
+    },
+    {
+      "Nummer": 11,
+      "DinamoBlok": 2
+    },
+    {
+      "Nummer": 12,
+      "DinamoBlok": 2
+    },
+    {
+      "Nummer": 13,
+      "DinamoBlok": 3
+    },
+    {
+      "Nummer": 14,
+      "DinamoBlok": 3
+    },
+    {
+      "Nummer": 15,
+      "DinamoBlok": 4
+    },
+    {
+      "Nummer": 16,
+      "DinamoBlok": 4
+    },
+    {
+      "Nummer": 17,
+      "DinamoBlok": 5
+    },
+    {
+      "Nummer": 20,
+      "DinamoBlok": 6
+    },
+    {
+      "Nummer": 21,
+      "DinamoBlok": 7
+    },
+    {
+      "Nummer": 24,
+      "DinamoBlok": 8
+    },
+    {
+      "Nummer": 25,
+      "DinamoBlok": 5
+    },
+    {
+      "Nummer": 26,
+      "DinamoBlok": 5
+    },
+    {
+      "Nummer": 27,
+      "DinamoBlok": 6
+    },
+    {
+      "Nummer": 28,
+      "DinamoBlok": 6
+    },
+    {
+      "Nummer": 29,
+      "DinamoBlok": 7
+    },
+    {
+      "Nummer": 30,
+      "DinamoBlok": 7
+    },
+    {
+      "Nummer": 129,
+      "DinamoBlok": 9
+    }
+  ],
+  "Overgangen": [
+    {
+      "Van": 24,
+      "Naar": 14,
+      "Richting": "Achteruit",
+      "AantalKeer": 10,
+      "GemiddeldeSeconden": 4.019027299999999,
+      "AantalMetingen": 7,
+      "GezienBijConfiguraties": [
+        "",
+        "5,9",
+        "5"
+      ]
+    },
+    {
+      "Van": 14,
+      "Naar": 13,
+      "Richting": "Achteruit",
+      "AantalKeer": 10,
+      "GemiddeldeSeconden": 4.70834810357143,
+      "AantalMetingen": 7,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 15,
+      "Naar": 8,
+      "Richting": "Achteruit",
+      "AantalKeer": 16,
+      "GemiddeldeSeconden": 2.332413896666666,
+      "AantalMetingen": 15,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 8,
+      "Naar": 17,
+      "Richting": "Achteruit",
+      "AantalKeer": 10,
+      "GemiddeldeSeconden": 5.237543185714286,
+      "AantalMetingen": 7,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 17,
+      "Naar": 25,
+      "Richting": "Achteruit",
+      "AantalKeer": 6,
+      "GemiddeldeSeconden": 2.853157133333333,
+      "AantalMetingen": 3,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 25,
+      "Naar": 26,
+      "Richting": "Achteruit",
+      "AantalKeer": 5,
+      "GemiddeldeSeconden": 13.154976666666665,
+      "AantalMetingen": 3,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 26,
+      "Naar": 28,
+      "Richting": "Achteruit",
+      "AantalKeer": 4,
+      "GemiddeldeSeconden": 2.7943633416666667,
+      "AantalMetingen": 3,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 28,
+      "Naar": 27,
+      "Richting": "Achteruit",
+      "AantalKeer": 4,
+      "GemiddeldeSeconden": 2.447100498611111,
+      "AantalMetingen": 3,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 27,
+      "Naar": 20,
+      "Richting": "Achteruit",
+      "AantalKeer": 4,
+      "GemiddeldeSeconden": 14.06499808333333,
+      "AantalMetingen": 3,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 20,
+      "Naar": 30,
+      "Richting": "Achteruit",
+      "AantalKeer": 4,
+      "GemiddeldeSeconden": 2.6845175875,
+      "AantalMetingen": 3,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 30,
+      "Naar": 29,
+      "Richting": "Achteruit",
+      "AantalKeer": 4,
+      "GemiddeldeSeconden": 2.6188527875,
+      "AantalMetingen": 3,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 29,
+      "Naar": 21,
+      "Richting": "Achteruit",
+      "AantalKeer": 16,
+      "GemiddeldeSeconden": 5.604301076666667,
+      "AantalMetingen": 15,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 21,
+      "Naar": 24,
+      "Richting": "Achteruit",
+      "AantalKeer": 23,
+      "GemiddeldeSeconden": 2.4334608916666673,
+      "AantalMetingen": 18,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 13,
+      "Naar": 5,
+      "Richting": "Achteruit",
+      "AantalKeer": 21,
+      "GemiddeldeSeconden": 3.356250272500001,
+      "AantalMetingen": 20,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 5,
+      "Naar": 16,
+      "Richting": "Achteruit",
+      "AantalKeer": 5,
+      "GemiddeldeSeconden": 4.3377561,
+      "AantalMetingen": 5,
+      "GezienBijConfiguraties": [
+        "",
+        "1"
+      ]
+    },
+    {
+      "Van": 16,
+      "Naar": 15,
+      "Richting": "Achteruit",
+      "AantalKeer": 10,
+      "GemiddeldeSeconden": 2.2246776666666666,
+      "AantalMetingen": 9,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 8,
+      "Naar": 24,
+      "Richting": "Achteruit",
+      "AantalKeer": 6,
+      "GemiddeldeSeconden": 7.914362489999999,
+      "AantalMetingen": 5,
+      "GezienBijConfiguraties": [
+        "14"
+      ]
+    },
+    {
+      "Van": 24,
+      "Naar": 8,
+      "Richting": "Vooruit",
+      "AantalKeer": 6,
+      "GemiddeldeSeconden": 2.7142727166666663,
+      "AantalMetingen": 6,
+      "GezienBijConfiguraties": [
+        "13,14",
+        "14"
+      ]
+    },
+    {
+      "Van": 8,
+      "Naar": 15,
+      "Richting": "Vooruit",
+      "AantalKeer": 17,
+      "GemiddeldeSeconden": 6.575826969230769,
+      "AantalMetingen": 13,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 17,
+      "Naar": 8,
+      "Richting": "Vooruit",
+      "AantalKeer": 13,
+      "GemiddeldeSeconden": 2.6780342,
+      "AantalMetingen": 10,
+      "GezienBijConfiguraties": [
+        "",
+        "14"
+      ]
+    },
+    {
+      "Van": 21,
+      "Naar": 29,
+      "Richting": "Vooruit",
+      "AantalKeer": 18,
+      "GemiddeldeSeconden": 2.7115306,
+      "AantalMetingen": 13,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 24,
+      "Naar": 21,
+      "Richting": "Vooruit",
+      "AantalKeer": 25,
+      "GemiddeldeSeconden": 2.4823878365625003,
+      "AantalMetingen": 16,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 129,
+      "Naar": 24,
+      "Richting": "Vooruit",
+      "AantalKeer": 15,
+      "GemiddeldeSeconden": 3.9194220272727267,
+      "AantalMetingen": 11,
+      "GezienBijConfiguraties": [
+        "10"
+      ]
+    },
+    {
+      "Van": 14,
+      "Naar": 24,
+      "Richting": "Vooruit",
+      "AantalKeer": 11,
+      "GemiddeldeSeconden": 5.382375966666667,
+      "AantalMetingen": 6,
+      "GezienBijConfiguraties": [
+        "",
+        "6",
+        "10"
+      ]
+    },
+    {
+      "Van": 24,
+      "Naar": 129,
+      "Richting": "Achteruit",
+      "AantalKeer": 14,
+      "GemiddeldeSeconden": 2.357109753333333,
+      "AantalMetingen": 10,
+      "GezienBijConfiguraties": [
+        "10",
+        "5,10"
+      ]
+    },
+    {
+      "Van": 129,
+      "Naar": 14,
+      "Richting": "Achteruit",
+      "AantalKeer": 7,
+      "GemiddeldeSeconden": 3.4859772916666665,
+      "AantalMetingen": 6,
+      "GezienBijConfiguraties": [
+        "5"
+      ]
+    },
+    {
+      "Van": 14,
+      "Naar": 129,
+      "Richting": "Vooruit",
+      "AantalKeer": 7,
+      "GemiddeldeSeconden": 3.91462854,
+      "AantalMetingen": 5,
+      "GezienBijConfiguraties": [
+        "5,10",
+        "5,9,10",
+        "5"
+      ]
+    },
+    {
+      "Van": 29,
+      "Naar": 30,
+      "Richting": "Vooruit",
+      "AantalKeer": 6,
+      "GemiddeldeSeconden": 12.31472922,
+      "AantalMetingen": 5,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 30,
+      "Naar": 20,
+      "Richting": "Vooruit",
+      "AantalKeer": 6,
+      "GemiddeldeSeconden": 3.0822552300000003,
+      "AantalMetingen": 5,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 20,
+      "Naar": 27,
+      "Richting": "Vooruit",
+      "AantalKeer": 6,
+      "GemiddeldeSeconden": 2.6910110499999997,
+      "AantalMetingen": 5,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 27,
+      "Naar": 28,
+      "Richting": "Vooruit",
+      "AantalKeer": 6,
+      "GemiddeldeSeconden": 14.12773157,
+      "AantalMetingen": 5,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 28,
+      "Naar": 26,
+      "Richting": "Vooruit",
+      "AantalKeer": 6,
+      "GemiddeldeSeconden": 2.689968000000001,
+      "AantalMetingen": 5,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 26,
+      "Naar": 25,
+      "Richting": "Vooruit",
+      "AantalKeer": 7,
+      "GemiddeldeSeconden": 2.8249149083333336,
+      "AantalMetingen": 6,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 25,
+      "Naar": 17,
+      "Richting": "Vooruit",
+      "AantalKeer": 8,
+      "GemiddeldeSeconden": 11.945276275,
+      "AantalMetingen": 6,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 15,
+      "Naar": 16,
+      "Richting": "Vooruit",
+      "AantalKeer": 14,
+      "GemiddeldeSeconden": 2.5630219791666664,
+      "AantalMetingen": 12,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 16,
+      "Naar": 5,
+      "Richting": "Vooruit",
+      "AantalKeer": 7,
+      "GemiddeldeSeconden": 2.901045191666667,
+      "AantalMetingen": 6,
+      "GezienBijConfiguraties": [
+        "1",
+        ""
+      ]
+    },
+    {
+      "Van": 5,
+      "Naar": 13,
+      "Richting": "Vooruit",
+      "AantalKeer": 23,
+      "GemiddeldeSeconden": 3.881976593055554,
+      "AantalMetingen": 18,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 13,
+      "Naar": 14,
+      "Richting": "Vooruit",
+      "AantalKeer": 11,
+      "GemiddeldeSeconden": 4.23041299375,
+      "AantalMetingen": 8,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 129,
+      "Naar": 10,
+      "Richting": "Achteruit",
+      "AantalKeer": 11,
+      "GemiddeldeSeconden": 4.0310980375000005,
+      "AantalMetingen": 8,
+      "GezienBijConfiguraties": [
+        "5,6"
+      ]
+    },
+    {
+      "Van": 10,
+      "Naar": 129,
+      "Richting": "Vooruit",
+      "AantalKeer": 10,
+      "GemiddeldeSeconden": 2.32004281875,
+      "AantalMetingen": 8,
+      "GezienBijConfiguraties": [
+        "5,6"
+      ]
+    },
+    {
+      "Van": 10,
+      "Naar": 9,
+      "Richting": "Achteruit",
+      "AantalKeer": 7,
+      "GemiddeldeSeconden": 2.3540905199999997,
+      "AantalMetingen": 5,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 9,
+      "Naar": 1,
+      "Richting": "Achteruit",
+      "AantalKeer": 11,
+      "GemiddeldeSeconden": 3.908777572727273,
+      "AantalMetingen": 11,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 1,
+      "Naar": 12,
+      "Richting": "Achteruit",
+      "AantalKeer": 5,
+      "GemiddeldeSeconden": 2.9914174625,
+      "AantalMetingen": 4,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 12,
+      "Naar": 11,
+      "Richting": "Achteruit",
+      "AantalKeer": 15,
+      "GemiddeldeSeconden": 4.879072826923078,
+      "AantalMetingen": 13,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 11,
+      "Naar": 4,
+      "Richting": "Achteruit",
+      "AantalKeer": 6,
+      "GemiddeldeSeconden": 7.0423457833333325,
+      "AantalMetingen": 6,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 4,
+      "Naar": 129,
+      "Richting": "Achteruit",
+      "AantalKeer": 7,
+      "GemiddeldeSeconden": 2.624826158333333,
+      "AantalMetingen": 6,
+      "GezienBijConfiguraties": [
+        "9"
+      ]
+    },
+    {
+      "Van": 129,
+      "Naar": 4,
+      "Richting": "Vooruit",
+      "AantalKeer": 6,
+      "GemiddeldeSeconden": 3.61334484,
+      "AantalMetingen": 5,
+      "GezienBijConfiguraties": [
+        "9",
+        "9,10"
+      ]
+    },
+    {
+      "Van": 4,
+      "Naar": 11,
+      "Richting": "Vooruit",
+      "AantalKeer": 5,
+      "GemiddeldeSeconden": 2.5087976249999997,
+      "AantalMetingen": 4,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 11,
+      "Naar": 12,
+      "Richting": "Vooruit",
+      "AantalKeer": 16,
+      "GemiddeldeSeconden": 4.488860999999999,
+      "AantalMetingen": 12,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 12,
+      "Naar": 1,
+      "Richting": "Vooruit",
+      "AantalKeer": 4,
+      "GemiddeldeSeconden": 4.319502066666668,
+      "AantalMetingen": 3,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 1,
+      "Naar": 9,
+      "Richting": "Vooruit",
+      "AantalKeer": 10,
+      "GemiddeldeSeconden": 2.1991784500000007,
+      "AantalMetingen": 8,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 9,
+      "Naar": 10,
+      "Richting": "Vooruit",
+      "AantalKeer": 6,
+      "GemiddeldeSeconden": 3.84559811,
+      "AantalMetingen": 5,
+      "GezienBijConfiguraties": [
+        ""
+      ]
+    },
+    {
+      "Van": 12,
+      "Naar": 5,
+      "Richting": "Vooruit",
+      "AantalKeer": 19,
+      "GemiddeldeSeconden": 3.8566075660256414,
+      "AantalMetingen": 13,
+      "GezienBijConfiguraties": [
+        "1,2"
+      ]
+    },
+    {
+      "Van": 5,
+      "Naar": 12,
+      "Richting": "Achteruit",
+      "AantalKeer": 16,
+      "GemiddeldeSeconden": 3.6141349785714287,
+      "AantalMetingen": 14,
+      "GezienBijConfiguraties": [
+        "1,2"
+      ]
+    }
+  ],
+  "Wissels": [
+    {
+      "Adres": 1,
+      "Waarnemingen": [
+        {
+          "Soort": "KortsluitingBijOmzetten",
+          "NaMelder": 1,
+          "Via": 9,
+          "Richting": "Achteruit",
+          "VolgendeBijRechtdoor": 12,
+          "VolgendeBijAfbuigend": null,
+          "Configuratie": "alle rechtdoor",
+          "Toelichting": "Module 2: vanaf melder 9 door melder 1 (achteruit): rechtdoor -\u003E melder 12, afbuigend -\u003E kortsluiting.",
+          "KortsluitingBijRechtdoor": false
+        },
+        {
+          "Soort": "Splitsing",
+          "NaMelder": 5,
+          "Via": 13,
+          "Richting": "Achteruit",
+          "VolgendeBijRechtdoor": null,
+          "VolgendeBijAfbuigend": 12,
+          "Configuratie": "afbuigend: 2",
+          "Toelichting": "Module 2: vanaf melder 13 door melder 5 (achteruit): rechtdoor -\u003E kortsluiting, afbuigend -\u003E melder 12.",
+          "KortsluitingBijRechtdoor": true
+        }
+      ]
+    },
+    {
+      "Adres": 2,
+      "Waarnemingen": [
+        {
+          "Soort": "KortsluitingBijOmzetten",
+          "NaMelder": 16,
+          "Via": 15,
+          "Richting": "Vooruit",
+          "VolgendeBijRechtdoor": 5,
+          "VolgendeBijAfbuigend": null,
+          "Configuratie": "alle rechtdoor",
+          "Toelichting": "Module 2: vanaf melder 15 door melder 16 (vooruit): rechtdoor -\u003E melder 5, afbuigend -\u003E kortsluiting.",
+          "KortsluitingBijRechtdoor": false
+        },
+        {
+          "Soort": "Splitsing",
+          "NaMelder": 12,
+          "Via": 11,
+          "Richting": "Vooruit",
+          "VolgendeBijRechtdoor": null,
+          "VolgendeBijAfbuigend": 5,
+          "Configuratie": "afbuigend: 1",
+          "Toelichting": "Module 2: vanaf melder 11 door melder 12 (vooruit): rechtdoor -\u003E kortsluiting, afbuigend -\u003E melder 5.",
+          "KortsluitingBijRechtdoor": true
+        }
+      ]
+    },
+    {
+      "Adres": 5,
+      "Waarnemingen": [
+        {
+          "Soort": "Splitsing",
+          "NaMelder": 129,
+          "Via": 24,
+          "Richting": "Achteruit",
+          "VolgendeBijRechtdoor": null,
+          "VolgendeBijAfbuigend": 14,
+          "Configuratie": "alle rechtdoor",
+          "Toelichting": "Module 2: vanaf melder 24 door melder 129 (achteruit): rechtdoor -\u003E kortsluiting, afbuigend -\u003E melder 14.",
+          "KortsluitingBijRechtdoor": true
+        },
+        {
+          "Soort": "KortsluitingBijOmzetten",
+          "NaMelder": 14,
+          "Via": 24,
+          "Richting": "Achteruit",
+          "VolgendeBijRechtdoor": 13,
+          "VolgendeBijAfbuigend": null,
+          "Configuratie": "alle rechtdoor",
+          "Toelichting": "Module 2: vanaf melder 24 door melder 14 (achteruit): rechtdoor -\u003E melder 13, afbuigend -\u003E kortsluiting.",
+          "KortsluitingBijRechtdoor": false
+        }
+      ]
+    },
+    {
+      "Adres": 6,
+      "Waarnemingen": [
+        {
+          "Soort": "Splitsing",
+          "NaMelder": 129,
+          "Via": 24,
+          "Richting": "Achteruit",
+          "VolgendeBijRechtdoor": 14,
+          "VolgendeBijAfbuigend": 10,
+          "Configuratie": "afbuigend: 5",
+          "Toelichting": "Module 2: vanaf melder 24 door melder 129 (achteruit): rechtdoor -\u003E melder 14, afbuigend -\u003E melder 10.",
+          "KortsluitingBijRechtdoor": false
+        }
+      ]
+    },
+    {
+      "Adres": 9,
+      "Waarnemingen": [
+        {
+          "Soort": "Splitsing",
+          "NaMelder": 24,
+          "Via": 21,
+          "Richting": "Achteruit",
+          "VolgendeBijRechtdoor": 129,
+          "VolgendeBijAfbuigend": 14,
+          "Configuratie": "alle rechtdoor",
+          "Toelichting": "Module 2: vanaf melder 21 door melder 24 (achteruit): rechtdoor -\u003E melder 129, afbuigend -\u003E melder 14.",
+          "KortsluitingBijRechtdoor": false
+        },
+        {
+          "Soort": "Splitsing",
+          "NaMelder": 4,
+          "Via": 11,
+          "Richting": "Achteruit",
+          "VolgendeBijRechtdoor": null,
+          "VolgendeBijAfbuigend": 129,
+          "Configuratie": "alle rechtdoor",
+          "Toelichting": "Module 2: vanaf melder 11 door melder 4 (achteruit): rechtdoor -\u003E kortsluiting, afbuigend -\u003E melder 129.",
+          "KortsluitingBijRechtdoor": true
+        }
+      ]
+    },
+    {
+      "Adres": 10,
+      "Waarnemingen": [
+        {
+          "Soort": "Splitsing",
+          "NaMelder": 24,
+          "Via": 21,
+          "Richting": "Achteruit",
+          "VolgendeBijRechtdoor": 14,
+          "VolgendeBijAfbuigend": 129,
+          "Configuratie": "alle rechtdoor",
+          "Toelichting": "Module 2: vanaf melder 21 door melder 24 (achteruit): rechtdoor -\u003E melder 14, afbuigend -\u003E melder 129.",
+          "KortsluitingBijRechtdoor": false
+        },
+        {
+          "Soort": "KortsluitingBijOmzetten",
+          "NaMelder": 24,
+          "Via": 14,
+          "Richting": "Vooruit",
+          "VolgendeBijRechtdoor": 21,
+          "VolgendeBijAfbuigend": null,
+          "Configuratie": "alle rechtdoor",
+          "Toelichting": "Module 2: vanaf melder 14 door melder 24 (vooruit): rechtdoor -\u003E melder 21, afbuigend -\u003E kortsluiting.",
+          "KortsluitingBijRechtdoor": false
+        }
+      ]
+    },
+    {
+      "Adres": 13,
+      "Waarnemingen": [
+        {
+          "Soort": "KortsluitingBijOmzetten",
+          "NaMelder": 21,
+          "Via": 29,
+          "Richting": "Achteruit",
+          "VolgendeBijRechtdoor": 24,
+          "VolgendeBijAfbuigend": null,
+          "Configuratie": "alle rechtdoor",
+          "Toelichting": "Module 2: vanaf melder 29 door melder 21 (achteruit): rechtdoor -\u003E melder 24, afbuigend -\u003E kortsluiting.",
+          "KortsluitingBijRechtdoor": false
+        }
+      ]
+    },
+    {
+      "Adres": 14,
+      "Waarnemingen": [
+        {
+          "Soort": "Splitsing",
+          "NaMelder": 8,
+          "Via": 15,
+          "Richting": "Achteruit",
+          "VolgendeBijRechtdoor": 17,
+          "VolgendeBijAfbuigend": 24,
+          "Configuratie": "alle rechtdoor",
+          "Toelichting": "Module 2: vanaf melder 15 door melder 8 (achteruit): rechtdoor -\u003E melder 17, afbuigend -\u003E melder 24.",
+          "KortsluitingBijRechtdoor": false
+        },
+        {
+          "Soort": "KortsluitingBijOmzetten",
+          "NaMelder": 8,
+          "Via": 17,
+          "Richting": "Vooruit",
+          "VolgendeBijRechtdoor": 15,
+          "VolgendeBijAfbuigend": null,
+          "Configuratie": "alle rechtdoor",
+          "Toelichting": "Module 2: vanaf melder 17 door melder 8 (vooruit): rechtdoor -\u003E melder 15, afbuigend -\u003E kortsluiting.",
+          "KortsluitingBijRechtdoor": false
+        }
+      ]
+    }
+  ],
+  "Kopsporen": [],
+  "Trajecten": [],
+  "Kortsluitpunten": [
+    {
+      "Id": 1,
+      "AlarmHintAdres": null,
+      "NaMelder": 24,
+      "Richting": "Achteruit",
+      "Soort": "Kortsluiting",
+      "Configuratie": {
+        "Afbuigend": [
+          5,
+          9,
+          10
+        ]
+      },
+      "Route": [
+        {
+          "Configuratie": {
+            "Afbuigend": [
+              5,
+              9,
+              10
+            ]
+          },
+          "Richting": "Achteruit",
+          "Van": 8,
+          "Naar": 24,
+          "Pad": [
+            8,
+            24
+          ]
+        }
+      ],
+      "AantalKortsluitingen": 1,
+      "AlarmBlokken": [],
+      "TweedeMelders": [],
+      "Opgelost": false,
+      "Opgegeven": false,
+      "Tijdelijk": false,
+      "OpgelostDoorAdres": null,
+      "Voorlopig": false,
+      "OpgelostMetAfbuigend": null,
+      "GeprobeerdeAdressen": []
+    },
+    {
+      "Id": 2,
+      "AlarmHintAdres": null,
+      "NaMelder": 21,
+      "Richting": "Achteruit",
+      "Soort": "Kortsluiting",
+      "Configuratie": {
+        "Afbuigend": [
+          13
+        ]
+      },
+      "Route": [
+        {
+          "Configuratie": {
+            "Afbuigend": [
+              13
+            ]
+          },
+          "Richting": "Achteruit",
+          "Van": 29,
+          "Naar": 21,
+          "Pad": [
+            29,
+            21
+          ]
+        }
+      ],
+      "AantalKortsluitingen": 4,
+      "AlarmBlokken": [],
+      "TweedeMelders": [],
+      "Opgelost": true,
+      "Opgegeven": false,
+      "Tijdelijk": false,
+      "OpgelostDoorAdres": 13,
+      "Voorlopig": false,
+      "OpgelostMetAfbuigend": false,
+      "GeprobeerdeAdressen": []
+    },
+    {
+      "Id": 3,
+      "AlarmHintAdres": null,
+      "NaMelder": 24,
+      "Richting": "Achteruit",
+      "Soort": "Kortsluiting",
+      "Configuratie": {
+        "Afbuigend": [
+          9,
+          10
+        ]
+      },
+      "Route": [
+        {
+          "Configuratie": {
+            "Afbuigend": [
+              9,
+              10
+            ]
+          },
+          "Richting": "Achteruit",
+          "Van": 21,
+          "Naar": 24,
+          "Pad": [
+            21,
+            24
+          ]
+        }
+      ],
+      "AantalKortsluitingen": 1,
+      "AlarmBlokken": [],
+      "TweedeMelders": [],
+      "Opgelost": true,
+      "Opgegeven": false,
+      "Tijdelijk": false,
+      "OpgelostDoorAdres": null,
+      "Voorlopig": false,
+      "OpgelostMetAfbuigend": null,
+      "GeprobeerdeAdressen": []
+    },
+    {
+      "Id": 4,
+      "AlarmHintAdres": null,
+      "NaMelder": 129,
+      "Richting": "Achteruit",
+      "Soort": "Kortsluiting",
+      "Configuratie": {
+        "Afbuigend": []
+      },
+      "Route": [
+        {
+          "Configuratie": {
+            "Afbuigend": []
+          },
+          "Richting": "Achteruit",
+          "Van": 24,
+          "Naar": 129,
+          "Pad": [
+            24,
+            129
+          ]
+        }
+      ],
+      "AantalKortsluitingen": 2,
+      "AlarmBlokken": [],
+      "TweedeMelders": [],
+      "Opgelost": true,
+      "Opgegeven": false,
+      "Tijdelijk": false,
+      "OpgelostDoorAdres": 5,
+      "Voorlopig": false,
+      "OpgelostMetAfbuigend": true,
+      "GeprobeerdeAdressen": []
+    },
+    {
+      "Id": 5,
+      "AlarmHintAdres": null,
+      "NaMelder": 16,
+      "Richting": "Vooruit",
+      "Soort": "Kortsluiting",
+      "Configuratie": {
+        "Afbuigend": [
+          1,
+          2
+        ]
+      },
+      "Route": [
+        {
+          "Configuratie": {
+            "Afbuigend": [
+              1,
+              2
+            ]
+          },
+          "Richting": "Vooruit",
+          "Van": 15,
+          "Naar": 16,
+          "Pad": [
+            15,
+            16
+          ]
+        }
+      ],
+      "AantalKortsluitingen": 4,
+      "AlarmBlokken": [],
+      "TweedeMelders": [],
+      "Opgelost": true,
+      "Opgegeven": false,
+      "Tijdelijk": false,
+      "OpgelostDoorAdres": 2,
+      "Voorlopig": false,
+      "OpgelostMetAfbuigend": false,
+      "GeprobeerdeAdressen": []
+    },
+    {
+      "Id": 6,
+      "AlarmHintAdres": null,
+      "NaMelder": 16,
+      "Richting": "Vooruit",
+      "Soort": "Kortsluiting",
+      "Configuratie": {
+        "Afbuigend": [
+          2
+        ]
+      },
+      "Route": [
+        {
+          "Configuratie": {
+            "Afbuigend": [
+              2
+            ]
+          },
+          "Richting": "Vooruit",
+          "Van": 15,
+          "Naar": 16,
+          "Pad": [
+            15,
+            16
+          ]
+        }
+      ],
+      "AantalKortsluitingen": 1,
+      "AlarmBlokken": [],
+      "TweedeMelders": [],
+      "Opgelost": true,
+      "Opgegeven": false,
+      "Tijdelijk": false,
+      "OpgelostDoorAdres": 2,
+      "Voorlopig": false,
+      "OpgelostMetAfbuigend": false,
+      "GeprobeerdeAdressen": []
+    },
+    {
+      "Id": 7,
+      "AlarmHintAdres": null,
+      "NaMelder": 129,
+      "Richting": "Vooruit",
+      "Soort": "Kortsluiting",
+      "Configuratie": {
+        "Afbuigend": [
+          10
+        ]
+      },
+      "Route": [],
+      "AantalKortsluitingen": 1,
+      "AlarmBlokken": [],
+      "TweedeMelders": [],
+      "Opgelost": true,
+      "Opgegeven": false,
+      "Tijdelijk": false,
+      "OpgelostDoorAdres": null,
+      "Voorlopig": false,
+      "OpgelostMetAfbuigend": null,
+      "GeprobeerdeAdressen": []
+    },
+    {
+      "Id": 8,
+      "AlarmHintAdres": null,
+      "NaMelder": 4,
+      "Richting": "Achteruit",
+      "Soort": "Kortsluiting",
+      "Configuratie": {
+        "Afbuigend": []
+      },
+      "Route": [
+        {
+          "Configuratie": {
+            "Afbuigend": []
+          },
+          "Richting": "Achteruit",
+          "Van": 11,
+          "Naar": 4,
+          "Pad": [
+            11,
+            4
+          ]
+        }
+      ],
+      "AantalKortsluitingen": 2,
+      "AlarmBlokken": [],
+      "TweedeMelders": [],
+      "Opgelost": true,
+      "Opgegeven": false,
+      "Tijdelijk": false,
+      "OpgelostDoorAdres": 9,
+      "Voorlopig": false,
+      "OpgelostMetAfbuigend": true,
+      "GeprobeerdeAdressen": []
+    },
+    {
+      "Id": 9,
+      "AlarmHintAdres": null,
+      "NaMelder": 10,
+      "Richting": "Vooruit",
+      "Soort": "Kortsluiting",
+      "Configuratie": {
+        "Afbuigend": [
+          5
+        ]
+      },
+      "Route": [
+        {
+          "Configuratie": {
+            "Afbuigend": [
+              5
+            ]
+          },
+          "Richting": "Vooruit",
+          "Van": 9,
+          "Naar": 10,
+          "Pad": [
+            9,
+            10
+          ]
+        }
+      ],
+      "AantalKortsluitingen": 1,
+      "AlarmBlokken": [],
+      "TweedeMelders": [],
+      "Opgelost": true,
+      "Opgegeven": false,
+      "Tijdelijk": false,
+      "OpgelostDoorAdres": null,
+      "Voorlopig": false,
+      "OpgelostMetAfbuigend": null,
+      "GeprobeerdeAdressen": []
+    },
+    {
+      "Id": 10,
+      "AlarmHintAdres": null,
+      "NaMelder": 1,
+      "Richting": "Achteruit",
+      "Soort": "Kortsluiting",
+      "Configuratie": {
+        "Afbuigend": [
+          1
+        ]
+      },
+      "Route": [
+        {
+          "Configuratie": {
+            "Afbuigend": [
+              1
+            ]
+          },
+          "Richting": "Achteruit",
+          "Van": 9,
+          "Naar": 1,
+          "Pad": [
+            9,
+            1
+          ]
+        }
+      ],
+      "AantalKortsluitingen": 5,
+      "AlarmBlokken": [],
+      "TweedeMelders": [],
+      "Opgelost": true,
+      "Opgegeven": false,
+      "Tijdelijk": false,
+      "OpgelostDoorAdres": 1,
+      "Voorlopig": false,
+      "OpgelostMetAfbuigend": false,
+      "GeprobeerdeAdressen": []
+    },
+    {
+      "Id": 11,
+      "AlarmHintAdres": null,
+      "NaMelder": 12,
+      "Richting": "Vooruit",
+      "Soort": "Kortsluiting",
+      "Configuratie": {
+        "Afbuigend": [
+          1
+        ]
+      },
+      "Route": [
+        {
+          "Configuratie": {
+            "Afbuigend": [
+              1
+            ]
+          },
+          "Richting": "Vooruit",
+          "Van": 11,
+          "Naar": 12,
+          "Pad": [
+            11,
+            12
+          ]
+        }
+      ],
+      "AantalKortsluitingen": 2,
+      "AlarmBlokken": [],
+      "TweedeMelders": [],
+      "Opgelost": true,
+      "Opgegeven": false,
+      "Tijdelijk": false,
+      "OpgelostDoorAdres": 2,
+      "Voorlopig": false,
+      "OpgelostMetAfbuigend": true,
+      "GeprobeerdeAdressen": []
+    },
+    {
+      "Id": 12,
+      "AlarmHintAdres": null,
+      "NaMelder": 5,
+      "Richting": "Achteruit",
+      "Soort": "Kortsluiting",
+      "Configuratie": {
+        "Afbuigend": [
+          2
+        ]
+      },
+      "Route": [
+        {
+          "Configuratie": {
+            "Afbuigend": [
+              2
+            ]
+          },
+          "Richting": "Achteruit",
+          "Van": 13,
+          "Naar": 5,
+          "Pad": [
+            13,
+            5
+          ]
+        }
+      ],
+      "AantalKortsluitingen": 6,
+      "AlarmBlokken": [],
+      "TweedeMelders": [],
+      "Opgelost": true,
+      "Opgegeven": false,
+      "Tijdelijk": false,
+      "OpgelostDoorAdres": 1,
+      "Voorlopig": false,
+      "OpgelostMetAfbuigend": true,
+      "GeprobeerdeAdressen": []
+    },
+    {
+      "Id": 13,
+      "AlarmHintAdres": null,
+      "NaMelder": 129,
+      "Richting": "Vooruit",
+      "Soort": "Kortsluiting",
+      "Configuratie": {
+        "Afbuigend": []
+      },
+      "Route": [
+        {
+          "Configuratie": {
+            "Afbuigend": []
+          },
+          "Richting": "Vooruit",
+          "Van": 14,
+          "Naar": 129,
+          "Pad": [
+            14,
+            129
+          ]
+        }
+      ],
+      "AantalKortsluitingen": 1,
+      "AlarmBlokken": [],
+      "TweedeMelders": [],
+      "Opgelost": true,
+      "Opgegeven": false,
+      "Tijdelijk": false,
+      "OpgelostDoorAdres": null,
+      "Voorlopig": false,
+      "OpgelostMetAfbuigend": null,
+      "GeprobeerdeAdressen": []
+    }
+  ],
+  "Doorgangen": [
+    {
+      "Via": 24,
+      "Melder": 14,
+      "Volgende": 13,
+      "Richting": "Achteruit",
+      "AantalKeer": 8,
+      "Configuraties": [
+        "",
+        "6",
+        "10"
+      ],
+      "Tellers": {
+        "": 5,
+        "6": 1,
+        "10": 2
+      }
+    },
+    {
+      "Via": 13,
+      "Melder": 14,
+      "Volgende": 24,
+      "Richting": "Vooruit",
+      "AantalKeer": 8,
+      "Configuraties": [
+        "",
+        "6",
+        "10"
+      ],
+      "Tellers": {
+        "": 5,
+        "6": 1,
+        "10": 2
+      }
+    },
+    {
+      "Via": 8,
+      "Melder": 17,
+      "Volgende": 25,
+      "Richting": "Achteruit",
+      "AantalKeer": 9,
+      "Configuraties": [
+        "",
+        "14"
+      ],
+      "Tellers": {
+        "": 8,
+        "14": 1
+      }
+    },
+    {
+      "Via": 25,
+      "Melder": 17,
+      "Volgende": 8,
+      "Richting": "Vooruit",
+      "AantalKeer": 9,
+      "Configuraties": [
+        "",
+        "14"
+      ],
+      "Tellers": {
+        "": 8,
+        "14": 1
+      }
+    },
+    {
+      "Via": 17,
+      "Melder": 25,
+      "Volgende": 26,
+      "Richting": "Achteruit",
+      "AantalKeer": 8,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 8
+      }
+    },
+    {
+      "Via": 26,
+      "Melder": 25,
+      "Volgende": 17,
+      "Richting": "Vooruit",
+      "AantalKeer": 8,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 8
+      }
+    },
+    {
+      "Via": 25,
+      "Melder": 26,
+      "Volgende": 28,
+      "Richting": "Achteruit",
+      "AantalKeer": 8,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 8
+      }
+    },
+    {
+      "Via": 28,
+      "Melder": 26,
+      "Volgende": 25,
+      "Richting": "Vooruit",
+      "AantalKeer": 8,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 8
+      }
+    },
+    {
+      "Via": 26,
+      "Melder": 28,
+      "Volgende": 27,
+      "Richting": "Achteruit",
+      "AantalKeer": 8,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 8
+      }
+    },
+    {
+      "Via": 27,
+      "Melder": 28,
+      "Volgende": 26,
+      "Richting": "Vooruit",
+      "AantalKeer": 8,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 8
+      }
+    },
+    {
+      "Via": 28,
+      "Melder": 27,
+      "Volgende": 20,
+      "Richting": "Achteruit",
+      "AantalKeer": 8,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 8
+      }
+    },
+    {
+      "Via": 20,
+      "Melder": 27,
+      "Volgende": 28,
+      "Richting": "Vooruit",
+      "AantalKeer": 8,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 8
+      }
+    },
+    {
+      "Via": 27,
+      "Melder": 20,
+      "Volgende": 30,
+      "Richting": "Achteruit",
+      "AantalKeer": 8,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 8
+      }
+    },
+    {
+      "Via": 30,
+      "Melder": 20,
+      "Volgende": 27,
+      "Richting": "Vooruit",
+      "AantalKeer": 8,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 8
+      }
+    },
+    {
+      "Via": 20,
+      "Melder": 30,
+      "Volgende": 29,
+      "Richting": "Achteruit",
+      "AantalKeer": 8,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 8
+      }
+    },
+    {
+      "Via": 29,
+      "Melder": 30,
+      "Volgende": 20,
+      "Richting": "Vooruit",
+      "AantalKeer": 8,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 8
+      }
+    },
+    {
+      "Via": 30,
+      "Melder": 29,
+      "Volgende": 21,
+      "Richting": "Achteruit",
+      "AantalKeer": 8,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 8
+      }
+    },
+    {
+      "Via": 21,
+      "Melder": 29,
+      "Volgende": 30,
+      "Richting": "Vooruit",
+      "AantalKeer": 8,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 8
+      }
+    },
+    {
+      "Via": 29,
+      "Melder": 21,
+      "Volgende": 24,
+      "Richting": "Achteruit",
+      "AantalKeer": 19,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 19
+      }
+    },
+    {
+      "Via": 24,
+      "Melder": 21,
+      "Volgende": 29,
+      "Richting": "Vooruit",
+      "AantalKeer": 19,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 19
+      }
+    },
+    {
+      "Via": 21,
+      "Melder": 14,
+      "Volgende": 13,
+      "Richting": "Achteruit",
+      "AantalKeer": 1,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 1
+      }
+    },
+    {
+      "Via": 13,
+      "Melder": 14,
+      "Volgende": 21,
+      "Richting": "Vooruit",
+      "AantalKeer": 1,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 1
+      }
+    },
+    {
+      "Via": 14,
+      "Melder": 13,
+      "Volgende": 5,
+      "Richting": "Achteruit",
+      "AantalKeer": 12,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 12
+      }
+    },
+    {
+      "Via": 5,
+      "Melder": 13,
+      "Volgende": 14,
+      "Richting": "Vooruit",
+      "AantalKeer": 12,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 12
+      }
+    },
+    {
+      "Via": 13,
+      "Melder": 5,
+      "Volgende": 16,
+      "Richting": "Achteruit",
+      "AantalKeer": 9,
+      "Configuraties": [
+        "",
+        "1"
+      ],
+      "Tellers": {
+        "": 6,
+        "1": 3
+      }
+    },
+    {
+      "Via": 16,
+      "Melder": 5,
+      "Volgende": 13,
+      "Richting": "Vooruit",
+      "AantalKeer": 9,
+      "Configuraties": [
+        "",
+        "1"
+      ],
+      "Tellers": {
+        "": 6,
+        "1": 3
+      }
+    },
+    {
+      "Via": 5,
+      "Melder": 16,
+      "Volgende": 15,
+      "Richting": "Achteruit",
+      "AantalKeer": 10,
+      "Configuraties": [
+        "",
+        "1"
+      ],
+      "Tellers": {
+        "": 7,
+        "1": 3
+      }
+    },
+    {
+      "Via": 15,
+      "Melder": 16,
+      "Volgende": 5,
+      "Richting": "Vooruit",
+      "AantalKeer": 10,
+      "Configuraties": [
+        "",
+        "1"
+      ],
+      "Tellers": {
+        "": 7,
+        "1": 3
+      }
+    },
+    {
+      "Via": 16,
+      "Melder": 15,
+      "Volgende": 8,
+      "Richting": "Achteruit",
+      "AantalKeer": 10,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 10
+      }
+    },
+    {
+      "Via": 8,
+      "Melder": 15,
+      "Volgende": 16,
+      "Richting": "Vooruit",
+      "AantalKeer": 10,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 10
+      }
+    },
+    {
+      "Via": 15,
+      "Melder": 8,
+      "Volgende": 24,
+      "Richting": "Achteruit",
+      "AantalKeer": 10,
+      "Configuraties": [
+        "14",
+        ""
+      ],
+      "Tellers": {
+        "14": 5,
+        "": 5
+      }
+    },
+    {
+      "Via": 24,
+      "Melder": 8,
+      "Volgende": 15,
+      "Richting": "Vooruit",
+      "AantalKeer": 10,
+      "Configuraties": [
+        "14",
+        ""
+      ],
+      "Tellers": {
+        "14": 5,
+        "": 5
+      }
+    },
+    {
+      "Via": 15,
+      "Melder": 8,
+      "Volgende": 17,
+      "Richting": "Achteruit",
+      "AantalKeer": 14,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 14
+      }
+    },
+    {
+      "Via": 17,
+      "Melder": 8,
+      "Volgende": 15,
+      "Richting": "Vooruit",
+      "AantalKeer": 14,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 14
+      }
+    },
+    {
+      "Via": 129,
+      "Melder": 24,
+      "Volgende": 21,
+      "Richting": "Vooruit",
+      "AantalKeer": 14,
+      "Configuraties": [
+        "",
+        "10",
+        "5,10"
+      ],
+      "Tellers": {
+        "": 7,
+        "10": 1,
+        "5,10": 6
+      }
+    },
+    {
+      "Via": 21,
+      "Melder": 24,
+      "Volgende": 129,
+      "Richting": "Achteruit",
+      "AantalKeer": 14,
+      "Configuraties": [
+        "",
+        "10",
+        "5,10"
+      ],
+      "Tellers": {
+        "": 7,
+        "10": 1,
+        "5,10": 6
+      }
+    },
+    {
+      "Via": 21,
+      "Melder": 24,
+      "Volgende": 14,
+      "Richting": "Achteruit",
+      "AantalKeer": 9,
+      "Configuraties": [
+        "",
+        "5,9",
+        "5"
+      ],
+      "Tellers": {
+        "": 7,
+        "5,9": 1,
+        "5": 1
+      }
+    },
+    {
+      "Via": 14,
+      "Melder": 24,
+      "Volgende": 21,
+      "Richting": "Vooruit",
+      "AantalKeer": 9,
+      "Configuraties": [
+        "",
+        "5,9",
+        "5"
+      ],
+      "Tellers": {
+        "": 7,
+        "5,9": 1,
+        "5": 1
+      }
+    },
+    {
+      "Via": 24,
+      "Melder": 129,
+      "Volgende": 14,
+      "Richting": "Achteruit",
+      "AantalKeer": 6,
+      "Configuraties": [
+        "5",
+        "10"
+      ],
+      "Tellers": {
+        "5": 3,
+        "10": 3
+      }
+    },
+    {
+      "Via": 14,
+      "Melder": 129,
+      "Volgende": 24,
+      "Richting": "Vooruit",
+      "AantalKeer": 6,
+      "Configuraties": [
+        "5",
+        "10"
+      ],
+      "Tellers": {
+        "5": 3,
+        "10": 3
+      }
+    },
+    {
+      "Via": 24,
+      "Melder": 129,
+      "Volgende": 10,
+      "Richting": "Achteruit",
+      "AantalKeer": 9,
+      "Configuraties": [
+        "5,6",
+        "10"
+      ],
+      "Tellers": {
+        "5,6": 4,
+        "10": 5
+      }
+    },
+    {
+      "Via": 10,
+      "Melder": 129,
+      "Volgende": 24,
+      "Richting": "Vooruit",
+      "AantalKeer": 9,
+      "Configuraties": [
+        "5,6",
+        "10"
+      ],
+      "Tellers": {
+        "5,6": 4,
+        "10": 5
+      }
+    },
+    {
+      "Via": 129,
+      "Melder": 10,
+      "Volgende": 9,
+      "Richting": "Achteruit",
+      "AantalKeer": 8,
+      "Configuraties": [
+        "",
+        "5,6"
+      ],
+      "Tellers": {
+        "": 4,
+        "5,6": 4
+      }
+    },
+    {
+      "Via": 9,
+      "Melder": 10,
+      "Volgende": 129,
+      "Richting": "Vooruit",
+      "AantalKeer": 8,
+      "Configuraties": [
+        "",
+        "5,6"
+      ],
+      "Tellers": {
+        "": 4,
+        "5,6": 4
+      }
+    },
+    {
+      "Via": 10,
+      "Melder": 9,
+      "Volgende": 1,
+      "Richting": "Achteruit",
+      "AantalKeer": 8,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 8
+      }
+    },
+    {
+      "Via": 1,
+      "Melder": 9,
+      "Volgende": 10,
+      "Richting": "Vooruit",
+      "AantalKeer": 8,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 8
+      }
+    },
+    {
+      "Via": 9,
+      "Melder": 1,
+      "Volgende": 12,
+      "Richting": "Achteruit",
+      "AantalKeer": 6,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 6
+      }
+    },
+    {
+      "Via": 12,
+      "Melder": 1,
+      "Volgende": 9,
+      "Richting": "Vooruit",
+      "AantalKeer": 6,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 6
+      }
+    },
+    {
+      "Via": 1,
+      "Melder": 12,
+      "Volgende": 11,
+      "Richting": "Achteruit",
+      "AantalKeer": 6,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 6
+      }
+    },
+    {
+      "Via": 11,
+      "Melder": 12,
+      "Volgende": 1,
+      "Richting": "Vooruit",
+      "AantalKeer": 6,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 6
+      }
+    },
+    {
+      "Via": 12,
+      "Melder": 11,
+      "Volgende": 4,
+      "Richting": "Achteruit",
+      "AantalKeer": 6,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 6
+      }
+    },
+    {
+      "Via": 4,
+      "Melder": 11,
+      "Volgende": 12,
+      "Richting": "Vooruit",
+      "AantalKeer": 6,
+      "Configuraties": [
+        ""
+      ],
+      "Tellers": {
+        "": 6
+      }
+    },
+    {
+      "Via": 11,
+      "Melder": 4,
+      "Volgende": 129,
+      "Richting": "Achteruit",
+      "AantalKeer": 7,
+      "Configuraties": [
+        "9",
+        ""
+      ],
+      "Tellers": {
+        "9": 4,
+        "": 3
+      }
+    },
+    {
+      "Via": 129,
+      "Melder": 4,
+      "Volgende": 11,
+      "Richting": "Vooruit",
+      "AantalKeer": 7,
+      "Configuraties": [
+        "9",
+        ""
+      ],
+      "Tellers": {
+        "9": 4,
+        "": 3
+      }
+    },
+    {
+      "Via": 10,
+      "Melder": 129,
+      "Volgende": 4,
+      "Richting": "Vooruit",
+      "AantalKeer": 5,
+      "Configuraties": [
+        "9",
+        "5,6"
+      ],
+      "Tellers": {
+        "9": 2,
+        "5,6": 3
+      }
+    },
+    {
+      "Via": 4,
+      "Melder": 129,
+      "Volgende": 10,
+      "Richting": "Achteruit",
+      "AantalKeer": 5,
+      "Configuraties": [
+        "9",
+        "5,6"
+      ],
+      "Tellers": {
+        "9": 2,
+        "5,6": 3
+      }
+    },
+    {
+      "Via": 129,
+      "Melder": 14,
+      "Volgende": 13,
+      "Richting": "Achteruit",
+      "AantalKeer": 6,
+      "Configuraties": [
+        "",
+        "5,10",
+        "5,9,10",
+        "5"
+      ],
+      "Tellers": {
+        "": 3,
+        "5,10": 1,
+        "5,9,10": 1,
+        "5": 1
+      }
+    },
+    {
+      "Via": 13,
+      "Melder": 14,
+      "Volgende": 129,
+      "Richting": "Vooruit",
+      "AantalKeer": 6,
+      "Configuraties": [
+        "",
+        "5,10",
+        "5,9,10",
+        "5"
+      ],
+      "Tellers": {
+        "": 3,
+        "5,10": 1,
+        "5,9,10": 1,
+        "5": 1
+      }
+    },
+    {
+      "Via": 5,
+      "Melder": 12,
+      "Volgende": 11,
+      "Richting": "Achteruit",
+      "AantalKeer": 16,
+      "Configuraties": [
+        "",
+        "1,2"
+      ],
+      "Tellers": {
+        "": 8,
+        "1,2": 8
+      }
+    },
+    {
+      "Via": 11,
+      "Melder": 12,
+      "Volgende": 5,
+      "Richting": "Vooruit",
+      "AantalKeer": 16,
+      "Configuraties": [
+        "",
+        "1,2"
+      ],
+      "Tellers": {
+        "": 8,
+        "1,2": 8
+      }
+    },
+    {
+      "Via": 12,
+      "Melder": 5,
+      "Volgende": 13,
+      "Richting": "Vooruit",
+      "AantalKeer": 14,
+      "Configuraties": [
+        "",
+        "1,2"
+      ],
+      "Tellers": {
+        "": 7,
+        "1,2": 7
+      }
+    },
+    {
+      "Via": 13,
+      "Melder": 5,
+      "Volgende": 12,
+      "Richting": "Achteruit",
+      "AantalKeer": 14,
+      "Configuraties": [
+        "",
+        "1,2"
+      ],
+      "Tellers": {
+        "": 7,
+        "1,2": 7
+      }
+    },
+    {
+      "Via": 14,
+      "Melder": 129,
+      "Volgende": 4,
+      "Richting": "Vooruit",
+      "AantalKeer": 4,
+      "Configuraties": [
+        "9,10",
+        "5"
+      ],
+      "Tellers": {
+        "9,10": 2,
+        "5": 2
+      }
+    },
+    {
+      "Via": 4,
+      "Melder": 129,
+      "Volgende": 14,
+      "Richting": "Achteruit",
+      "AantalKeer": 4,
+      "Configuraties": [
+        "9,10",
+        "5"
+      ],
+      "Tellers": {
+        "9,10": 2,
+        "5": 2
+      }
+    }
+  ],
+  "BekendeKortsluitOplossingen": [],
+  "WeerlegdeOplossingen": [],
+  "KruisMotoren": "",
+  "KruisMidden": [],
+  "KruisReferentie": false,
+  "AdressenZonderEffect": [
+    3,
+    4,
+    7,
+    8,
+    11,
+    12,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32
+  ],
+  "OnbekendeWissels": [],
+  "VoorgesteldeBlokken": [
+    {
+      "Nummer": 1,
+      "Label": "1",
+      "Melders": [
+        1,
+        9,
+        10
+      ],
+      "DinamoBlok": 1,
+      "Buren": [
+        2,
+        9
+      ]
+    },
+    {
+      "Nummer": 2,
+      "Label": "2",
+      "Melders": [
+        4,
+        11,
+        12
+      ],
+      "DinamoBlok": 2,
+      "Buren": [
+        1,
+        3,
+        9
+      ]
+    },
+    {
+      "Nummer": 3,
+      "Label": "3",
+      "Melders": [
+        5,
+        13,
+        14
+      ],
+      "DinamoBlok": 3,
+      "Buren": [
+        2,
+        4,
+        8,
+        9
+      ]
+    },
+    {
+      "Nummer": 4,
+      "Label": "4",
+      "Melders": [
+        8,
+        15,
+        16
+      ],
+      "DinamoBlok": 4,
+      "Buren": [
+        3,
+        5,
+        8
+      ]
+    },
+    {
+      "Nummer": 5,
+      "Label": "5",
+      "Melders": [
+        17,
+        25,
+        26
+      ],
+      "DinamoBlok": 5,
+      "Buren": [
+        4,
+        6
+      ]
+    },
+    {
+      "Nummer": 6,
+      "Label": "6",
+      "Melders": [
+        20,
+        27,
+        28
+      ],
+      "DinamoBlok": 6,
+      "Buren": [
+        5,
+        7
+      ]
+    },
+    {
+      "Nummer": 7,
+      "Label": "7",
+      "Melders": [
+        21,
+        29,
+        30
+      ],
+      "DinamoBlok": 7,
+      "Buren": [
+        6,
+        8
+      ]
+    },
+    {
+      "Nummer": 8,
+      "Label": "8",
+      "Melders": [
+        24
+      ],
+      "DinamoBlok": 8,
+      "Buren": [
+        3,
+        4,
+        7,
+        9
+      ]
+    },
+    {
+      "Nummer": 9,
+      "Label": "9",
+      "Melders": [
+        129
+      ],
+      "DinamoBlok": 9,
+      "Buren": [
+        1,
+        2,
+        3,
+        8
+      ]
+    }
+  ],
+  "Wisselstraatvoorstellen": [
+    {
+      "VanMelder": 1,
+      "NaarMelder": 12,
+      "Richting": "Achteruit",
+      "AantalKeer": 5,
+      "VanBlok": 1,
+      "NaarBlok": 2,
+      "VanLabel": "1",
+      "NaarLabel": "2",
+      "Eisen": [
+        {
+          "Adres": 1,
+          "Afbuigend": false,
+          "Bron": "Kortsluiting",
+          "Tekst": "wissel 1 rechtdoor"
+        }
+      ],
+      "Standen": "",
+      "EisenTekst": "wissel 1 rechtdoor (anders kortsluiting)",
+      "Sleutel": "1\u003E12:Achteruit|1R"
+    },
+    {
+      "VanMelder": 4,
+      "NaarMelder": 129,
+      "Richting": "Achteruit",
+      "AantalKeer": 7,
+      "VanBlok": 2,
+      "NaarBlok": 9,
+      "VanLabel": "2",
+      "NaarLabel": "9",
+      "Eisen": [
+        {
+          "Adres": 9,
+          "Afbuigend": true,
+          "Bron": "Splitsing",
+          "Tekst": "wissel 9 afbuigend"
+        }
+      ],
+      "Standen": "9",
+      "EisenTekst": "wissel 9 afbuigend (uit splitsing)",
+      "Sleutel": "4\u003E129:Achteruit|9A"
+    },
+    {
+      "VanMelder": 5,
+      "NaarMelder": 12,
+      "Richting": "Achteruit",
+      "AantalKeer": 16,
+      "VanBlok": 3,
+      "NaarBlok": 2,
+      "VanLabel": "3",
+      "NaarLabel": "2",
+      "Eisen": [
+        {
+          "Adres": 1,
+          "Afbuigend": true,
+          "Bron": "Splitsing",
+          "Tekst": "wissel 1 afbuigend"
+        },
+        {
+          "Adres": 2,
+          "Afbuigend": true,
+          "Bron": "Splitsing",
+          "Tekst": "wissel 2 afbuigend"
+        }
+      ],
+      "Standen": "1,2",
+      "EisenTekst": "wissel 1 afbuigend (uit splitsing), wissel 2 afbuigend (uit splitsing)",
+      "Sleutel": "5\u003E12:Achteruit|1A,2A"
+    },
+    {
+      "VanMelder": 5,
+      "NaarMelder": 16,
+      "Richting": "Achteruit",
+      "AantalKeer": 5,
+      "VanBlok": 3,
+      "NaarBlok": 4,
+      "VanLabel": "3",
+      "NaarLabel": "4",
+      "Eisen": [
+        {
+          "Adres": 2,
+          "Afbuigend": false,
+          "Bron": "Kortsluiting",
+          "Tekst": "wissel 2 rechtdoor"
+        }
+      ],
+      "Standen": "",
+      "EisenTekst": "wissel 2 rechtdoor (anders kortsluiting)",
+      "Sleutel": "5\u003E16:Achteruit|2R"
+    },
+    {
+      "VanMelder": 8,
+      "NaarMelder": 17,
+      "Richting": "Achteruit",
+      "AantalKeer": 10,
+      "VanBlok": 4,
+      "NaarBlok": 5,
+      "VanLabel": "4",
+      "NaarLabel": "5",
+      "Eisen": [
+        {
+          "Adres": 14,
+          "Afbuigend": false,
+          "Bron": "Splitsing",
+          "Tekst": "wissel 14 rechtdoor"
+        }
+      ],
+      "Standen": "",
+      "EisenTekst": "wissel 14 rechtdoor (uit splitsing)",
+      "Sleutel": "8\u003E17:Achteruit|14R"
+    },
+    {
+      "VanMelder": 8,
+      "NaarMelder": 24,
+      "Richting": "Achteruit",
+      "AantalKeer": 6,
+      "VanBlok": 4,
+      "NaarBlok": 8,
+      "VanLabel": "4",
+      "NaarLabel": "8",
+      "Eisen": [
+        {
+          "Adres": 14,
+          "Afbuigend": true,
+          "Bron": "Splitsing",
+          "Tekst": "wissel 14 afbuigend"
+        }
+      ],
+      "Standen": "14",
+      "EisenTekst": "wissel 14 afbuigend (uit splitsing)",
+      "Sleutel": "8\u003E24:Achteruit|14A"
+    },
+    {
+      "VanMelder": 10,
+      "NaarMelder": 129,
+      "Richting": "Vooruit",
+      "AantalKeer": 10,
+      "VanBlok": 1,
+      "NaarBlok": 9,
+      "VanLabel": "1",
+      "NaarLabel": "9",
+      "Eisen": [
+        {
+          "Adres": 5,
+          "Afbuigend": true,
+          "Bron": "Aangenomen",
+          "Tekst": "wissel 5 afbuigend"
+        },
+        {
+          "Adres": 6,
+          "Afbuigend": true,
+          "Bron": "Splitsing",
+          "Tekst": "wissel 6 afbuigend"
+        }
+      ],
+      "Standen": "5,6",
+      "EisenTekst": "wissel 5 afbuigend (aangenomen), wissel 6 afbuigend (uit splitsing)",
+      "Sleutel": "10\u003E129:Vooruit|5A,6A"
+    },
+    {
+      "VanMelder": 12,
+      "NaarMelder": 1,
+      "Richting": "Vooruit",
+      "AantalKeer": 4,
+      "VanBlok": 2,
+      "NaarBlok": 1,
+      "VanLabel": "2",
+      "NaarLabel": "1",
+      "Eisen": [
+        {
+          "Adres": 1,
+          "Afbuigend": false,
+          "Bron": "Kortsluiting",
+          "Tekst": "wissel 1 rechtdoor"
+        }
+      ],
+      "Standen": "",
+      "EisenTekst": "wissel 1 rechtdoor (anders kortsluiting)",
+      "Sleutel": "12\u003E1:Vooruit|1R"
+    },
+    {
+      "VanMelder": 12,
+      "NaarMelder": 5,
+      "Richting": "Vooruit",
+      "AantalKeer": 19,
+      "VanBlok": 2,
+      "NaarBlok": 3,
+      "VanLabel": "2",
+      "NaarLabel": "3",
+      "Eisen": [
+        {
+          "Adres": 1,
+          "Afbuigend": true,
+          "Bron": "Splitsing",
+          "Tekst": "wissel 1 afbuigend"
+        },
+        {
+          "Adres": 2,
+          "Afbuigend": true,
+          "Bron": "Splitsing",
+          "Tekst": "wissel 2 afbuigend"
+        }
+      ],
+      "Standen": "1,2",
+      "EisenTekst": "wissel 1 afbuigend (uit splitsing), wissel 2 afbuigend (uit splitsing)",
+      "Sleutel": "12\u003E5:Vooruit|1A,2A"
+    },
+    {
+      "VanMelder": 14,
+      "NaarMelder": 24,
+      "Richting": "Vooruit",
+      "AantalKeer": 11,
+      "VanBlok": 3,
+      "NaarBlok": 8,
+      "VanLabel": "3",
+      "NaarLabel": "8",
+      "Eisen": [
+        {
+          "Adres": 5,
+          "Afbuigend": false,
+          "Bron": "Kortsluiting",
+          "Tekst": "wissel 5 rechtdoor"
+        },
+        {
+          "Adres": 9,
+          "Afbuigend": true,
+          "Bron": "Splitsing",
+          "Tekst": "wissel 9 afbuigend"
+        },
+        {
+          "Adres": 10,
+          "Afbuigend": false,
+          "Bron": "Splitsing",
+          "Tekst": "wissel 10 rechtdoor"
+        }
+      ],
+      "Standen": "",
+      "EisenTekst": "wissel 5 rechtdoor (anders kortsluiting), wissel 9 afbuigend (uit splitsing), wissel 10 rechtdoor (uit splitsing)",
+      "Sleutel": "14\u003E24:Vooruit|5R,9A,10R"
+    },
+    {
+      "VanMelder": 14,
+      "NaarMelder": 129,
+      "Richting": "Vooruit",
+      "AantalKeer": 7,
+      "VanBlok": 3,
+      "NaarBlok": 9,
+      "VanLabel": "3",
+      "NaarLabel": "9",
+      "Eisen": [
+        {
+          "Adres": 5,
+          "Afbuigend": true,
+          "Bron": "Splitsing",
+          "Tekst": "wissel 5 afbuigend"
+        },
+        {
+          "Adres": 6,
+          "Afbuigend": false,
+          "Bron": "Splitsing",
+          "Tekst": "wissel 6 rechtdoor"
+        }
+      ],
+      "Standen": "5",
+      "EisenTekst": "wissel 5 afbuigend (uit splitsing), wissel 6 rechtdoor (uit splitsing)",
+      "Sleutel": "14\u003E129:Vooruit|5A,6R"
+    },
+    {
+      "VanMelder": 16,
+      "NaarMelder": 5,
+      "Richting": "Vooruit",
+      "AantalKeer": 7,
+      "VanBlok": 4,
+      "NaarBlok": 3,
+      "VanLabel": "4",
+      "NaarLabel": "3",
+      "Eisen": [
+        {
+          "Adres": 2,
+          "Afbuigend": false,
+          "Bron": "Kortsluiting",
+          "Tekst": "wissel 2 rechtdoor"
+        }
+      ],
+      "Standen": "",
+      "EisenTekst": "wissel 2 rechtdoor (anders kortsluiting)",
+      "Sleutel": "16\u003E5:Vooruit|2R"
+    },
+    {
+      "VanMelder": 17,
+      "NaarMelder": 8,
+      "Richting": "Vooruit",
+      "AantalKeer": 13,
+      "VanBlok": 5,
+      "NaarBlok": 4,
+      "VanLabel": "5",
+      "NaarLabel": "4",
+      "Eisen": [
+        {
+          "Adres": 14,
+          "Afbuigend": false,
+          "Bron": "Splitsing",
+          "Tekst": "wissel 14 rechtdoor"
+        }
+      ],
+      "Standen": "",
+      "EisenTekst": "wissel 14 rechtdoor (uit splitsing)",
+      "Sleutel": "17\u003E8:Vooruit|14R"
+    },
+    {
+      "VanMelder": 20,
+      "NaarMelder": 30,
+      "Richting": "Achteruit",
+      "AantalKeer": 4,
+      "VanBlok": 6,
+      "NaarBlok": 7,
+      "VanLabel": "6",
+      "NaarLabel": "7",
+      "Eisen": [],
+      "Standen": "",
+      "EisenTekst": "geen wissel nodig",
+      "Sleutel": "20\u003E30:Achteruit|"
+    },
+    {
+      "VanMelder": 21,
+      "NaarMelder": 24,
+      "Richting": "Achteruit",
+      "AantalKeer": 23,
+      "VanBlok": 7,
+      "NaarBlok": 8,
+      "VanLabel": "7",
+      "NaarLabel": "8",
+      "Eisen": [
+        {
+          "Adres": 10,
+          "Afbuigend": false,
+          "Bron": "Kortsluiting",
+          "Tekst": "wissel 10 rechtdoor"
+        },
+        {
+          "Adres": 13,
+          "Afbuigend": false,
+          "Bron": "Kortsluiting",
+          "Tekst": "wissel 13 rechtdoor"
+        }
+      ],
+      "Standen": "",
+      "EisenTekst": "wissel 10 rechtdoor (anders kortsluiting), wissel 13 rechtdoor (anders kortsluiting)",
+      "Sleutel": "21\u003E24:Achteruit|10R,13R"
+    },
+    {
+      "VanMelder": 24,
+      "NaarMelder": 8,
+      "Richting": "Vooruit",
+      "AantalKeer": 6,
+      "VanBlok": 8,
+      "NaarBlok": 4,
+      "VanLabel": "8",
+      "NaarLabel": "4",
+      "Eisen": [
+        {
+          "Adres": 14,
+          "Afbuigend": true,
+          "Bron": "Splitsing",
+          "Tekst": "wissel 14 afbuigend"
+        }
+      ],
+      "Standen": "14",
+      "EisenTekst": "wissel 14 afbuigend (uit splitsing)",
+      "Sleutel": "24\u003E8:Vooruit|14A"
+    },
+    {
+      "VanMelder": 24,
+      "NaarMelder": 14,
+      "Richting": "Achteruit",
+      "AantalKeer": 10,
+      "VanBlok": 8,
+      "NaarBlok": 3,
+      "VanLabel": "8",
+      "NaarLabel": "3",
+      "Eisen": [
+        {
+          "Adres": 5,
+          "Afbuigend": false,
+          "Bron": "Kortsluiting",
+          "Tekst": "wissel 5 rechtdoor"
+        },
+        {
+          "Adres": 9,
+          "Afbuigend": true,
+          "Bron": "Splitsing",
+          "Tekst": "wissel 9 afbuigend"
+        },
+        {
+          "Adres": 10,
+          "Afbuigend": false,
+          "Bron": "Splitsing",
+          "Tekst": "wissel 10 rechtdoor"
+        }
+      ],
+      "Standen": "",
+      "EisenTekst": "wissel 5 rechtdoor (anders kortsluiting), wissel 9 afbuigend (uit splitsing), wissel 10 rechtdoor (uit splitsing)",
+      "Sleutel": "24\u003E14:Achteruit|5R,9A,10R"
+    },
+    {
+      "VanMelder": 24,
+      "NaarMelder": 21,
+      "Richting": "Vooruit",
+      "AantalKeer": 25,
+      "VanBlok": 8,
+      "NaarBlok": 7,
+      "VanLabel": "8",
+      "NaarLabel": "7",
+      "Eisen": [
+        {
+          "Adres": 10,
+          "Afbuigend": false,
+          "Bron": "Kortsluiting",
+          "Tekst": "wissel 10 rechtdoor"
+        },
+        {
+          "Adres": 13,
+          "Afbuigend": false,
+          "Bron": "Kortsluiting",
+          "Tekst": "wissel 13 rechtdoor"
+        }
+      ],
+      "Standen": "",
+      "EisenTekst": "wissel 10 rechtdoor (anders kortsluiting), wissel 13 rechtdoor (anders kortsluiting)",
+      "Sleutel": "24\u003E21:Vooruit|10R,13R"
+    },
+    {
+      "VanMelder": 24,
+      "NaarMelder": 129,
+      "Richting": "Achteruit",
+      "AantalKeer": 14,
+      "VanBlok": 8,
+      "NaarBlok": 9,
+      "VanLabel": "8",
+      "NaarLabel": "9",
+      "Eisen": [
+        {
+          "Adres": 9,
+          "Afbuigend": false,
+          "Bron": "Splitsing",
+          "Tekst": "wissel 9 rechtdoor"
+        },
+        {
+          "Adres": 10,
+          "Afbuigend": true,
+          "Bron": "Splitsing",
+          "Tekst": "wissel 10 afbuigend"
+        }
+      ],
+      "Standen": "10",
+      "EisenTekst": "wissel 9 rechtdoor (uit splitsing), wissel 10 afbuigend (uit splitsing)",
+      "Sleutel": "24\u003E129:Achteruit|9R,10A"
+    },
+    {
+      "VanMelder": 26,
+      "NaarMelder": 28,
+      "Richting": "Achteruit",
+      "AantalKeer": 4,
+      "VanBlok": 5,
+      "NaarBlok": 6,
+      "VanLabel": "5",
+      "NaarLabel": "6",
+      "Eisen": [],
+      "Standen": "",
+      "EisenTekst": "geen wissel nodig",
+      "Sleutel": "26\u003E28:Achteruit|"
+    },
+    {
+      "VanMelder": 28,
+      "NaarMelder": 26,
+      "Richting": "Vooruit",
+      "AantalKeer": 6,
+      "VanBlok": 6,
+      "NaarBlok": 5,
+      "VanLabel": "6",
+      "NaarLabel": "5",
+      "Eisen": [],
+      "Standen": "",
+      "EisenTekst": "geen wissel nodig",
+      "Sleutel": "28\u003E26:Vooruit|"
+    },
+    {
+      "VanMelder": 30,
+      "NaarMelder": 20,
+      "Richting": "Vooruit",
+      "AantalKeer": 6,
+      "VanBlok": 7,
+      "NaarBlok": 6,
+      "VanLabel": "7",
+      "NaarLabel": "6",
+      "Eisen": [],
+      "Standen": "",
+      "EisenTekst": "geen wissel nodig",
+      "Sleutel": "30\u003E20:Vooruit|"
+    },
+    {
+      "VanMelder": 129,
+      "NaarMelder": 4,
+      "Richting": "Vooruit",
+      "AantalKeer": 6,
+      "VanBlok": 9,
+      "NaarBlok": 2,
+      "VanLabel": "9",
+      "NaarLabel": "2",
+      "Eisen": [
+        {
+          "Adres": 9,
+          "Afbuigend": true,
+          "Bron": "Splitsing",
+          "Tekst": "wissel 9 afbuigend"
+        }
+      ],
+      "Standen": "9",
+      "EisenTekst": "wissel 9 afbuigend (uit splitsing)",
+      "Sleutel": "129\u003E4:Vooruit|9A"
+    },
+    {
+      "VanMelder": 129,
+      "NaarMelder": 10,
+      "Richting": "Achteruit",
+      "AantalKeer": 11,
+      "VanBlok": 9,
+      "NaarBlok": 1,
+      "VanLabel": "9",
+      "NaarLabel": "1",
+      "Eisen": [
+        {
+          "Adres": 5,
+          "Afbuigend": true,
+          "Bron": "Aangenomen",
+          "Tekst": "wissel 5 afbuigend"
+        },
+        {
+          "Adres": 6,
+          "Afbuigend": true,
+          "Bron": "Splitsing",
+          "Tekst": "wissel 6 afbuigend"
+        }
+      ],
+      "Standen": "5,6",
+      "EisenTekst": "wissel 5 afbuigend (aangenomen), wissel 6 afbuigend (uit splitsing)",
+      "Sleutel": "129\u003E10:Achteruit|5A,6A"
+    },
+    {
+      "VanMelder": 129,
+      "NaarMelder": 14,
+      "Richting": "Achteruit",
+      "AantalKeer": 7,
+      "VanBlok": 9,
+      "NaarBlok": 3,
+      "VanLabel": "9",
+      "NaarLabel": "3",
+      "Eisen": [
+        {
+          "Adres": 5,
+          "Afbuigend": true,
+          "Bron": "Splitsing",
+          "Tekst": "wissel 5 afbuigend"
+        },
+        {
+          "Adres": 6,
+          "Afbuigend": false,
+          "Bron": "Splitsing",
+          "Tekst": "wissel 6 rechtdoor"
+        }
+      ],
+      "Standen": "5",
+      "EisenTekst": "wissel 5 afbuigend (uit splitsing), wissel 6 rechtdoor (uit splitsing)",
+      "Sleutel": "129\u003E14:Achteruit|5A,6R"
+    },
+    {
+      "VanMelder": 129,
+      "NaarMelder": 24,
+      "Richting": "Vooruit",
+      "AantalKeer": 15,
+      "VanBlok": 9,
+      "NaarBlok": 8,
+      "VanLabel": "9",
+      "NaarLabel": "8",
+      "Eisen": [
+        {
+          "Adres": 9,
+          "Afbuigend": false,
+          "Bron": "Splitsing",
+          "Tekst": "wissel 9 rechtdoor"
+        },
+        {
+          "Adres": 10,
+          "Afbuigend": true,
+          "Bron": "Splitsing",
+          "Tekst": "wissel 10 afbuigend"
+        }
+      ],
+      "Standen": "10",
+      "EisenTekst": "wissel 9 rechtdoor (uit splitsing), wissel 10 afbuigend (uit splitsing)",
+      "Sleutel": "129\u003E24:Vooruit|9R,10A"
+    }
+  ],
+  "GekoppeldeWissels": [],
+  "Waarschuwingen": [],
+  "Overschrijvingen": [],
+  "Ritten": [
+    {
+      "Nr": 1,
+      "Tijd": "2026-12-20T08:57:10.6410033+01:00",
+      "Navigatie": false,
+      "Start": 14,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        14,
+        24
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 2,
+      "Tijd": "2026-12-20T08:57:38.8713969+01:00",
+      "Navigatie": false,
+      "Start": 24,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        24,
+        14
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 3,
+      "Tijd": "2026-12-20T08:58:22.6880675+01:00",
+      "Navigatie": false,
+      "Start": 14,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        14,
+        13
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 4,
+      "Tijd": "2026-12-20T09:01:00.6816649+01:00",
+      "Navigatie": false,
+      "Start": 15,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        15,
+        8
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 5,
+      "Tijd": "2026-12-20T09:01:52.286949+01:00",
+      "Navigatie": false,
+      "Start": 8,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        8,
+        17
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 6,
+      "Tijd": "2026-12-20T09:02:24.8927891+01:00",
+      "Navigatie": false,
+      "Start": 17,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        17,
+        25
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 7,
+      "Tijd": "2026-12-20T09:03:15.6869294+01:00",
+      "Navigatie": false,
+      "Start": 25,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        25,
+        26,
+        28,
+        27
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 8,
+      "Tijd": "2026-12-20T09:04:14.1032339+01:00",
+      "Navigatie": false,
+      "Start": 27,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        27,
+        20,
+        30,
+        29
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 9,
+      "Tijd": "2026-12-20T09:05:01.9230375+01:00",
+      "Navigatie": false,
+      "Start": 29,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        29,
+        21
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 10,
+      "Tijd": "2026-12-20T09:05:35.699346+01:00",
+      "Navigatie": false,
+      "Start": 21,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        21,
+        24
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 11,
+      "Tijd": "2026-12-20T09:06:37.4810333+01:00",
+      "Navigatie": true,
+      "Start": 14,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        14,
+        13
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 12,
+      "Tijd": "2026-12-20T09:06:47.6742313+01:00",
+      "Navigatie": false,
+      "Start": 13,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        13,
+        5
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 13,
+      "Tijd": "2026-12-20T09:06:57.8769477+01:00",
+      "Navigatie": false,
+      "Start": 5,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        5,
+        16
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 14,
+      "Tijd": "2026-12-20T09:07:05.6506669+01:00",
+      "Navigatie": false,
+      "Start": 16,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        16,
+        15
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 15,
+      "Tijd": "2026-12-20T09:07:30.2416208+01:00",
+      "Navigatie": false,
+      "Start": 15,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        15,
+        8,
+        24
+      ],
+      "Einde": "AfwijkingGevonden",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 16,
+      "Tijd": "2026-12-20T09:07:46.6621948+01:00",
+      "Navigatie": false,
+      "Start": 24,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        24,
+        8,
+        15
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 17,
+      "Tijd": "2026-12-20T09:08:16.2143307+01:00",
+      "Navigatie": true,
+      "Start": 15,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        15,
+        8
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 18,
+      "Tijd": "2026-12-20T09:08:34.8110106+01:00",
+      "Navigatie": false,
+      "Start": 8,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        8,
+        24
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 19,
+      "Tijd": "2026-12-20T09:09:38.6253461+01:00",
+      "Navigatie": false,
+      "Start": 24,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        24,
+        8
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 20,
+      "Tijd": "2026-12-20T09:09:49.6534474+01:00",
+      "Navigatie": true,
+      "Start": 8,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        8,
+        15
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 21,
+      "Tijd": "2026-12-20T09:10:10.106768+01:00",
+      "Navigatie": false,
+      "Start": 15,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        15,
+        8,
+        17
+      ],
+      "Einde": "AfwijkingGevonden",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 22,
+      "Tijd": "2026-12-20T09:10:22.8681443+01:00",
+      "Navigatie": false,
+      "Start": 17,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        17,
+        8
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 23,
+      "Tijd": "2026-12-20T09:10:32.4585765+01:00",
+      "Navigatie": true,
+      "Start": 8,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        8,
+        15
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 24,
+      "Tijd": "2026-12-20T09:10:46.8772064+01:00",
+      "Navigatie": false,
+      "Start": 15,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        15,
+        8,
+        17
+      ],
+      "Einde": "AfwijkingGevonden",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 25,
+      "Tijd": "2026-12-20T09:10:59.3438535+01:00",
+      "Navigatie": false,
+      "Start": 17,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        17,
+        8
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 26,
+      "Tijd": "2026-12-20T09:11:08.8563132+01:00",
+      "Navigatie": true,
+      "Start": 8,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        8,
+        15
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 27,
+      "Tijd": "2026-12-20T09:11:31.9467608+01:00",
+      "Navigatie": false,
+      "Start": 15,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "Reeks": [
+        15,
+        8,
+        24
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 28,
+      "Tijd": "2026-12-20T09:11:49.052147+01:00",
+      "Navigatie": false,
+      "Start": 24,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "Reeks": [
+        24,
+        8,
+        15
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 29,
+      "Tijd": "2026-12-20T09:12:10.0807191+01:00",
+      "Navigatie": false,
+      "Start": 15,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "Reeks": [
+        15,
+        8,
+        17
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 30,
+      "Tijd": "2026-12-20T09:12:24.8809973+01:00",
+      "Navigatie": false,
+      "Start": 17,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "Reeks": [
+        17,
+        8,
+        15
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 31,
+      "Tijd": "2026-12-20T09:12:43.2235707+01:00",
+      "Navigatie": false,
+      "Start": 15,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        9,
+        10,
+        11,
+        12
+      ],
+      "Reeks": [
+        15,
+        8,
+        17
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 32,
+      "Tijd": "2026-12-20T09:12:57.6479095+01:00",
+      "Navigatie": false,
+      "Start": 17,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        9,
+        10,
+        11,
+        12
+      ],
+      "Reeks": [
+        17,
+        8,
+        15
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 33,
+      "Tijd": "2026-12-20T09:13:19.5455359+01:00",
+      "Navigatie": false,
+      "Start": 15,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        13,
+        14
+      ],
+      "Reeks": [
+        15,
+        8,
+        24
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 34,
+      "Tijd": "2026-12-20T09:13:36.4885247+01:00",
+      "Navigatie": false,
+      "Start": 24,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        13,
+        14
+      ],
+      "Reeks": [
+        24,
+        8,
+        15
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 35,
+      "Tijd": "2026-12-20T09:13:57.6559873+01:00",
+      "Navigatie": false,
+      "Start": 15,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        13
+      ],
+      "Reeks": [
+        15,
+        8,
+        17
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 36,
+      "Tijd": "2026-12-20T09:14:12.0590482+01:00",
+      "Navigatie": false,
+      "Start": 17,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        13
+      ],
+      "Reeks": [
+        17,
+        8,
+        15
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 37,
+      "Tijd": "2026-12-20T09:14:32.52568+01:00",
+      "Navigatie": false,
+      "Start": 15,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        14
+      ],
+      "Reeks": [
+        15,
+        8,
+        24
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 38,
+      "Tijd": "2026-12-20T09:14:49.4719377+01:00",
+      "Navigatie": false,
+      "Start": 24,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        14
+      ],
+      "Reeks": [
+        24,
+        8,
+        15
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 39,
+      "Tijd": "2026-12-20T09:15:11.478913+01:00",
+      "Navigatie": true,
+      "Start": 15,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        15,
+        8
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 40,
+      "Tijd": "2026-12-20T09:16:43.383648+01:00",
+      "Navigatie": false,
+      "Start": 8,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        8,
+        17,
+        25,
+        26,
+        28,
+        27,
+        20,
+        30,
+        29,
+        21
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 41,
+      "Tijd": "2026-12-20T09:17:44.6671135+01:00",
+      "Navigatie": false,
+      "Start": 21,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        21,
+        29
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 42,
+      "Tijd": "2026-12-20T09:18:03.7634724+01:00",
+      "Navigatie": false,
+      "Start": 29,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        15,
+        16
+      ],
+      "Reeks": [
+        29,
+        21
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 43,
+      "Tijd": "2026-12-20T09:19:05.0757097+01:00",
+      "Navigatie": false,
+      "Start": 21,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        15,
+        16
+      ],
+      "Reeks": [
+        21,
+        29
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 44,
+      "Tijd": "2026-12-20T09:19:24.7430448+01:00",
+      "Navigatie": false,
+      "Start": 29,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "Reeks": [
+        29,
+        21,
+        24
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 45,
+      "Tijd": "2026-12-20T09:19:42.6680416+01:00",
+      "Navigatie": false,
+      "Start": 24,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "Reeks": [
+        24,
+        21,
+        29
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 46,
+      "Tijd": "2026-12-20T09:20:07.1854887+01:00",
+      "Navigatie": false,
+      "Start": 29,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "Reeks": [
+        29,
+        21,
+        24
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 47,
+      "Tijd": "2026-12-20T09:20:49.8213332+01:00",
+      "Navigatie": false,
+      "Start": 129,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        10,
+        11
+      ],
+      "Reeks": [
+        129,
+        24,
+        21
+      ],
+      "Einde": "AfwijkingGevonden",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 48,
+      "Tijd": "2026-12-20T09:21:16.6964911+01:00",
+      "Navigatie": true,
+      "Start": 21,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        21,
+        29
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 49,
+      "Tijd": "2026-12-20T09:21:28.5440748+01:00",
+      "Navigatie": false,
+      "Start": 29,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        12,
+        13
+      ],
+      "Reeks": [
+        29,
+        21
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 50,
+      "Tijd": "2026-12-20T09:21:58.9190777+01:00",
+      "Navigatie": false,
+      "Start": 21,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        21,
+        29
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 51,
+      "Tijd": "2026-12-20T09:22:12.6630415+01:00",
+      "Navigatie": false,
+      "Start": 29,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        12
+      ],
+      "Reeks": [
+        29,
+        21,
+        24
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 52,
+      "Tijd": "2026-12-20T09:22:30.0870265+01:00",
+      "Navigatie": false,
+      "Start": 24,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        12
+      ],
+      "Reeks": [
+        24,
+        21,
+        29
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 53,
+      "Tijd": "2026-12-20T09:22:42.3624455+01:00",
+      "Navigatie": false,
+      "Start": 29,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        13
+      ],
+      "Reeks": [
+        29,
+        21
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 54,
+      "Tijd": "2026-12-20T09:23:09.8830225+01:00",
+      "Navigatie": false,
+      "Start": 21,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        21,
+        29
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 55,
+      "Tijd": "2026-12-20T09:23:28.2607345+01:00",
+      "Navigatie": true,
+      "Start": 29,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        29,
+        21,
+        24,
+        14
+      ],
+      "Einde": "AfwijkingGevonden",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 56,
+      "Tijd": "2026-12-20T09:23:41.0019079+01:00",
+      "Navigatie": true,
+      "Start": 14,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        14,
+        24,
+        21
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 57,
+      "Tijd": "2026-12-20T09:23:57.5282252+01:00",
+      "Navigatie": false,
+      "Start": 21,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        10
+      ],
+      "Reeks": [
+        21,
+        24,
+        129
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 58,
+      "Tijd": "2026-12-20T09:24:27.439835+01:00",
+      "Navigatie": false,
+      "Start": 129,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        10
+      ],
+      "Reeks": [
+        129,
+        24,
+        21
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 59,
+      "Tijd": "2026-12-20T09:24:41.6586423+01:00",
+      "Navigatie": false,
+      "Start": 21,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        21,
+        24,
+        14
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 60,
+      "Tijd": "2026-12-20T09:24:54.2118871+01:00",
+      "Navigatie": false,
+      "Start": 14,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        14,
+        24,
+        21
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 61,
+      "Tijd": "2026-12-20T09:25:02.9959581+01:00",
+      "Navigatie": true,
+      "Start": 21,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        21,
+        24
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 62,
+      "Tijd": "2026-12-20T09:25:20.2896106+01:00",
+      "Navigatie": true,
+      "Start": 24,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        24,
+        21,
+        29
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 63,
+      "Tijd": "2026-12-20T09:25:37.4981292+01:00",
+      "Navigatie": true,
+      "Start": 29,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        10
+      ],
+      "Reeks": [
+        29,
+        21,
+        24,
+        129
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 64,
+      "Tijd": "2026-12-20T09:25:42.3376717+01:00",
+      "Navigatie": false,
+      "Start": 129,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        10
+      ],
+      "Reeks": [
+        129
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 65,
+      "Tijd": "2026-12-20T09:27:18.4869321+01:00",
+      "Navigatie": false,
+      "Start": 129,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        5,
+        10
+      ],
+      "Reeks": [
+        129,
+        14
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 66,
+      "Tijd": "2026-12-20T09:27:33.1806726+01:00",
+      "Navigatie": true,
+      "Start": 14,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        5,
+        10
+      ],
+      "Reeks": [
+        14,
+        129,
+        24,
+        21
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 67,
+      "Tijd": "2026-12-20T09:27:45.7436613+01:00",
+      "Navigatie": false,
+      "Start": 21,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        10
+      ],
+      "Reeks": [
+        21,
+        24,
+        129
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 68,
+      "Tijd": "2026-12-20T09:28:19.7116244+01:00",
+      "Navigatie": false,
+      "Start": 129,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        5,
+        10
+      ],
+      "Reeks": [
+        129,
+        24
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 69,
+      "Tijd": "2026-12-20T09:28:33.6742424+01:00",
+      "Navigatie": false,
+      "Start": 24,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        5,
+        10
+      ],
+      "Reeks": [
+        24,
+        129,
+        14
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 70,
+      "Tijd": "2026-12-20T09:28:41.7482676+01:00",
+      "Navigatie": false,
+      "Start": 14,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        5,
+        10
+      ],
+      "Reeks": [
+        14,
+        129
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 71,
+      "Tijd": "2026-12-20T09:29:15.2904833+01:00",
+      "Navigatie": true,
+      "Start": 129,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        5,
+        10
+      ],
+      "Reeks": [
+        129,
+        24,
+        21,
+        29
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 72,
+      "Tijd": "2026-12-20T09:29:38.7596731+01:00",
+      "Navigatie": false,
+      "Start": 29,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        5,
+        9
+      ],
+      "Reeks": [
+        29,
+        21,
+        24,
+        14
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 73,
+      "Tijd": "2026-12-20T09:30:15.7044242+01:00",
+      "Navigatie": false,
+      "Start": 14,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        14,
+        24,
+        21
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 74,
+      "Tijd": "2026-12-20T09:30:29.4654758+01:00",
+      "Navigatie": true,
+      "Start": 21,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        21,
+        29
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 75,
+      "Tijd": "2026-12-20T09:30:46.7590146+01:00",
+      "Navigatie": false,
+      "Start": 29,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        5
+      ],
+      "Reeks": [
+        29,
+        21,
+        24,
+        14
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 76,
+      "Tijd": "2026-12-20T09:31:02.2661753+01:00",
+      "Navigatie": false,
+      "Start": 14,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        14,
+        24
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 77,
+      "Tijd": "2026-12-20T09:31:10.6659302+01:00",
+      "Navigatie": true,
+      "Start": 24,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        24,
+        21
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 78,
+      "Tijd": "2026-12-20T09:32:37.5914114+01:00",
+      "Navigatie": false,
+      "Start": 21,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        21,
+        29,
+        30,
+        20,
+        27,
+        28,
+        26,
+        25,
+        17,
+        8,
+        15,
+        16
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 79,
+      "Tijd": "2026-12-20T09:33:01.8942052+01:00",
+      "Navigatie": false,
+      "Start": 16,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        3,
+        4,
+        6,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        16,
+        15
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 80,
+      "Tijd": "2026-12-20T09:33:20.3751986+01:00",
+      "Navigatie": false,
+      "Start": 15,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18
+      ],
+      "Reeks": [
+        15,
+        16
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 81,
+      "Tijd": "2026-12-20T09:33:44.8926933+01:00",
+      "Navigatie": false,
+      "Start": 16,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        3,
+        4,
+        6,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18
+      ],
+      "Reeks": [
+        16,
+        15
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 82,
+      "Tijd": "2026-12-20T09:33:58.1427905+01:00",
+      "Navigatie": false,
+      "Start": 15,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7
+      ],
+      "Reeks": [
+        15,
+        16
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 83,
+      "Tijd": "2026-12-20T09:34:37.9298633+01:00",
+      "Navigatie": false,
+      "Start": 15,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        3
+      ],
+      "Reeks": [
+        15,
+        16
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 84,
+      "Tijd": "2026-12-20T09:35:19.6452844+01:00",
+      "Navigatie": false,
+      "Start": 15,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1
+      ],
+      "Reeks": [
+        15,
+        16,
+        5
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 85,
+      "Tijd": "2026-12-20T09:35:31.0898797+01:00",
+      "Navigatie": false,
+      "Start": 5,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1
+      ],
+      "Reeks": [
+        5,
+        16,
+        15
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 86,
+      "Tijd": "2026-12-20T09:35:40.7782726+01:00",
+      "Navigatie": false,
+      "Start": 15,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        2
+      ],
+      "Reeks": [
+        15,
+        16
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 87,
+      "Tijd": "2026-12-20T09:36:02.0803586+01:00",
+      "Navigatie": false,
+      "Start": 16,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        16,
+        15
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 88,
+      "Tijd": "2026-12-20T09:36:26.0675904+01:00",
+      "Navigatie": true,
+      "Start": 15,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        15,
+        8,
+        17,
+        25
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 89,
+      "Tijd": "2026-12-20T09:36:39.1819888+01:00",
+      "Navigatie": false,
+      "Start": 25,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        14
+      ],
+      "Reeks": [
+        25,
+        17,
+        8
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 90,
+      "Tijd": "2026-12-20T09:37:10.2818432+01:00",
+      "Navigatie": false,
+      "Start": 17,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        17,
+        25
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 91,
+      "Tijd": "2026-12-20T09:39:14.7546534+01:00",
+      "Navigatie": false,
+      "Start": 25,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        3,
+        4,
+        6,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        25,
+        26,
+        28,
+        27,
+        20,
+        30,
+        29,
+        21,
+        24,
+        14,
+        13,
+        5,
+        16,
+        15,
+        8,
+        17,
+        25,
+        26
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 92,
+      "Tijd": "2026-12-20T09:40:18.8019973+01:00",
+      "Navigatie": true,
+      "Start": 26,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        3,
+        4,
+        6,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        26,
+        25,
+        17,
+        8,
+        15,
+        16
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 93,
+      "Tijd": "2026-12-20T09:42:07.0333482+01:00",
+      "Navigatie": false,
+      "Start": 16,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        3,
+        4,
+        6,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        16,
+        5,
+        13,
+        14,
+        24,
+        21,
+        29,
+        30,
+        20,
+        27,
+        28,
+        26,
+        25,
+        17,
+        8,
+        15,
+        16,
+        5
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 94,
+      "Tijd": "2026-12-20T09:42:25.1270966+01:00",
+      "Navigatie": true,
+      "Start": 5,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        5,
+        13
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 95,
+      "Tijd": "2026-12-20T09:42:41.7722207+01:00",
+      "Navigatie": false,
+      "Start": 13,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        13,
+        14,
+        24
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 96,
+      "Tijd": "2026-12-20T09:42:58.9726217+01:00",
+      "Navigatie": false,
+      "Start": 24,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        24,
+        14,
+        13
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 97,
+      "Tijd": "2026-12-20T09:43:15.1629965+01:00",
+      "Navigatie": false,
+      "Start": 13,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        10
+      ],
+      "Reeks": [
+        13,
+        14,
+        24
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 98,
+      "Tijd": "2026-12-20T09:43:39.7390623+01:00",
+      "Navigatie": false,
+      "Start": 24,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        24,
+        14,
+        13
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 99,
+      "Tijd": "2026-12-20T09:43:53.9696838+01:00",
+      "Navigatie": true,
+      "Start": 13,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        10
+      ],
+      "Reeks": [
+        13,
+        14,
+        24
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 100,
+      "Tijd": "2026-12-20T09:45:06.4969515+01:00",
+      "Navigatie": true,
+      "Start": 24,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        24,
+        21,
+        29
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 101,
+      "Tijd": "2026-12-20T09:45:17.7859461+01:00",
+      "Navigatie": true,
+      "Start": 29,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        5,
+        10
+      ],
+      "Reeks": [
+        29,
+        21
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 102,
+      "Tijd": "2026-12-20T09:45:43.8674705+01:00",
+      "Navigatie": false,
+      "Start": 21,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        10,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        21,
+        24,
+        129,
+        10
+      ],
+      "Einde": "AfwijkingGevonden",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 103,
+      "Tijd": "2026-12-20T09:46:16.0275177+01:00",
+      "Navigatie": false,
+      "Start": 10,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        10,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        10,
+        129,
+        24
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 104,
+      "Tijd": "2026-12-20T09:46:41.6081865+01:00",
+      "Navigatie": true,
+      "Start": 24,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        5,
+        10
+      ],
+      "Reeks": [
+        24,
+        129
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 105,
+      "Tijd": "2026-12-20T09:46:53.2641099+01:00",
+      "Navigatie": true,
+      "Start": 129,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        5,
+        10
+      ],
+      "Reeks": [
+        129
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 106,
+      "Tijd": "2026-12-20T09:47:06.5777724+01:00",
+      "Navigatie": true,
+      "Start": 24,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        5,
+        10
+      ],
+      "Reeks": [
+        24,
+        21
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 107,
+      "Tijd": "2026-12-20T09:47:28.8833341+01:00",
+      "Navigatie": false,
+      "Start": 21,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        10,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        21,
+        24,
+        129,
+        10
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 108,
+      "Tijd": "2026-12-20T09:47:40.9833093+01:00",
+      "Navigatie": false,
+      "Start": 10,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        10,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        10,
+        129,
+        24
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 109,
+      "Tijd": "2026-12-20T09:47:54.3968162+01:00",
+      "Navigatie": true,
+      "Start": 24,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        5,
+        10
+      ],
+      "Reeks": [
+        24,
+        21
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 110,
+      "Tijd": "2026-12-20T09:48:13.885623+01:00",
+      "Navigatie": false,
+      "Start": 21,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        10,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "Reeks": [
+        21,
+        24,
+        129,
+        10
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 111,
+      "Tijd": "2026-12-20T09:48:25.6434641+01:00",
+      "Navigatie": false,
+      "Start": 10,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        10,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "Reeks": [
+        10,
+        129,
+        24
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 112,
+      "Tijd": "2026-12-20T09:48:36.3789152+01:00",
+      "Navigatie": true,
+      "Start": 24,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        5,
+        10
+      ],
+      "Reeks": [
+        24,
+        21
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 113,
+      "Tijd": "2026-12-20T09:48:54.0736882+01:00",
+      "Navigatie": false,
+      "Start": 21,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        10
+      ],
+      "Reeks": [
+        21,
+        24,
+        129,
+        10
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 114,
+      "Tijd": "2026-12-20T09:49:05.4233069+01:00",
+      "Navigatie": false,
+      "Start": 10,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        10
+      ],
+      "Reeks": [
+        10,
+        129,
+        24
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 115,
+      "Tijd": "2026-12-20T09:49:14.3538675+01:00",
+      "Navigatie": true,
+      "Start": 24,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        5,
+        10
+      ],
+      "Reeks": [
+        24,
+        21
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 116,
+      "Tijd": "2026-12-20T09:49:34.0709979+01:00",
+      "Navigatie": false,
+      "Start": 21,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        3,
+        4,
+        5,
+        10
+      ],
+      "Reeks": [
+        21,
+        24,
+        129,
+        14
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 117,
+      "Tijd": "2026-12-20T09:49:46.2740311+01:00",
+      "Navigatie": false,
+      "Start": 14,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        3,
+        4,
+        5,
+        10
+      ],
+      "Reeks": [
+        14,
+        129,
+        24
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 118,
+      "Tijd": "2026-12-20T09:49:53.3489101+01:00",
+      "Navigatie": true,
+      "Start": 24,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        3,
+        4,
+        5,
+        10
+      ],
+      "Reeks": [
+        24,
+        21
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 119,
+      "Tijd": "2026-12-20T09:50:10.2759198+01:00",
+      "Navigatie": false,
+      "Start": 21,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        5,
+        6,
+        10
+      ],
+      "Reeks": [
+        21,
+        24,
+        129,
+        10
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 120,
+      "Tijd": "2026-12-20T09:50:21.8608373+01:00",
+      "Navigatie": false,
+      "Start": 10,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        5,
+        6,
+        10
+      ],
+      "Reeks": [
+        10,
+        129,
+        24
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 121,
+      "Tijd": "2026-12-20T09:50:34.8866489+01:00",
+      "Navigatie": true,
+      "Start": 24,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        5,
+        6,
+        10
+      ],
+      "Reeks": [
+        24,
+        129,
+        10
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 122,
+      "Tijd": "2026-12-20T09:50:47.4841993+01:00",
+      "Navigatie": false,
+      "Start": 10,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        5,
+        6,
+        10
+      ],
+      "Reeks": [
+        10,
+        9
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 123,
+      "Tijd": "2026-12-20T09:51:23.0926032+01:00",
+      "Navigatie": false,
+      "Start": 9,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        9,
+        1
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 124,
+      "Tijd": "2026-12-20T09:51:54.4816302+01:00",
+      "Navigatie": false,
+      "Start": 1,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        1,
+        12
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 125,
+      "Tijd": "2026-12-20T09:52:29.0812429+01:00",
+      "Navigatie": false,
+      "Start": 12,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        12,
+        11
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 126,
+      "Tijd": "2026-12-20T09:53:08.2710624+01:00",
+      "Navigatie": false,
+      "Start": 11,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        11,
+        4
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 127,
+      "Tijd": "2026-12-20T09:53:30.9527608+01:00",
+      "Navigatie": false,
+      "Start": 4,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        4
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 128,
+      "Tijd": "2026-12-20T09:55:09.9760281+01:00",
+      "Navigatie": false,
+      "Start": 4,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        9
+      ],
+      "Reeks": [
+        4,
+        129
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 129,
+      "Tijd": "2026-12-20T09:55:21.4693791+01:00",
+      "Navigatie": true,
+      "Start": 129,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        9
+      ],
+      "Reeks": [
+        129,
+        4,
+        11
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 130,
+      "Tijd": "2026-12-20T09:55:30.7396166+01:00",
+      "Navigatie": false,
+      "Start": 11,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        11,
+        4
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 131,
+      "Tijd": "2026-12-20T09:56:08.4662432+01:00",
+      "Navigatie": false,
+      "Start": 4,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        9
+      ],
+      "Reeks": [
+        4,
+        11
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 132,
+      "Tijd": "2026-12-20T09:56:21.9824939+01:00",
+      "Navigatie": false,
+      "Start": 11,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        9
+      ],
+      "Reeks": [
+        11,
+        4,
+        129
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 133,
+      "Tijd": "2026-12-20T09:56:33.6892699+01:00",
+      "Navigatie": false,
+      "Start": 129,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        9
+      ],
+      "Reeks": [
+        129,
+        4,
+        11
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 134,
+      "Tijd": "2026-12-20T09:56:58.2911525+01:00",
+      "Navigatie": true,
+      "Start": 11,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        11,
+        12,
+        1,
+        9
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 135,
+      "Tijd": "2026-12-20T09:57:23.9257684+01:00",
+      "Navigatie": false,
+      "Start": 9,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        5,
+        6,
+        9
+      ],
+      "Reeks": [
+        9,
+        10,
+        129,
+        4
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 136,
+      "Tijd": "2026-12-20T09:57:36.7847205+01:00",
+      "Navigatie": false,
+      "Start": 4,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        5,
+        6,
+        9
+      ],
+      "Reeks": [
+        4,
+        129,
+        10
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 137,
+      "Tijd": "2026-12-20T09:57:45.5070209+01:00",
+      "Navigatie": true,
+      "Start": 10,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        5,
+        6
+      ],
+      "Reeks": [
+        10,
+        9
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 138,
+      "Tijd": "2026-12-20T09:57:54.3419513+01:00",
+      "Navigatie": false,
+      "Start": 9,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        5
+      ],
+      "Reeks": [
+        9,
+        10
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 139,
+      "Tijd": "2026-12-20T09:58:15.2944641+01:00",
+      "Navigatie": false,
+      "Start": 10,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        5,
+        6
+      ],
+      "Reeks": [
+        10,
+        9
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 140,
+      "Tijd": "2026-12-20T09:58:34.1863527+01:00",
+      "Navigatie": false,
+      "Start": 9,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        9,
+        1
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 141,
+      "Tijd": "2026-12-20T09:58:56.0590248+01:00",
+      "Navigatie": false,
+      "Start": 1,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        1,
+        9
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 142,
+      "Tijd": "2026-12-20T09:59:15.5642657+01:00",
+      "Navigatie": false,
+      "Start": 9,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "Reeks": [
+        9,
+        1
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 143,
+      "Tijd": "2026-12-20T09:59:37.0749674+01:00",
+      "Navigatie": false,
+      "Start": 1,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "Reeks": [
+        1,
+        9
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 144,
+      "Tijd": "2026-12-20T09:59:50.5389238+01:00",
+      "Navigatie": false,
+      "Start": 9,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        3,
+        4,
+        7,
+        8,
+        11
+      ],
+      "Reeks": [
+        9,
+        1
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 145,
+      "Tijd": "2026-12-20T10:00:12.6759203+01:00",
+      "Navigatie": false,
+      "Start": 1,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        3,
+        4,
+        7,
+        8,
+        11
+      ],
+      "Reeks": [
+        1,
+        9
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 146,
+      "Tijd": "2026-12-20T10:00:24.1742412+01:00",
+      "Navigatie": false,
+      "Start": 9,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        3,
+        4
+      ],
+      "Reeks": [
+        9,
+        1
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 147,
+      "Tijd": "2026-12-20T10:00:46.7857083+01:00",
+      "Navigatie": false,
+      "Start": 1,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        3,
+        4
+      ],
+      "Reeks": [
+        1,
+        9
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 148,
+      "Tijd": "2026-12-20T10:00:57.5822819+01:00",
+      "Navigatie": false,
+      "Start": 9,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1
+      ],
+      "Reeks": [
+        9,
+        1
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 149,
+      "Tijd": "2026-12-20T10:01:19.5040293+01:00",
+      "Navigatie": false,
+      "Start": 1,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        1,
+        9
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 150,
+      "Tijd": "2026-12-20T10:01:33.0757903+01:00",
+      "Navigatie": false,
+      "Start": 9,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        9,
+        1,
+        12
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 151,
+      "Tijd": "2026-12-20T10:01:45.085604+01:00",
+      "Navigatie": false,
+      "Start": 12,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        12,
+        1,
+        9
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 152,
+      "Tijd": "2026-12-20T10:02:39.5845622+01:00",
+      "Navigatie": false,
+      "Start": 9,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        9,
+        10,
+        129,
+        4,
+        11,
+        12,
+        1,
+        9,
+        10
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 153,
+      "Tijd": "2026-12-20T10:03:01.0573784+01:00",
+      "Navigatie": true,
+      "Start": 10,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        10,
+        129
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 154,
+      "Tijd": "2026-12-20T10:03:09.1840166+01:00",
+      "Navigatie": true,
+      "Start": 129,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        129,
+        10
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 155,
+      "Tijd": "2026-12-20T10:03:57.2700416+01:00",
+      "Navigatie": false,
+      "Start": 10,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        10,
+        9,
+        1,
+        12,
+        11,
+        4,
+        129,
+        10,
+        9
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 156,
+      "Tijd": "2026-12-20T10:04:38.8702773+01:00",
+      "Navigatie": true,
+      "Start": 9,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        10,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        9,
+        10,
+        129,
+        24,
+        21,
+        29
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 157,
+      "Tijd": "2026-12-20T10:04:49.6821282+01:00",
+      "Navigatie": true,
+      "Start": 29,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        3,
+        4,
+        5,
+        7,
+        8,
+        10,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        29,
+        21
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 158,
+      "Tijd": "2026-12-20T10:05:08.2550139+01:00",
+      "Navigatie": false,
+      "Start": 21,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        3,
+        4,
+        5,
+        7,
+        8,
+        10,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        21,
+        24,
+        129,
+        14
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 159,
+      "Tijd": "2026-12-20T10:05:36.4260374+01:00",
+      "Navigatie": true,
+      "Start": 14,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        3,
+        4,
+        5,
+        7,
+        8,
+        10,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        14,
+        13,
+        5
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 160,
+      "Tijd": "2026-12-20T10:05:55.9362364+01:00",
+      "Navigatie": true,
+      "Start": 5,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        3,
+        4,
+        7,
+        8,
+        10,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        5,
+        13,
+        14,
+        24
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 161,
+      "Tijd": "2026-12-20T10:07:04.4558573+01:00",
+      "Navigatie": true,
+      "Start": 24,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        24,
+        21
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 162,
+      "Tijd": "2026-12-20T10:08:58.7164022+01:00",
+      "Navigatie": false,
+      "Start": 21,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        3,
+        4,
+        5,
+        7,
+        8,
+        10,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        21,
+        29,
+        30,
+        20,
+        27,
+        28,
+        26,
+        25,
+        17,
+        8,
+        15,
+        16,
+        5,
+        13,
+        14,
+        129,
+        24,
+        21,
+        29
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 163,
+      "Tijd": "2026-12-20T10:09:27.477992+01:00",
+      "Navigatie": true,
+      "Start": 29,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        29,
+        30
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 164,
+      "Tijd": "2026-12-20T10:09:59.0794182+01:00",
+      "Navigatie": true,
+      "Start": 30,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        30,
+        20
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 165,
+      "Tijd": "2026-12-20T10:10:45.7619279+01:00",
+      "Navigatie": true,
+      "Start": 20,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        20,
+        27,
+        28
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 166,
+      "Tijd": "2026-12-20T10:11:52.9309494+01:00",
+      "Navigatie": true,
+      "Start": 28,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        28,
+        26,
+        25,
+        17,
+        8,
+        15,
+        16,
+        5,
+        13
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 167,
+      "Tijd": "2026-12-20T10:12:03.5865382+01:00",
+      "Navigatie": false,
+      "Start": 13,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        2
+      ],
+      "Reeks": [
+        13,
+        5
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 168,
+      "Tijd": "2026-12-20T10:13:23.2130593+01:00",
+      "Navigatie": false,
+      "Start": 12,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2
+      ],
+      "Reeks": [
+        12,
+        5
+      ],
+      "Einde": "AfwijkingGevonden",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 169,
+      "Tijd": "2026-12-20T10:13:43.4881026+01:00",
+      "Navigatie": true,
+      "Start": 5,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2
+      ],
+      "Reeks": [
+        5,
+        12,
+        11
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 170,
+      "Tijd": "2026-12-20T10:13:59.5763934+01:00",
+      "Navigatie": false,
+      "Start": 11,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2
+      ],
+      "Reeks": [
+        11,
+        12,
+        5
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 171,
+      "Tijd": "2026-12-20T10:14:19.4781458+01:00",
+      "Navigatie": false,
+      "Start": 5,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2
+      ],
+      "Reeks": [
+        5,
+        12,
+        11
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 172,
+      "Tijd": "2026-12-20T10:14:31.8634711+01:00",
+      "Navigatie": true,
+      "Start": 11,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1
+      ],
+      "Reeks": [
+        11,
+        12
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 173,
+      "Tijd": "2026-12-20T10:14:43.9580286+01:00",
+      "Navigatie": false,
+      "Start": 12,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        12
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 174,
+      "Tijd": "2026-12-20T10:16:33.092838+01:00",
+      "Navigatie": false,
+      "Start": 12,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2
+      ],
+      "Reeks": [
+        12,
+        11
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 175,
+      "Tijd": "2026-12-20T10:16:54.3994534+01:00",
+      "Navigatie": false,
+      "Start": 11,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "Reeks": [
+        11,
+        12,
+        5
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 176,
+      "Tijd": "2026-12-20T10:17:14.0802358+01:00",
+      "Navigatie": false,
+      "Start": 5,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "Reeks": [
+        5,
+        12,
+        11
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 177,
+      "Tijd": "2026-12-20T10:17:37.7676314+01:00",
+      "Navigatie": false,
+      "Start": 11,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      "Reeks": [
+        11,
+        12,
+        5
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 178,
+      "Tijd": "2026-12-20T10:17:57.2855817+01:00",
+      "Navigatie": false,
+      "Start": 5,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      "Reeks": [
+        5,
+        12,
+        11
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 179,
+      "Tijd": "2026-12-20T10:18:18.598114+01:00",
+      "Navigatie": false,
+      "Start": 11,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        27,
+        28,
+        29
+      ],
+      "Reeks": [
+        11,
+        12,
+        5
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 180,
+      "Tijd": "2026-12-20T10:18:38.4846039+01:00",
+      "Navigatie": false,
+      "Start": 5,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2,
+        27,
+        28,
+        29
+      ],
+      "Reeks": [
+        5,
+        12,
+        11
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 181,
+      "Tijd": "2026-12-20T10:18:58.6082034+01:00",
+      "Navigatie": false,
+      "Start": 11,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        30
+      ],
+      "Reeks": [
+        11,
+        12,
+        5
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 182,
+      "Tijd": "2026-12-20T10:19:18.4771448+01:00",
+      "Navigatie": false,
+      "Start": 5,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2,
+        30
+      ],
+      "Reeks": [
+        5,
+        12,
+        11
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 183,
+      "Tijd": "2026-12-20T10:19:38.1911578+01:00",
+      "Navigatie": false,
+      "Start": 11,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        31
+      ],
+      "Reeks": [
+        11,
+        12,
+        5
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 184,
+      "Tijd": "2026-12-20T10:19:58.2609294+01:00",
+      "Navigatie": false,
+      "Start": 5,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2,
+        31
+      ],
+      "Reeks": [
+        5,
+        12,
+        11
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 185,
+      "Tijd": "2026-12-20T10:20:17.7997567+01:00",
+      "Navigatie": false,
+      "Start": 11,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        32
+      ],
+      "Reeks": [
+        11,
+        12,
+        5
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 186,
+      "Tijd": "2026-12-20T10:20:37.4868168+01:00",
+      "Navigatie": false,
+      "Start": 5,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2,
+        32
+      ],
+      "Reeks": [
+        5,
+        12,
+        11
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 187,
+      "Tijd": "2026-12-20T10:20:52.1871268+01:00",
+      "Navigatie": false,
+      "Start": 11,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1
+      ],
+      "Reeks": [
+        11,
+        12
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 188,
+      "Tijd": "2026-12-20T10:21:20.2700633+01:00",
+      "Navigatie": false,
+      "Start": 12,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2
+      ],
+      "Reeks": [
+        12,
+        11
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 189,
+      "Tijd": "2026-12-20T10:21:31.6255476+01:00",
+      "Navigatie": true,
+      "Start": 11,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2
+      ],
+      "Reeks": [
+        11,
+        12
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 190,
+      "Tijd": "2026-12-20T10:23:18.1782792+01:00",
+      "Navigatie": false,
+      "Start": 12,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        12,
+        5,
+        13,
+        14,
+        24,
+        21,
+        29,
+        30,
+        20,
+        27,
+        28,
+        26,
+        25,
+        17,
+        8,
+        15,
+        16
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 191,
+      "Tijd": "2026-12-20T10:23:38.8905942+01:00",
+      "Navigatie": true,
+      "Start": 16,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        2,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        16,
+        15
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 192,
+      "Tijd": "2026-12-20T10:23:58.2225127+01:00",
+      "Navigatie": true,
+      "Start": 15,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        15,
+        16,
+        5,
+        13
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 193,
+      "Tijd": "2026-12-20T10:24:11.9905099+01:00",
+      "Navigatie": false,
+      "Start": 13,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        2,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "Reeks": [
+        13,
+        5
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 194,
+      "Tijd": "2026-12-20T10:25:26.6524746+01:00",
+      "Navigatie": false,
+      "Start": 11,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "Reeks": [
+        11,
+        12
+      ],
+      "Einde": "AfwijkingGevonden",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 195,
+      "Tijd": "2026-12-20T10:25:45.9877408+01:00",
+      "Navigatie": true,
+      "Start": 12,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2
+      ],
+      "Reeks": [
+        12,
+        5,
+        13
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 196,
+      "Tijd": "2026-12-20T10:26:04.058646+01:00",
+      "Navigatie": false,
+      "Start": 13,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "Reeks": [
+        13,
+        5,
+        12
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 197,
+      "Tijd": "2026-12-20T10:26:19.3978898+01:00",
+      "Navigatie": false,
+      "Start": 12,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "Reeks": [
+        12,
+        5,
+        13
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 198,
+      "Tijd": "2026-12-20T10:26:41.4860132+01:00",
+      "Navigatie": false,
+      "Start": 13,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12
+      ],
+      "Reeks": [
+        13,
+        5,
+        12
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 199,
+      "Tijd": "2026-12-20T10:26:56.7870441+01:00",
+      "Navigatie": false,
+      "Start": 12,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12
+      ],
+      "Reeks": [
+        12,
+        5,
+        13
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 200,
+      "Tijd": "2026-12-20T10:27:16.8688486+01:00",
+      "Navigatie": false,
+      "Start": 13,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        7
+      ],
+      "Reeks": [
+        13,
+        5,
+        12
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 201,
+      "Tijd": "2026-12-20T10:27:32.6217977+01:00",
+      "Navigatie": false,
+      "Start": 12,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        7
+      ],
+      "Reeks": [
+        12,
+        5,
+        13
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 202,
+      "Tijd": "2026-12-20T10:27:51.6987027+01:00",
+      "Navigatie": false,
+      "Start": 13,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2,
+        3
+      ],
+      "Reeks": [
+        13,
+        5,
+        12
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 203,
+      "Tijd": "2026-12-20T10:28:07.1845457+01:00",
+      "Navigatie": false,
+      "Start": 12,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        3
+      ],
+      "Reeks": [
+        12,
+        5,
+        13
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 204,
+      "Tijd": "2026-12-20T10:28:25.6472015+01:00",
+      "Navigatie": false,
+      "Start": 13,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2
+      ],
+      "Reeks": [
+        13,
+        5,
+        12
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 205,
+      "Tijd": "2026-12-20T10:28:40.9901772+01:00",
+      "Navigatie": false,
+      "Start": 12,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2
+      ],
+      "Reeks": [
+        12,
+        5,
+        13
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 206,
+      "Tijd": "2026-12-20T10:28:57.7819582+01:00",
+      "Navigatie": false,
+      "Start": 13,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        2,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      "Reeks": [
+        13,
+        5
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 207,
+      "Tijd": "2026-12-20T10:29:45.8035714+01:00",
+      "Navigatie": false,
+      "Start": 5,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      "Reeks": [
+        5,
+        13
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 208,
+      "Tijd": "2026-12-20T10:30:06.3804959+01:00",
+      "Navigatie": false,
+      "Start": 13,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        2,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        27,
+        28,
+        29
+      ],
+      "Reeks": [
+        13,
+        5
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 209,
+      "Tijd": "2026-12-20T10:30:54.2191784+01:00",
+      "Navigatie": false,
+      "Start": 5,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        27,
+        28,
+        29
+      ],
+      "Reeks": [
+        5,
+        13
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 210,
+      "Tijd": "2026-12-20T10:31:13.9476954+01:00",
+      "Navigatie": false,
+      "Start": 13,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        2,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        30
+      ],
+      "Reeks": [
+        13,
+        5
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 211,
+      "Tijd": "2026-12-20T10:32:28.6405525+01:00",
+      "Navigatie": false,
+      "Start": 11,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        30
+      ],
+      "Reeks": [
+        11,
+        12
+      ],
+      "Einde": "AfwijkingGevonden",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 212,
+      "Tijd": "2026-12-20T10:32:48.1736456+01:00",
+      "Navigatie": true,
+      "Start": 12,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2
+      ],
+      "Reeks": [
+        12,
+        5,
+        13
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 213,
+      "Tijd": "2026-12-20T10:33:01.9946145+01:00",
+      "Navigatie": false,
+      "Start": 13,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        2,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        31
+      ],
+      "Reeks": [
+        13,
+        5
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 214,
+      "Tijd": "2026-12-20T10:33:48.6248241+01:00",
+      "Navigatie": false,
+      "Start": 5,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        31
+      ],
+      "Reeks": [
+        5,
+        13
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 215,
+      "Tijd": "2026-12-20T10:34:07.7629249+01:00",
+      "Navigatie": false,
+      "Start": 13,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        2,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        32
+      ],
+      "Reeks": [
+        13,
+        5
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 216,
+      "Tijd": "2026-12-20T10:34:55.9904923+01:00",
+      "Navigatie": false,
+      "Start": 5,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        32
+      ],
+      "Reeks": [
+        5,
+        13
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 217,
+      "Tijd": "2026-12-20T10:35:17.8545299+01:00",
+      "Navigatie": false,
+      "Start": 13,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2
+      ],
+      "Reeks": [
+        13,
+        5,
+        12
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 218,
+      "Tijd": "2026-12-20T10:35:33.3928792+01:00",
+      "Navigatie": false,
+      "Start": 12,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2
+      ],
+      "Reeks": [
+        12,
+        5,
+        13
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 219,
+      "Tijd": "2026-12-20T10:35:45.4368807+01:00",
+      "Navigatie": true,
+      "Start": 13,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2,
+        5,
+        6,
+        9
+      ],
+      "Reeks": [
+        13,
+        5
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 220,
+      "Tijd": "2026-12-20T10:36:33.7359251+01:00",
+      "Navigatie": false,
+      "Start": 5,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        5,
+        12,
+        11,
+        4,
+        129,
+        10,
+        9,
+        1
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 221,
+      "Tijd": "2026-12-20T10:36:58.9721944+01:00",
+      "Navigatie": true,
+      "Start": 1,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        1,
+        9
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 222,
+      "Tijd": "2026-12-20T10:37:24.7229831+01:00",
+      "Navigatie": true,
+      "Start": 9,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        9,
+        1,
+        12,
+        11
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 223,
+      "Tijd": "2026-12-20T10:37:47.4151696+01:00",
+      "Navigatie": true,
+      "Start": 11,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        11,
+        12,
+        5,
+        13
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 224,
+      "Tijd": "2026-12-20T10:38:12.9159023+01:00",
+      "Navigatie": false,
+      "Start": 13,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        5,
+        9,
+        10
+      ],
+      "Reeks": [
+        13,
+        14,
+        129,
+        4
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 225,
+      "Tijd": "2026-12-20T10:38:28.4529046+01:00",
+      "Navigatie": false,
+      "Start": 4,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2,
+        5,
+        9,
+        10
+      ],
+      "Reeks": [
+        4,
+        129,
+        14
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 226,
+      "Tijd": "2026-12-20T10:38:41.2046944+01:00",
+      "Navigatie": true,
+      "Start": 14,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        5,
+        9,
+        10
+      ],
+      "Reeks": [
+        14,
+        13
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 227,
+      "Tijd": "2026-12-20T10:38:57.0018199+01:00",
+      "Navigatie": false,
+      "Start": 13,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        5
+      ],
+      "Reeks": [
+        13,
+        14,
+        129
+      ],
+      "Einde": "Kortsluiting",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 228,
+      "Tijd": "2026-12-20T10:39:19.5969899+01:00",
+      "Navigatie": false,
+      "Start": 129,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        5,
+        10
+      ],
+      "Reeks": [
+        129,
+        14
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 229,
+      "Tijd": "2026-12-20T10:45:39.3969431+01:00",
+      "Navigatie": true,
+      "Start": 129,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        5,
+        10
+      ],
+      "Reeks": [
+        129,
+        24
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 230,
+      "Tijd": "2026-12-20T10:45:46.4577151+01:00",
+      "Navigatie": true,
+      "Start": 24,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        5,
+        10
+      ],
+      "Reeks": [
+        24,
+        21
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 231,
+      "Tijd": "2026-12-20T10:46:01.9276014+01:00",
+      "Navigatie": true,
+      "Start": 21,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        21,
+        29
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 232,
+      "Tijd": "2026-12-20T10:46:17.6857868+01:00",
+      "Navigatie": true,
+      "Start": 29,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        29,
+        30
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 233,
+      "Tijd": "2026-12-20T10:46:25.2451102+01:00",
+      "Navigatie": true,
+      "Start": 30,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        30,
+        20
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 234,
+      "Tijd": "2026-12-20T10:46:39.1058639+01:00",
+      "Navigatie": true,
+      "Start": 20,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        20,
+        27
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 235,
+      "Tijd": "2026-12-20T10:46:55.9551573+01:00",
+      "Navigatie": true,
+      "Start": 27,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        27,
+        28
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 236,
+      "Tijd": "2026-12-20T10:47:03.3294457+01:00",
+      "Navigatie": true,
+      "Start": 28,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        28,
+        26
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 237,
+      "Tijd": "2026-12-20T10:47:17.322135+01:00",
+      "Navigatie": true,
+      "Start": 26,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        26,
+        25
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 238,
+      "Tijd": "2026-12-20T10:47:34.2448591+01:00",
+      "Navigatie": true,
+      "Start": 25,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        25,
+        17
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 239,
+      "Tijd": "2026-12-20T10:47:45.4407896+01:00",
+      "Navigatie": true,
+      "Start": 17,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        17,
+        8
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 240,
+      "Tijd": "2026-12-20T10:47:55.6715988+01:00",
+      "Navigatie": true,
+      "Start": 8,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        8,
+        15
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 241,
+      "Tijd": "2026-12-20T10:48:03.6846357+01:00",
+      "Navigatie": true,
+      "Start": 15,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        15,
+        16
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 242,
+      "Tijd": "2026-12-20T10:48:17.6627574+01:00",
+      "Navigatie": true,
+      "Start": 16,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        16,
+        15
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 243,
+      "Tijd": "2026-12-20T10:48:31.0917377+01:00",
+      "Navigatie": true,
+      "Start": 15,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        3,
+        4,
+        7,
+        8,
+        11,
+        12,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "Reeks": [
+        15,
+        16,
+        5
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 244,
+      "Tijd": "2026-12-20T10:48:48.8311627+01:00",
+      "Navigatie": true,
+      "Start": 5,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1
+      ],
+      "Reeks": [
+        5,
+        13
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 245,
+      "Tijd": "2026-12-20T10:49:00.9855973+01:00",
+      "Navigatie": true,
+      "Start": 13,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        13,
+        14
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 246,
+      "Tijd": "2026-12-20T10:49:11.3785433+01:00",
+      "Navigatie": true,
+      "Start": 14,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        14,
+        24
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 247,
+      "Tijd": "2026-12-20T10:49:21.8349681+01:00",
+      "Navigatie": true,
+      "Start": 24,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        24,
+        14
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 248,
+      "Tijd": "2026-12-20T10:49:34.8020713+01:00",
+      "Navigatie": true,
+      "Start": 14,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        14,
+        13
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 249,
+      "Tijd": "2026-12-20T10:49:47.5260524+01:00",
+      "Navigatie": true,
+      "Start": 13,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2
+      ],
+      "Reeks": [
+        13,
+        5
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 250,
+      "Tijd": "2026-12-20T10:49:58.2281281+01:00",
+      "Navigatie": true,
+      "Start": 5,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2
+      ],
+      "Reeks": [
+        5,
+        13
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 251,
+      "Tijd": "2026-12-20T10:50:12.3802675+01:00",
+      "Navigatie": true,
+      "Start": 13,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1
+      ],
+      "Reeks": [
+        13,
+        5,
+        16
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 252,
+      "Tijd": "2026-12-20T10:50:26.8095293+01:00",
+      "Navigatie": true,
+      "Start": 16,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1
+      ],
+      "Reeks": [
+        16,
+        15,
+        8
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 253,
+      "Tijd": "2026-12-20T10:50:37.8510474+01:00",
+      "Navigatie": true,
+      "Start": 8,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        8,
+        17
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 254,
+      "Tijd": "2026-12-20T10:50:51.6725325+01:00",
+      "Navigatie": true,
+      "Start": 17,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        17,
+        25
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 255,
+      "Tijd": "2026-12-20T10:51:08.7346939+01:00",
+      "Navigatie": true,
+      "Start": 25,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        25,
+        26
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 256,
+      "Tijd": "2026-12-20T10:51:16.1134691+01:00",
+      "Navigatie": true,
+      "Start": 26,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        26,
+        28
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 257,
+      "Tijd": "2026-12-20T10:51:29.878195+01:00",
+      "Navigatie": true,
+      "Start": 28,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        28,
+        27
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 258,
+      "Tijd": "2026-12-20T10:51:47.017395+01:00",
+      "Navigatie": true,
+      "Start": 27,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        27,
+        20
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 259,
+      "Tijd": "2026-12-20T10:51:55.0820205+01:00",
+      "Navigatie": true,
+      "Start": 20,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        20,
+        30
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 260,
+      "Tijd": "2026-12-20T10:52:09.115352+01:00",
+      "Navigatie": true,
+      "Start": 30,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        30,
+        29
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 261,
+      "Tijd": "2026-12-20T10:52:25.2288636+01:00",
+      "Navigatie": true,
+      "Start": 29,
+      "Richting": "Achteruit",
+      "Afbuigend": [],
+      "Reeks": [
+        29,
+        21
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 262,
+      "Tijd": "2026-12-20T10:52:33.6054442+01:00",
+      "Navigatie": true,
+      "Start": 21,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        10
+      ],
+      "Reeks": [
+        21,
+        24
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 263,
+      "Tijd": "2026-12-20T10:52:41.4415577+01:00",
+      "Navigatie": true,
+      "Start": 24,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        10
+      ],
+      "Reeks": [
+        24,
+        21
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 264,
+      "Tijd": "2026-12-20T10:52:54.866921+01:00",
+      "Navigatie": true,
+      "Start": 21,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        5,
+        6,
+        10
+      ],
+      "Reeks": [
+        21,
+        24,
+        129
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 265,
+      "Tijd": "2026-12-20T10:53:28.6844512+01:00",
+      "Navigatie": true,
+      "Start": 129,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        5,
+        6,
+        10
+      ],
+      "Reeks": [
+        129,
+        10,
+        9,
+        1,
+        12,
+        11
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 266,
+      "Tijd": "2026-12-20T10:53:54.9935392+01:00",
+      "Navigatie": true,
+      "Start": 11,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        5,
+        9,
+        10
+      ],
+      "Reeks": [
+        11,
+        4,
+        129,
+        14
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 267,
+      "Tijd": "2026-12-20T10:54:17.6827052+01:00",
+      "Navigatie": true,
+      "Start": 14,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        2,
+        5,
+        9,
+        10
+      ],
+      "Reeks": [
+        14,
+        13,
+        5,
+        12
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 268,
+      "Tijd": "2026-12-20T10:54:29.2412315+01:00",
+      "Navigatie": true,
+      "Start": 12,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2
+      ],
+      "Reeks": [
+        12,
+        5
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 269,
+      "Tijd": "2026-12-20T10:54:49.7302214+01:00",
+      "Navigatie": true,
+      "Start": 5,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        1,
+        2,
+        5,
+        9,
+        10
+      ],
+      "Reeks": [
+        5,
+        13,
+        14,
+        129
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 270,
+      "Tijd": "2026-12-20T10:54:59.5101182+01:00",
+      "Navigatie": true,
+      "Start": 129,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        5,
+        9,
+        10
+      ],
+      "Reeks": [
+        129,
+        4
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 271,
+      "Tijd": "2026-12-20T10:55:14.2807709+01:00",
+      "Navigatie": true,
+      "Start": 4,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        9,
+        10
+      ],
+      "Reeks": [
+        4,
+        11
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 272,
+      "Tijd": "2026-12-20T10:55:31.5047431+01:00",
+      "Navigatie": true,
+      "Start": 11,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        11,
+        12
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 273,
+      "Tijd": "2026-12-20T10:55:40.9473325+01:00",
+      "Navigatie": true,
+      "Start": 12,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        12,
+        1
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 274,
+      "Tijd": "2026-12-20T10:55:52.1683572+01:00",
+      "Navigatie": true,
+      "Start": 1,
+      "Richting": "Vooruit",
+      "Afbuigend": [],
+      "Reeks": [
+        1,
+        9
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 275,
+      "Tijd": "2026-12-20T10:56:03.1801075+01:00",
+      "Navigatie": true,
+      "Start": 9,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        5,
+        6
+      ],
+      "Reeks": [
+        9,
+        10
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 276,
+      "Tijd": "2026-12-20T10:56:12.7621575+01:00",
+      "Navigatie": true,
+      "Start": 10,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        5,
+        6,
+        10
+      ],
+      "Reeks": [
+        10,
+        129
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 277,
+      "Tijd": "2026-12-20T10:56:24.447864+01:00",
+      "Navigatie": true,
+      "Start": 129,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        5,
+        6,
+        10
+      ],
+      "Reeks": [
+        129,
+        24,
+        21
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 278,
+      "Tijd": "2026-12-20T10:56:59.6453649+01:00",
+      "Navigatie": true,
+      "Start": 21,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        6
+      ],
+      "Reeks": [
+        21,
+        24,
+        14,
+        13,
+        5,
+        16,
+        15
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 279,
+      "Tijd": "2026-12-20T10:57:16.8611624+01:00",
+      "Navigatie": true,
+      "Start": 15,
+      "Richting": "Achteruit",
+      "Afbuigend": [
+        1,
+        6,
+        14
+      ],
+      "Reeks": [
+        15,
+        8,
+        24
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    },
+    {
+      "Nr": 280,
+      "Tijd": "2026-12-20T10:57:30.3644032+01:00",
+      "Navigatie": true,
+      "Start": 24,
+      "Richting": "Vooruit",
+      "Afbuigend": [
+        6,
+        14
+      ],
+      "Reeks": [
+        24,
+        8
+      ],
+      "Einde": "DoelBereikt",
+      "Onbetrouwbaar": false
+    }
+  ],
+  "BlokUitKortsluiting": {},
+  "ControleVerslagen": [
+    {
+      "Datum": "2026-12-20T10:57:30.394844+01:00",
+      "Samenvatting": "Controle (module 2): 54 van 54 overgangen gereden, 0 kortsluiting(en), 52 ritten.",
+      "Verschillen": false,
+      "Regels": [
+        "Alles gereden zonder kortsluiting: de kaart klopt."
+      ]
+    }
+  ]
+}

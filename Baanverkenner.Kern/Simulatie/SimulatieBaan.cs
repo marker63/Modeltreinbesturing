@@ -945,8 +945,28 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
         if (FlikkerMelder > 0 && _flikkerTotActief()) res.Remove(FlikkerMelder);
         // BUG #583: staat de loc met rijstroom tegen een stootjuk, dan knippert de melder van dat stuk (slecht contact op de rand; hardwarelog Marco 17-12 11:37)
         if (StootjukKnippert && _tegenStootjuk && _decoderStap > 0 && _element is Sectie ks && ks.Melder > 0 && ((long)(SimTijd.TimeOfDay.TotalMilliseconds / 500)) % 2 == 1) res.Remove(ks.Melder);
+        // BUG #601: een melder die de loc net verlaten heeft, meldt 0,6 tot 1,2 s later nog één keer kort bezet (knipperen bij het wegrijden; hardwarelog Marco
+        // 20-12 08:58:36: melder 14 vrij, 0,6 s later bezet, 0,6 s later weer vrij)
+        if (KnipperBijVerlaten601)
+        {
+            foreach (var m in _vorigeBezet601) if (!res.Contains(m) && !_verlatenOp601.ContainsKey(m)) _verlatenOp601[m] = SimTijd;
+            foreach (var m in res) _verlatenOp601.Remove(m);
+            var echt = new HashSet<int>(res);
+            foreach (var (m, t) in _verlatenOp601.ToList())
+            {
+                double na = (SimTijd - t).TotalSeconds;
+                if (na >= 0.6 && na < 1.2 && res.Count > 0) res.Add(m);
+                else if (na >= 1.2) _verlatenOp601.Remove(m);
+            }
+            _vorigeBezet601 = echt;
+        }
         return res;
     }
+
+    /// <summary>BUG #601 (simulatie): melder knippert bij het wegrijden nog één keer bezet.</summary>
+    public bool KnipperBijVerlaten601 { get; set; }
+    private HashSet<int> _vorigeBezet601 = new();
+    private readonly Dictionary<int, DateTime> _verlatenOp601 = new();
 
     /// <summary>BUG #583: de melder knippert (bezet/vrij elke halve seconde) zolang de loc met rijstroom tegen een stootjuk staat.</summary>
     public bool StootjukKnippert { get; set; }

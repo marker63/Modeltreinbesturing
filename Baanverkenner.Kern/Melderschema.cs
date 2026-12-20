@@ -80,6 +80,22 @@ public class Melderschema
                         break;
                 }
             }
+        // WAT (BUG #605): wissels die alleen uit de kortsluitproef bekend zijn, bij de lijn tussen de twee melders zetten (de melder van de kortsluiting en
+        // de melder aan de andere kant). Is die andere melder niet bekend maar is er in die richting maar één lijn, dan bij die lijn.
+        if (Environment.GetEnvironmentVariable("ZONDER605") != "1")
+            foreach (var o in k.BekendeKortsluitOplossingen.Where(o => o.Bron == "kortsluitproef module 2"))
+            {
+                int naar = o.Naar;
+                if (naar == 0)
+                {
+                    var uit = k.Overgangen.Where(x => x.Van == o.NaMelder && x.Richting == o.Richting).Select(x => x.Naar).Distinct().ToList();
+                    if (uit.Count == 1) naar = uit[0];
+                }
+                if (naar == 0) continue;
+                var sl605 = o.NaMelder < naar ? (o.NaMelder, naar) : (naar, o.NaMelder);
+                if (!randen.TryGetValue(sl605, out var r605) || r605.Labels.Any(l => l.StartsWith($"W{o.Adres} "))) continue;
+                r605.Labels.Add($"W{o.Adres} {k.StandKort(o.Adres, o.Afbuigend)} (kortsl.proef)");
+            }
         // Wat: ook de wisselstanden uit de wisselstraten (de standen waarmee een overgang echt gereden is) bij de lijnen zetten, voor elke wissel die op die
         // lijn nog geen label heeft. Waarom (BUG #361, Marco 28-10 08:57: "ik mis in het melderschema nog enkele wisselstanden die je wel zou moeten weten"):
         // de labels kwamen alleen uit splitsingen; een wissel waarvan alleen een kortsluiting bekend was (bijv. wissel 2 voor 5 -> 12) of een overloopwissel
@@ -119,6 +135,43 @@ public class Melderschema
         return s;
     }
 
+    /// <summary>WAT (BUG #603): de melders in spoorvolgorde uit de buren: eerst de langste lus (begrensd zoeken, altijd dezelfde uitkomst voor dezelfde kaart),
+    /// anders de langste reeks zonder herhaling. Leeg als er minder dan 3 melders aan elkaar vastzitten.</summary>
+    private static List<int> RingUitBuren603(Dictionary<int, HashSet<int>> buren)
+    {
+        var knopen = buren.Keys.OrderBy(x => x).ToList();
+        List<int> besteLus = new(), bestePad = new();
+        int stappen = 0;
+        var pad = new List<int>(); var op = new HashSet<int>();
+        void Zoek(int start, int m)
+        {
+            if (++stappen > 300000) return;
+            pad.Add(m); op.Add(m);
+            if (pad.Count > bestePad.Count) bestePad = pad.ToList();
+            foreach (var b in buren[m].Where(buren.ContainsKey).OrderBy(x => x))
+            {
+                if (b == start && pad.Count >= 3 && pad.Count > besteLus.Count) besteLus = pad.ToList();
+                else if (!op.Contains(b) && b > start) Zoek(start, b);   // b > start: elke lus maar één keer (vanaf zijn kleinste melder)
+            }
+            pad.RemoveAt(pad.Count - 1); op.Remove(m);
+        }
+        foreach (var s0 in knopen) Zoek(s0, s0);
+        if (besteLus.Count >= 3) return besteLus;
+        // geen lus: de langste reeks, vanaf elk uiteinde gezocht (zonder de b > start-beperking)
+        bestePad = new();
+        void Pad(int m)
+        {
+            if (++stappen > 600000) return;
+            pad.Add(m); op.Add(m);
+            if (pad.Count > bestePad.Count) bestePad = pad.ToList();
+            foreach (var b in buren[m].Where(x => buren.ContainsKey(x) && !op.Contains(x)).OrderBy(x => x)) Pad(b);
+            pad.RemoveAt(pad.Count - 1); op.Remove(m);
+        }
+        foreach (var s0 in knopen.Where(x => buren[x].Count <= 1)) Pad(s0);
+        if (bestePad.Count < 3) foreach (var s0 in knopen) Pad(s0);
+        return bestePad.Count >= 3 ? bestePad : new List<int>();
+    }
+
     private void Plaats(Baankaart k, Dictionary<int, HashSet<int>> buren)
     {
         int n = Knopen.Count;
@@ -134,6 +187,10 @@ public class Melderschema
                           .OrderBy(t => t.Configuratie.Afbuigend.Length).ThenByDescending(t => t.Reeks.Distinct().Count()).FirstOrDefault()
                       ?? k.Trajecten.OrderByDescending(t => t.Reeks.Distinct().Count()).FirstOrDefault();
         if (langste is not null) foreach (var m in langste.Reeks) if (!ring.Contains(m) && buren.ContainsKey(m)) ring.Add(m);
+        // WAT (BUG #603): zijn er geen bruikbare ritten (module 2 bewaart geen trajecten), dan de ring halen uit hoe de melders aan elkaar vastzitten: de
+        // langste lus in de kaart, en zonder lus de langste aaneengesloten reeks. Pas als ook dat niets geeft: op nummer.
+        // WAAROM (Marco 20-12): het schema stond in een cirkel op numerieke volgorde (13, 14, 15, ...); Marco wil de melders in de volgorde van het spoor.
+        if (ring.Count < 3 && Environment.GetEnvironmentVariable("ZONDER603") != "1") ring = RingUitBuren603(buren);
         if (ring.Count < 3) { ring = Knopen.Select(x => x.Melder).ToList(); }
         for (int i = 0; i < ring.Count; i++)
         {

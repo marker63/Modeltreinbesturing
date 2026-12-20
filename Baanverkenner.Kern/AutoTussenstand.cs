@@ -23,6 +23,8 @@ public static class AutoTussenstand
     /// nieuwste <see cref="BewaarSets"/> sets staan (ruim genoeg voor de controle die elke 10 minuten ophaalt); oudere sets met dezelfde vier namen worden verwijderd. Andere bestanden
     /// (zips, baan.json, ...) blijven altijd staan.</summary>
     public const int BewaarSets = 3;
+    /// <summary>BUG #612: submap waarin de eindsets van verkenningen bewaard blijven (wordt nooit opgeruimd).</summary>
+    public const string BewaarMap612 = "Voltooide verkenningen";
     private static readonly string[] SetVoorvoegsels = { "baanrapport_", "baanverkenner-log_", "hardwarelog_", "baankaart_" };
 
     /// <summary>BUG #257: verwijdert alle tussenstand-sets behalve de nieuwste <paramref name="bewaar"/>. Geeft het aantal verwijderde bestanden.</summary>
@@ -74,6 +76,17 @@ public static class AutoTussenstand
             sb.AppendLine($"Laatste automatische tussenstand: {nu:yyyy-MM-dd HH:mm:ss} ({reden})");
             foreach (var r in res) sb.AppendLine(r);
             File.WriteAllText(Path.Combine(map, "LAATSTE.txt"), sb.ToString(), Encoding.UTF8);
+            // WAT (BUG #612): de set aan het einde van een verkenning (of controle) ook in de submap "Voltooide verkenningen" bewaren; die map wordt nooit
+            // opgeruimd. WAAROM (Marco 20-12): het opruimen van #257 gooide de complete set weg zodra de volgende verkenning drie tussenstanden had geschreven
+            // (de complete kaart van 30-11 was zo al verdwenen).
+            if (reden.Contains("einde", StringComparison.OrdinalIgnoreCase) && Environment.GetEnvironmentVariable("ZONDER612") != "1")
+                try
+                {
+                    var bewaarMap = Path.Combine(map, BewaarMap612);
+                    Directory.CreateDirectory(bewaarMap);
+                    foreach (var r in res) File.Copy(Path.Combine(map, r), Path.Combine(bewaarMap, r), true);
+                }
+                catch { /* bewaren mag het schrijven niet storen */ }
             Opruimen(map, BewaarSets);
         }
         catch (Exception ex) { fout = ex.Message; }

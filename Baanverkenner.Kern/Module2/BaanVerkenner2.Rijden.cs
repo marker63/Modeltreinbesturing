@@ -394,6 +394,7 @@ public partial class BaanVerkenner2
         bool omgedraaidInRit = false;
         int draaiIndex = -1;
         var res = new RitUitslag2();
+        _grens605 = null;   // BUG #605: alleen de grens van de laatste rit telt
         // BUG #432: de eerste rit nadat de loc gezocht moest worden: waar hij precies begon is onzeker, dus de eerste stap niet vastleggen.
         if (_startOnzeker432 && !op.NietVastleggen) { res.EersteStapOnzeker = true; _startOnzeker432 = false; }
         _monitor.Bijwerken();
@@ -402,6 +403,7 @@ public partial class BaanVerkenner2
         if (!bezet.Contains(start) && bezet.Count > 0) start = bezet.First();
         res.Reeks.Add(start);
         int startVia = _k.LocVia;
+        bool startViaBezet601 = startVia > 0 && bezet.Contains(startVia);   // BUG #601: de loc staat bij de start op de grens met de vorige melder
         bool terug = h != _k.LocRichting && !op.ParkeerMeteen && startVia > 0;
         var stand = HuidigeStand();
         var verwacht = op.Verwacht.ToList();
@@ -425,6 +427,16 @@ public partial class BaanVerkenner2
             // WAAROM (BUG #416, Marco 14-11 10:35): op de sectiescheiding 4/129 meldde melder 4 zich twee keer ("129, 4, 4"); dat werd de stap "4 -> 4", en
             // daaruit volgde de valse vondst "wissel 3 na melder 4: rechtdoor -> melder 4, afbuigend -> melder 129" (wissel 3 bestaat op de baan niet).
             if (res.Reeks.Count > 0 && res.Reeks[^1] == n) return;
+            // WAT (BUG #601): stond de loc bij het begin van de rit op de grens met de melder waar hij vandaan kwam (startVia ook bezet), en rijdt hij nu
+            // van die melder af, dan is het opnieuw bezet worden van startVia het knipperen bij het wegrijden: geen nieuwe melder, niet in de rit opnemen.
+            // WAAROM (log Marco 20-12 08:58-09:01): na elke blokproef ("terug na blokproef") knipperde de vorige melder (14 vrij/bezet/vrij). Die telde als
+            // nieuwe melder, de rit stopte daardoor niet op melder 13 maar reed door naar 5, en 14 werd als 'via' onthouden. Melders 5 en 16 werden zo
+            // overgeslagen en daarna klopte de 'via' steeds niet.
+            if (Environment.GetEnvironmentVariable("ZONDER601") != "1" && res.Reeks.Count == 1 && n == startVia && startViaBezet601 && h == _k.LocRichting)
+            {
+                _log.Info($"Melder {n} (waar de loc vandaan kwam) knippert bij het wegrijden; telt niet als nieuwe melder (BUG #601, nog niet getest op de baan).");
+                return;
+            }
             // BUG #585: de langste gemeten tijd van melder tot melder (tijd x snelheid, een maat voor de lengte), alleen tussen twee melders die de loc
             // allebei rijdend binnenkwam (niet vanuit stilstand)
             if (res.Reeks.Count >= 2 && snelheid > 0)
@@ -713,6 +725,7 @@ public partial class BaanVerkenner2
             // zoals 16 -> 5 bij wissel 2). De nieuwe melder is dus niet echt bereikt.
             _log.Rijden($"Kortsluiting op de grens van melder {res.Reeks[^2]} en {res.Reeks[^1]}: telt als kortsluiting na melder {res.Reeks[^2]}.");
             _grensMelder599 = res.Reeks[^1];   // BUG #599
+            _grens605 = (res.Reeks[^2], res.Reeks[^1]);   // BUG #605: voor de kortsluitproef die hierna komt
             res.Reeks.RemoveAt(res.Reeks.Count - 1);
             if (res.Seconden.Count > res.Reeks.Count - 1) res.Seconden.RemoveAt(res.Seconden.Count - 1);
             if (res.AfwijkingIndex >= res.Reeks.Count) res.AfwijkingIndex = null;
@@ -943,6 +956,9 @@ public partial class BaanVerkenner2
     /// een nog niet gevonden adres alleen als de loc netjes op één melder staat. WAAROM: nooit een wissel onder de loc omzetten (ontsporing, Marco 26-10 15:21).</summary>
     /// <summary>BUG #387: een taak mislukte alleen omdat de loc op een grens stond; dat telt niet als mislukte poging (de hoofdlus parkeert eerst netjes).</summary>
     private bool _nietNetjes387;
+
+    /// <summary>BUG #605: de twee melders waar de loc bij de laatste kortsluiting-op-de-grens op stond (of null).</summary>
+    private (int Van, int Naar)? _grens605;
 
     /// <summary>BUG #395/#397: het omzetten of terugzetten van wissel a hief een kortsluiting op, dus ligt a onder of vlak bij de loc: de melders waar de loc nu staat
     /// horen voortaan bij de zone van a (daar wordt a niet meer omgezet; simulatie met start op 25: 864 keer wissel 10 omgezet met de loc op 24).</summary>
@@ -1180,7 +1196,8 @@ public partial class BaanVerkenner2
             }
         }
         // 1a. POLARITEITSPROEF (BUG #559)
-        if (await PolariteitsProef559(melder, r)) return true;
+        bool overgeslagen609 = PolUitstellen609();
+        if (!overgeslagen609 && await PolariteitsProef559(melder, r)) return true;
         // 1b. KORTSLUITPROEF volgens Marco's stappenplan (14-11, "Stappen plan.docx"; akkoord 09:18 om wissels om te zetten terwijl de loc stilstaat, ook als hij
         // er vlak bij of op staat). WAT: met de loc STIL de wissels van deze plek één voor één omzetten, steeds 5 s wachten (de Dinamo voert elk datagram als
         // aparte puls uit, #352). Verdwijnt de kortsluiting, dan de proef herhalen (terug: kortsluiting moet terugkomen; weer om: weg) tot 3 keer gelukt.
@@ -1216,12 +1233,16 @@ public partial class BaanVerkenner2
                 _log.Vondst($"Kortsluitproef na melder {melder} ({r.Tekst()}): wissel {a} {(!oud ? "afbuigend" : "rechtdoor")} hief de kortsluiting {gelukt} keer op; deze wissel ligt achter deze sectie en blijft zo staan (stappenplan Marco 14-11, BUG #414, nog niet getest op de baan).");
                 OnthoudOnderLoc395(a);
                 _k.ProefOplossingen.Add($"{melder}|{r}|{a}|{!oud}");   // BUG #421: later de stap met deze stand opnieuw rijden
+                // BUG #605: stond de loc op de grens met de volgende melder, dan ligt de wissel tussen die twee secties (voor het melderschema)
+                if (_grens605 is (int g0, int g1) && g0 == melder) _k.ProefNaar605[$"{melder}|{r}|{a}"] = g1;
                 return true;
             }
             // niet zeker: zorg dat de kortsluiting weg is als dat met deze stand kan, anders terug naar de oude stand
             if (Kortsluiting()) { await ZetAdres(a, !Fysiek(a)); await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(5)); }
             if (!Kortsluiting()) { _log.Info($"Kortsluiting weg na omzetten van wissel {a}, maar de herhaling klopte niet ({gelukt} van {KortsluitProefHerhalen}): niet als oorzaak vastgelegd (BUG #414)."); return true; }
         }
+        // BUG #609: de polariteitsproef was uitgesteld omdat hij op deze baan steeds niets opleverde; de kortsluitproef hielp ook niet, dan nu toch proberen
+        if (overgeslagen609 && Kortsluiting() && await PolariteitsProef559(melder, r)) return true;
         // 2. langzaam terugrijden (van het puntstuk af)
         for (int poging = 0; poging < 2; poging++)
         {
@@ -1272,6 +1293,20 @@ public partial class BaanVerkenner2
     /// WAAROM (Marco 16-12): de verkenner bleef hangen op een kortsluiting die hij niet kon oplossen, waarschijnlijk op een keerdriehoek. Daar zit de
     /// kortsluiting in de blokscheiding zelf (linker rail tegen rechter rail); geen wissel en geen terugrijden lost dat op.
     /// </summary>
+    /// <summary>WAT (BUG #609): de polariteitsproef uitstellen (eerst de kortsluitproef met de wissels) als hij op deze baan al 3 keer na elkaar niets
+    /// opleverde, er nog geen enkele polariteitsscheiding geleerd is en er geen keerlus bewezen is. Hielp de kortsluitproef dan ook niet, dan komt de
+    /// polariteitsproef alsnog (niets wordt uitgesloten, het programma blijft zelflerend).
+    /// WAAROM (log Marco 20-12 09:25-09:55, Miniworld-baan zonder keerlus): bij elke kortsluiting op een blokgrens eerst ~10 s polariteit omdraaien, geen
+    /// enkele keer met resultaat; daarna loste de kortsluitproef (wissel 5, 9, 10) het steeds op.</summary>
+    private bool PolUitstellen609()
+    {
+        if (Environment.GetEnvironmentVariable("ZONDER609") == "1" || !_hw.OndersteuntPolariteit) return false;
+        if (_k.PolNutteloos609 < 3 || _k.PolGrenzen559.Count > 0 || _k.KeerlusBewezen559) return false;
+        if (!_pol609Gemeld) { _log.Info($"De polariteitsproef leverde op deze baan {_k.PolNutteloos609} keer na elkaar niets op: voortaan eerst de wissels proberen, de polariteit pas als dat niet helpt (BUG #609, nog niet getest op de baan)."); _pol609Gemeld = true; }
+        return true;
+    }
+    private bool _pol609Gemeld;
+
     private async Task<bool> PolariteitsProef559(int melder, Richting r)
     {
         if (!_hw.OndersteuntPolariteit || Environment.GetEnvironmentVariable("ZONDER559") == "1") return false;
@@ -1294,7 +1329,7 @@ public partial class BaanVerkenner2
         _log.Stap($"Polariteitsproef na melder {melder} ({r.Tekst()}): de loc staat stil op een blokscheiding (blok {string.Join(", ", kandidaten)}); eerst de polariteit per blok omdraaien (keerdriehoek/keerlus, BUG #559).");
         foreach (var b in kandidaten)
         {
-            if (!Kortsluiting()) { _log.Info("Zelf opgelost: de kortsluiting is weg."); return true; }
+            if (!Kortsluiting()) { _log.Info("Zelf opgelost: de kortsluiting is weg."); if (b == kandidaten[0]) _k.PolNutteloos609++; return true; }   // BUG #609: de proef zelf deed niets
             bool oud = Pol559(b);
             ZetPol559(b, !oud, "polariteitsproef");
             if (!await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(4))) { ZetPol559(b, oud, "polariteitsproef terug"); await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(1)); continue; }
@@ -1346,8 +1381,10 @@ public partial class BaanVerkenner2
             }
             else
                 _log.Vondst($"Polariteitsproef na melder {melder} ({r.Tekst()}): blok {b} omdraaien hief de kortsluiting {gelukt} keer op, maar welke twee melders bij de scheiding horen is nog onbekend; niet vastgelegd (BUG #559).");
+            _k.PolNutteloos609 = 0;   // BUG #609: de proef hielp
             return true;
         }
+        _k.PolNutteloos609++;   // BUG #609: geen enkel blok hielp
         return false;
     }
 
