@@ -1647,6 +1647,26 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         // zodat de proef precies één verschil heeft met A.
         var basis = new Dictionary<int, bool>();
         foreach (var x in _adressen) basis[x] = a.Stand.Contains(x);
+        // WAT (BUG #620): wissels waarvan de kortsluitproef al liet zien dat ze ACHTER een mogelijke uitkomst van deze stap liggen ("na melder 24 heft
+        // wissel 10 rechtdoor de kortsluiting op"), kunnen deze stap niet bepalen. Ze doen niet mee als verdachte en staan in alle proeven in de stand
+        // zonder kortsluiting. WAAROM (log Marco 20-12 15:05-15:20): bij het uitzoeken van 13 -> 14 kwam de loc op 24 en reed door tot in wissel 10, die
+        // afbuigend stond; dezelfde kortsluiting kwam zo vier keer terug (15:05, 15:06, 15:14, 15:17, 15:20), terwijl al bekend was dat wissel 10
+        // rechtdoor moest staan.
+        if (Environment.GetEnvironmentVariable("ZONDER620") != "1")
+        {
+            var uitk620 = _k.Stappen.Where(x => !x.Afgeleid && x.Melder == t.Melder && x.Richting == t.Richting && x.Uitkomst > 0).Select(x => x.Uitkomst).ToHashSet();
+            foreach (var po in _k.ProefOplossingen.ToList())
+            {
+                var d = po.Split('|');
+                if (d.Length != 4 || !int.TryParse(d[0], out var m620) || d[1] != t.Richting.ToString() || !int.TryParse(d[2], out var a620) || !bool.TryParse(d[3], out var v620)) continue;
+                if (m620 == t.Melder || !uitk620.Contains(m620) || rel.Contains(a620) || !basis.ContainsKey(a620)) continue;
+                if (verschil.Contains(a620) && verschil.Count == 1) continue;   // dan is het het enige verschil: niet wegpoetsen
+                bool was = basis[a620];
+                basis[a620] = v620;
+                verschil.Remove(a620); alleVerschil.Remove(a620);
+                _log.Info($"Wissel {a620} ligt achter melder {m620} (kortsluitproef: {(v620 ? "afbuigend" : "rechtdoor")} heft daar de kortsluiting op); bij het uitzoeken van {t.Via} -> {t.Melder} staat hij steeds zo en doet hij niet mee{(was != v620 ? " (was anders)" : "")} (BUG #620, nog niet getest op de baan).");
+            }
+        }
         var kandidaten = verschil.ToList();
         // WAT (BUG #591): na de rondritten zijn er bij deze ingang vaak meer dan twee waarnemingen, elk met een andere wisselstand. Het adres dat de uitkomst
         // bepaalt, moet bij ALLE waarnemingen kloppen: afbuigend steeds de ene uitkomst, rechtdoor steeds de andere. Alleen die adressen blijven kandidaat;
