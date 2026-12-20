@@ -2877,6 +2877,17 @@ public static class Tests
         var p286 = new[] { 139, 140, 132, 133, 136, 144, 143 }.Select(n => ms286.Knopen.First(x => x.Melder == n).X).ToList();
         bool oplopend286 = p286.Zip(p286.Skip(1)).All(z => z.Second > z.First), aflopend286 = p286.Zip(p286.Skip(1)).All(z => z.Second < z.First);
         Eis(oplopend286 || aflopend286, "melderschema (#286): pendelbaan in de volgorde van het spoor (x: " + string.Join(",", p286.Select(x => x.ToString("0"))) + ")");
+        // BUG #603 (Marco 20-12): kaart van module 2 zonder trajecten: het melderschema volgt het spoor, niet de nummers. Gemiddelde lengte van de lijnen
+        // tussen buren moet veel korter zijn dan met de oude cirkel op nummer (ZONDER603=1).
+        {
+            var k603 = Laad("baankaart_2026-12-20_0905.json");
+            double Lijn(Melderschema ms) => ms.Randen.Average(r => { var a = ms.Knopen.First(x => x.Melder == r.A); var b = ms.Knopen.First(x => x.Melder == r.B); return Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y)); });
+            double nieuw603 = Lijn(Melderschema.Maak(k603));
+            Environment.SetEnvironmentVariable("ZONDER603", "1");
+            double oud603 = Lijn(Melderschema.Maak(k603));
+            Environment.SetEnvironmentVariable("ZONDER603", null);
+            Eis(nieuw603 < oud603 * 0.6, $"melderschema (#603): melders in spoorvolgorde, niet op nummer (gemiddelde lijn {nieuw603:0} tegen {oud603:0} oud)");
+        }
         // BUG #296: kruiswissel bij 24, van been 14: naar 21 met 13 rechtdoor, naar 8 met 13 afbuigend; van been 21 (achteruit): naar 14 met 10 rechtdoor, naar 129 met 10 afbuigend
         var k296 = Laad("baankaart_2026-10-21_1729.json");
         var d296a = BaanVerkenner.DoorgangEisen(k296, 14, 24, 8, Richting.Vooruit);
@@ -3650,6 +3661,8 @@ public static class Tests
                 if (double.TryParse(Environment.GetEnvironmentVariable("MARCO2_VUIL"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var vuil554))
                     for (int m554 = 1; m554 <= 400; m554++) sim.GemisteMelders[m554] = vuil554;
                 ZetDodePlekken592(sim);
+                // BUG #601: MARCO2_KNIPPER601=1 = een melder knippert bij het wegrijden nog één keer bezet (hardwarelog Marco 20-12)
+                if (Environment.GetEnvironmentVariable("MARCO2_KNIPPER601") == "1") sim.KnipperBijVerlaten601 = true;
                 // BUG #459: MARCO2_PIEK=1 = Dinamo meldt melder 268 (bestaat niet) bezet als (bijna) alle blokken rijstroom krijgen (hardwarelog Marco 30-11)
                 if (Environment.GetEnvironmentVariable("MARCO2_PIEK") == "1") sim.StroompiekMelder = 268;
                 // BUG #575: MARCO2_SPOOK=kans = per overgang kans dat een andere bestaande melder meldt in plaats van de echte (zoals de "melder 27 in plaats van 30" op de baan)

@@ -119,6 +119,43 @@ public class Melderschema
         return s;
     }
 
+    /// <summary>WAT (BUG #603): de melders in spoorvolgorde uit de buren: eerst de langste lus (begrensd zoeken, altijd dezelfde uitkomst voor dezelfde kaart),
+    /// anders de langste reeks zonder herhaling. Leeg als er minder dan 3 melders aan elkaar vastzitten.</summary>
+    private static List<int> RingUitBuren603(Dictionary<int, HashSet<int>> buren)
+    {
+        var knopen = buren.Keys.OrderBy(x => x).ToList();
+        List<int> besteLus = new(), bestePad = new();
+        int stappen = 0;
+        var pad = new List<int>(); var op = new HashSet<int>();
+        void Zoek(int start, int m)
+        {
+            if (++stappen > 300000) return;
+            pad.Add(m); op.Add(m);
+            if (pad.Count > bestePad.Count) bestePad = pad.ToList();
+            foreach (var b in buren[m].Where(buren.ContainsKey).OrderBy(x => x))
+            {
+                if (b == start && pad.Count >= 3 && pad.Count > besteLus.Count) besteLus = pad.ToList();
+                else if (!op.Contains(b) && b > start) Zoek(start, b);   // b > start: elke lus maar één keer (vanaf zijn kleinste melder)
+            }
+            pad.RemoveAt(pad.Count - 1); op.Remove(m);
+        }
+        foreach (var s0 in knopen) Zoek(s0, s0);
+        if (besteLus.Count >= 3) return besteLus;
+        // geen lus: de langste reeks, vanaf elk uiteinde gezocht (zonder de b > start-beperking)
+        bestePad = new();
+        void Pad(int m)
+        {
+            if (++stappen > 600000) return;
+            pad.Add(m); op.Add(m);
+            if (pad.Count > bestePad.Count) bestePad = pad.ToList();
+            foreach (var b in buren[m].Where(x => buren.ContainsKey(x) && !op.Contains(x)).OrderBy(x => x)) Pad(b);
+            pad.RemoveAt(pad.Count - 1); op.Remove(m);
+        }
+        foreach (var s0 in knopen.Where(x => buren[x].Count <= 1)) Pad(s0);
+        if (bestePad.Count < 3) foreach (var s0 in knopen) Pad(s0);
+        return bestePad.Count >= 3 ? bestePad : new List<int>();
+    }
+
     private void Plaats(Baankaart k, Dictionary<int, HashSet<int>> buren)
     {
         int n = Knopen.Count;
@@ -134,6 +171,10 @@ public class Melderschema
                           .OrderBy(t => t.Configuratie.Afbuigend.Length).ThenByDescending(t => t.Reeks.Distinct().Count()).FirstOrDefault()
                       ?? k.Trajecten.OrderByDescending(t => t.Reeks.Distinct().Count()).FirstOrDefault();
         if (langste is not null) foreach (var m in langste.Reeks) if (!ring.Contains(m) && buren.ContainsKey(m)) ring.Add(m);
+        // WAT (BUG #603): zijn er geen bruikbare ritten (module 2 bewaart geen trajecten), dan de ring halen uit hoe de melders aan elkaar vastzitten: de
+        // langste lus in de kaart, en zonder lus de langste aaneengesloten reeks. Pas als ook dat niets geeft: op nummer.
+        // WAAROM (Marco 20-12): het schema stond in een cirkel op numerieke volgorde (13, 14, 15, ...); Marco wil de melders in de volgorde van het spoor.
+        if (ring.Count < 3 && Environment.GetEnvironmentVariable("ZONDER603") != "1") ring = RingUitBuren603(buren);
         if (ring.Count < 3) { ring = Knopen.Select(x => x.Melder).ToList(); }
         for (int i = 0; i < ring.Count; i++)
         {
