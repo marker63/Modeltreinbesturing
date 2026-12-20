@@ -80,6 +80,22 @@ public class Melderschema
                         break;
                 }
             }
+        // WAT (BUG #605): wissels die alleen uit de kortsluitproef bekend zijn, bij de lijn tussen de twee melders zetten (de melder van de kortsluiting en
+        // de melder aan de andere kant). Is die andere melder niet bekend maar is er in die richting maar één lijn, dan bij die lijn.
+        if (Environment.GetEnvironmentVariable("ZONDER605") != "1")
+            foreach (var o in k.BekendeKortsluitOplossingen.Where(o => o.Bron == "kortsluitproef module 2"))
+            {
+                int naar = o.Naar;
+                if (naar == 0)
+                {
+                    var uit = k.Overgangen.Where(x => x.Van == o.NaMelder && x.Richting == o.Richting).Select(x => x.Naar).Distinct().ToList();
+                    if (uit.Count == 1) naar = uit[0];
+                }
+                if (naar == 0) continue;
+                var sl605 = o.NaMelder < naar ? (o.NaMelder, naar) : (naar, o.NaMelder);
+                if (!randen.TryGetValue(sl605, out var r605) || r605.Labels.Any(l => l.StartsWith($"W{o.Adres} "))) continue;
+                r605.Labels.Add($"W{o.Adres} {k.StandKort(o.Adres, o.Afbuigend)} (kortsl.proef)");
+            }
         // Wat: ook de wisselstanden uit de wisselstraten (de standen waarmee een overgang echt gereden is) bij de lijnen zetten, voor elke wissel die op die
         // lijn nog geen label heeft. Waarom (BUG #361, Marco 28-10 08:57: "ik mis in het melderschema nog enkele wisselstanden die je wel zou moeten weten"):
         // de labels kwamen alleen uit splitsingen; een wissel waarvan alleen een kortsluiting bekend was (bijv. wissel 2 voor 5 -> 12) of een overloopwissel

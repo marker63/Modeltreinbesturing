@@ -618,6 +618,8 @@ public class Kennis2
     /// Daarmee rijdt de verkenner die stap later opnieuw, nu met die stand, om te zien welke melder er achter de wissel ligt (Marco 14-11 15:22).
     /// </summary>
     public HashSet<string> ProefOplossingen { get; set; } = new();
+    /// <summary>BUG #605: bij een kortsluitproef op de grens van twee melders: de melder aan de andere kant (sleutel melder|richting|adres).</summary>
+    public Dictionary<string, int> ProefNaar605 { get; set; } = new();
 
     /// <summary>WAT: zoekt een melder X die tussen a en b ligt (a -> X -> b), terwijl de loc met precies dezelfde wisselstand ook rechtstreeks van a naar b reed.
     /// Een echte melder kan de loc niet overslaan; dan is X een spook (Dinamo-ingang die zonder sectie bezet raakt).

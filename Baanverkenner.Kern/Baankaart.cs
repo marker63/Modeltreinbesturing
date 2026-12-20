@@ -92,6 +92,8 @@ public class KortsluitOplossing
     public int Adres { get; set; }
     public bool Afbuigend { get; set; }
     public string Bron { get; set; } = "";
+    /// <summary>BUG #605: de melder aan de andere kant van de wissel (waar de loc met deze stand heen gaat of op de grens stond); 0 = onbekend.</summary>
+    public int Naar { get; set; }
     public string Sleutel => $"{NaMelder}|{Richting}|{Stand}|{Start}|{Adres}|{Afbuigend}";
     public string IngangSleutel => $"{Via}>{NaMelder}|{Richting}|{Adres}|{Afbuigend}";
 }

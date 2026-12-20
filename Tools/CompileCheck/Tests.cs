@@ -2888,6 +2888,15 @@ public static class Tests
             Environment.SetEnvironmentVariable("ZONDER603", null);
             Eis(nieuw603 < oud603 * 0.6, $"melderschema (#603): melders in spoorvolgorde, niet op nummer (gemiddelde lijn {nieuw603:0} tegen {oud603:0} oud)");
         }
+        // BUG #605 (Marco 20-12 09:18:41): wissel uit de kortsluitproef (na melder 8, op de grens met 24) staat in het melderschema bij de lijn 8 - 24
+        {
+            var k605 = new Baankaart();
+            k605.RegistreerOvergang(8, 24, Richting.Achteruit, new Configuratie(Array.Empty<int>()), null);
+            k605.RegistreerOvergang(15, 8, Richting.Achteruit, new Configuratie(Array.Empty<int>()), null);
+            k605.BekendeKortsluitOplossingen.Add(new KortsluitOplossing { NaMelder = 8, Richting = Richting.Achteruit, Adres = 13, Afbuigend = true, Naar = 24, Bron = "kortsluitproef module 2" });
+            var lab605 = Melderschema.Maak(k605).Randen.Where(r => r.A == 8 && r.B == 24).SelectMany(r => r.Labels).ToList();
+            Eis(lab605.Any(l => l.StartsWith("W13 ") && l.Contains("kortsl.proef")), "melderschema (#605): wissel uit de kortsluitproef bij de lijn 8 - 24 (labels: " + string.Join(", ", lab605) + ")");
+        }
         // BUG #296: kruiswissel bij 24, van been 14: naar 21 met 13 rechtdoor, naar 8 met 13 afbuigend; van been 21 (achteruit): naar 14 met 10 rechtdoor, naar 129 met 10 afbuigend
         var k296 = Laad("baankaart_2026-10-21_1729.json");
         var d296a = BaanVerkenner.DoorgangEisen(k296, 14, 24, 8, Richting.Vooruit);

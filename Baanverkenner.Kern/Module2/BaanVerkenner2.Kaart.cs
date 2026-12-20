@@ -67,6 +67,26 @@ public partial class BaanVerkenner2
                 OpgelostMetAfbuigend = opgelost && vondst is not null ? vondst.Rechtdoor == StapUitkomst.Kortsluiting : null
             });
         }
+        // WAT (BUG #605): wat de kortsluitproef vond ("wissel 13 afbuigend hief de kortsluiting na melder 8 op") ook in de kaart zetten, met de melder aan de
+        // andere kant als die bekend is (grens bij de kortsluiting, of de enige melder die met die stand na deze melder gereden is). Het melderschema zet de
+        // wissel dan bij die lijn, en het kortsluitpunt staat in het rapport als opgelost door die wissel.
+        // WAAROM (Marco 20-12 09:18:41): de verkenner meldde welke wissel de kortsluiting ophief, maar in het melderschema stond hij niet.
+        k.BekendeKortsluitOplossingen.RemoveAll(o => o.Bron == "kortsluitproef module 2");
+        if (Environment.GetEnvironmentVariable("ZONDER605") != "1")
+            foreach (var po in _k.ProefOplossingen.OrderBy(x => x))
+            {
+                var d = po.Split('|');
+                if (d.Length != 4 || !int.TryParse(d[0], out var pm) || !Enum.TryParse<Richting>(d[1], out var pr) || !int.TryParse(d[2], out var pa) || !bool.TryParse(d[3], out var pv)) continue;
+                int naar = _k.ProefNaar605.TryGetValue($"{pm}|{pr}|{pa}", out var n605) ? n605 : 0;
+                if (naar == 0)
+                {
+                    var uit = _k.Stappen.Where(s => !s.Afgeleid && s.Melder == pm && s.Richting == pr && s.Uitkomst > 0 && s.Stand.Contains(pa) == pv).Select(s => s.Uitkomst).Distinct().ToList();
+                    if (uit.Count == 1) naar = uit[0];
+                }
+                k.BekendeKortsluitOplossingen.Add(new KortsluitOplossing { NaMelder = pm, Richting = pr, Adres = pa, Afbuigend = pv, Naar = naar, Bron = "kortsluitproef module 2" });
+                foreach (var kp in k.Kortsluitpunten.Where(x => x.NaMelder == pm && x.Richting == pr && x.OpgelostDoorAdres is null))
+                { kp.OpgelostDoorAdres = pa; kp.OpgelostMetAfbuigend = pv; }
+            }
         // gevonden wissels, met de volgers van de overloopsets (zelfde plek, eigen Dinamo-stand)
         foreach (var v0 in _k.Vondsten.OrderBy(v => v.Adres))
         {

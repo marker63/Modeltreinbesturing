@@ -394,6 +394,7 @@ public partial class BaanVerkenner2
         bool omgedraaidInRit = false;
         int draaiIndex = -1;
         var res = new RitUitslag2();
+        _grens605 = null;   // BUG #605: alleen de grens van de laatste rit telt
         // BUG #432: de eerste rit nadat de loc gezocht moest worden: waar hij precies begon is onzeker, dus de eerste stap niet vastleggen.
         if (_startOnzeker432 && !op.NietVastleggen) { res.EersteStapOnzeker = true; _startOnzeker432 = false; }
         _monitor.Bijwerken();
@@ -724,6 +725,7 @@ public partial class BaanVerkenner2
             // zoals 16 -> 5 bij wissel 2). De nieuwe melder is dus niet echt bereikt.
             _log.Rijden($"Kortsluiting op de grens van melder {res.Reeks[^2]} en {res.Reeks[^1]}: telt als kortsluiting na melder {res.Reeks[^2]}.");
             _grensMelder599 = res.Reeks[^1];   // BUG #599
+            _grens605 = (res.Reeks[^2], res.Reeks[^1]);   // BUG #605: voor de kortsluitproef die hierna komt
             res.Reeks.RemoveAt(res.Reeks.Count - 1);
             if (res.Seconden.Count > res.Reeks.Count - 1) res.Seconden.RemoveAt(res.Seconden.Count - 1);
             if (res.AfwijkingIndex >= res.Reeks.Count) res.AfwijkingIndex = null;
@@ -954,6 +956,9 @@ public partial class BaanVerkenner2
     /// een nog niet gevonden adres alleen als de loc netjes op één melder staat. WAAROM: nooit een wissel onder de loc omzetten (ontsporing, Marco 26-10 15:21).</summary>
     /// <summary>BUG #387: een taak mislukte alleen omdat de loc op een grens stond; dat telt niet als mislukte poging (de hoofdlus parkeert eerst netjes).</summary>
     private bool _nietNetjes387;
+
+    /// <summary>BUG #605: de twee melders waar de loc bij de laatste kortsluiting-op-de-grens op stond (of null).</summary>
+    private (int Van, int Naar)? _grens605;
 
     /// <summary>BUG #395/#397: het omzetten of terugzetten van wissel a hief een kortsluiting op, dus ligt a onder of vlak bij de loc: de melders waar de loc nu staat
     /// horen voortaan bij de zone van a (daar wordt a niet meer omgezet; simulatie met start op 25: 864 keer wissel 10 omgezet met de loc op 24).</summary>
@@ -1227,6 +1232,8 @@ public partial class BaanVerkenner2
                 _log.Vondst($"Kortsluitproef na melder {melder} ({r.Tekst()}): wissel {a} {(!oud ? "afbuigend" : "rechtdoor")} hief de kortsluiting {gelukt} keer op; deze wissel ligt achter deze sectie en blijft zo staan (stappenplan Marco 14-11, BUG #414, nog niet getest op de baan).");
                 OnthoudOnderLoc395(a);
                 _k.ProefOplossingen.Add($"{melder}|{r}|{a}|{!oud}");   // BUG #421: later de stap met deze stand opnieuw rijden
+                // BUG #605: stond de loc op de grens met de volgende melder, dan ligt de wissel tussen die twee secties (voor het melderschema)
+                if (_grens605 is (int g0, int g1) && g0 == melder) _k.ProefNaar605[$"{melder}|{r}|{a}"] = g1;
                 return true;
             }
             // niet zeker: zorg dat de kortsluiting weg is als dat met deze stand kan, anders terug naar de oude stand
