@@ -1722,6 +1722,24 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             _log.Info($"De kortsluitproef bij melder {t.Melder} ({t.Richting.Tekst()}) wees adres {vooraf446} al aan; dat adres wordt zonder nieuwe proeven vastgelegd (BUG #446, nog niet getest op de baan).");
             kandidaten = new() { vooraf446 }; bewezen423 = true; aGezien = true;
         }
+        // WAT (BUG #611): wees de kortsluitproef bij deze melder (3 keer bevestigd) een AL GEVONDEN wissel aan die tussen de twee waarnemingen verschilt, dan
+        // is dat de oorzaak: die wissel bepaalt deze stap ook (bijv. via een overloopset). Meteen vastleggen, net als #446 voor nog niet gevonden adressen.
+        // WAAROM (log Marco 20-12 10:23-10:34): bij 13 -> 5 (achteruit) wees de kortsluitproef vijf keer wissel 1 aan, maar gevonden wissels deden niet mee
+        // als verdachte; adres 21-32 werden gehalveerd en elke proef gaf dezelfde kortsluiting door wissel 1 (ruim 10 minuten, 8 kortsluitingen).
+        if (Environment.GetEnvironmentVariable("MET611") == "1" && !bewezen423 && (a.Uitkomst == StapUitkomst.Kortsluiting || b.Uitkomst == StapUitkomst.Kortsluiting))
+        {
+            // alleen wissels die hier echt in de buurt liggen (de melder hoort bij hun wisselgebied); een verre gevonden wissel kan in een vuile rit toevallig
+            // ook de kortsluiting opheffen (simulatie vuil spoor: valse vondst zonder deze grens)
+            var gevonden611 = alleVerschil.Where(x => !kandidaten.Contains(x) && _k.IsGevonden(x) && !kruis.Contains(x)
+                && (Environment.GetEnvironmentVariable("ZONDER611B") == "1" || _k.Zone(x).Contains(t.Melder))).ToList();
+            if (gevonden611.Count > 0 && KortsluitproefWijst423(new HashSet<string>(), gevonden611) is int w611)
+            {
+                _log.Info($"De kortsluitproef bij melder {t.Melder} ({t.Richting.Tekst()}) wees de al gevonden wissel {w611} aan, en die verschilt tussen de twee waarnemingen: die wordt hier zonder nieuwe proeven vastgelegd (BUG #611, nog niet getest op de baan).");
+                _tegenspraakBreed.Add(t.Sleutel);
+                verschil = new List<int> { w611 };
+                kandidaten = new() { w611 }; bewezen423 = true; aGezien = true;
+            }
+        }
         // WAT (BUG #555): hief bij het zelf oplossen van een kortsluiting op deze plek al TWEE keer het terugzetten van dezelfde wissel de kortsluiting op, dan
         // is dat het adres: niet meer halveren en geen controlerit (net als een kortsluitproef die het adres aanwees, #446). Twee keer, met de loc stil en
         // telkens alleen die ene wissel teruggezet, is samen met de kortsluitingen zelf de bevestiging die Marco vraagt (#414).
@@ -1844,6 +1862,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             }
             _log.Info($"Stap {t.Via} -> {t.Melder} ({t.Richting.Tekst()}): de afwijking kwam terug, er zit echt een wissel tussen; nu halveren (BUG #575).");
         }
+        var hints607 = new Dictionary<string, int>(_k.Hints555);   // BUG #607c: stand van de hints bij het begin van het halveren
         var kort453 = a.Uitkomst == StapUitkomst.Kortsluiting ? a : b.Uitkomst == StapUitkomst.Kortsluiting ? b : null;
         var goed453 = kort453 is null ? null : ReferenceEquals(kort453, a) ? b : a;
         bool terug453 = Environment.GetEnvironmentVariable("MET453") == "1" && kort453 is not null && goed453!.Uitkomst > 0;
@@ -1892,14 +1911,16 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             // toepassen, na elke proef die kortsluiting gaf. WAAROM (log Marco 20-12 09:17-09:23): bij 29 -> 21 hief "wissel 13 terugzetten" de kortsluiting
             // om 09:17:20 en 09:18:41 op, maar het halveren was al begonnen; pas na nog drie proeven en twee kortsluitingen (09:23:09) werd wissel 13
             // vastgelegd. Ook stond wissel 13 daardoor zo lang niet in het melderschema (Marco 20-12).
-            if (u.Value == StapUitkomst.Kortsluiting && kandidaten.Count > 1 && (Environment.GetEnvironmentVariable("MET607") == "1" || Environment.GetEnvironmentVariable("MET607B") == "1") && Environment.GetEnvironmentVariable("ZONDER555") != "1")
+            if (u.Value == StapUitkomst.Kortsluiting && kandidaten.Count > 1 && (Environment.GetEnvironmentVariable("MET607C") == "1" || Environment.GetEnvironmentVariable("MET607") == "1") && Environment.GetEnvironmentVariable("ZONDER555") != "1")
             {
                 var schoon607 = a.Uitkomst == StapUitkomst.Kortsluiting ? b : a;
                 int? x607 = null;
                 foreach (var (h, n607) in _k.Hints555.ToList())
                 {
                     var d = h.Split('|');
-                    if (n607 < 2 || d.Length != 4 || d[0] != t.Melder.ToString() || d[1] != t.Richting.ToString() || !int.TryParse(d[2], out var x) || !bool.TryParse(d[3], out var v607)) continue;
+                    // #607c: alleen opheffingen tijdens DEZE taak tellen (een oude hint kan van een andere oorzaak zijn; simulatie vuil spoor)
+                    int nu607 = Environment.GetEnvironmentVariable("MET607OUD") == "1" ? n607 : n607 - hints607.GetValueOrDefault(h);
+                    if (nu607 < 2 || d.Length != 4 || d[0] != t.Melder.ToString() || d[1] != t.Richting.ToString() || !int.TryParse(d[2], out var x) || !bool.TryParse(d[3], out var v607)) continue;
                     if (!kandidaten.Contains(x) || schoon607.Stand.Contains(x) != v607 || kruis.Contains(x)) continue;
                     _k.Hints555.Remove(h);
                     _log.Info($"Tijdens het halveren bij {t.Via} -> {t.Melder}: wissel {x} terugzetten hief de kortsluiting {n607} keer op; nu meteen de controlerit met alleen dat adres in plaats van verder halveren (BUG #607, nog niet getest op de baan).");
@@ -1907,7 +1928,15 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                     break;
                 }
                 // standaard (#607b): niet meteen vastleggen, maar direct de controlerit "alleen adres x" (in plaats van verder halveren); MET607=1 = meteen vastleggen
-                if (x607 is int xx) { kandidaten = new() { xx }; uitkomstLos = null; if (Environment.GetEnvironmentVariable("MET607") == "1") { bewezen423 = true; aGezien = true; } break; }
+                if (x607 is int xx)
+                {
+                    kandidaten = new() { xx }; uitkomstLos = null;
+                    // het terugzetten van x naar de stand van de eerste uitkomst hief de kortsluiting op terwijl de loc stilstond: dat bevestigt de eerste
+                    // uitkomst al (geen aparte controle #380 nodig); de controlerit "alleen adres x" blijft (#607d)
+                    if (Environment.GetEnvironmentVariable("MET607D") == "1") aGezien = true;
+                    if (Environment.GetEnvironmentVariable("MET607") == "1") { bewezen423 = true; aGezien = true; }
+                    break;
+                }
             }
             // WAT: hief de kortsluitproef de kortsluiting op met een al gevonden wissel die GEEN kandidaat is, dan kwam de kortsluiting door die wissel en zegt
             // deze proef niets over de kandidaten. Die wissel gaat in de basisstand zoals de kortsluitproef liet zien, en de stand A wordt aan het eind opnieuw gecontroleerd.
