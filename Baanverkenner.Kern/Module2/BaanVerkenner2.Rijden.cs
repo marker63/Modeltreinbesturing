@@ -1041,9 +1041,11 @@ public partial class BaanVerkenner2
         }
         if (_hw is IWisselPuls p && p.DinamoHold)
             for (int i = 0; i < 25 && p.DinamoHold; i++) await Wacht(TimeSpan.FromMilliseconds(200));
+        await MotorRust621(lijst);
         var voor = lijst.ToDictionary(kv => kv.Key, kv => bron.BevestigingenVan(kv.Key, kv.Value));
         foreach (var (a, v) in lijst)
         {
+            _laatsteCmd621[a] = (v, _klok.Nu);
             _hw.ZetWissel(a, v);
             _log.Rijden($"Adres {a}: {(v ? "afbuigend" : "rechtdoor")} (samen met {lijst.Count - 1} andere, BUG #560).");
         }
@@ -1086,6 +1088,26 @@ public partial class BaanVerkenner2
     private readonly Dictionary<int, (DateTime Begin, int Aantal)> _geenTerug553 = new();
     private readonly Dictionary<int, DateTime> _laatsteTerugmelding553 = new();
 
+    /// <summary>
+    /// WAT (BUG #621): een wissel nooit binnen enkele seconden eerst de ene en dan de andere kant op sturen. Kreeg een adres net het tegenovergestelde
+    /// commando, dan eerst wachten tot er 3 seconden voorbij zijn (MOTORRUST621=seconden om te meten).
+    /// WAAROM (hardwarelog Marco 20-12 15:09-15:18): bij elke proef kreeg wissel 9 eerst 'rechtdoor' (route naar het begin) en 0,8 s later 'afbuigend'
+    /// (proefstand). Dinamo meldde beide pulsen terug, maar de wissel lag daarna de ene keer zo en de andere keer zo: met precies dezelfde stand reed de
+    /// loc de ene keer naar 129 en de andere keer naar 24. Het halveren wees daardoor adres 17 aan, dat op de baan niet bestaat (Marco 20-12).
+    /// </summary>
+    private async Task MotorRust621(IReadOnlyDictionary<int, bool> komend)
+    {
+        if (Environment.GetEnvironmentVariable("ZONDER621") == "1") return;
+        double rust = double.TryParse(Environment.GetEnvironmentVariable("MOTORRUST621"), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var r) ? r : 3.0;
+        var tot = DateTime.MinValue; int wie = 0;
+        foreach (var (a, v) in komend)
+            if (_laatsteCmd621.TryGetValue(a, out var l) && l.Stand != v && l.Tijd + TimeSpan.FromSeconds(rust) > tot) { tot = l.Tijd + TimeSpan.FromSeconds(rust); wie = a; }
+        if (tot <= _klok.Nu) return;
+        _log.Info($"Wissel {wie} kreeg net het tegenovergestelde commando; even wachten zodat de wisselmotor zeker omloopt (BUG #621, nog niet getest op de baan).");
+        await Wacht(tot - _klok.Nu);
+    }
+    private readonly Dictionary<int, (bool Stand, DateTime Tijd)> _laatsteCmd621 = new();
+
     private async Task Commando(int a, bool afb)
     {
         if (_k.GeenTerugmelding553.Contains(a)) { _k.Standen[a] = afb; return; }   // BUG #553: onbekende wissel, niet meer sturen
@@ -1098,8 +1120,10 @@ public partial class BaanVerkenner2
             _token.ThrowIfCancellationRequested();
             if (_hw is IWisselPuls p && p.DinamoHold)
                 for (int i = 0; i < 25 && p.DinamoHold; i++) await Wacht(TimeSpan.FromMilliseconds(200));
+            await MotorRust621(new Dictionary<int, bool> { [a] = afb });
             long voor = bron?.BevestigingenVan(a, afb) ?? -1;
             long totaalVoor = bron?.AantalWisselBevestigingen ?? 0;
+            _laatsteCmd621[a] = (afb, _klok.Nu);
             _hw.ZetWissel(a, afb);
             _log.Rijden($"Adres {a}: {(afb ? "afbuigend" : "rechtdoor")}{(poging > 0 ? $" (poging {poging + 1})" : "")}.");
             if (bron is null)

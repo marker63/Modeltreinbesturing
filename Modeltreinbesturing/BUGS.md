@@ -5439,3 +5439,16 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 ## #616 (open) Simulaties bij het bouwen van versie 615
 - Optie 6 (rondritten) met ruis/vuil: 1-3 valse wissels of niet voltooid; zonder storingen goed. Knipperen (#601) + ruis: 3 valse wissels rond 129.
   Zonder storingen en in alle bestaande simulaties is optie 7 gelijk aan versie 600 of beter. Volgende ronde uitzoeken.
+## #617 Optie 6: blokproef-ronde na elke rondrit (log Marco 20-12 14:28-15:08)
+- De blokproef-ronde kwam alleen na de eerste rondrit; die liep vandaag na 3 melders vast, dus na 40 minuten hadden pas 7 van de 23 melders een blok.
+  Nu na elke rondrit met minstens 2 melders zonder blok. Simulatie start 12: 17 melders kregen hun blok al tijdens de rondritten. ZONDER617=1 = oud.
+## #618 (open) Rondritten stopten na 9 van de 12 ritten (startmelder niet te bereiken, loc niet netjes)
+## #619 (open) Teller van #609 begint bij elke nieuwe verkenning weer op 0
+## #620 Wissel achter een mogelijke uitkomst (kortsluitproef) doet niet mee bij het halveren (Marco 20-12 15:05-15:20, lus bij 24 / wissel 10)
+- Bekend uit de kortsluitproef: "na melder 24 (vooruit) heft wissel 10 rechtdoor de kortsluiting op". Bij het uitzoeken van 13 -> 14 (uitkomst 24 of
+  129) zette elke proef wissel 10 weer afbuigend, de loc reed door 24 heen tot in wissel 10: steeds dezelfde kortsluiting. Nu staat zo'n wissel in alle
+  proeven van die taak in de stand zonder kortsluiting en is hij geen verdachte. ZONDER620=1 = oud. Nog niet getest op de baan.
+## #621 Wisselmotor rust: nooit binnen 3 s twee tegengestelde commando's naar dezelfde wissel (hardwarelog Marco 20-12 15:09-15:18)
+- Wissel 9 kreeg per proef 'rechtdoor' en 0,8 s later 'afbuigend'; daarna lag hij nu eens zo, dan weer zo (uitkomst 129 of 24 bij dezelfde stand),
+  waardoor het halveren adres 17 aanwees (bestaat niet). Nu eerst wachten tot 3 s na het vorige tegengestelde commando. ZONDER621=1 = oud,
+  MOTORRUST621=seconden. Nog niet getest op de baan.
