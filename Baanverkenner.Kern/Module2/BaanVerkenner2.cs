@@ -1888,6 +1888,26 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                 if (schuldig453) { kandidaten = helft2; uitkomstLos = null; bewezen453 = helft2.Count == 1; }
             }
             if (u.Value == StapUitkomst.Kortsluiting && KortsluitproefWijst423(voor423, kandidaten) is int bewijs) { kandidaten = new() { bewijs }; bewezen423 = true; aGezien = true; break; }
+            // WAT (BUG #607): de regel van #555 (twee keer dezelfde wissel teruggezet hief de kortsluiting op = dat is het adres) ook TIJDENS het halveren
+            // toepassen, na elke proef die kortsluiting gaf. WAAROM (log Marco 20-12 09:17-09:23): bij 29 -> 21 hief "wissel 13 terugzetten" de kortsluiting
+            // om 09:17:20 en 09:18:41 op, maar het halveren was al begonnen; pas na nog drie proeven en twee kortsluitingen (09:23:09) werd wissel 13
+            // vastgelegd. Ook stond wissel 13 daardoor zo lang niet in het melderschema (Marco 20-12).
+            if (u.Value == StapUitkomst.Kortsluiting && kandidaten.Count > 1 && Environment.GetEnvironmentVariable("MET607") == "1" && Environment.GetEnvironmentVariable("ZONDER555") != "1")
+            {
+                var schoon607 = a.Uitkomst == StapUitkomst.Kortsluiting ? b : a;
+                int? x607 = null;
+                foreach (var (h, n607) in _k.Hints555.ToList())
+                {
+                    var d = h.Split('|');
+                    if (n607 < 2 || d.Length != 4 || d[0] != t.Melder.ToString() || d[1] != t.Richting.ToString() || !int.TryParse(d[2], out var x) || !bool.TryParse(d[3], out var v607)) continue;
+                    if (!kandidaten.Contains(x) || schoon607.Stand.Contains(x) != v607 || kruis.Contains(x)) continue;
+                    _k.Hints555.Remove(h);
+                    _log.Info($"Tijdens het halveren bij {t.Via} -> {t.Melder}: wissel {x} terugzetten hief de kortsluiting {n607} keer op; dat adres wordt nu vastgelegd zonder verdere proeven (BUG #607, nog niet getest op de baan).");
+                    x607 = x;
+                    break;
+                }
+                if (x607 is int xx) { kandidaten = new() { xx }; bewezen423 = true; aGezien = true; break; }
+            }
             // WAT: hief de kortsluitproef de kortsluiting op met een al gevonden wissel die GEEN kandidaat is, dan kwam de kortsluiting door die wissel en zegt
             // deze proef niets over de kandidaten. Die wissel gaat in de basisstand zoals de kortsluitproef liet zien, en de stand A wordt aan het eind opnieuw gecontroleerd.
             // WAAROM (BUG #424, simulatie met ruis, start 11: valse wissels 3 en 4 na melder 129): de kortsluiting kwam van motor 10 bij de kruiswissel (melder 24 werd
