@@ -5400,3 +5400,42 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
   (68 -> 114, 87 -> 152 min) en met de spook-variant meer valse wissels. Daarom niet aan.
 ## #600 (geprobeerd, teruggedraaid) Omkeren eist alleen de wissels tussen Via en M
 - Bedoeld voor ballonlus start 5 (blijft 'niet af'). Loste dat niet op en de kopsporenbaan 'vuil' start 26 vond nog maar 19 van de 22 melders. Niet overgenomen.
+## #601 Knipperende vorige melder na de blokproef: rit stopte niet, melders overgeslagen, verkeerde 'via' (log Marco 20-12 08:58-09:01)
+- Na de blokproef knippert de melder waar de loc vandaan kwam bij het wegrijden nog één keer bezet. Dat telde als nieuwe melder: de rit 'terug na
+  blokproef' stopte niet op de melder maar reed door, en die knipperende melder werd als 'via' onthouden (melders 5 en 16 overgeslagen, blokproef
+  "terug naar 14" terwijl dat 13 was). Nu telt het opnieuw bezet worden van de vorige melder aan het begin van een rit van die melder af niet mee.
+  Simulatie met dit knipperen (MARCO2_KNIPPER601=1): zonder fix ontbrak wissel 14, met fix alles gevonden. ZONDER601=1 = oud. Nog niet getest op de baan.
+## #602 (zie #604) Stilstandmelding bij kruipen door een lange melder
+## #603 Melderschema in spoorvolgorde in plaats van op nummer (Marco 20-12)
+- Module 2 bewaart geen ritten; zonder ritten stond het schema in een cirkel op nummer. Nu wordt de ring uit de buren gehaald (langste lus, anders de
+  langste reeks). Regressietest met Marco's kaart van 20-12 09:05. ZONDER603=1 = oud. Nog niet getest op de baan.
+## #604 (open) Melders zonder blok in de tussenstand: loc blijft op een blokgrens staan en schiet daarna door korte melders
+- Niet fout (de blokken komen later in de verkenning, aan het eind 23/23 met blok), wel tijdverlies. Nog uit te werken.
+## #605 Wissel uit de kortsluitproef in het melderschema en het rapport (Marco 20-12 09:18:41)
+- De melder aan de andere kant (grens bij de kortsluiting) wordt onthouden; schema toont "Wxx ... (kortsl.proef)" bij die lijn, het rapport het
+  kortsluitpunt als opgelost door die wissel. Regressietest. ZONDER605=1 = oud. Nog niet getest op de baan.
+## #607 (proef, standaard uit: MET607C=1, MET607D=1) Regel #555 ook tijdens het halveren
+- Twee keer dezelfde wissel teruggezet hief de kortsluiting op = direct de controlerit met alleen die wissel. Op de baan veel tijdwinst te verwachten
+  (log 20-12: 3 keer 2,5-4 minuten), maar in de simulaties met vuil spoor soms slechter (kopsporenbaan start 12: 19/22 melders). Daarom uit.
+## #608 (in de gaten houden) Polariteitsproef na de blokproef op de Miniworld-baan; kortsluiting verdween vanzelf
+## #609 Polariteitsproef uitstellen als hij op deze baan steeds niets oplevert (log 20-12 09:25-09:55: 6 keer ~10 s voor niets)
+- Na 3 keer na elkaar zonder resultaat (en geen scheiding geleerd, geen keerlus bewezen) eerst de wissels, de polariteit pas als de wissels niet helpen.
+  Niets wordt uitgesloten. Alle simulaties gelijk. ZONDER609=1 = oud. Nog niet getest op de baan.
+## #610 (open, lage prioriteit) Controle van de eerste uitkomst reed een bekende kortsluiting nog een keer (log 20-12 09:55)
+## #611 (proef, standaard uit: MET611=1) Kortsluitproef wijst een al gevonden wissel aan: meteen die wissel nemen
+- Log 20-12 10:23-10:34 (13 -> 5, wissel 1): ruim 10 minuten en 8 kortsluitingen. In de simulaties bijna alles sneller, maar Miniworld vuil start 8
+  streng 1 valse wissel en kopsporen vuil start 12 maar 19/22 melders. Daarom uit.
+## #612 Eindset van een verkenning wordt niet meer weggegooid (Marco 20-12)
+- Het opruimen (#257) gooide ook de complete set weg zodra er drie nieuwe tussenstanden waren (kaart van 30-11 zo verdwenen). Nu ook een kopie in
+  C:\Marco\Voltooide verkenningen, die nooit wordt opgeruimd. Regressietest. ZONDER612=1 = oud. Nog niet getest op de baan.
+## #613 Optie 6 = werkwijze van Marco (rondritten) op module 2 (Marco 20-12)
+- Volgorde: 1) volle ronde alles rechtdoor zonder iets om te zetten, 2) dezelfde ronde melder voor melder met de blokproef, 3) alles om en de ronde
+  opnieuw, 4) steeds de helft om; daarna maakt module 2 de kaart af. Optie 6 zet optie 7 vanzelf aan; de oude optie 6 van module 1 vervalt.
+  Simulatie Miniworld: start 13 113 min, start 8 70 min, start 25 71 min (optie 7: 80 / 68 / 86), steeds 23/23 melders, 8 wissels, 0 valse.
+  ZONDER613=1 = zonder de blokproef-ronde. Nog niet getest op de baan.
+## #614 / #615 (info) Oude optie 6 (module 1) traag en vastgelopen (log 20-12 10:59-12:09)
+- Na een uur 16 melders en 0 wissels: de basisrit was gereden met wissel 14 afbuigend (blijven staan na een kortsluitherstel), daarna werd elke
+  proef afgekeurd (#329) omdat wissel 14 anders stond. Vervalt met #613.
+## #616 (open) Simulaties bij het bouwen van versie 615
+- Optie 6 (rondritten) met ruis/vuil: 1-3 valse wissels of niet voltooid; zonder storingen goed. Knipperen (#601) + ruis: 3 valse wissels rond 129.
+  Zonder storingen en in alle bestaande simulaties is optie 7 gelijk aan versie 600 of beter. Volgende ronde uitzoeken.
