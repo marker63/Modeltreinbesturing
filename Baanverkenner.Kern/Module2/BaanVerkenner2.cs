@@ -425,8 +425,12 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             // stoppen voor de blokproef; pas daarna alle wissels om (stap 3) en steeds de helft (stap 4).
             // WAAROM (Marco 20-12): "eerst een volle ronde rijden, en dan deze ronde herhalen met de blokproef, daarna alle wissels in 1 keer om en dan de rit
             // herhalen, en zo verder". Optie 6 deed dat niet (oud rondrijden van module 1, één adres per ronde).
-            if (naam == "alles rechtdoor" && (_ins.Rondrit || Environment.GetEnvironmentVariable("MARCO2_RONDE_BLOK") == "1") && _hw.LocCommandoVereistBlok
-                && Environment.GetEnvironmentVariable("ZONDER613") != "1")
+            // BUG #617 (log Marco 20-12 14:28-15:08): de eerste rondrit liep na 3 melders in een kortsluiting en de startmelder was daarna niet te bereiken,
+            // dus kwam de blokproef-ronde nooit; alle volgende rondritten reden met rijstroom op alle blokken en na 40 minuten hadden nog maar 7 melders een
+            // blok. Nu na ELKE rondrit met minstens 2 melders zonder blok die ronde melder voor melder herhalen met de blokproef.
+            bool blokRonde = (_ins.Rondrit || Environment.GetEnvironmentVariable("MARCO2_RONDE_BLOK") == "1") && _hw.LocCommandoVereistBlok && Environment.GetEnvironmentVariable("ZONDER613") != "1";
+            bool elkeRonde617 = Environment.GetEnvironmentVariable("ZONDER617") != "1";
+            if (blokRonde && (elkeRonde617 ? uit.Reeks.Skip(1).Distinct().Count(m => m > 0 && !_k.Blokken.ContainsKey(m)) >= 2 : naam == "alles rechtdoor"))
                 await BlokRonde613(s, h, uit.Reeks);
         }
         // WAT: elke overgang die in twee rondritten met een verschillende wisselstand toch dezelfde uitkomst gaf, bewijst voor elk adres dat tussen die twee
