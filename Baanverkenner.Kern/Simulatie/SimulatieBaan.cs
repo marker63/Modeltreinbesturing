@@ -175,6 +175,14 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
     /// met de kans per keer dat de loc de sectie binnenrijdt.
     /// </summary>
     public Dictionary<int, double> GemisteMelders { get; } = new();
+    /// <summary>BUG #592 (Marco 17-12: "op sommige punten zit er kennelijk een probleempje, vuil/defect/los contact"): melder -> kans dat de loc bij het
+    /// binnenrijden van die sectie zijn stroom verliest. Hij blijft dan staan, de melder ziet hem niet meer; alleen achteruit (de kant waar hij vandaan kwam)
+    /// komt hij weer los.</summary>
+    public Dictionary<int, double> DodePlekken { get; } = new();
+    /// <summary>BUG #592: hoe vaak de loc op een dode plek bleef staan.</summary>
+    public int DodePlekGeraakt { get; private set; }
+    private Sectie? _dood592; private int _doodV592;
+    private readonly Random _toeval592 = new(592);
     private object? _vorigElement421;
     private readonly HashSet<int> _gemistNu421 = new();
     private readonly Random _toeval421 = new(421);
@@ -471,6 +479,9 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
     private readonly Dictionary<int, bool> _pol559 = new();
     private (int BlokOud, int BlokNieuw, bool Tegen)? _polKort559;
     public int PolariteitsKortsluitingen { get; private set; }
+    /// <summary>BUG #593 (log Marco 17-12, melder 153): na het terugdraaien van de polariteit (de loc stil op de scheiding) meldt Dinamo de kortsluiting pas
+    /// na de gewone meldvertraging (ongeveer een seconde), niet meteen.</summary>
+    public bool PolAlarmVertraagd593 { get; set; }
     private bool Pol559(int blok) => !_pol559.TryGetValue(blok, out var p) || p;
     private static int BlokVanElement559(object e) => e is Sectie s ? s.Blok : ((Wissel)e).Blok;
 
@@ -491,7 +502,7 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
             _kortsluiting = true;
             BijwerkenMelders(false);
             _volgendeHerstelpoging = (_vorigeTik ?? DateTime.Now) + TimeSpan.FromSeconds(2);
-            AlarmAan(pk.BlokOud);
+            if (!PolAlarmVertraagd593) AlarmAan(pk.BlokOud);   // BUG #593: echte Dinamo meldt ook dit pas na de meldvertraging
             MeldKortsluitingStraks(pk.BlokNieuw, _vorigeTik ?? DateTime.Now);
         }
     });
@@ -650,7 +661,7 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
             if (KansVerkeerdeMelder > 0 && nieuwM > 0 && _spookTot is null && _toeval421.NextDouble() < KansVerkeerdeMelder)
             {
                 var andere = _secties.Where(x => x.Melder > 0 && x.Melder != nieuwM).Select(x => x.Melder).Distinct().ToList();
-                _gemistNu421.Add(nieuwM);
+                _gemistNu421.Add(nieuwM); _verborgen575 = nieuwM;
                 _spookMelder = andere[_toeval421.Next(andere.Count)];
                 _spookTot = nu + TimeSpan.FromMilliseconds(1500);
             }
@@ -660,7 +671,12 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
                 _spookTot = nu + TimeSpan.FromMilliseconds(300);
             }
         }
-        if (_spookTot is DateTime st421 && nu >= st421 && SpookpulsenPerMinuut <= 0) _spookTot = null;
+        if (_spookTot is DateTime st421 && nu >= st421 && SpookpulsenPerMinuut <= 0)
+        {
+            _spookTot = null;
+            // BUG #583: de echte melder was alleen verborgen zolang de verkeerde melder meldde (anders bleef een loc op een kopspoor voor altijd onzichtbaar)
+            if (_verborgen575 > 0) { _gemistNu421.Remove(_verborgen575); _verborgen575 = 0; }
+        }
         if (SpookpulsenPerMinuut > 0)
         {
             if (_spookTot is DateTime tot && nu >= tot) _spookTot = null;
@@ -756,8 +772,22 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
         double doelV = DoelSnelheid(_decoderStap);
         if (TraagheidCmPerS2 > 0) _vHuidig = _vHuidig < doelV ? Math.Min(doelV, _vHuidig + TraagheidCmPerS2 * dt) : Math.Max(doelV, _vHuidig - TraagheidCmPerS2 * dt);
         else _vHuidig = doelV;
+        // BUG #592: op een dode plek staat de loc vast in de richting waarin hij binnenkwam
+        if (_dood592 is not null)
+        {
+            if (!ReferenceEquals(_element, _dood592)) _dood592 = null;
+            else if (v == _doodV592) { _bewegend = false; return; }
+            else _dood592 = null;
+        }
+        bool tegenVoor583 = _tegenStootjuk;
         BeweegAfstand(_vHuidig * dt, v, nu);
+        // BUG #583: hoe lang de loc in totaal met rijstroom tegen een stootjuk stond (de eerste tik van een aanrijding telt niet: dan reed hij er net tegenaan)
+        if (_tegenStootjuk && tegenVoor583) StootjukSeconden += dt;
     }
+
+    /// <summary>BUG #583 (Marco 17-12 "je blijft tegen de stootjukken knallen"): totaal aantal seconden dat de loc met rijstroom tegen een stootjuk duwde.
+    /// Dit kerngetal ontbrak in de simulaties, daarom zagen die het rammen nooit.</summary>
+    public double StootjukSeconden { get; private set; }
 
     private void BeweegAfstand(double afstand, int v, DateTime nu)
     {
@@ -769,6 +799,7 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
             double ruimte = t > 0 ? lengte - _pos : _pos;
             if (afstand <= ruimte)
             {
+                if (afstand > 1e-6) _tegenStootjuk = false;   // BUG #583: de loc rijdt (weer) over het spoor, dus niet (meer) tegen het stootjuk
                 _pos += t * afstand;
                 _x += v * afstand;
                 break;
@@ -811,6 +842,12 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
             int tNieuw = bijA ? 1 : -1;
             _orientatie = tNieuw * v;
             Registreer(ns, ns.Lengte, v);
+            if (ns.Melder > 0 && DodePlekken.TryGetValue(ns.Melder, out var kans592) && _toeval592.NextDouble() < kans592)
+            {
+                _dood592 = ns; _doodV592 = v; DodePlekGeraakt++;
+                _pos = bijA ? Math.Min(ns.Lengte / 2, 3) : Math.Max(ns.Lengte / 2, ns.Lengte - 3);   // net binnen de sectie
+                return false;
+            }
             return true;
         }
 
@@ -893,6 +930,7 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
         if (_kortsluiting && MeldersBevrorenBijKortsluiting && _bevroren is not null) return new HashSet<int>(_bevroren);
         if (_kortsluiting || _element is null) return res; // geen spanning = geen stroomdetectie
         if (_vastOpGrens) return res;   // BUG #410: vast op de sectiescheiding, geen stroom = geen detectie
+        if (_dood592 is not null && ReferenceEquals(_element, _dood592)) return res;   // BUG #592: geen stroom op de dode plek = geen detectie
         if (_element is Sectie s && s.Melder > 0) res.Add(s.Melder);
         if (_element is Wissel kw && kw.Melder > 0) res.Add(kw.Melder);
         if (_spookTot is not null) res.Add(_spookMelder);
@@ -905,8 +943,14 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
         // BUG #421: melders die deze keer gemist worden (alleen als er nog een andere melder bezet is, anders is de loc 'weg')
         if (_gemistNu421.Count > 0 && res.Count > 1) res.ExceptWith(_gemistNu421);
         if (FlikkerMelder > 0 && _flikkerTotActief()) res.Remove(FlikkerMelder);
+        // BUG #583: staat de loc met rijstroom tegen een stootjuk, dan knippert de melder van dat stuk (slecht contact op de rand; hardwarelog Marco 17-12 11:37)
+        if (StootjukKnippert && _tegenStootjuk && _decoderStap > 0 && _element is Sectie ks && ks.Melder > 0 && ((long)(SimTijd.TimeOfDay.TotalMilliseconds / 500)) % 2 == 1) res.Remove(ks.Melder);
         return res;
     }
+
+    /// <summary>BUG #583: de melder knippert (bezet/vrij elke halve seconde) zolang de loc met rijstroom tegen een stootjuk staat.</summary>
+    public bool StootjukKnippert { get; set; }
+    private int _verborgen575;
 
     /// <summary>BUG #421: melders onder de loc zonder ruis (om te bepalen of een gemiste melder nog onder de loc is).</summary>
     private HashSet<int> BezetteMeldersRuw()

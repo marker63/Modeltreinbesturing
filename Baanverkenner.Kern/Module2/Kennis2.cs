@@ -78,12 +78,25 @@ public class Kennis2
     /// <summary>Per ingang (sleutel <see cref="Sleutel"/>) de wisseladressen die daar bewezen invloed hebben.</summary>
     public Dictionary<string, List<int>> Relevant { get; set; } = new();
     public List<WisselVondst2> Vondsten { get; set; } = new();
+    /// <summary>BUG #591: de rondritten (werkwijze van Marco) zijn gedaan; bij hervatten niet opnieuw.</summary>
+    public bool RondeKlaar591 { get; set; }
+    /// <summary>BUG #592: hoe vaak de loc kwijtraakte na een melder in een richting (sleutel "melder|richting").</summary>
+    public Dictionary<string, int> Kwijt592 { get; set; } = new();
+    /// <summary>BUG #592: stukken waar de loc steeds kwijtraakt (vuil, defect, los contact?); worden gemeden tot het eind.</summary>
+    public HashSet<string> Verdacht592 { get; set; } = new();
+    /// <summary>BUG #592: ook aan het eind niet gelukt: blijft gemeden en staat als waarschuwing in het rapport.</summary>
+    public HashSet<string> Definitief592 { get; set; } = new();
+    /// <summary>BUG #592: de laatste poging op de verdachte stukken is begonnen.</summary>
+    public bool EindPoging592 { get; set; }
     /// <summary>Per adres de overgangen ("a-b", kleinste melder eerst) waarover het adres al omgezet is zonder dat er iets veranderde.</summary>
     public Dictionary<int, List<string>> Getest { get; set; } = new();
     /// <summary>Dinamo-blok per melder.</summary>
     public Dictionary<int, int> Blokken { get; set; } = new();
     /// <summary>Hoe lang (s, op kruipsnelheid) de loc alléén op deze melder staat als hij er doorheen rijdt; voor netjes in het midden parkeren.</summary>
     public Dictionary<int, double> SoloTijd { get; set; } = new();
+    /// <summary>BUG #585: langste gemeten tijd x snelheid tussen twee melders (maat voor het langste stuk) en het aantal metingen.</summary>
+    public double LangsteStuk585 { get; set; }
+    public int StukMetingen585 { get; set; }
     /// <summary>Laatst gestuurde (en teruggemelde) Dinamo-stand per adres (true = afbuigend).</summary>
     public Dictionary<int, bool> Standen { get; set; } = new();
     /// <summary>Waar de loc staat: melder, waar hij vandaan kwam (0 = onbekend) en in welke kaartrichting hij reed.</summary>
@@ -115,6 +128,12 @@ public class Kennis2
         // dan wordt de stap vastgelegd als 'melder -> X'. WAAROM: anders lijkt het alsof een wissel de uitkomst verandert, en begint er telkens opnieuw een
         // lange zoektocht naar dat adres (log 15-12 14:11-14:49: vijf keer "uitzoeken welk adres de stap 133 -> 141 verandert (129 of 142)").
         if (uitkomst > 0 && GemistTussen554(melder, r, uitkomst) is int tussen554) { uitkomst = tussen554; seconden = 0; }
+        // WAT (BUG #597): een stap die fysiek niet kan, wordt niet vastgelegd: van melder X naar melder X, of in dezelfde rijrichting terug naar de melder
+        // waar de loc net vandaan kwam (Via -> X -> Via). WAAROM (log Marco 17-12, tweede testbaan): een loc die op de grens van twee korte secties staat,
+        // laat de melders om en om bezet zien; daar kwamen stappen als "414 -> 414" en "414 -> 408 -> 414" uit. Die gaven telkens een schijnbare tegenspraak
+        // ("welk adres verandert 414 -> 413: melder 405 of melder 414?"), en de proeven daarvoor konden nergens beginnen: ruim een uur verloren.
+        if (Environment.GetEnvironmentVariable("ZONDER597") != "1" && (via > 0 && via == melder || uitkomst > 0 && (uitkomst == melder || via > 0 && uitkomst == via)))
+            return new StapWaarneming { Via = via, Melder = melder, Richting = r, Stand = st, Uitkomst = uitkomst, Terug = terug };
         var w = Stappen.FirstOrDefault(s => s.Via == via && s.Melder == melder && s.Richting == r && s.Terug == terug && !s.Afgeleid
                                             && s.Uitkomst == uitkomst && s.Stand.SequenceEqual(st));
         if (w is null)
@@ -504,6 +523,8 @@ public class Kennis2
     /// tegengestelde (true, bij een keerdriehoek of keerlus). Geleerd met de polariteitsproef (3 keer bevestigd, zoals de kortsluitproef #414).
     /// </summary>
     public HashSet<string> PolGrenzen559 { get; set; } = new();
+    /// <summary>BUG #593: hoe vaak het omdraaien van een blok bij een melder de kortsluiting ophief zonder volledige bevestiging ("melder|blok").</summary>
+    public Dictionary<string, int> PolHint593 { get; set; } = new();
     /// <summary>BUG #559: laatst gestuurde polariteit per Dinamo-blok (true = positief). Bij de start worden alle blokken positief gezet.</summary>
     public Dictionary<int, bool> Polariteit559 { get; set; } = new();
 
@@ -616,7 +637,8 @@ public class Kennis2
             if (Blokken.ContainsKey(m) || Echt.Contains(m)) continue;
             var naarM = Stappen.Where(s => !s.Afgeleid && s.Melder == a && s.Richting == x.Richting && s.Uitkomst == m).ToList();
             var naarB = Stappen.Where(s => !s.Afgeleid && s.Melder == a && s.Richting == x.Richting && s.Uitkomst == b).ToList();
-            if (naarM.Any(s1 => naarB.Any(s2 => s1.Stand.SequenceEqual(s2.Stand)))) return m;
+            // BUG #586: pas een spook als het minstens 2 keer zo gezien is (één verkeerde melding maakte een echte kopspoormelder tot spook)
+            if (naarM.Any(s1 => naarB.Any(s2 => s1.Stand.SequenceEqual(s2.Stand))) && (Environment.GetEnvironmentVariable("ZONDER586") == "1" || naarM.Sum(s1 => s1.Aantal) >= 2)) return m;
         }
         return null;
     }

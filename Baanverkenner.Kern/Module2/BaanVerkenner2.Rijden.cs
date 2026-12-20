@@ -42,6 +42,9 @@ public partial class BaanVerkenner2
         public string Reden = "";
         /// <summary>Bij kortsluiting eerst deze wissels zo zetten (de stand die bewezen goed ging), zie <see cref="HerstelKortsluiting"/>.</summary>
         public Dictionary<int, bool>? Herstel;
+        /// <summary>BUG #591 (werkwijze van Marco, 17-12): een rondrit. Doorrijden zonder te stoppen bij nieuwe of bekende melders, tot de loc weer op de
+        /// startmelder komt, een stuk van deze rit opnieuw tegenkomt (een ander rondje) of op een stootjuk/kortsluiting stuit.</summary>
+        public bool Rondrit591;
     }
 
     internal sealed class RitUitslag2
@@ -337,6 +340,36 @@ public partial class BaanVerkenner2
     }
 
     /// <summary>De stand die nu op de baan staat (Dinamo-commando's), als lijst van afbuigende adressen (met volgers).</summary>
+    /// <summary>
+    /// WAT (BUG #584, centrale stootjukbeveiliging): zit er na melder <paramref name="m"/> in richting <paramref name="h"/> een bekend stootjuk? Ja als daar
+    /// minstens 2 keer echt "doodlopend" is gezien, of 1 keer met precies de huidige wisselstand. Nee als de rit nog een volgende melder verwacht en die stap
+    /// (m -> volgende, in deze richting) echt gereden is met precies de huidige wisselstand.
+    /// WAAROM (Marco 17-12: "je blijft tegen de stootjukken knallen"): de planning kon door verkeerde kennis telkens weer een rit voorbij een bekend
+    /// stootjuk sturen (24, 153, 25, 29, 30). Deze controle zit in het rijden zelf, dus ook een planningsfout laat de loc niet meer tegen een bekend stootjuk
+    /// rijden. In de simulatie met kopsporen (MARCO2_STOOTJUK=1) gemeten.
+    /// </summary>
+    private bool BekendStootjuk584(int m, Richting h, int volgende)
+    {
+        if (m <= 0 || Environment.GetEnvironmentVariable("ZONDER584") == "1") return false;
+        var dood = _k.Stappen.Where(x => x.Melder == m && x.Richting == h && x.Uitkomst == StapUitkomst.Doodlopend && !x.Afgeleid).ToList();
+        if (dood.Count == 0) return false;
+        var stand = HuidigeStand();
+        bool zelfdeStand = dood.Any(x => x.Stand.SequenceEqual(stand));
+        if (dood.Sum(x => x.Aantal) < 2 && !zelfdeStand) return false;
+        if (volgende > 0 && _k.Stappen.Any(x => x.Melder == m && x.Richting == h && x.Uitkomst == volgende && !x.Afgeleid && x.Stand.SequenceEqual(stand))) return false;
+        return true;
+    }
+
+    /// <summary>BUG #586: melders die de monitor weer als echt ziet (de loc stond er alleen op), ook uit de spooklijst van de kennis halen.</summary>
+    private void VerwerkHersteld586()
+    {
+        foreach (var m in _monitor.HaalHersteld586())
+        {
+            _k.Spookmelders.Remove(m);
+            _log.Vondst($"Melder {m} is toch een echte melder: de loc stond er minstens 2 s alleen op. Hij telt weer mee (BUG #586, nog niet getest op de baan).");
+        }
+    }
+
     private List<int> HuidigeStand() => _k.Standen.Where(kv => kv.Value).Select(kv => kv.Key).OrderBy(a => a).ToList();
     private bool Fysiek(int a) => _k.Standen.TryGetValue(a, out var s) && s;
 
@@ -392,6 +425,14 @@ public partial class BaanVerkenner2
             // WAAROM (BUG #416, Marco 14-11 10:35): op de sectiescheiding 4/129 meldde melder 4 zich twee keer ("129, 4, 4"); dat werd de stap "4 -> 4", en
             // daaruit volgde de valse vondst "wissel 3 na melder 4: rechtdoor -> melder 4, afbuigend -> melder 129" (wissel 3 bestaat op de baan niet).
             if (res.Reeks.Count > 0 && res.Reeks[^1] == n) return;
+            // BUG #585: de langste gemeten tijd van melder tot melder (tijd x snelheid, een maat voor de lengte), alleen tussen twee melders die de loc
+            // allebei rijdend binnenkwam (niet vanuit stilstand)
+            if (res.Reeks.Count >= 2 && snelheid > 0)
+            {
+                double stuk = (tijd - binnenTijd).TotalSeconds * snelheid;
+                if (stuk > _k.LangsteStuk585) _k.LangsteStuk585 = stuk;
+                _k.StukMetingen585++;
+            }
             if (soloStart is DateTime ss && soloSnelheid > 0 && res.Reeks.Count >= 2)
             {
                 // hoe lang stond de loc alleen op de vorige melder? (om later netjes in het midden te parkeren)
@@ -492,13 +533,19 @@ public partial class BaanVerkenner2
             {
                 int extra = idx - verwacht.Count + 1;
                 if (op.ExtraStappen > 0 && extra >= op.ExtraStappen) parkeren = true;
-                if (op.Verkennen && (_k.Voorspel(res.Reeks[^2], n, h, Fysiek) is not null || LusGesloten(res.Reeks))) parkeren = true;
+                if (op.Rondrit591) { if (n == start || LusGesloten(res.Reeks) || res.Reeks.Take(res.Reeks.Count - 1).Contains(n)) parkeren = true; }
+                else if (op.Verkennen && (_k.Voorspel(res.Reeks[^2], n, h, Fysiek) is not null || LusGesloten(res.Reeks))) parkeren = true;
                 // BUG #394 (werkwijze van Marco, 09-11 17:23): bij verkennen stoppen op de eerste nieuwe melder (of een melder waarvan het blok nog onbekend is). Daar volgt
                 // meteen de blokproef (begin van de takenlus); daarna rijdt de verkenning verder.
-                if (op.Verkennen && W3a && (!bekendVoor394.Contains(n) || (_hw.LocCommandoVereistBlok && !_k.Blokken.ContainsKey(n)))) parkeren = true;
+                if (op.Verkennen && !op.Rondrit591 && W3a && (!bekendVoor394.Contains(n) || (_hw.LocCommandoVereistBlok && !_k.Blokken.ContainsKey(n)))) parkeren = true;
                 if (!op.Verkennen && op.ExtraStappen == 0) parkeren = true;
             }
             if (res.Reeks.Count > op.Max) parkeren = true;
+            if (!parkeren && BekendStootjuk584(n, h, idx + 1 < verwacht.Count ? verwacht[idx + 1] : 0))
+            {
+                _log.Rijden($"Na melder {n} ({h.Tekst()}) zit een bekend stootjuk: de loc parkeert hier en rijdt niet verder (BUG #584).");
+                parkeren = true;
+            }
             if (parkeren) snelheid = kruip;
             // BUG #559: polariteit van het blok voorbij een geleerde scheiding op tijd goed zetten
             PolVoorOvergang559(n, idx + 1 >= 0 && idx + 1 < verwacht.Count ? verwacht[idx + 1] : null, h);
@@ -519,6 +566,13 @@ public partial class BaanVerkenner2
         // staat de loc al op de grens met de eerste verwachte melder, dan telt die als binnengekomen
         if (verwacht.Count > 0 && bezet.Contains(verwacht[0])) Binnen(verwacht[0], _klok.Nu);
 
+        // BUG #584: start de rit op een melder waarna in deze richting een bekend stootjuk zit (en de rit verwacht daar niets voorbij), dan alleen parkeren
+        if (!parkeren && res.Reeks.Count == 1 && BekendStootjuk584(res.Reeks[0], h, verwacht.Count > 0 ? verwacht[0] : 0))
+        {
+            _log.Rijden($"Na melder {res.Reeks[0]} ({h.Tekst()}) zit een bekend stootjuk: de loc rijdt die kant niet op, alleen netjes parkeren (BUG #584).");
+            parkeren = true; snelheid = kruip;
+        }
+        var opLaatste585 = _klok.Nu;
         RitEinde2? einde = null;
         while (einde is null)
         {
@@ -539,7 +593,9 @@ public partial class BaanVerkenner2
                 if (piekM > 0) { int k459 = piekM; piekM = 0; if (bezet.Add(k459)) Binnen(k459, piekTijd); }
                 einde = RitEinde2.Kortsluiting; break;
             }
-            foreach (var w in _monitor.Bijwerken().OrderBy(x => x.Tijd))
+            var wijzigingen586 = _monitor.Bijwerken();
+            VerwerkHersteld586();
+            foreach (var w in wijzigingen586.OrderBy(x => x.Tijd))
             {
                 // WAT (BUG #580): alleen een echte verandering telt als "de loc beweegt": een nieuwe melder, of een melder achter de loc die vrij komt.
                 // Gaat de melder waar de loc nu op staat steeds bezet/vrij (slecht contact, de loc staat met de wielen op de rand vlak voor een stootjuk),
@@ -603,8 +659,25 @@ public partial class BaanVerkenner2
                 einde = res.AfwijkingIndex is null ? RitEinde2.Geparkeerd : RitEinde2.Afwijking;
                 break;
             }
+            if (res.Reeks.Count > 0 && bezet.Contains(res.Reeks[^1])) opLaatste585 = _klok.Nu;   // BUG #585b
             // ---- staat de loc stil?
             double grens = parkeren ? 12 : Math.Max(10, _ins.MaxSecondenTussenMelders);
+            // WAT (BUG #585, zoals de slimme wachttijd van module 1): zijn er al genoeg melders gemeten, dan wacht de loc niet 30 s maar 3x zo lang als het
+            // langste gemeten stuk bij deze snelheid duurt (minimaal MinSecondenTussenMelders). WAAROM: bij een nog onbekend stootjuk duwde de loc 30 s
+            // ertegen voordat "doodlopend" werd vastgesteld (simulatie kopsporen: 5 stootjukken, samen 212 s duwen).
+            if (!parkeren && _ins.SlimmeTimeout && Environment.GetEnvironmentVariable("ZONDER585") != "1" && _k.SoloTijd.Count(kv => kv.Value > 0) >= 5 && snelheid > 0)
+            {
+                double langste585 = _k.SoloTijd.Values.Where(x => x > 0).Max() * kruip / snelheid;
+                grens = Math.Min(grens, Math.Max(_ins.MinSecondenTussenMelders, 3 * langste585 + 4));
+            }
+            // BUG #585b: staat de loc nog op de laatste melder (die is net nog bezet gezien), dan hoeft er niet langer gewacht te worden dan 1,5x de langste
+            // gemeten tijd van melder tot melder (bij deze snelheid) + 3 s: rijdt hij er dan nog niet af, dan staat hij ergens tegenaan (stootjuk). Rijdt de
+            // loc van de melder af (een stuk zonder melder), dan geldt weer de gewone wachttijd.
+            // (BUG #596: al vanaf de eerste gemeten overgang in plaats van pas na drie; kopsporenbaan start 26: het eerste stootjuk kwam na twee metingen en
+            // de loc duwde 30 s + 17 s; totaal duwen 120 -> 97 s, andere simulaties gelijk. ZONDER596=1 = oud)
+            if (!parkeren && Environment.GetEnvironmentVariable("ZONDER585") != "1" && res.Reeks.Count > 0 && snelheid > 0 && (_klok.Nu - opLaatste585).TotalSeconds < 1.5
+                && _k.StukMetingen585 >= (Environment.GetEnvironmentVariable("ZONDER596") == "1" ? 3 : 1) && _k.LangsteStuk585 > 0)   // BUG #596: al vanaf de eerste meting
+                grens = Math.Min(grens, Math.Max(8, 1.5 * _k.LangsteStuk585 / snelheid + 3));
             // BUG #473: bij de treinlengte is de snelheid bekend (ijking): wacht zo lang als 4 m baan duurt (op de baan duurde melder 144, 280 cm, op stap 8 al 52 s)
             if (!parkeren && _stilGrens473 is double sg) grens = Math.Max(grens, sg);
             if ((_klok.Nu - laatsteWijziging).TotalSeconds > grens)
@@ -621,7 +694,9 @@ public partial class BaanVerkenner2
                 {
                     _log.Rijden("De loc lijkt stil te staan: rijcommando naar alle blokken.");
                     StuurSnelheid(snelheid, h, AlleBlokken());
-                    laatsteWijziging = _klok.Nu - TimeSpan.FromSeconds(grens / 2);
+                    // BUG #584: na het commando naar alle blokken hooguit 8 s wachten (was de helft van 30 s): rijdt de loc dan nog niet, dan staat hij niet
+                    // stil door een blok zonder rijstroom maar ergens tegenaan
+                    laatsteWijziging = _klok.Nu - TimeSpan.FromSeconds(Environment.GetEnvironmentVariable("ZONDER584") == "1" ? grens / 2 : Math.Max(grens / 2, grens - 8));
                     continue;
                 }
                 if (bekendEinde577) _log.Rijden($"De loc staat stil na melder {laatste577}: daar loopt het spoor in deze richting dood (stootjuk); niet verder duwen (BUG #577).");
@@ -637,6 +712,7 @@ public partial class BaanVerkenner2
             // De loc stond nog op beide melders: de kortsluiting zit in de knoop tussen die twee (de wisseltong ligt al in het gebied van de nieuwe melder,
             // zoals 16 -> 5 bij wissel 2). De nieuwe melder is dus niet echt bereikt.
             _log.Rijden($"Kortsluiting op de grens van melder {res.Reeks[^2]} en {res.Reeks[^1]}: telt als kortsluiting na melder {res.Reeks[^2]}.");
+            _grensMelder599 = res.Reeks[^1];   // BUG #599
             res.Reeks.RemoveAt(res.Reeks.Count - 1);
             if (res.Seconden.Count > res.Reeks.Count - 1) res.Seconden.RemoveAt(res.Seconden.Count - 1);
             if (res.AfwijkingIndex >= res.Reeks.Count) res.AfwijkingIndex = null;
@@ -713,7 +789,10 @@ public partial class BaanVerkenner2
         _monitor.Bijwerken();
         bool locKwijt = res.Einde == RitEinde2.Doodlopend && _monitor.Bezet.Count == 0;
         if (locKwijt)
+        {
             _log.Waarschuwing($"Na melder {r[^1]} ({h.Tekst()}) is geen enkele melder meer bezet: de loc is kwijt, dit wordt NIET als doodlopend vastgelegd (BUG #402).");
+            Kwijt592(r[^1], h);   // BUG #592
+        }
         // WAT: is de loc in deze rit geen melder verder gekomen, terwijl al bekend is waar hij met deze wisselstand uitkomt, dan is het geen doodlopend spoor
         // maar kon de loc niet weg. Niet vastleggen; daarna probeert de verkenner de rijstroom per blok (#408).
         // WAAROM (BUG #410, Marco 12-11 16:24): "na melder 129 (vooruit) komt geen nieuwe melder: doodlopend", terwijl 129 vooruit met wissel 9 rechtdoor al vaak
@@ -1125,7 +1204,9 @@ public partial class BaanVerkenner2
             while (gelukt < KortsluitProefHerhalen)
             {
                 await ZetAdres(a, oud);
-                if (await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(5))) break;          // kwam niet terug: niet zeker
+                // BUG #593: wachten tot de kortsluiting terugkomt (Dinamo meldt hem pas na ongeveer een seconde), niet na 0,7 s al "kwam niet terug"
+                if (Environment.GetEnvironmentVariable("ZONDER593") != "1") { if (!await WachtOpKortsluiting593(TimeSpan.FromSeconds(5))) break; }
+                else if (await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(5))) break;          // kwam niet terug: niet zeker
                 await ZetAdres(a, !oud);
                 if (!await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(5))) break;         // ging niet weg: niet zeker
                 gelukt++;
@@ -1218,10 +1299,15 @@ public partial class BaanVerkenner2
             ZetPol559(b, !oud, "polariteitsproef");
             if (!await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(4))) { ZetPol559(b, oud, "polariteitsproef terug"); await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(1)); continue; }
             int gelukt = 1;
+            bool met593 = Environment.GetEnvironmentVariable("ZONDER593") != "1";
             while (gelukt < KortsluitProefHerhalen)
             {
                 ZetPol559(b, oud, "polariteitsproef, herhaling");
-                if (await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(4))) break;          // kwam niet terug: niet zeker
+                // WAT (BUG #593): wachten tot de kortsluiting TERUGKOMT (hoogstens 4 s). WAAROM (log Marco 17-12 15:00-15:44, melder 153): Dinamo meldt een
+                // kortsluiting pas na ongeveer een seconde; er werd maar 0,7 s gewacht, dus "kwam niet terug", en blok 9 bleef in de foute stand staan. Elke
+                // volgende rit gaf weer kortsluiting: 45 minuten lang dezelfde lus.
+                if (met593) { if (!await WachtOpKortsluiting593(TimeSpan.FromSeconds(4))) break; }
+                else if (await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(4))) break;          // kwam niet terug: niet zeker
                 ZetPol559(b, !oud, "polariteitsproef, herhaling");
                 if (!await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(4))) break;         // ging niet weg: niet zeker
                 gelukt++;
@@ -1230,8 +1316,18 @@ public partial class BaanVerkenner2
             if (Kortsluiting()) continue;
             if (gelukt < KortsluitProefHerhalen)
             {
-                _log.Info($"Kortsluiting weg na het omdraaien van de polariteit van blok {b}, maar de herhaling klopte niet ({gelukt} van {KortsluitProefHerhalen}): niet vastgelegd (BUG #559).");
-                return true;
+                // WAT (BUG #593): het blok blijft in de stand die de kortsluiting ophief (niet terug naar de stand die kortsluiting gaf). Gebeurt hetzelfde bij
+                // deze melder en dit blok voor de tweede keer, dan geldt het toch als geleerd (Marco 17-12: "als je dat toch 1 keer hebt, dan kan je dat
+                // voorkomen bij een volgende rit").
+                if (met593 && Pol559(b) == oud) { ZetPol559(b, !oud, "polariteitsproef: de stand zonder kortsluiting houden"); await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(2)); }
+                string sleutel593 = $"{melder}|{b}";
+                int keer593 = _k.PolHint593[sleutel593] = _k.PolHint593.GetValueOrDefault(sleutel593) + 1;
+                if (!met593 || keer593 < 2)
+                {
+                    _log.Info($"Kortsluiting weg na het omdraaien van de polariteit van blok {b}, maar de herhaling klopte niet ({gelukt} van {KortsluitProefHerhalen}): nog niet vastgelegd (BUG #559/#593).");
+                    return true;
+                }
+                _log.Info($"Bij melder {melder} hief het omdraaien van blok {b} de kortsluiting nu {keer593} keer op: dat geldt als geleerd (BUG #593, nog niet getest op de baan).");
             }
             // vastleggen: welke twee melders en blokken liggen aan weerszijden van de scheiding?
             int? bMelder = BlokVan(melder), bAnder = ander > 0 ? BlokVan(ander) : null;
@@ -1251,6 +1347,18 @@ public partial class BaanVerkenner2
             else
                 _log.Vondst($"Polariteitsproef na melder {melder} ({r.Tekst()}): blok {b} omdraaien hief de kortsluiting {gelukt} keer op, maar welke twee melders bij de scheiding horen is nog onbekend; niet vastgelegd (BUG #559).");
             return true;
+        }
+        return false;
+    }
+
+    /// <summary>BUG #593: wacht tot er een kortsluiting gemeld wordt (true) of tot de tijd om is (false).</summary>
+    private async Task<bool> WachtOpKortsluiting593(TimeSpan max)
+    {
+        var eind = _klok.Nu + max;
+        while (_klok.Nu < eind)
+        {
+            await Wacht(TimeSpan.FromMilliseconds(100));
+            if (Kortsluiting()) return true;
         }
         return false;
     }

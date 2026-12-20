@@ -5298,10 +5298,13 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 ## #578 (open) "Keerdriehoek/keerlus gereden" (#559) op 17-12 10:29 (32 -> 17) en 11:21 (154 -> 24)
 - Na het spiegelen van 10:29 volgde direct een kortsluiting bij 17 die niet zelf op te lossen was. Nagaan of het spiegelen daar terecht was (154 was een
   nieuwe melder vlak na een stilstand met alle blokken onder stroom). Volgende ronde.
-## #579 (open) Tegenspraak: al gevonden wissels in de buurt eerst als verdachte testen
+## #579 Tegenspraak: al gevonden wissels in de buurt eerst als verdachte testen
 - Log 17-12 11:29-11:37: "25 -> 17 (achteruit): melder 30 of 27" verschilde ook in wissel 19 (gevonden na melder 17), maar gevonden wissels doen niet mee
   bij het halveren; er werd tussen ~90 andere adressen gezocht die allemaal 30 gaven. Eerste versie gemaakt, maar in de simulatie slechter (vuil spoor
   start 8 niet meer voltooid) en een regressietest faalde: niet meegeleverd (git stash "579-proef"). Volgende ronde.
+- Opgelost 19-12 (nieuwe versie): verschillen 1 tot 3 al gevonden wissels vlak bij de stap (gevonden bij die melder of met die melder als tak), dan eerst één
+  proef met alleen die wissels omgezet. Geeft dat de tweede uitkomst, dan wordt alleen daartussen gezocht; anders (of als die proef niet te plannen is)
+  gaat het zoeken door zoals vroeger. Alle simulaties gelijk aan de vorige versie, regressietests ALLES OK. ZONDER579=1 = oud. Nog niet getest op de baan.
 ## #580 Knipperende melder onder de stilstaande loc telde als beweging (Marco 17-12 "hij staat stil voor een stootjuk")
 - Hardwarelog 11:37: melder 24 elke halve seconde bezet/vrij terwijl de loc stil tegen het stootjuk stond. Elk knipperen zette de stilstand-teller op
   nul, dus bleef de rijstroom aan. Nu telt bezet/vrij van de melder waar de loc op staat niet meer als beweging. ZONDER580=1 = oud.
@@ -5313,3 +5316,87 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Een melder telt voor het alarm pas als bezet als hij minstens 3 s achter elkaar bezet is (bijgehouden uit de 'bezet'/'vrij'-berichten van de
   centrale). Nog niet getest op Marco's pc.
 - Alle simulaties gelijk aan 577. Nog niet getest op de baan.
+## #583 Nieuwe simulatiebaan met kopsporen/stootjukken (StootjukBaan, MARCO2_STOOTJUK=1)
+- Ring met vijf kopsporen (416-408, 5-13-14, 31-32-24, 30-29-21, 27-28-20) en wissels 1, 7, 19, 20, 21; varianten gewoon, knipper (melder knippert
+  tegen het stootjuk, zoals hardwarelog 17-12 11:37), spook (3% verkeerde melder), vuil (5% gemist) en klein (24 adressen); starts 26, 17, 12.
+  Telt hoe vaak en hoe lang de loc tegen een stootjuk duwt ("stootjuk Nx Ys"). Hiermee zijn #580, #584-#590 gevonden en gemeten.
+## #584 Bekend stootjuk: de loc parkeert ervoor en rijdt er niet meer tegenaan
+- Na twee keer 'doodlopend' na dezelfde melder (of één keer met dezelfde wisselstand) parkeert de loc op die melder in plaats van door te duwen.
+  Niet als de volgende stap daar met dezelfde stand echt gereden is. Na escalatie naar alle blokken hoogstens 8 s wachten.
+## #585 Stilstand bij een nieuw stootjuk sneller herkend
+- De wachttijd volgt nu uit de gemeten tijd per melder (langste stuk dat de loc ooit binnen één melder reed): duwen per nieuw stootjuk van ~42 s naar
+  ~24 s (kopsporenbaan: 5 stootjukken 165 s -> 120 s). ZONDER585=1 = oud.
+## #586 Eén valse of knipperende melder maakte een echte kopspoormelder voor altijd 'spook' of 'knipperaar'
+- Daarna was de loc op dat kopspoor onzichtbaar en ramde hij in een lus (spook-variant 62-145 keer). Nu: een knipperaar alleen als er tegelijk een
+  andere melder stabiel bezet is; een melder die 2 s bezet is zonder andere bezette melder komt terug. Spook pas na minstens twee waarnemingen.
+## #587 Wissel die alleen van achteren gevonden is (één stand = kortsluiting) ook vanaf de puntzijde verkennen
+- Anders bleef het kopspoor achter de andere tak onbekend en eindigde de verkenning 'voltooid' met 19/22 melders. Alleen in de laatste ronde (eerder
+  gaf het in de Miniworld-simulatie met ruis een slechtere volgorde), één poging per wissel, niet bij de Engelse wissel. ZONDER587=1 = oud.
+## #588 (teruggedraaid) Niet naar alle blokken escaleren als de loc alleen op de laatste melder staat
+- Gaf in de simulaties met ruis/vuil binnen minuten 'niet voltooid'. Niet meegeleverd.
+## #589 Teller "Kopsporen/stootjukken" bovenin de Baanverkenner (Marco 17-12)
+- Aantal verschillende kopsporen (melder + richting met bewezen doodlopend einde, zonder spookmelders); module 1 telt de kopsporen uit de kaart.
+## #590 'Voltooid' met een wissel waarvan een tak nooit gereden is; proef die steeds mislukte omdat de route zelf een wissel omzette
+- Kopsporenbaan vuil start 12: 'voltooid' met 17/22 melders en "wissel 7 afbuigend -> nog niet gereden". Nu niet voltooid zolang een gevonden wissel
+  een niet gereden tak heeft (behalve ruisvondsten: als dezelfde wissel elders al als splitsing met twee melders bekend is, of vlak ervoor al gevonden is).
+- Oorzaak dat die tak nooit gereden werd: de route naar de beginplek van de proef zette wissel 21 zelf om, en op die beginplek mocht hij niet meer terug.
+  De keuze van de beginplek kijkt nu naar de wisselstand ná de route. Ook de #587-taken doen nu mee in de laatste plan-ronde. ZONDER590=1 / ZONDER590A=1 = oud.
+- Kopsporenbaan vuil: alle starts nu 22/22 (was 22/19/17), wel langzamer (290/253/375 min). Miniworld-simulaties gelijk, ruis 71/64/88/68.
+  Nog niet getest op de baan.
+## #591 (proef) Rondritten volgens Marco's werkwijze (17-12), aan met MARCO2_RONDE=1
+- Eerst rondritten met een vaste wisselstand zonder onderweg iets om te zetten (alles rechtdoor, alles afbuigend, dan steeds de helft), tot de loc
+  weer op de startmelder staat, een stuk opnieuw tegenkomt of op een stootjuk/kortsluiting stuit. Daarna de gewone verkenning. De rondritten bewijzen
+  ook meteen voor veel adressen 'geen effect' en verkleinen de kandidaten bij het halveren.
+- Gemeten: alle 23 melders van de Miniworld-baan na 12,5 min (gewone werkwijze 20 min), maar de complete kaart duurt langer (Miniworld 106-122 i.p.v.
+  82 min, kopsporenbaan 133/117/153 i.p.v. 120/102/105 min, meer keren tegen een stootjuk). De tijd zit in het aanwijzen van de wissels, niet in het
+  vinden van de melders. Daarom standaard uit; blijft als proefoptie. Grote 'niet samen'-groepen (#397) uit rondritwaarnemingen worden niet gemaakt.
+  Nog niet getest op de baan.
+## #592 Stuk waar de loc steeds kwijtraakt overslaan en aan het eind opnieuw proberen (Marco 17-12: "vuil/defect/los contact??")
+- Raakt de loc voor de tweede keer kwijt na dezelfde melder in dezelfde richting, dan wordt dat stuk 'verdacht': melding in de log, de planning mijdt het,
+  en pas als al het andere klaar is volgt nog één poging. Gaat het dan weer mis, dan blijft het gemeden, komt er een waarschuwing in de kaart/het rapport
+  ("controleer het spoor daar") en is de verkenning niet 'voltooid'. ZONDER592=1 = oud.
+- Simulatie met een dode plek (MARCO2_DOOD=melder:kans, de loc verliest daar stroom en komt alleen achteruit weer los): Miniworld met slecht contact na
+  melder 30 (60%): 79 -> 48 min, 12 -> 5 keer vastgelopen. Zonder dode plek alle simulaties gelijk. Nog niet getest op de baan.
+- (Regressietest #262 faalde door #586: een onbekende knipperende melder naast een bekende die zelf ook knippert telt weer als knipperaar.)
+## #593 Kortsluiting bij melder 153 steeds opnieuw (log Marco 17-12 15:00-15:44, 45 minuten dezelfde lus)
+- De polariteitsproef draaide blok 9 om (kortsluiting weg), draaide het ter controle terug en keek al na 0,7 s of de kortsluiting terugkwam. Dinamo meldt
+  een kortsluiting pas na ongeveer een seconde, dus "niet zeker": niets geleerd, en blok 9 bleef in de stand die kortsluiting gaf. Elke volgende rit
+  gaf weer kortsluiting. Hetzelfde zat in de kortsluitproef met wissels (#414).
+- Nu: bij de controle wachten tot de kortsluiting echt terugkomt (hoogstens 4-5 s); bij twijfel blijft het blok in de stand zonder kortsluiting; de
+  tweede keer bij dezelfde melder en hetzelfde blok geldt als geleerd (Marco: "als je dat toch 1 keer hebt, dan kan je dat voorkomen bij een volgende rit").
+  ZONDER593=1 = oud.
+- Simulatie: MARCO2_BALLON_TRAAG=1 (Dinamo meldt een polariteitskortsluiting pas na 1,2 s). Zonder #593: dezelfde lus als bij Marco (591 kortsluitingen,
+  afgebroken); met #593: 12 kortsluitingen, grens geleerd. Alle andere simulaties gelijk of iets sneller. Nog niet getest op de baan.
+## #594 (teruggedraaid) Stuk met steeds kortsluiting automatisch mijden
+- Idee na de lus bij melder 153: 4 kortsluitingen in 15 minuten bij dezelfde melder = stuk mijden. In de simulaties veel slechter (Miniworld 82 -> 631 min,
+  vuil start 25 'voltooid' met 17/23, hervatten niet voltooid): de kortsluitproeven zelf geven bij de kruiswissel ook vaak kortsluiting. Niet meegeleverd;
+  de echte oorzaak van de lus is met #593 opgelost.
+## #595 Wissel alleen van achteren bekend: proef van de puntzijde ook met de wissel(s) die daarvoor nodig zijn
+- Kopsporenbaan vuil start 12: wissel 19 ligt achter de afbuigende tak van wissel 20. De proef 'wissel 19 andersom' zette alleen 19 om en kwam (met 20
+  rechtdoor) bij 31 uit; het kopspoor 27-28-20 werd niet gevonden. Nu zet de proef ook de wissels uit de stand van de vondst (hier 20 afbuigend), en
+  telt "al eens met de andere stand gereden" alleen als die rit ook met die wissels zo stond. ZONDER595=1 = oud. Alle simulaties gelijk aan #593.
+- Geprobeerd en niet standaard aan: 'niet samen'-groepen (#397) groter dan 8 adressen niet maken (MET595A=1): kopsporenbaan vuil veel sneller (286 -> 162 min),
+  maar vuil spoor start 25 niet meer voltooid en kopsporenbaan vuil start 12 'voltooid' met 19/22. Het filter uit #587 (ZONDER587B=1 = uit) blijft:
+  zonder dat filter eindigde de Miniworld-simulatie met ruis 'niet voltooid'. Nog niet getest op de baan.
+## #596 Stilstand tegen een nieuw stootjuk al vanaf de eerste meting sneller herkend
+- De kortere wachttijd van #585b gold pas na drie gemeten overgangen; het eerste stootjuk kwam vaak eerder (kopsporenbaan start 26: 30 s + 17 s duwen).
+  Nu vanaf de eerste meting. Kopsporenbaan start 26: duwen 120 -> 97 s, spook 66 -> 43 s; alle andere simulaties gelijk. ZONDER596=1 = oud.
+  Nog niet getest op de baan.
+## #597 Onmogelijke stappen niet vastleggen (X -> X, of Via -> X -> Via in dezelfde richting)
+- Log Marco 17-12 (tweede testbaan, korte secties 405-413-414-408-416): een loc op de grens van twee secties gaf melders om en om; daaruit kwamen stappen
+  als "414 -> 414" en "414 -> 408 -> 414". Die gaven schijnbare tegenspraken ("welk adres verandert 414 -> 408: melder 414 of melder 416?") waarvoor de
+  proeven nergens konden beginnen ("Geen veilige plek"): ruim een uur verloren. Zulke stappen worden nu niet meer vastgelegd. ZONDER597=1 = oud.
+- Met de kaartdiagnose (MARCO2_KAART) op Marco's kaart van 17-12 16:04: de schijntegenspraken "413 -> 414 (408 of 413)", "414 -> 408 (414 of 416)",
+  "413 -> 405 (kortsluiting of 413)" en "413 -> 414 achteruit (413 of 408)" verdwijnen. Alle simulaties gelijk. Nog niet getest op de baan.
+## #598 Dekkingsrit in een keerlus: binnenkomst-stand telt mee
+- Simulatie ballonlus (keerlus, zoals op de tweede testbaan): de dekkingsrit 6-5-4-3 begon met binnenkomen 3 -> 6 (wissel 1 afbuigend) en had voor 4 -> 3
+  wissel 1 rechtdoor nodig; in een keerlus komt de loc twee keer over dezelfde wissel. Die rit was nooit uit te voeren en de verkenning bleef 'niet af'.
+  Nu: was een dekkingsrit vanaf een plek niet te plannen, dan wordt hij vanaf die plek opnieuw opgebouwd met de stand van de binnenkomst (alleen gevonden
+  wissels van die knoop). Ballonlus start 2: nu voltooid (was niet voltooid); start 5 nog niet. Miniworld gelijk. Kopsporenbaan vuil start 17: één valse
+  wissel (adres 2 bij 416; een kortsluiting op de grens 416/26 die in de ene rit als 'kortsluiting' en in de andere als 'melder 26' telde).
+  ZONDER598=1 = oud. Nog niet getest op de baan.
+## #599 (proef, standaard uit: MET599=1) Kortsluiting op de grens met de andere uitkomst telt niet als proefuitkomst
+- Haalt de valse wissel uit #598 weg en maakt de Miniworld-simulatie zonder ruis sneller (80 -> 58 min), maar met ruis en vuil spoor veel langzamer
+  (68 -> 114, 87 -> 152 min) en met de spook-variant meer valse wissels. Daarom niet aan.
+## #600 (geprobeerd, teruggedraaid) Omkeren eist alleen de wissels tussen Via en M
+- Bedoeld voor ballonlus start 5 (blijft 'niet af'). Loste dat niet op en de kopsporenbaan 'vuil' start 26 vond nog maar 19 van de 22 melders. Niet overgenomen.

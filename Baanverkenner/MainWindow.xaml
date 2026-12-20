@@ -244,6 +244,7 @@
                         <TextBlock x:Name="TellerAdressen" Margin="14,0,0,0" Text="Nog te testen adressen: -"/>
                         <TextBlock x:Name="TellerOpdrachten" Margin="14,0,0,0" Text="Opdrachten: 0 / 0"/>
                         <TextBlock x:Name="TellerKortsluit" Margin="14,0,0,0" Text="Kortsluitingen: 0"/>
+                        <TextBlock x:Name="TellerKopsporen" Margin="14,0,0,0" Text="Kopsporen/stootjukken: 0"/>
                         <TextBlock x:Name="TellerTijd" Margin="14,0,0,0" Text="Tijd: 0:00:00"/>
                     </WrapPanel>
                 </Grid>
