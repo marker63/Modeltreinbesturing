@@ -5456,3 +5456,7 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Vinkje uit het scherm, de rondritten uit module 2 (#591/#613/#617), en een eenmalige aanpassing "622-optie6-weg": wie optie 6 aan had staan, gaat
   terug naar module 2 (optie 7). De oude rondrijden-code van module 1 is niet meer te bereiken (Rondrit staat altijd uit).
   Basis blijft versie 600 ("tot nu toe de beste versie ooit"): elke wijziging wordt tegen de simulaties van versie 600 gemeten.
+## #623 (meetinstrument) Simulaties met verschillende toevalsreeksen (MARCO2_ZAAD, meet/vuilzaad.sh)
+- Een wijziging werd tot nu toe op één vaste toevalsreeks beoordeeld; bij vuil spoor gaf dat vaak toevallige verschillen. Nu kan dezelfde simulatie
+  met 5 reeksen (45 ritten) gemeten worden. Uitslag 21-12: #607 duidelijk slechter (voltooid 35 i.p.v. 38, valse 8 i.p.v. 5), #611 niet beter en 5%
+  trager. Beide blijven uit. Zonder MARCO2_ZAAD verandert er niets aan de bestaande simulaties.

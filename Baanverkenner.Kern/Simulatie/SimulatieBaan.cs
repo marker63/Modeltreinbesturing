@@ -182,11 +182,13 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
     /// <summary>BUG #592: hoe vaak de loc op een dode plek bleef staan.</summary>
     public int DodePlekGeraakt { get; private set; }
     private Sectie? _dood592; private int _doodV592;
-    private readonly Random _toeval592 = new(592);
+    private Random _toeval592 = new(592);
     private object? _vorigElement421;
     private readonly HashSet<int> _gemistNu421 = new();
-    private readonly Random _toeval421 = new(421);
-    private readonly Random _toeval = new(12345);
+    private Random _toeval421 = new(421);
+    private Random _toeval = new(12345);
+    /// <summary>Simulatie (meten): andere toevalsreeks voor ruis/vuil/spook, zodat een wijziging over meerdere reeksen vergeleken kan worden (MARCO2_ZAAD).</summary>
+    public void Zaai(int zaad) { _toeval592 = new(592 + zaad * 7919); _toeval421 = new(421 + zaad * 7919); _toeval = new(12345 + zaad * 7919); }
     private DateTime? _spookTot;
     private int _spookMelder;
     /// <summary>
