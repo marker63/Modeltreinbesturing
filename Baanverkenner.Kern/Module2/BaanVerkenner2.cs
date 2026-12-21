@@ -1516,7 +1516,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         // zonder kortsluiting. WAAROM (log Marco 20-12 15:05-15:20): bij het uitzoeken van 13 -> 14 kwam de loc op 24 en reed door tot in wissel 10, die
         // afbuigend stond; dezelfde kortsluiting kwam zo vier keer terug (15:05, 15:06, 15:14, 15:17, 15:20), terwijl al bekend was dat wissel 10
         // rechtdoor moest staan.
-        if (Environment.GetEnvironmentVariable("ZONDER620") != "1")
+        if (Environment.GetEnvironmentVariable("MET620") == "1")   // BUG #624: standaard uit (simulaties met vuil spoor slechter dan versie 600)
         {
             var uitk620 = _k.Stappen.Where(x => !x.Afgeleid && x.Melder == t.Melder && x.Richting == t.Richting && x.Uitkomst > 0).Select(x => x.Uitkomst).ToHashSet();
             foreach (var po in _k.ProefOplossingen.ToList())

@@ -5460,3 +5460,8 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Een wijziging werd tot nu toe op één vaste toevalsreeks beoordeeld; bij vuil spoor gaf dat vaak toevallige verschillen. Nu kan dezelfde simulatie
   met 5 reeksen (45 ritten) gemeten worden. Uitslag 21-12: #607 duidelijk slechter (voltooid 35 i.p.v. 38, valse 8 i.p.v. 5), #611 niet beter en 5%
   trager. Beide blijven uit. Zonder MARCO2_ZAAD verandert er niets aan de bestaande simulaties.
+## #624 #620 standaard uit (meting met 5 toevalsreeksen, 21-12)
+- Met 45 ritten op vuil spoor: zonder #620 precies als versie 600 (voltooid 39, valse 3); met #620 voltooid 38, valse 5. In één rit liet #620
+  wissel 13 niet vinden: wissel 10 hoort bij de kruiswissel 13/10 en lag dus niet alleen 'achter 129'. De lus van 20-12 (24 / wissel 10) zat in de
+  rit met optie 6, die verwijderd is. MET620=1 = aan. Daarna: alle bestaande simulaties gelijk aan versie 600, alleen 1-3 min langer (#621, wachten
+  tussen tegengestelde wisselcommando's).
