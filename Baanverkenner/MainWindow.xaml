@@ -139,9 +139,6 @@
                         <CheckBox x:Name="StapVoorStapCheck" Margin="0,4" IsChecked="False" Checked="StapVoorStap_Checked">
                             <TextBlock TextWrapping="Wrap" Text="5. Stap voor stap verkennen: zet de loc midden in een blok; de verkenner rijdt steeds één melder en probeert de wissels één voor één. Trager, maar rustiger (nieuw, nog niet getest op de baan)."/>
                         </CheckBox>
-                        <CheckBox x:Name="RondritCheck" Margin="0,8,0,4" IsChecked="False" Checked="Rondrit_Checked">
-                            <TextBlock TextWrapping="Wrap" Text="6. Rondritten volgens de werkwijze van Marco (met module 2): eerst een volle ronde met alle wissels rechtdoor zonder iets om te zetten, dan dezelfde ronde nog eens met op elke melder de blokproef, daarna alle wissels in één keer om en de ronde opnieuw, en daarna steeds de helft van de wissels om. Daarna maakt module 2 de kaart af (wissels aanwijzen, ontbrekende stukken). Zet optie 7 vanzelf aan; sluit optie 5 uit. Nog niet getest op de baan."/>
-                        </CheckBox>
                         <CheckBox x:Name="StapAanloopCheck" Margin="24,4,0,4" IsChecked="True">
                             <TextBlock TextWrapping="Wrap" Text="Bij stap voor stap één melder extra terugrijden: de proefritten beginnen één melder vóór de startmelder (de loc staat dan niet op de wissels bij de startmelder en wissels vóór de startmelder worden ook gemeten). Nieuw, nog niet getest op de baan."/>
                         </CheckBox>

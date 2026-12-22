@@ -3557,6 +3557,7 @@ public static class Tests
             if (variant == "spook") sim.KansVerkeerdeMelder = 0.03;
             if (variant == "vuil") for (int m = 1; m <= 500; m++) sim.GemisteMelders[m] = 0.05;
             ZetDodePlekken592(sim);
+            if (int.TryParse(Environment.GetEnvironmentVariable("MARCO2_ZAAD"), out var zaadSj) && zaadSj != 0) sim.Zaai(zaadSj);   // meten: andere toevalsreeks
             var ins = new VerkenInstellingen { LocAdres = 5408, LocStappen = 28, Verkensnelheid = 12, Kruipsnelheid = 5, WisselAdresVan = 1, WisselAdresTot = variant == "klein" ? 24 : 96,
                 DinamoBlokken = "1-32", KruisMotoren = "", HoogsteMelder = 700, GekoppeldeWissels = "", OmgekeerdAangesloten = "" };
             sim.VerbindenAsync("SIM").GetAwaiter().GetResult();
@@ -3681,6 +3682,8 @@ public static class Tests
                 if (double.TryParse(Environment.GetEnvironmentVariable("MARCO2_VUIL"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var vuil554))
                     for (int m554 = 1; m554 <= 400; m554++) sim.GemisteMelders[m554] = vuil554;
                 ZetDodePlekken592(sim);
+                // meten: MARCO2_ZAAD=n = een andere toevalsreeks voor ruis/vuil/spook (0 = de vaste reeks van altijd)
+                if (int.TryParse(Environment.GetEnvironmentVariable("MARCO2_ZAAD"), out var zaad) && zaad != 0) sim.Zaai(zaad);
                 // BUG #601: MARCO2_KNIPPER601=1 = een melder knippert bij het wegrijden nog één keer bezet (hardwarelog Marco 20-12)
                 if (Environment.GetEnvironmentVariable("MARCO2_KNIPPER601") == "1") sim.KnipperBijVerlaten601 = true;
                 // BUG #459: MARCO2_PIEK=1 = Dinamo meldt melder 268 (bestaat niet) bezet als (bijna) alle blokken rijstroom krijgen (hardwarelog Marco 30-11)

@@ -48,6 +48,15 @@ public static class EenmaligeAanpassingen
             ins.Rondrit = false;
             return true;
         }),
+        // BUG #622 (Marco 20-12: optie 6 "werkt zeer slecht ... dus weg ermee"): optie 6 bestaat niet meer; wie hem aan had staan, gaat terug naar module 2 (optie 7).
+        new("622-optie6-weg", "Optie 6 (rondritten) is verwijderd. De verkenner gebruikt weer module 2 (optie 7).", ins =>
+        {
+            if (!ins.Rondrit) return false;
+            ins.Rondrit = false;
+            ins.Module2 = true;
+            ins.StapVoorStap = false;
+            return true;
+        }),
     };
 
     /// <summary>Voert de nog niet uitgevoerde aanpassingen uit. Geeft de uitleg van wat er veranderd is (leeg = niets veranderd).</summary>

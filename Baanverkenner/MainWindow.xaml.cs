@@ -177,8 +177,7 @@ public partial class MainWindow : Window
         ExtraMeldersBox.Text = i.ExtraMeldersNaAfwijking.ToString();
         BasisHerhalenCheck.IsChecked = i.BasisritHerhalen;
         AutoSnelheidCheck.IsChecked = i.AutoSnelheid;
-        StapVoorStapCheck.IsChecked = i.StapVoorStap && !i.Rondrit;
-        RondritCheck.IsChecked = i.Rondrit;   // BUG #613: optie 6 kan nu samen met module 2
+        StapVoorStapCheck.IsChecked = i.StapVoorStap;   // BUG #622: optie 6 (rondritten) is verwijderd
         Module2Check.IsChecked = i.Module2;
         StapAanloopCheck.IsChecked = i.StapAanloop;
         // BUG #178: de oude standaard (1 s) wordt de nieuwe (2 s); een bewuste andere waarde blijft staan
@@ -229,8 +228,8 @@ public partial class MainWindow : Window
             ExtraMeldersNaAfwijking = Geheel(ExtraMeldersBox, "Extra melders na afwijking", 0, 10),
             BasisritHerhalen = BasisHerhalenCheck.IsChecked == true,
             AutoSnelheid = AutoSnelheidCheck.IsChecked == true,
-            StapVoorStap = StapVoorStapCheck.IsChecked == true && RondritCheck.IsChecked != true,
-            Rondrit = RondritCheck.IsChecked == true,   // BUG #613: optie 6 samen met module 2
+            StapVoorStap = StapVoorStapCheck.IsChecked == true,
+            Rondrit = false,   // BUG #622 (Marco 20-12): optie 6 (rondritten) is helemaal verwijderd
             Module2 = Module2Check.IsChecked == true,
             StapAanloop = StapAanloopCheck.IsChecked == true,
             StapDoorrijSeconden = Getal(StapDoorrijBox, "Doorrijden na nieuwe melder", 0, 10)
@@ -416,17 +415,8 @@ public partial class MainWindow : Window
     // Starten / hervatten / pauze / stop / noodstop
     // =====================================================================
 
-    /// <summary>BUG #195: optie 5 (stap voor stap) en optie 6 (rondrijden) sluiten elkaar uit.</summary>
-    private void Rondrit_Checked(object sender, RoutedEventArgs e)
-    {
-        // BUG #613: optie 6 is nu Marco's werkwijze bovenop module 2 (optie 7 gaat dus mee aan)
-        if (StapVoorStapCheck is not null) StapVoorStapCheck.IsChecked = false;
-        if (Module2Check is not null) Module2Check.IsChecked = true;
-    }
-
     private void StapVoorStap_Checked(object sender, RoutedEventArgs e)
     {
-        if (RondritCheck is not null) RondritCheck.IsChecked = false;
         if (Module2Check is not null) Module2Check.IsChecked = false;
     }
 
@@ -671,7 +661,7 @@ public partial class MainWindow : Window
         vast.AutoSnelheid = scherm.AutoSnelheid;
         VerkenInstellingen.NeemMeldingInstellingenOver(vast, scherm);   // BUG #244: o.a. wissel 6 omgekeerd aangesloten
         vast.StapVoorStap = scherm.StapVoorStap;
-        vast.Rondrit = scherm.Rondrit;
+        vast.Rondrit = false;   // BUG #622: optie 6 verwijderd (ook bij hervatten van een oude verkenning)
         vast.Module2 = scherm.Module2 && st.Module == 2;   // module 2: een hervatting blijft bij de module waarmee hij begon
         vast.StapAanloop = scherm.StapAanloop;
         vast.StapDoorrijSeconden = scherm.StapDoorrijSeconden;
@@ -742,7 +732,7 @@ public partial class MainWindow : Window
         // Module 2 (Marco 27-10): kiesbaar met optie 7; een hervatting gebruikt altijd de module waarmee de verkenning begon.
         // BUG #412: 'Voltooide baan nogmaals checken' van een met module 2 verkende baan gebruikt nu ook module 2 (eigen controle: alle bekende overgangen rijden
         // met de bekende wisselstanden; fouten worden meteen opgelost en daarna volgt een tweede controle). Niet gecompileerd hier (WPF).
-        bool module2 = hervat is not null ? hervat.Module == 2 && (!hervat.Controle || hervat.Module2 is not null) : ins.Module2 || ins.Rondrit;   // BUG #613: optie 6 = module 2 + werkwijze Marco
+        bool module2 = hervat is not null ? hervat.Module == 2 && (!hervat.Controle || hervat.Module2 is not null) : ins.Module2;   // BUG #622: optie 6 verwijderd
         if (module2)
         {
             _log.Info("Baanverkenner module 2 (nieuwe opzet volgens het stappenplan van 27-10).");

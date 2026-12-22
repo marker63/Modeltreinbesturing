@@ -140,8 +140,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                 _log.Stap("Controle: er zijn fouten gevonden; de verkenning lost ze nu zelf op en controleert daarna opnieuw (BUG #412, nog niet getest op de baan).");
                 naControle412 = true;
             }
-            // BUG #613: optie 6 = de werkwijze van Marco (rondritten, met een aparte ronde voor de blokproef) vóór de gewone verkenning van module 2
-            if (!_status.Controle && (Environment.GetEnvironmentVariable("MARCO2_RONDE") == "1" || _ins.Rondrit)) await Rondritten591();
+            // BUG #622 (Marco 20-12): de rondritten (optie 6, #591/#613/#617) zijn verwijderd: "werkt zeer slecht, blokproef niet goed, wissels slecht gevonden".
             int taken = 0;
             int verplaatst = 0;
             while (taken++ < MaxTaken)
@@ -317,141 +316,6 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     /// WAAROM: Marco wilde zien of de baan zo sneller in beeld komt dan stap voor stap: met weinig ritten is meteen bijna alles bereden en weet de
     /// verkenner bij de blokproeven al wat er komt. Alleen aan met MARCO2_RONDE=1 (proef in de simulatie, nog niet getest op de baan).
     /// </summary>
-    /// <summary>WAT (BUG #613): de loc terug naar melder <paramref name="s"/> in richting <paramref name="h"/> (begin van een rondrit). False als dat niet lukt.</summary>
-    private async Task<bool> NaarStart613(int s, Richting h)
-    {
-        _monitor.Bijwerken();
-        if (Kortsluiting()) { await HerstelKortsluiting(new Dictionary<int, bool>(), _k.LocRichting); _monitor.Bijwerken(); }
-        if (_k.LocMelder == s && _k.LocRichting == h) return true;
-        var kaart = Dijkstra();
-        var doel = kaart.Kosten.Keys.Where(x => x.M == s && x.H == h).OrderBy(x => kaart.Kosten[x]).Cast<Toestand?>().FirstOrDefault();
-        if (doel is not { } d) return false;
-        var plan = PlanNaar(kaart, d);
-        if (plan is null) return false;
-        try { return await VoerPlanUit(plan); } catch (PlanFout) { return false; }
-    }
-
-    /// <summary>
-    /// WAT (BUG #613, stap 2 van Marco's werkwijze): dezelfde ronde als de eerste rondrit nog een keer, met dezelfde wisselstand, maar nu melder voor melder:
-    /// op elke melder stoppen en (als het blok nog onbekend is) de blokproef doen. Wijkt de loc af of lukt iets niet, dan stopt deze ronde; de blokken die
-    /// dan nog ontbreken komen later in de gewone verkenning.
-    /// WAAROM: zo zijn na twee ronden alle melders van de ronde mét hun Dinamo-blok bekend, voordat er een wissel omgaat (Marco 17-12 en 20-12).
-    /// </summary>
-    private async Task BlokRonde613(int s, Richting h, List<int> ronde)
-    {
-        var volg = new List<int>();
-        foreach (var m in ronde.Skip(1)) { if (m == s || volg.Contains(m)) break; volg.Add(m); }
-        if (volg.Count == 0 || volg.All(_k.Blokken.ContainsKey)) return;
-        _log.Stap($"Ronde 2 (werkwijze Marco): dezelfde ronde vanaf melder {s} nog eens, nu op elke melder stoppen voor de blokproef ({volg.Count} melders; BUG #613, nog niet getest op de baan).");
-        if (!await NaarStart613(s, h)) { _log.Info($"Ronde 2: de startmelder {s} is nu niet te bereiken; de blokken volgen in de gewone verkenning (BUG #613)."); return; }
-        if (!_k.Blokken.ContainsKey(s)) await BlokProefAlsNodig();
-        for (int i = 0; i < volg.Count; i++)
-        {
-            _token.ThrowIfCancellationRequested();
-            await PauzeMoment();
-            int n = volg[i];
-            // staat de loc (na een blokproef die doorschoot) al verderop in de ronde, dan daar verder
-            int hier = volg.IndexOf(_k.LocMelder);
-            if (hier >= i) { i = hier; await BlokProefAlsNodig(); continue; }
-            var uit = await Rijd(new RitOpdracht2 { Richting = h, Verwacht = new List<int> { n }, AlleBlokken = true, Reden = "ronde 2 (blokproef)" });
-            // doorgeschoten langs de ronde (korte melder): daar de blokproef doen en verder; de overgeslagen melder krijgt zijn blok later
-            if (uit.Reeks.Count > 0 && uit.Reeks[^1] != n && volg.IndexOf(uit.Reeks[^1]) > i && uit.Einde == RitEinde2.Geparkeerd)
-            {
-                i = volg.IndexOf(uit.Reeks[^1]);
-                await BlokProefAlsNodig();
-                continue;
-            }
-            if (uit.Reeks.Count == 0 || uit.Reeks[^1] != n || uit.Einde != RitEinde2.Geparkeerd)
-            {
-                _log.Info($"Ronde 2: de loc kwam niet netjes op melder {n} ({string.Join(", ", uit.Reeks)}, {uit.Einde}); deze ronde stopt hier, de rest volgt in de gewone verkenning (BUG #613).");
-                return;
-            }
-            await BlokProefAlsNodig();
-        }
-        _log.Info($"Ronde 2 klaar: {volg.Count(_k.Blokken.ContainsKey)} van de {volg.Count} melders van de ronde hebben nu een Dinamo-blok (BUG #613).");
-    }
-
-    private async Task Rondritten591()
-    {
-        if (_k.RondeKlaar591) return;
-        _monitor.Bijwerken();
-        if (_monitor.Bezet.Count != 1 || Kortsluiting()) { _log.Info("Rondritten (BUG #591) overgeslagen: de loc staat niet netjes op één melder."); return; }
-        int s = _k.LocMelder; var h = _k.LocRichting;
-        var adr = _adressen.Where(a => !KruisMotoren().Contains(a) && !_paren.Any(p => p.Volger == a)).OrderBy(a => a).ToList();
-        var standen = new List<(string Naam, Func<int, int, bool> Afb)> { ("alles rechtdoor", (_, _) => false), ("alles afbuigend", (_, _) => true) };
-        int bits = 0; while ((1 << bits) < adr.Count) bits++;
-        for (int b = bits - 1; b >= 0; b--)
-        {
-            int bb = b;
-            standen.Add(($"helft {bits - b}a", (_, i) => ((i >> bb) & 1) == 1));
-            standen.Add(($"helft {bits - b}b", (_, i) => ((i >> bb) & 1) == 0));
-        }
-        _log.Stap($"Rondritten vanaf melder {s} ({h.Tekst()}): {standen.Count} ritten, elk met een vaste wisselstand (BUG #591, werkwijze van Marco, nog niet getest op de baan).");
-        var reeks591 = standen.Select(x => (x.Naam, x.Afb, Om: false)).ToList();
-        if (Environment.GetEnvironmentVariable("MARCO2_RONDE_BEIDE") == "1") reeks591.AddRange(standen.Select(x => (x.Naam + " (andersom)", x.Afb, Om: true)));
-        var h0 = h;
-        foreach (var (naam, afbFn, om) in reeks591)
-        {
-            if (om && h == h0) { h = h0.Om(); s = _k.LocMelder; }
-            _token.ThrowIfCancellationRequested();
-            await PauzeMoment();
-            // terug naar de startmelder (in de rijrichting van de rondrit)
-            _monitor.Bijwerken();
-            if (Kortsluiting()) { await HerstelKortsluiting(new Dictionary<int, bool>(), _k.LocRichting); _monitor.Bijwerken(); }
-            if (_k.LocMelder != s || _k.LocRichting != h)
-            {
-                var kaart = Dijkstra();
-                var doel = kaart.Kosten.Keys.Where(x => x.M == s && x.H == h).OrderBy(x => kaart.Kosten[x]).Cast<Toestand?>().FirstOrDefault();
-                bool terug = false;
-                if (doel is { } d) { var plan = PlanNaar(kaart, d); if (plan is not null) { try { terug = await VoerPlanUit(plan); } catch (PlanFout) { } } }
-                if (!terug)
-                {
-                    _monitor.Bijwerken();
-                    if (_monitor.Bezet.Count != 1 || Kortsluiting()) { _log.Info($"Rondrit '{naam}': de startmelder {s} is niet te bereiken en de loc staat niet netjes; de rondritten stoppen (BUG #591)."); break; }
-                    _log.Info($"Rondrit '{naam}': de startmelder {s} is nu niet te bereiken; deze rondrit begint op melder {_k.LocMelder} ({_k.LocRichting.Tekst()}) (BUG #591).");
-                    s = _k.LocMelder; h = _k.LocRichting;
-                }
-            }
-            var stand = new Dictionary<int, bool>();
-            for (int i = 0; i < adr.Count; i++) stand[adr[i]] = afbFn(adr[i], i);
-            // adressen die hier niet veilig om kunnen (de loc staat in hun wisselgebied) blijven zoals ze staan
-            _monitor.Bijwerken();
-            var bezet = _monitor.Bezet.ToList();
-            foreach (var a in stand.Keys.ToList()) if (Fysiek(a) != stand[a] && !Veilig(a, bezet, out _)) stand.Remove(a);
-            if (!await ZetStand(stand, "rondrit")) { _log.Info($"Rondrit '{naam}': de wisselstand kon niet gezet worden; overgeslagen."); continue; }
-            var uit = await Rijd(new RitOpdracht2 { Richting = h, Verkennen = true, Rondrit591 = true, StopBijAfwijking = false, AlleBlokken = true, Max = 80, Reden = "rondrit " + naam });
-            _log.Info($"Rondrit '{naam}': {string.Join(", ", uit.Reeks)} ({uit.Einde}).");
-            // WAT (BUG #613, werkwijze van Marco 17-12, stap 2): na de eerste volle ronde (alles rechtdoor) dezelfde ronde nog een keer rijden en op elke melder
-            // stoppen voor de blokproef; pas daarna alle wissels om (stap 3) en steeds de helft (stap 4).
-            // WAAROM (Marco 20-12): "eerst een volle ronde rijden, en dan deze ronde herhalen met de blokproef, daarna alle wissels in 1 keer om en dan de rit
-            // herhalen, en zo verder". Optie 6 deed dat niet (oud rondrijden van module 1, één adres per ronde).
-            // BUG #617 (log Marco 20-12 14:28-15:08): de eerste rondrit liep na 3 melders in een kortsluiting en de startmelder was daarna niet te bereiken,
-            // dus kwam de blokproef-ronde nooit; alle volgende rondritten reden met rijstroom op alle blokken en na 40 minuten hadden nog maar 7 melders een
-            // blok. Nu na ELKE rondrit met minstens 2 melders zonder blok die ronde melder voor melder herhalen met de blokproef.
-            bool blokRonde = (_ins.Rondrit || Environment.GetEnvironmentVariable("MARCO2_RONDE_BLOK") == "1") && _hw.LocCommandoVereistBlok && Environment.GetEnvironmentVariable("ZONDER613") != "1";
-            bool elkeRonde617 = Environment.GetEnvironmentVariable("ZONDER617") != "1";
-            if (blokRonde && (elkeRonde617 ? uit.Reeks.Skip(1).Distinct().Count(m => m > 0 && !_k.Blokken.ContainsKey(m)) >= 2 : naam == "alles rechtdoor"))
-                await BlokRonde613(s, h, uit.Reeks);
-        }
-        // WAT: elke overgang die in twee rondritten met een verschillende wisselstand toch dezelfde uitkomst gaf, bewijst voor elk adres dat tussen die twee
-        // ritten anders stond dat het daar geen effect heeft (net als een dekkingsrit met een groep adressen). WAAROM: anders rijdt de verkenning daarna nog
-        // tientallen dekkingsritten voor wat de rondritten al lieten zien (simulatie Miniworld: 12 dekkingsritten met één adres, 23 minuten).
-        int gemarkeerd = 0;
-        foreach (var g in _k.Stappen.Where(x => !x.Afgeleid && x.Uitkomst > 0 && x.Melder > 0).GroupBy(x => (x.IngangSleutel, x.Uitkomst)))
-        {
-            var l = g.ToList();
-            for (int i = 0; i < l.Count; i++)
-                for (int j = i + 1; j < l.Count; j++)
-                    foreach (var a in _adressen.Where(q => !_k.IsGevonden(q) && l[i].Stand.Contains(q) != l[j].Stand.Contains(q)))
-                        if (!_k.IsGetest(a, l[i].Melder, l[i].Uitkomst)) { _k.MarkeerGetest(a, l[i].Melder, l[i].Uitkomst); gemarkeerd++; }
-        }
-        _log.Info($"Rondritten: {gemarkeerd} keer een adres zonder effect op een overgang vastgesteld (BUG #591).");
-        // de nog niet gevonden adressen terug naar de basisstand (als dat hier veilig kan)
-        var basis = _adressen.Where(a => !_k.IsGevonden(a) && Fysiek(a) != BasisStand(a)).ToDictionary(a => a, a => BasisStand(a));
-        if (basis.Count > 0 && ProefPlek(_k.LocMelder)) await ZetStand(basis, "na de rondritten");
-        _k.RondeKlaar591 = true;
-        BewaarNu();
-    }
 
     /// <summary>
     /// WAT (BUG #592, Marco 17-12): telt hoe vaak de loc kwijtraakt na een melder in een richting. Na de tweede keer is dat stuk 'verdacht' (mogelijk vuil,
@@ -1652,7 +1516,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         // zonder kortsluiting. WAAROM (log Marco 20-12 15:05-15:20): bij het uitzoeken van 13 -> 14 kwam de loc op 24 en reed door tot in wissel 10, die
         // afbuigend stond; dezelfde kortsluiting kwam zo vier keer terug (15:05, 15:06, 15:14, 15:17, 15:20), terwijl al bekend was dat wissel 10
         // rechtdoor moest staan.
-        if (Environment.GetEnvironmentVariable("ZONDER620") != "1")
+        if (Environment.GetEnvironmentVariable("MET620") == "1")   // BUG #624: standaard uit (simulaties met vuil spoor slechter dan versie 600)
         {
             var uitk620 = _k.Stappen.Where(x => !x.Afgeleid && x.Melder == t.Melder && x.Richting == t.Richting && x.Uitkomst > 0).Select(x => x.Uitkomst).ToHashSet();
             foreach (var po in _k.ProefOplossingen.ToList())
