@@ -584,6 +584,7 @@ public partial class BaanVerkenner2
             // bij kortsluiting: de proefwissels terug naar de stand waarmee deze stap eerder goed ging (als die er is), anders langzaam terug
             var herstelStand = herstel ?? HerstelStand(via, m, r, stand);
             _grensMelder599 = 0;
+            int pieken631 = _k.Pieken631;
             var uit = await Rijd(new RitOpdracht2 { Richting = richting, Verwacht = melders, ExtraStappen = 1, StopBijAfwijking = true, Reden = "proef", Herstel = herstelStand });
             var reeks = uit.Reeks;
             int idxM = reeks.IndexOf(m);
@@ -595,6 +596,14 @@ public partial class BaanVerkenner2
                 if (reeks.Count > idxM + 1) uitkomst = reeks[idxM + 1];
                 else if (uit.Einde == RitEinde2.Kortsluiting) uitkomst = StapUitkomst.Kortsluiting;
                 else if (uit.Einde == RitEinde2.Doodlopend) uitkomst = StapUitkomst.Doodlopend;
+            }
+            // WAT (BUG #631): was er tijdens deze proefrit een korte kortsluitpiek (de loc stond even stil op een blokgrens en reed daarna verder), dan telt de
+            // uitkomst niet: de proef wordt opnieuw gedaan. WAAROM (simulatie met kortsluitpieken, start 8): na zo'n stop op de grens 1/12 kwam de loc bij 11
+            // uit in plaats van 12, en het halveren wees daarop adres 12 en 3 aan (bestaan niet).
+            if (uitkomst is not null && _k.Pieken631 > pieken631 && Environment.GetEnvironmentVariable("ZONDER631B") != "1")
+            {
+                _log.Info($"Tijdens de proef op {via} -> {m} ({r.Tekst()}) was er een korte kortsluitpiek; deze uitkomst telt niet, de proef wordt opnieuw gedaan (BUG #631, nog niet getest op de baan).");
+                uitkomst = null;
             }
             // langs dezelfde weg terug tot 'via' (de proefstanden blijven staan tot de loc daar is)
             int viaIndex = idxM >= 1 ? idxM - 1 : Math.Max(0, reeks.LastIndexOf(via));
@@ -819,9 +828,18 @@ public partial class BaanVerkenner2
             var (van, naar) = (int.Parse(delen[1].Split('>')[0]), int.Parse(delen[1].Split('>')[1]));
             var groep = delen[0].Split(',').Select(int.Parse).Where(open.Contains).ToList();
             // hoogstens één van de groep: die op deze rit nog het meest te testen heeft (een die al ergens anders uit de groep weg moest, telt niet)
-            int? houd = groep.Where(a => !nietSamen.Contains(a))
-                .OrderByDescending(a => Enumerable.Range(1, rit.Pad.Count - 1).Count(i => !_k.IsGetest(a, rit.Pad[i - 1], rit.Pad[i]))).Cast<int?>().FirstOrDefault();
-            foreach (var a in groep) if (a != houd) nietSamen.Add(a);
+            // WAT (BUG #629): is de groep groot (standaard 9 of meer adressen; met 4 gaf de simulatie met vuil spoor valse wissels), dan mag de helft van de groep tegelijk om in plaats van één.
+            // WAAROM (log Marco 22-12 08:32): een kortsluiting door een combinatie gaf een groep van 28 adressen; daarna testte elke dekkingsrit over die stukken
+            // maar één adres (meer dan 2 uur rijden voor adressen zonder effect). Met de helft gaat het als halveren: geeft de helft weer een kortsluiting door een
+            // combinatie, dan ontstaat vanzelf een kleinere groep (de helft daarvan), tot hoogstens 3 adressen (de kruiswissel-gevallen uit #397: weer één tegelijk).
+            int max629 = Environment.GetEnvironmentVariable("ZONDER629") != "1" && groep.Count >= (int.TryParse(Environment.GetEnvironmentVariable("DREMPEL629"), out var d629) ? d629 : 9) ? (groep.Count + 1) / 2 : 1;
+            var volgorde629 = groep.Where(a => !nietSamen.Contains(a))
+                .OrderByDescending(a => Enumerable.Range(1, rit.Pad.Count - 1).Count(i => !_k.IsGetest(a, rit.Pad[i - 1], rit.Pad[i]))).ThenBy(a => a).ToList();
+            // al gevonden wissels uit de groep (de waarschijnlijke combinatie, zoals 9 en 10 van de kruiswissel) blijven hoogstens één tegelijk; alleen de nog niet
+            // gevonden adressen gaan met de helft tegelijk (MET629ALLES=1: de helft van de hele groep, eerste poging, gaf in de simulatie met twee trajecten een fout)
+            var houd = max629 == 1 || Environment.GetEnvironmentVariable("MET629ALLES") == "1" ? volgorde629.Take(max629).ToHashSet()
+                : volgorde629.Where(_k.IsGevonden).Take(1).Concat(volgorde629.Where(a => !_k.IsGevonden(a)).Take((groep.Count(a => !_k.IsGevonden(a)) + 1) / 2)).ToHashSet();
+            foreach (var a in groep) if (!houd.Contains(a)) nietSamen.Add(a);
         }
         for (int i = 1; i < rit.Pad.Count; i++)
             foreach (var a in open) if (!nietSamen.Contains(a) && !_k.IsGetest(a, rit.Pad[i - 1], rit.Pad[i])) { adressen.Add(a); rit.Winst++; }

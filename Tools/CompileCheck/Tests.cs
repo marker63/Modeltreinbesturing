@@ -3682,6 +3682,8 @@ public static class Tests
                 if (double.TryParse(Environment.GetEnvironmentVariable("MARCO2_VUIL"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var vuil554))
                     for (int m554 = 1; m554 <= 400; m554++) sim.GemisteMelders[m554] = vuil554;
                 ZetDodePlekken592(sim);
+                // BUG #631: MARCO2_KSPIEK=kans = korte kortsluitpiek bij een blokgrens die vanzelf verdwijnt (hardwarelog Marco 22-12)
+                if (double.TryParse(Environment.GetEnvironmentVariable("MARCO2_KSPIEK"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var kspiek631)) sim.KortsluitPiekKans631 = kspiek631;
                 // meten: MARCO2_ZAAD=n = een andere toevalsreeks voor ruis/vuil/spook (0 = de vaste reeks van altijd)
                 if (int.TryParse(Environment.GetEnvironmentVariable("MARCO2_ZAAD"), out var zaad) && zaad != 0) sim.Zaai(zaad);
                 // BUG #601: MARCO2_KNIPPER601=1 = een melder knippert bij het wegrijden nog één keer bezet (hardwarelog Marco 20-12)
@@ -4845,6 +4847,62 @@ public static class Tests
         return (k.Voltooid, k.Melders.Count, k.Melders.FirstOrDefault(m => m.Nummer == 139)?.DinamoBlok == 10, einde);
     }
 
+    /// <summary>BUG #630 (log Marco 22-12 15:42-16:21): met Marco's echte kaart van 16:21 mag de taak 'wissel 14 na melder 8 (vooruit) ook afbuigend rijden'
+    /// niet meer bestaan (wissel 14 is daar een samenvoeging: vanaf 24 rechtdoor kortsluiting / afbuigend 15, vanaf 17 rechtdoor 15). Zonder #630 wel.</summary>
+    private static void Samenvoeging630Test()
+    {
+        var pad = Path.Combine(AppContext.BaseDirectory, "testdata", "baankaart_2026-12-22_1621.json");
+        var (v, _) = KaartNaarVerkenner566(pad);
+        var regels = v.PlanDiagnose566();
+        Eis(!regels.Any(r => r.Contains("wissel 14 na melder 8 (vooruit) ook afbuigend")) && regels.Count(r => r.StartsWith("ok")) >= 5,
+            $"samenvoeging (#630): geen taak 'wissel 14 na melder 8 ook afbuigend' op Marco's kaart van 22-12 16:21 ({regels.Count} taken)");
+        Environment.SetEnvironmentVariable("ZONDER630", "1");
+        try
+        {
+            var (v2, _) = KaartNaarVerkenner566(pad);
+            Eis(v2.PlanDiagnose566().Any(r => r.Contains("wissel 14 na melder 8 (vooruit) ook afbuigend")), "samenvoeging (#630): zonder #630 is die taak er wel (de test kijkt naar de goede taak)");
+        }
+        finally { Environment.SetEnvironmentVariable("ZONDER630", null); }
+    }
+
+    /// <summary>BUG #629 (log Marco 22-12 08:32 en 09:27-16:21): met de 'niet samen'-groep van 28 adressen die op 08:32 ontstond (hier op alle stukken)
+    /// moet een dekkingsrit weer meerdere nog niet gevonden adressen tegelijk testen; zonder #629 maar één.</summary>
+    private static void GroteGroep629Test()
+    {
+        var pad = Path.Combine(AppContext.BaseDirectory, "testdata", "baankaart_2026-12-22_1621.json");
+        var groep = string.Join(",", new[] { 1, 2, 3, 4, 7, 8, 9, 11, 12, 13, 14 }.Concat(Enumerable.Range(15, 18)));
+        int MeesteAdressen(string? zonder)
+        {
+            Environment.SetEnvironmentVariable("ZONDER629", zonder);
+            try
+            {
+                var (v, _) = KaartNaarVerkenner566(pad);
+                // de groep op elk stuk van de baan (zoals na een paar combinaties): elke dekkingsrit komt er dan langs
+                foreach (var p in v.Kennis.GerichteOvergangen) v.Kennis.NietSamen.Add($"{groep}|{p.Van}>{p.Naar}");
+                var alle629 = v.PlanDiagnose566();
+                if (Environment.GetEnvironmentVariable("DUMP629") == "1") foreach (var r in alle629) Console.WriteLine("   " + r[..Math.Min(200, r.Length)]);
+                var dek = alle629.Where(r => r.Contains("Dekking: adres")).ToList();
+                return dek.Count == 0 ? -1 : dek.Max(r => System.Text.RegularExpressions.Regex.Match(r, @"adres ([\d, ]+) tegelijk").Groups[1].Value.Split(',').Length);
+            }
+            finally { Environment.SetEnvironmentVariable("ZONDER629", null); }
+        }
+        int met = MeesteAdressen(null), zonder = MeesteAdressen("1");
+        Eis(met >= 8 && zonder >= 1 && zonder < met, $"grote groep (#629): een dekkingsrit test weer meerdere adressen tegelijk (met #629 hoogstens {met}, zonder {zonder})");
+    }
+
+    /// <summary>BUG #631: korte kortsluitpieken bij een blokgrens (vanzelf weg na 0,8 s, zoals in het hardwarelog van Marco 22-12) mogen de verkenning niet
+    /// verstoren: de loc rijdt verder, de verkenning wordt voltooid zonder valse wissels, en de pieken worden herkend.</summary>
+    private static void KortsluitPiek631Test()
+    {
+        Environment.SetEnvironmentVariable("MARCO2_KSPIEK", "0.1");
+        try
+        {
+            var u = Marco2Bench("13", "gewoon").Single();
+            Eis(u.Contains(" voltooid") && u.Contains("melders 23/23") && u.Contains("valse 0"), $"kortsluitpieken (#631): verkenning voltooid, 23 melders, geen valse wissels ({u[..Math.Min(170, u.Length)]})");
+        }
+        finally { Environment.SetEnvironmentVariable("MARCO2_KSPIEK", null); }
+    }
+
     private static void TweedeTrajectTest()
     {
         var r = TweedeTrajectRun();
@@ -5623,6 +5681,8 @@ public static class Tests
         if (Environment.GetEnvironmentVariable("ALLEEN_475") == "1") { StootjukTest475(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_471") == "1") { TreinlengteTest471(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_455") == "1") { SectieTest455(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
+        if (Environment.GetEnvironmentVariable("ALLEEN_630") == "1") { GroteGroep629Test(); Samenvoeging630Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
+        if (Environment.GetEnvironmentVariable("ALLEEN_631") == "1") { KortsluitPiek631Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_434") == "1") { TweedeTrajectTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_382") == "1") { SpookmelderTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_MATRIX") == "1") { StapMatrixTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
@@ -5804,6 +5864,9 @@ public static class Tests
         WisselstratenTest();
 
         TweedeTrajectTest();
+        KortsluitPiek631Test();
+        Samenvoeging630Test();
+        GroteGroep629Test();
         SectieTest455();
         TreinlengteTest471();
         StootjukTest475();

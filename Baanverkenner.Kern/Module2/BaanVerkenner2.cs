@@ -1195,8 +1195,16 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                 break;
             case Soort.Bevestig:
                 foreach (var v in _k.Vondsten.Where(v => v.Rechtdoor is null || v.Afbuigend is null))
+                {
+                    // WAT (BUG #630): niet proberen als dezelfde wissel bij dezelfde melder vanaf de andere tak al bekend is als samenvoeging: vanaf die tak
+                    // gaf de stand die hier bekend is kortsluiting, en de andere stand dezelfde melder als hier. Dan komen beide takken in deze wissel samen
+                    // en is de stand die hier nog ontbreekt de verkeerde poot (van achteren bereden): daar valt niets te bevestigen.
+                    // WAAROM (log Marco 22-12, 15:42-16:21): 'wissel 14 na melder 8 (vooruit) ook afbuigend rijden' (vanaf 17) werd na elke dekkingsrit
+                    // opnieuw geprobeerd, kreeg nooit een startplek (de stap 17 -> 8 eist wissel 14 rechtdoor) en werd steeds weer overgeslagen.
+                    if (Environment.GetEnvironmentVariable("ZONDER630") != "1" && Samenvoeging630(v)) continue;
                     yield return new Taak { Soort = soort, Sleutel = $"B|{v.Adres}|{Kennis2.Sleutel(v.Via, v.Melder, v.Richting)}", Via = v.Via, Melder = v.Melder, Richting = v.Richting, Vondst = v,
                         Omschrijving = $"wissel {v.Adres} na melder {v.Melder} ({v.Richting.Tekst()}) ook {(v.Rechtdoor is null ? "rechtdoor" : "afbuigend")} rijden" };
+                }
                 break;
             case Soort.NaProef:
                 // WAT: een stap die kortsluiting gaf, waarbij de kortsluitproef liet zien welke wissel de kortsluiting ophief, nog eens rijden mét die stand.
@@ -1647,6 +1655,16 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         {
             _log.Stap($"Controle: de eerste uitkomst ({StapUitkomst.Tekst(a.Uitkomst)}) nog eens met precies die stand.");
             var u0 = await Proef(t.Via, t.Melder, t.Richting, new Dictionary<int, bool>(basis), herstel: new Dictionary<int, bool>());
+            // WAT (BUG #632): was de controle niet uit te voeren (geen veilige startplek), dan geen wissel vastleggen: de eerste uitkomst is in deze ronde dan
+            // nooit meer gezien, en elke proef gaf de tweede. Beide waarnemingen blijven staan; de taak komt later terug (en #421 ruimt een waarneming op
+            // die steeds niet terugkomt). WAAROM (simulatie kopsporenbaan 'spook' start 17): alle vijf proeven gaven melder 25, de controle 'melder 4' kon
+            // niet gepland worden, en toch werden adres 51 en daarna 50 als wissel vastgelegd (bestaan niet).
+            // (standaard uit, MET632=1: in de meting met 10 toevalsreeksen 1 rit meer voltooid, maar 7 in plaats van 4 valse wissels)
+            if (u0 is null && Environment.GetEnvironmentVariable("MET632") == "1")
+            {
+                _log.Waarschuwing($"Stap {t.Via} -> {t.Melder} ({t.Richting.Tekst()}): de controle van de eerste uitkomst ({StapUitkomst.Tekst(a.Uitkomst)}) was niet uit te voeren en die uitkomst kwam bij geen enkele proef terug; geen wissel vastgelegd (BUG #632, nog niet getest op de baan).");
+                return false;
+            }
             if (u0 is null || u0.Value == a.Uitkomst) return true;
             _log.Waarschuwing($"Stap {t.Via} -> {t.Melder} ({t.Richting.Tekst()}): met dezelfde stand als toen nu {StapUitkomst.Tekst(u0.Value)} in plaats van {StapUitkomst.Tekst(a.Uitkomst)}. De oude waarneming wordt vergeten; geen wissel toegeschreven (BUG #380, nog niet getest op de baan).");
             _k.Stappen.Remove(a);
@@ -2120,6 +2138,18 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             _log.Info($"Wissel {v.Adres} ligt aan de kant van melder {v.Melder} waar de loc vanaf {v.Via} binnenkomt (hij bepaalt ook {v.Melder} {v.Richting.Om().Tekst()}); "
                     + $"vastgelegd bij 'na melder {v.Melder} ({v.Richting.Om().Tekst()})', {weg} verklaarde kortsluiting(en) weggehaald (BUG #426, nog niet getest op de baan).");
         }
+    }
+
+    /// <summary>BUG #630: hoort vondst v (één stand nog onbekend) bij een wissel waar twee takken samenkomen? Dat is zo als er bij dezelfde melder en richting
+    /// een vondst van dezelfde wissel vanaf een andere melder is, waarbij de stand die hier bekend is kortsluiting gaf en de andere stand naar dezelfde melder leidde.</summary>
+    private bool Samenvoeging630(WisselVondst2 v)
+    {
+        int? bekend = v.Rechtdoor ?? v.Afbuigend;
+        if (bekend is not > 0) return false;
+        bool rechtdoorBekend = v.Rechtdoor is not null;
+        return _k.Vondsten.Any(w => w != v && w.Adres == v.Adres && w.Melder == v.Melder && w.Richting == v.Richting && w.Via > 0 && w.Via != v.Via
+            && (rechtdoorBekend ? w.Rechtdoor == StapUitkomst.Kortsluiting && w.Afbuigend == bekend
+                                : w.Afbuigend == StapUitkomst.Kortsluiting && w.Rechtdoor == bekend));
     }
 
     /// <summary>BUG #421: de proefstand voor een 'andersom'-taak: de wissel (en de volgers van de overloopset) in de andere stand dan bij de eerdere rit.</summary>

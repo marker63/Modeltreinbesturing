@@ -588,6 +588,7 @@ public partial class BaanVerkenner2
             parkeren = true; snelheid = kruip;
         }
         var opLaatste585 = _klok.Nu;
+        int piek631 = 0, piekMelder631 = -1;   // BUG #631: aantal korte kortsluitpieken in deze rit waarna de loc verder reed, en waar de laatste was
         RitEinde2? einde = null;
         while (einde is null)
         {
@@ -603,6 +604,36 @@ public partial class BaanVerkenner2
             }
             if (Kortsluiting())
             {
+                // WAT (BUG #631): eerst kijken of het een korte kortsluitpiek is: de loc stopt, en verdwijnt de kortsluiting binnen 3 s vanzelf (zonder dat er
+                // een wissel omgaat) en komt hij daarna 6 s lang niet terug, dan was het geen echte kortsluiting en rijdt de loc gewoon verder (één keer per rit).
+                // WAAROM (hardwarelog Marco 22-12 15:42:14 en 15:50:51): bij 14 -> 129 en 129 -> 4 meldde Dinamo kortsluiting in blok 9, na 0,8-1,0 s vanzelf weg
+                // en daarna niet terug. De verkenner legde 'kortsluiting' vast; bij herhalen kwam er gewoon een melder, en de proeven daarna (13 -> 14, en de
+                // 'combinatie' bij 129 -> 4) kostten samen zo'n 9 minuten. Een echte kortsluiting blijft staan (08:58:53: 4 minuten) of komt binnen een paar
+                // seconden terug (Dinamo probeert het blok opnieuw, 07:53:28 -> 07:53:34), en komt anders terug zodra de loc weer rijstroom krijgt.
+                // (hoogstens 3 keer per rit, en niet twee keer op dezelfde melder: daar is het dan een echte kortsluiting die bij stilstand even wegvalt)
+                int hier631 = res.Reeks.Count > 0 ? res.Reeks[^1] : 0;
+                if (Environment.GetEnvironmentVariable("ZONDER631") != "1" && piek631 < 3 && hier631 != piekMelder631 && await KortsluitPiek631(hier631, h))
+                {
+                    piek631++; piekMelder631 = hier631;
+                    res.Gepauzeerd455 = true;   // de loc stond even stil: niet gebruiken voor sectielengtes
+                    // Het stoppen (Stop) leest de melderwijzigingen al uit; een melder waar de loc in die tijd op kwam (vaak precies de nieuwe melder achter de
+                    // blokgrens) zou anders gemist worden (simulatie: 5 -> 16, piek op de grens, daarna "5, 15"). Daarom de rit bijwerken met wat nu bezet is.
+                    if (Environment.GetEnvironmentVariable("ZONDER631C") != "1")
+                    {
+                        var nu631 = _monitor.Bezet.ToList();
+                        foreach (var m631 in bezet.Where(x => !nu631.Contains(x)).ToList()) bezet.Remove(m631);
+                        foreach (var m631 in nu631.Where(x => !bezet.Contains(x)).ToList())
+                        {
+                            bezet.Add(m631);
+                            if (res.Reeks.Count >= 2 && m631 == res.Reeks[^2]) continue;
+                            if (res.Reeks.Contains(m631)) continue;
+                            Binnen(m631, _klok.Nu);
+                        }
+                    }
+                    StuurSnelheid(snelheid, h, BlokkenVoor(_monitor.Bezet, op.AlleBlokken));
+                    laatsteWijziging = _klok.Nu;
+                    continue;
+                }
                 // BUG #459: kortsluiting terwijl een nieuwe melder nog op bevestiging wachtte: dan stond de loc echt op de grens (zoals 4/129 in de simulatie,
                 // start 17); de melder telt dus gewoon mee en de kortsluiting wordt als gewoonlijk afgehandeld.
                 if (piekM > 0) { int k459 = piekM; piekM = 0; if (bezet.Add(k459)) Binnen(k459, piekTijd); }
@@ -1212,6 +1243,16 @@ public partial class BaanVerkenner2
         // Eén voor één, en na elke wissel kijken: zodra de kortsluiting weg is, gaat er niets meer om (de loc kan dan op een volgende wissel staan).
         foreach (var (a, v) in terug.Where(kv => Fysiek(kv.Key) != kv.Value).ToList())
         {
+            // WAT (BUG #633): is de kortsluiting al weg vóórdat deze wissel teruggaat, dan heeft geen enkele wissel hem opgeheven: niets toeschrijven.
+            // WAAROM (log Marco 22-12 16:50:49-16:51:00): Dinamo meldde om 16:50:51.8 al "geen kortsluiting meer", pas om 16:50:58.8 ging wissel 32 terug,
+            // en toch stond in het log "wissel 32 terugzetten hief de kortsluiting op" (adres 32 bestaat op de baan niet) en werd dat als hint onthouden.
+            // De wissels gaan wel gewoon terug (veilig: zo ging deze rit eerder goed), alleen zonder 'deze wissel hief het op' te onthouden.
+            if (Environment.GetEnvironmentVariable("ZONDER633") != "1" && !Kortsluiting())
+            {
+                foreach (var (a2, v2) in terug.Where(kv => Fysiek(kv.Key) != kv.Value).ToList()) await ZetAdres(a2, v2);
+                _log.Info("Zelf opgelost: de kortsluiting was al vanzelf weg; de wissels van deze rit staan weer terug, maar geen wissel wordt als oorzaak onthouden (BUG #633, nog niet getest op de baan).");
+                return true;
+            }
             await ZetAdres(a, v);
             if (await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(2)))
             {
@@ -1242,7 +1283,12 @@ public partial class BaanVerkenner2
             if (!Kortsluiting()) { _log.Info("Zelf opgelost: de kortsluiting is weg."); return true; }
             bool oud = Fysiek(a);
             await ZetAdres(a, !oud);
-            if (!await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(5))) { await ZetAdres(a, oud); await Wacht(TimeSpan.FromSeconds(1)); continue; }
+            // WAT (BUG #628): na het omzetten 2,5 s wachten of de kortsluiting verdwijnt (was 5 s); ZetAdres wacht al op de terugmelding van Dinamo (= de puls is gegeven).
+            // WAAROM (hardwarelog Marco 22-12): in alle gevallen waarin een wissel de kortsluiting ophief, meldde Dinamo dat 0,4-0,8 s na de terugmelding. De proef
+            // over alle 32 adressen kostte met 5 s per adres zo'n 4 minuten (08:58:56-09:03:01). KSPROEF628=seconden om te meten.
+            double wacht628 = Environment.GetEnvironmentVariable("ZONDER628") == "1" ? 5.0
+                : double.TryParse(Environment.GetEnvironmentVariable("KSPROEF628"), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var w628) ? w628 : 2.5;
+            if (!await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(wacht628))) { await ZetAdres(a, oud); await Wacht(TimeSpan.FromSeconds(1)); continue; }
             // herhalen: terug moet de kortsluiting teruggeven, weer om moet hem opheffen
             int gelukt = 1;
             while (gelukt < KortsluitProefHerhalen)
@@ -1425,6 +1471,29 @@ public partial class BaanVerkenner2
             if (Kortsluiting()) return true;
         }
         return false;
+    }
+
+    /// <summary>WAT (BUG #631): de loc stoppen en kijken of de kortsluiting een korte piek was: binnen 3 s vanzelf weg en daarna 6 s niet terug.
+    /// Geeft true als het een piek was (de rit mag dan verder). Er gaat hier geen wissel om.</summary>
+    private async Task<bool> KortsluitPiek631(int melder, Richting h)
+    {
+        var t0 = _klok.Nu;
+        await Stop();
+        // (3 s: op de baan duurde zo'n piek 0,6-2,2 s, log 22-12 16:50:49)
+        var tot = t0 + TimeSpan.FromSeconds(3);
+        while (Kortsluiting() && _klok.Nu < tot) await Wacht(TimeSpan.FromMilliseconds(100));
+        if (Kortsluiting()) return false;
+        var weg = _klok.Nu;
+        var eind = weg + TimeSpan.FromSeconds(6);
+        while (_klok.Nu < eind)
+        {
+            await Wacht(TimeSpan.FromMilliseconds(200));
+            if (Kortsluiting()) return false;
+        }
+        _k.Pieken631++;
+        _log.Waarschuwing($"Kortsluiting na melder {melder} ({h.Tekst()}) was na {(weg - t0).TotalSeconds:0.0} s vanzelf weg en kwam niet terug: een korte kortsluitpiek " +
+                          $"(bijv. bij het oversteken van een blokgrens), geen echte kortsluiting. De loc rijdt verder ({_k.Pieken631}e keer, BUG #631, nog niet getest op de baan).");
+        return true;
     }
 
     private async Task<bool> WachtOpGeenKortsluiting(TimeSpan max)

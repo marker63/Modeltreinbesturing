@@ -188,7 +188,14 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
     private Random _toeval421 = new(421);
     private Random _toeval = new(12345);
     /// <summary>Simulatie (meten): andere toevalsreeks voor ruis/vuil/spook, zodat een wijziging over meerdere reeksen vergeleken kan worden (MARCO2_ZAAD).</summary>
-    public void Zaai(int zaad) { _toeval592 = new(592 + zaad * 7919); _toeval421 = new(421 + zaad * 7919); _toeval = new(12345 + zaad * 7919); }
+    public void Zaai(int zaad) { _toeval592 = new(592 + zaad * 7919); _toeval421 = new(421 + zaad * 7919); _toeval = new(12345 + zaad * 7919); _toeval631 = new(631 + zaad * 7919); }
+    /// <summary>BUG #631 (test): kans dat Dinamo bij het oversteken van een blokgrens een korte kortsluiting meldt (0,8 s) die vanzelf verdwijnt
+    /// (hardwarelog Marco 22-12 15:42:14 en 15:50:51: kortsluiting in blok 9 bij 14 -> 129 en 129 -> 4, na 0,8-1,0 s weg, kwam niet terug). 0 = uit.</summary>
+    public double KortsluitPiekKans631 { get; set; }
+    public int KortsluitPiekenGemeld631 { get; private set; }
+    private Random _toeval631 = new(631);
+    private int _vorigBlok631;
+    private DateTime? _piekUit631;
     private DateTime? _spookTot;
     private int _spookMelder;
     /// <summary>
@@ -641,6 +648,25 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
         }
         if (_eenmaligUitOp is DateTime eu314 && nu >= eu314) { _eenmaligUitOp = null; AlarmUit(); }
         Beweeg(nu, dt);
+        // BUG #631: korte kortsluitpiek bij het oversteken van een blokgrens (verdwijnt na 0,8 s vanzelf)
+        if (KortsluitPiekKans631 > 0)
+        {
+            int blokNu = _element is Sectie s631 ? s631.Blok : 0;
+            if (blokNu != 0 && _vorigBlok631 != 0 && blokNu != _vorigBlok631 && !_kortsluiting && _piekUit631 is null && _toeval631.NextDouble() < KortsluitPiekKans631)
+            {
+                KortsluitPiekenGemeld631++;
+                AlarmAan(blokNu);
+                if (MeldtKortsluiting) KortsluitingStatusGewijzigd?.Invoke(true);
+                StatusBericht?.Invoke($"KORTSLUITING-piek (BUG #631) bij de blokgrens {_vorigBlok631} -> {blokNu}");
+                _piekUit631 = nu + TimeSpan.FromSeconds(0.8);
+            }
+            if (blokNu != 0) _vorigBlok631 = blokNu;
+        }
+        if (_piekUit631 is DateTime pu631 && nu >= pu631)
+        {
+            _piekUit631 = null;
+            if (!_kortsluiting) { AlarmUit(); if (MeldtKortsluiting) KortsluitingStatusGewijzigd?.Invoke(false); }
+        }
         if (FlikkerMelder > 0 && _geflikkerd < FlikkerKeer && nu >= _flikkerVolgende && nu >= _flikkerTot)
         {
             var echt = BezetteMelders();

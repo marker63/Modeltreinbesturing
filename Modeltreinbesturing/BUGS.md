@@ -5472,3 +5472,45 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Een al gevonden wissel die tussen de twee waarnemingen verschilt en waarvan het terugzetten een kortsluiting na deze melder al eens ophief, wordt
   eerst met één proef getest (in plaats van eerst alle nog niet gevonden adressen). ZONDER627=1 = oud. Simulaties gelijk, meting met 5 toevalsreeksen
   gelijk. Nog niet getest op de baan.
+## #628 Kortsluitproef: 2,5 s per adres wachten in plaats van 5 s (log Marco 22-12 08:58:56-09:03:01)
+- De kortsluitproef zette alle 32 adressen één voor één om en wachtte steeds 5 s of de kortsluiting verdween (~4 minuten). In het hardwarelog meldde
+  Dinamo het opheffen in alle gevallen 0,4-0,8 s na de terugmelding van de wissel; ZetAdres wacht al op die terugmelding. Nu 2,5 s (KSPROEF628=seconden,
+  ZONDER628=1 = oud). Bij 08:59:21 hielp wissel 10 op de baan echt niet (melder 24 werd wel bezet); na het terugrijden om 09:03 wel: de loc stond toen
+  anders. Dat is geen wachttijd-probleem. Nog niet getest op de baan.
+## #629 Dekkingsritten: grote 'niet samen'-groep (#397) met de helft tegelijk testen (log Marco 22-12 09:27-09:54 en 15:42-16:21)
+- Na een kortsluiting door een combinatie (08:32, 14 -> 24) ontstond een groep van 28 adressen; elke dekkingsrit over die stukken testte daarna maar
+  één adres (meer dan 2 uur rijden voor adressen zonder effect). Nu mag bij een groep van 9 of meer adressen de helft van de nog niet gevonden adressen
+  tegelijk om (al gevonden wissels uit de groep blijven hoogstens één). Geeft de helft weer een combinatie, dan ontstaat vanzelf een kleinere groep.
+  Met een drempel van 4 gaf de simulatie met vuil spoor valse wissels; met 9 niet. DREMPEL629=n, ZONDER629=1 = oud. Nog niet getest op de baan.
+## #630 'Wissel ook in de andere stand rijden' niet bij een samenvoeging (log Marco 22-12 15:42-16:21)
+- 'wissel 14 na melder 8 (vooruit) ook afbuigend rijden' (vanaf 17) werd na elke dekkingsrit opnieuw geprobeerd en kreeg nooit een startplek.
+  Wissel 14 is daar een samenvoeging: vanaf 24 gaf rechtdoor kortsluiting en afbuigend melder 15, vanaf 17 gaf rechtdoor melder 15. De ontbrekende
+  stand is dan de verkeerde poot (van achteren bereden): niets te bevestigen. Die taak wordt nu niet meer gemaakt. ZONDER630=1 = oud.
+  Nog niet getest op de baan.
+## #631 Korte kortsluitpiek (vanzelf weg, komt niet terug) is geen kortsluiting (hardwarelog Marco 22-12 15:42:14 en 15:50:51)
+- Bij 14 -> 129 en 129 -> 4 meldde Dinamo kortsluiting in blok 9 (bij de tweede ook blok 2), na 0,6-1,0 s vanzelf weg en daarna niet terug. De
+  verkenner legde 'kortsluiting' vast; bij herhalen kwam er gewoon een melder (proeven daarna ~9 minuten). Een echte kortsluiting blijft staan of komt
+  binnen enkele seconden terug. Nu: bij een kortsluiting tijdens een rit stopt de loc; is hij binnen 3 s weg (zonder wisselcommando) en 6 s niet
+  terug, dan rijdt de loc gewoon verder (hoogstens 3 keer per rit, niet twee keer op dezelfde melder). Ook 16:31:41 (1,0 s) en 16:50:49 (2,2 s) waren
+  zulke pieken. Daarbij: een proefrit met zo'n piek telt niet (opnieuw, ZONDER631B=1 = uit), en melders die tijdens het stilstaan bezet werden, tellen
+  na het verder rijden gewoon mee (ZONDER631C=1 = uit). Simulatie MARCO2_KSPIEK=kans, 15 ritten (start 13/8/25, 5 toevalsreeksen): met 5% pieken
+  alle 15 voltooid, 0 valse (zonder #631/#633: 12 voltooid, 18 valse); met 10% ook alle 15 voltooid, 0 valse. ZONDER631=1 = oud.
+  Nog niet getest op de baan.
+## #632 (proef, standaard uit: MET632=1) Geen wissel vastleggen als de controle van de eerste uitkomst niet uit te voeren was (simulatie kopsporenbaan 'spook' start 17)
+- Bij het halveren gaf elke proef de tweede uitkomst; de controle 'eerste uitkomst nog eens' kon niet gepland worden en toch werd het laatste adres
+  (51, bestaat niet) als wissel vastgelegd. Nu blijven beide waarnemingen staan en komt de taak later terug (#421 ruimt een waarneming op die steeds
+  niet terugkomt). Meting met 10 toevalsreeksen (90 ritten): 1 rit meer voltooid, maar 7 in plaats van 4 valse wissels (een ander
+  verloop leidde in één rit tot 3 valse). Daarom standaard uit.
+## #633 Kortsluiting al vanzelf weg: geen wissel als oorzaak onthouden (log Marco 22-12 16:50:49-16:51:00)
+- Dinamo meldde om 16:50:51.8 al "geen kortsluiting meer"; pas om 16:50:58.8 ging wissel 32 terug, en toch stond in het log "wissel 32 terugzetten
+  hief de kortsluiting op" (adres 32 bestaat op de baan niet), en dat werd als hint (#555) onthouden. Nu: is de kortsluiting al weg vóór het
+  terugzetten, dan gaan de wissels van de rit wel terug, maar wordt geen wissel als oorzaak onthouden. ZONDER633=1 = oud. Nog niet getest op de baan.
+## Versie 633: meting tegen versie 600 (22-12 avond)
+- Vuil spoor, 10 toevalsreeksen (90 ritten: Miniworld start 13/8/25 gewoon/streng, kopsporenbaan start 26/17/12): versie 600 voltooid 77, melders
+  1976/2040, valse 5, 14440 min; versie 633 voltooid 77, melders 1984/2040, valse 4, 11970 min (17% sneller).
+- Kopsporenbaan 'spook' (15 ritten, was en blijft meestal niet voltooid): versie 600 melders 262/330, valse 12; versie 633 melders 269/330, valse 13.
+- Alle vaste simulaties (alle_simulaties): gelijk of beter dan 627, behalve Miniworld vuil start 8 gewoon (134 -> 170 min) en start 25 gewoon
+  (164 -> 216 min) en kopsporen spook start 17 (valse 0 -> 2, niet voltooid); in de meting met 10 toevalsreeksen zitten dezelfde starts en die is
+  per saldo sneller. Kopsporenbaan vuil: start 26 293 -> 170 min, start 17 258 -> 138 min (valse 1 -> 0), start 12 375 -> 210 min.
+- CompileCheck: ALLES OK (1174 controles), WPF OK.
+
