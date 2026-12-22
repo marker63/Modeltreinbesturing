@@ -5468,3 +5468,7 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 ## #625 Knipperende vorige melder ook herkennen als hij bij de start al vrij was (log Marco 22-12 07:50:33)
 - Uitbreiding van #601: de vorige melder die binnen 3 s na de start van een rit (van die melder af) opnieuw bezet wordt, telt als knipperen.
   ZONDER625=1 = oud. Simulaties gelijk aan versie 624 (behalve de al niet voltooide spook-variant). Nog niet getest op de baan.
+## #627 #579 ook bij "kortsluiting of melder X" (log Marco 22-12 08:14-08:21, 08:28-08:32)
+- Een al gevonden wissel die tussen de twee waarnemingen verschilt en waarvan het terugzetten een kortsluiting na deze melder al eens ophief, wordt
+  eerst met één proef getest (in plaats van eerst alle nog niet gevonden adressen). ZONDER627=1 = oud. Simulaties gelijk, meting met 5 toevalsreeksen
+  gelijk. Nog niet getest op de baan.

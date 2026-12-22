@@ -1590,10 +1590,18 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         // gezocht. Zo niet, dan gaat het zoeken gewoon door zoals altijd (dat kost één rit extra).
         // WAAROM (log Marco 17-12 11:29-11:37): bij "25 -> 17 (achteruit): melder 30 of 27" verschilde ook wissel 19 (gevonden na melder 17). Gevonden wissels
         // deden pas mee na een complete zoektocht tussen ~90 andere adressen, die allemaal hetzelfde gaven: een half uur heen en weer rijden.
-        if (Environment.GetEnvironmentVariable("ZONDER579") != "1" && !_tegenspraakBreed.Contains(t.Sleutel) && a.Uitkomst > 0 && b.Uitkomst > 0)
+        // WAT (BUG #627): ook bij "kortsluiting of melder X": een al gevonden wissel die tussen de twee waarnemingen verschilt en waarvan het terugzetten een
+        // kortsluiting na deze melder al eens ophief (zelf oplossen), telt ook als 'vlak bij'. WAAROM (log Marco 22-12 08:14-08:21): bij 13 -> 14 (kortsluiting
+        // of 129) was het wissel 6 (overloopset met 5); "wissel 6 terugzetten" had de kortsluiting na 14 om 07:53:58 al opgeheven. Toch eerst 7 proeven met
+        // adres 17-32 (3,5 min) en daarna nog 4 met kortsluitingen.
+        bool hint627 = Environment.GetEnvironmentVariable("ZONDER627") != "1";
+        bool HintHier627(int x) => hint627 && _k.Hints555.Keys.Any(h => h.StartsWith($"{t.Melder}|{t.Richting}|{x}|"));
+        bool beideMelder579 = a.Uitkomst > 0 && b.Uitkomst > 0;
+        if (Environment.GetEnvironmentVariable("ZONDER579") != "1" && !_tegenspraakBreed.Contains(t.Sleutel)
+            && (beideMelder579 || alleVerschil.Any(x => !verschil.Contains(x) && HintHier627(x))))
         {
-            var dichtbij = alleVerschil.Where(x => !verschil.Contains(x) && _k.Vondsten.Any(v => v.Adres == x
-                               && (v.Melder == t.Melder || v.Rechtdoor == t.Melder || v.Afbuigend == t.Melder))).ToList();
+            var dichtbij = alleVerschil.Where(x => !verschil.Contains(x) && (HintHier627(x) || beideMelder579 && _k.Vondsten.Any(v => v.Adres == x
+                               && (v.Melder == t.Melder || v.Rechtdoor == t.Melder || v.Afbuigend == t.Melder)))).ToList();
             if (dichtbij.Count > 0 && dichtbij.Count <= 3)
             {
                 var st579 = new Dictionary<int, bool>(basis);
