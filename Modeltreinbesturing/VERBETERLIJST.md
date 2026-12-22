@@ -42,3 +42,10 @@ Pas als Marco erom vraagt: één complete, langdurig geteste versie met alle fix
 | Logs 20-12 nagelopen | 08:55-10:35 | Waar de tijd zat (eerste verkenning, 1u40): uitzoeken welk adres een stap verandert 39 min (waarvan 13 -> 5 alleen al 11,6 min = #611-geval, en 29 -> 21, 15 -> 16, 9 -> 1 samen 11 min = #607-geval), alle wissels samen omzetten 28 min, verkennen 17 min. 20 keer de polariteitsproef (~3,5 min, nu door #609 na 3 keer uitgesteld). | De grootste winst zit in #607/#611, maar die maken de simulaties met vuil spoor slechter; daarom eerst niet. | info |
 | #619 | - | Teller van #609 bewaren over verkenningen heen: module 2 heeft geen eigen leerbestand; levert hooguit ~30 s per verkenning op. | Niet gedaan (te weinig winst voor de wijziging). | niet gedaan |
 | #624 | meting 21-12 | #620 maakte de vuil-simulaties slechter dan versie 600 (en wissel 10 hoort bij de kruiswissel 13/10). | Standaard uit (MET620=1). Nu: alle simulaties gelijk aan versie 600, 1-3 min langer door #621. | gedaan |
+
+## Na versie 624 (test Marco 22-12)
+| Nr | Gezien in log | Wat gaat er mis | Gevolg | Status |
+|----|---------------|-----------------|--------|--------|
+| - | 22-12 07:42-07:53 | Eerste ronde: alle 16 melders van de ronde met blok, geen doorschieten na de blokproef (#601 werkt). | - | goed |
+| #625 | 22-12 07:50:33 | Na de blokproef voor 8 knipperde melder 17 nog één keer, maar was bij de start van de terugrit al vrij; #601 herkende dat niet. De loc bleef 12 s staan (rijstroom alleen blok 4/5) en daarna "de loc staat op 8, niet op 17". | ~25 s. | fix gemaakt in werk-na624: ook de vorige melder die binnen 3 s na de start opnieuw bezet wordt, telt als knipperen. Alle simulaties gelijk aan 624, behalve kopsporen spook start 12 (was en blijft niet voltooid; nu 19 i.p.v. 16 melders, maar langer) |
+| #626 | 22-12 07:54-08:05 | De kortsluitproef zet een wissel 3 keer heen en weer; door #621 wacht hij nu per omzetting ~2,5 s (ongeveer 10 s per kortsluitproef extra). Polariteitsproef na 3 keer niets uitgesteld (08:04:11, #609 werkt). | ~10 s per kortsluitproef; bewust zo gelaten (betrouwbaarheid). | info |

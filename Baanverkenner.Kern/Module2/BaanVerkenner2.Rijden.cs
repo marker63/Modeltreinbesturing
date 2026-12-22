@@ -432,7 +432,10 @@ public partial class BaanVerkenner2
             // WAAROM (log Marco 20-12 08:58-09:01): na elke blokproef ("terug na blokproef") knipperde de vorige melder (14 vrij/bezet/vrij). Die telde als
             // nieuwe melder, de rit stopte daardoor niet op melder 13 maar reed door naar 5, en 14 werd als 'via' onthouden. Melders 5 en 16 werden zo
             // overgeslagen en daarna klopte de 'via' steeds niet.
-            if (Environment.GetEnvironmentVariable("ZONDER601") != "1" && res.Reeks.Count == 1 && n == startVia && startViaBezet601 && h == _k.LocRichting)
+            if (Environment.GetEnvironmentVariable("ZONDER601") != "1" && res.Reeks.Count == 1 && n == startVia && h == _k.LocRichting
+                && (startViaBezet601 || (Environment.GetEnvironmentVariable("ZONDER625") != "1" && (tijd - binnenTijd).TotalSeconds < 3)))
+                // BUG #625 (log Marco 22-12 07:50:33): na de blokproef voor 8 was melder 17 bij de start al vrij en knipperde 1,0 s later nog één keer bezet;
+                // dat werd niet herkend (alleen 'bij de start bezet' telde). Nu telt ook: de vorige melder binnen 3 s na de start opnieuw bezet.
             {
                 _log.Info($"Melder {n} (waar de loc vandaan kwam) knippert bij het wegrijden; telt niet als nieuwe melder (BUG #601, nog niet getest op de baan).");
                 return;
