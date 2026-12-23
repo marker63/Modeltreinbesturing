@@ -567,6 +567,7 @@ public partial class BaanVerkenner2
     {
         _terugUitslag453 = null;
         string? vorigeAfwijking577 = null;
+        int twijfel643 = 0;
         for (int poging = 0; poging < 3; poging++)
         {
             var keuze = KiesProefStart(Dijkstra(), via, m, r, stand, zacht);
@@ -600,9 +601,15 @@ public partial class BaanVerkenner2
             // WAT (BUG #643): kwam de loc op de volgende melder Y en gaf het daar meteen kortsluiting (de rit eindigt met kortsluiting op Y), dan is niet zeker
             // of de uitkomst 'melder Y' of 'kortsluiting na m' is: de wielen kunnen nog op de wissel van m staan. Deze proef telt dan niet (opnieuw).
             // WAAROM (simulatie kopsporenbaan vuil, start 17, zaad 6): twee proeven gaven 'kortsluiting', de controle "16, 8, 26 (kortsluiting)" telde als
-            // 'melder 26', en zo werd adres 25 als wissel vastgelegd (bestaat niet); idem adres 33 bij 4 -> 12 -> 25. MET643=0 = uit.
-            if (uitkomst is > 0 && uit.Einde == RitEinde2.Kortsluiting && reeks.Count == idxM + 2 && Environment.GetEnvironmentVariable("MET643") != "0")
+            // 'melder 26', en zo werd adres 25 als wissel vastgelegd (bestaat niet); idem adres 33 bij 4 -> 12 -> 25.
+            // Standaard UIT (MET643=1 = aan): in de meting met zaad 11-15 werden 3 verkenningen niet voltooid omdat de proef bleef twijfelen.
+            // Tweede keer precies hetzelfde (melder Y en meteen kortsluiting): dan is 'melder Y' herhaalbaar en telt hij wel (anders blijft de proef eeuwig
+            // twijfelen: simulatie Miniworld zaad 15 start 8, proef 15 -> 8 kwam steeds op 24 met kortsluiting en de verkenning werd niet voltooid).
+            if (uitkomst is int y643 && y643 > 0 && uit.Einde == RitEinde2.Kortsluiting && reeks.Count == idxM + 2 && twijfel643 == y643)
+                _log.Info($"Proef {via} -> {m} ({r.Tekst()}): voor de tweede keer melder {y643} met meteen kortsluiting; dat is herhaalbaar, melder {y643} telt (BUG #643).");
+            else if (uitkomst is > 0 && uit.Einde == RitEinde2.Kortsluiting && reeks.Count == idxM + 2 && Environment.GetEnvironmentVariable("MET643") == "1")
             {
+                twijfel643 = uitkomst.Value;
                 _log.Info($"Proef {via} -> {m} ({r.Tekst()}): de loc kwam op melder {uitkomst} en gaf daar meteen kortsluiting; niet zeker of het 'melder {uitkomst}' of 'kortsluiting' is, de proef telt niet (BUG #643, nog niet getest op de baan).");
                 uitkomst = null;
             }

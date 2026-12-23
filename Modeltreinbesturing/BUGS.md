@@ -5552,4 +5552,10 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
   meer en niet sneller; daarom standaard uit.
 ## #642 Einde verkenning duidelijk melden (Marco 23-12 16:15: "het lijkt erop dat er iets hangt")
 - Na het einde om 15:43 deed het programma niets meer; nu: venster naar voren, "de loc wordt niet meer aangestuurd" en de open punten uit het rapport.
-## #643 Proef: melder Y en meteen kortsluiting op Y telt niet (simulatie kopsporen vuil start 17 zaad 6: valse wissels 25 en 33). MET643=0 = uit.
+## #643 (proef, standaard uit: MET643=1) Proef: melder Y en meteen kortsluiting op Y telt niet (simulatie kopsporen vuil start 17 zaad 6: valse wissels 25 en 33)
+- Aan: zaad 11-15 valse wissels 8 -> 2 en controle beter, maar 3 verkenningen niet voltooid (proef bleef twijfelen, ook met 'tweede keer hetzelfde telt').
+  Daarom standaard uit tot dat opgelost is.
+## Meting versie 643 (standaard-instellingen) tegen 638
+- Miniworld + kopsporen vuil, zaad 1-10 (90 ritten): 78 voltooid, melders 1989/2040, valse 4 (638: precies hetzelfde). Zaad 11-15 (45): 43 voltooid,
+  valse 8 (638: hetzelfde). Verkenning+controle (30): gelijk aan 638. Alle simulaties (alles.sh): gelijk aan 638. Kortsluitpieken 0,05 / 0,1 / met
+  spookmelder 138: 15/15 voltooid, valse 0 (638 ook). #639/#640 komen uit de echte logs van 23-12 en veranderen in de simulatie niets; nog niet getest op de baan.
