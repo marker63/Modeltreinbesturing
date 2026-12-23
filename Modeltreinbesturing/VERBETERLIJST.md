@@ -59,3 +59,9 @@ Pas als Marco erom vraagt: één complete, langdurig geteste versie met alle fix
 | - | 22-12 16:21-16:51 | Daarna nog adres 18-32 losse dekkingsritten (#629); om 16:51 gestopt (niet voltooid, wel alle 23 melders en 8 wissels). | - | - |
 | #633 | 22-12 16:31:41 en 16:50:49 | Weer twee kortsluitpieken (1,0 en 2,2 s, vanzelf weg). Bij de tweede stond in het log "wissel 32 terugzetten hief de kortsluiting op", terwijl de kortsluiting 7 s eerder al weg was (adres 32 bestaat niet). | Valse hint, ~4 min proeven. | in versie 632: #631 vangt deze pieken op (grens 3 s); en is de kortsluiting al weg vóór het terugzetten, dan wordt geen wissel als oorzaak onthouden |
 
+
+## Na versie 633 (Marco 23-12)
+| Nr | Wanneer | Wat | Gevolg | Status |
+|---|---|---|---|---|
+| - | 23-12 08:00-08:16 | Hervat met 633: na 16 min voltooid. 23 melders, 8 wissels, blokken en overgangen gelijk aan de complete kaart van 20-12, op één extra overgang na (zie #634). Geen kortsluitpieken in deze 16 minuten. | - | goed |
+| #634 | 22-12 16:51:04-16:51:46 | Valse overgang 129 -> 9 (achteruit): na de kortsluitpiek stond de loc op 129 en 10; de terugrit verwachtte 9, melder 10 was al bezet en werd niet opnieuw gezien. Daardoor bleef 'adres X nog niet getest op 9>129' over en gaf het eindrapport 0 adressen zonder effect (was 24). De controle zal 129 -> 9 waarschijnlijk niet kunnen rijden (de loc komt op 10). | Valse overgang in de kaart, lijst 'adressen zonder effect' leeg. | fix gemaakt in werk-na624: staat de loc bij de start ook op een onverwachte andere melder, dan wordt de eerste stap van de rit niet vastgelegd. Nog meten |

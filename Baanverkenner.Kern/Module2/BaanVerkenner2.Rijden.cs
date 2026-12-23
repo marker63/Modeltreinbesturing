@@ -580,6 +580,17 @@ public partial class BaanVerkenner2
         res.Binnen455.Add((_klok.Nu, snelheid));   // BUG #455: de start (index 0 in Reeks)
         // staat de loc al op de grens met de eerste verwachte melder, dan telt die als binnengekomen
         if (verwacht.Count > 0 && bezet.Contains(verwacht[0])) Binnen(verwacht[0], _klok.Nu);
+        // WAT (BUG #634): staat de loc bij de start ook nog op een andere melder die niet de vorige melder is en ook niet de verwachte volgende (de loc stond
+        // op een grens die de rit niet kende), dan is de eerste stap van deze rit onzeker en wordt hij niet vastgelegd: die andere melder wordt niet opnieuw
+        // 'bezet' gemeld als de loc erdoor rijdt. WAAROM (log Marco 22-12 16:51:04-16:51:46): na een kortsluitpiek stond de loc op 129 en 10; de terugrit
+        // verwachtte 9 en reed 129 -> 10 -> 9, maar melder 10 was al bezet en werd dus niet gezien. Zo kwam de valse overgang 129 -> 9 (achteruit) in de
+        // kaart, en daardoor bleven alle adressen 'nog niet getest op 9>129' (het rapport van 23-12 08:16 gaf 0 adressen zonder effect).
+        if (Environment.GetEnvironmentVariable("ZONDER634") != "1" && !op.NietVastleggen && res.Reeks.Count == 1
+            && bezet.Any(y => y != start && y != startVia && (verwacht.Count == 0 || y != verwacht[0]) && !_k.Spookmelders.Contains(y)))
+        {
+            res.EersteStapOnzeker = true;
+            _log.Info($"Bij de start staat de loc ook op melder {string.Join(", ", bezet.Where(y => y != start && y != startVia))} (niet verwacht): de eerste stap van deze rit wordt niet vastgelegd (BUG #634, nog niet getest op de baan).");
+        }
 
         // BUG #584: start de rit op een melder waarna in deze richting een bekend stootjuk zit (en de rit verwacht daar niets voorbij), dan alleen parkeren
         if (!parkeren && res.Reeks.Count == 1 && BekendStootjuk584(res.Reeks[0], h, verwacht.Count > 0 ? verwacht[0] : 0))

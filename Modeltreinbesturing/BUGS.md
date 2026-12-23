@@ -5514,3 +5514,7 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
   per saldo sneller. Kopsporenbaan vuil: start 26 293 -> 170 min, start 17 258 -> 138 min (valse 1 -> 0), start 12 375 -> 210 min.
 - CompileCheck: ALLES OK (1174 controles), WPF OK.
 
+## #634 Loc bij de start ook op een onverwachte andere melder: eerste stap niet vastleggen (log Marco 22-12 16:51:04-16:51:46)
+- Na een kortsluitpiek stond de loc op 129 en 10; de terugrit verwachtte 9, reed 129 -> 10 -> 9, maar melder 10 was al bezet en werd niet opnieuw
+  gezien: valse overgang 129 -> 9 (achteruit). Daardoor bleef elk adres 'nog niet getest op 9>129' en gaf het eindrapport van 23-12 08:16
+  0 adressen zonder effect. ZONDER634=1 = oud. Nog niet getest op de baan.
