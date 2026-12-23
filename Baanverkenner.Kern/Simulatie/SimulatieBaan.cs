@@ -193,6 +193,10 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
     /// (hardwarelog Marco 22-12 15:42:14 en 15:50:51: kortsluiting in blok 9 bij 14 -> 129 en 129 -> 4, na 0,8-1,0 s weg, kwam niet terug). 0 = uit.</summary>
     public double KortsluitPiekKans631 { get; set; }
     public int KortsluitPiekenGemeld631 { get; private set; }
+    /// <summary>BUG #640 (test): melder (bestaat niet, zoals 138 op de baan) die tijdens een kortsluitpiek even bezet wordt. 0 = uit.</summary>
+    public int KortsluitPiekMelder640 { get; set; }
+    private DateTime? _piekMelderTot640;
+    private (DateTime, int)? _piekAlarm640;
     private Random _toeval631 = new(631);
     private int _vorigBlok631;
     private DateTime? _piekUit631;
@@ -652,16 +656,31 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
         if (KortsluitPiekKans631 > 0)
         {
             int blokNu = _element is Sectie s631 ? s631.Blok : 0;
-            if (blokNu != 0 && _vorigBlok631 != 0 && blokNu != _vorigBlok631 && !_kortsluiting && _piekUit631 is null && _toeval631.NextDouble() < KortsluitPiekKans631)
+            if (blokNu != 0 && _vorigBlok631 != 0 && blokNu != _vorigBlok631 && !_kortsluiting && _piekUit631 is null && _piekAlarm640 is null && _toeval631.NextDouble() < KortsluitPiekKans631)
             {
                 KortsluitPiekenGemeld631++;
-                AlarmAan(blokNu);
-                if (MeldtKortsluiting) KortsluitingStatusGewijzigd?.Invoke(true);
                 StatusBericht?.Invoke($"KORTSLUITING-piek (BUG #631) bij de blokgrens {_vorigBlok631} -> {blokNu}");
-                _piekUit631 = nu + TimeSpan.FromSeconds(0.8);
+                if (KortsluitPiekMelder640 > 0)
+                {
+                    // BUG #640: de piek-melder wordt eerst bezet, de kortsluiting volgt 0,3 s later (hardwarelog 22-12 15:50:50: 138 bezet 0,4 s vóór de kortsluiting)
+                    _piekMelderTot640 = nu + TimeSpan.FromSeconds(1.1);
+                    _piekAlarm640 = (nu + TimeSpan.FromSeconds(0.3), blokNu);
+                }
+                else
+                {
+                    AlarmAan(blokNu);
+                    if (MeldtKortsluiting) KortsluitingStatusGewijzigd?.Invoke(true);
+                    _piekUit631 = nu + TimeSpan.FromSeconds(0.8);
+                }
             }
             if (blokNu != 0) _vorigBlok631 = blokNu;
         }
+        if (_piekAlarm640 is (DateTime pa640, int pb640) && nu >= pa640)
+        {
+            _piekAlarm640 = null;
+            if (!_kortsluiting) { AlarmAan(pb640); if (MeldtKortsluiting) KortsluitingStatusGewijzigd?.Invoke(true); _piekUit631 = nu + TimeSpan.FromSeconds(0.8); }
+        }
+        if (_piekMelderTot640 is DateTime pm640 && nu >= pm640) _piekMelderTot640 = null;
         if (_piekUit631 is DateTime pu631 && nu >= pu631)
         {
             _piekUit631 = null;
@@ -963,6 +982,7 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
         if (_element is Wissel kw && kw.Melder > 0) res.Add(kw.Melder);
         if (_spookTot is not null) res.Add(_spookMelder);
         if (_piekTot459 is not null) res.Add(StroompiekMelder);   // BUG #459
+        if (KortsluitPiekMelder640 > 0 && _piekMelderTot640 is not null) res.Add(KortsluitPiekMelder640);   // BUG #640
         foreach (var e in ElementenOnderLoc())
         {
             if (e is Sectie sec && sec.Melder > 0) res.Add(sec.Melder);

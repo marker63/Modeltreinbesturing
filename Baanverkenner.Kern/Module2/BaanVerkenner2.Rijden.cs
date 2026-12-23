@@ -57,6 +57,7 @@ public partial class BaanVerkenner2
         public bool EersteStapOnzeker;
         /// <summary>BUG #422: vanaf deze index in Reeks paste de rit niet bij de kaartrichting; die stappen niet vastleggen.</summary>
         public int? NietVastleggenVanaf;
+
         /// <summary>BUG #455 (sectielengtes): per melder in Reeks het moment dat hij bezet werd en de rijstap die direct daarna gold. Index 0 = de start.</summary>
         public List<(DateTime Tijd, int Stap)> Binnen455 = new();
         /// <summary>BUG #455: de rit werd gepauzeerd (de loc stond even stil): niet gebruiken voor sectielengtes.</summary>
@@ -615,7 +616,10 @@ public partial class BaanVerkenner2
             }
             if (Kortsluiting())
             {
-                // WAT (BUG #631): eerst kijken of het een korte kortsluitpiek is: de loc stopt, en verdwijnt de kortsluiting binnen 3 s vanzelf (zonder dat er
+                // BUG #640: kandidaat = de laatste melder als die net (hoogstens 2,5 s) bezet werd, nog onbekend is en de loc er nooit alleen op stond
+                int kand640 = Environment.GetEnvironmentVariable("ZONDER640") != "1" && res.Reeks.Count >= 2 && res.NietVastleggenVanaf is null && _hw.LocCommandoVereistBlok
+                    && !_k.Blokken.ContainsKey(res.Reeks[^1]) && !_k.Echt.Contains(res.Reeks[^1]) && (_klok.Nu - binnenTijd).TotalSeconds <= 2.5 ? res.Reeks[^1] : 0;
+                // WAT (BUG #631): eerst kijken of het een korte kortsluitpiek is: de loc stopt, en verdwijnt de kortsluiting binnen 5 s vanzelf (zonder dat er
                 // een wissel omgaat) en komt hij daarna 6 s lang niet terug, dan was het geen echte kortsluiting en rijdt de loc gewoon verder (één keer per rit).
                 // WAAROM (hardwarelog Marco 22-12 15:42:14 en 15:50:51): bij 14 -> 129 en 129 -> 4 meldde Dinamo kortsluiting in blok 9, na 0,8-1,0 s vanzelf weg
                 // en daarna niet terug. De verkenner legde 'kortsluiting' vast; bij herhalen kwam er gewoon een melder, en de proeven daarna (13 -> 14, en de
@@ -626,6 +630,16 @@ public partial class BaanVerkenner2
                 if (Environment.GetEnvironmentVariable("ZONDER631") != "1" && piek631 < 3 && hier631 != piekMelder631 && await KortsluitPiek631(hier631, h))
                 {
                     piek631++; piekMelder631 = hier631;
+                    // WAT (BUG #640): was het een kortsluitpiek en kwam de loc er vlak voor op een nog onbekende melder, dan worden de stap naar die melder en de
+                    // rest van deze rit niet vastgelegd: zo'n melder flikkert vaak alleen mee met de piek. Alleen bij een piek (niet bij een echte kortsluiting),
+                    // want bij het begin van een verkenning is elke nieuwe melder onbekend. WAAROM (log Marco 23-12 08:41 en 13:31, 22-12 15:50): bij elke piek op
+                    // de blokgrens 9/2 werden melders 138 en 137 (bestaan niet) even bezet; om 08:41 kwam zo "129 -> 4 -> 138 -> 11" in de kaart en stond 138 als
+                    // 24e melder (blok onbekend) in het rapport. Een echte melder wordt in een volgende rit gewoon gevonden.
+                    if (kand640 > 0 && res.Reeks.Count >= 2 && res.Reeks[^1] == kand640)
+                    {
+                        res.NietVastleggenVanaf = res.Reeks.Count - 1;
+                        _log.Info($"Melder {kand640} werd bezet vlak voor de kortsluitpiek en is nog onbekend: vanaf de stap {res.Reeks[^2]} -> {kand640} wordt deze rit niet vastgelegd (BUG #640, nog niet getest op de baan).");
+                    }
                     res.Gepauzeerd455 = true;   // de loc stond even stil: niet gebruiken voor sectielengtes
                     // Het stoppen (Stop) leest de melderwijzigingen al uit; een melder waar de loc in die tijd op kwam (vaak precies de nieuwe melder achter de
                     // blokgrens) zou anders gemist worden (simulatie: 5 -> 16, piek op de grens, daarna "5, 15"). Daarom de rit bijwerken met wat nu bezet is.
@@ -1488,14 +1502,17 @@ public partial class BaanVerkenner2
         return false;
     }
 
-    /// <summary>WAT (BUG #631): de loc stoppen en kijken of de kortsluiting een korte piek was: binnen 3 s vanzelf weg en daarna 6 s niet terug.
+    /// <summary>WAT (BUG #631): de loc stoppen en kijken of de kortsluiting een korte piek was: binnen 5 s vanzelf weg (#639) en daarna 6 s niet terug.
     /// Geeft true als het een piek was (de rit mag dan verder). Er gaat hier geen wissel om.</summary>
     private async Task<bool> KortsluitPiek631(int melder, Richting h)
     {
         var t0 = _klok.Nu;
         await Stop();
         // (3 s: op de baan duurde zo'n piek 0,6-2,2 s, log 22-12 16:50:49)
-        var tot = t0 + TimeSpan.FromSeconds(3);
+        // BUG #639 (controle Marco 23-12 13:31:25: piek van 3,2-3,6 s telde als kortsluiting): 5 s na het begin, en minstens 1,5 s na het stoppen
+        // (het stoppen zelf kan op de baan seconden duren: 08:41 was de piek pas na 7,1 s 'weg' gemeten).
+        var tot = Environment.GetEnvironmentVariable("ZONDER639") == "1" ? t0 + TimeSpan.FromSeconds(3)
+            : new[] { t0 + TimeSpan.FromSeconds(5), _klok.Nu + TimeSpan.FromSeconds(1.5) }.Max();
         while (Kortsluiting() && _klok.Nu < tot) await Wacht(TimeSpan.FromMilliseconds(100));
         if (Kortsluiting()) return false;
         var weg = _klok.Nu;

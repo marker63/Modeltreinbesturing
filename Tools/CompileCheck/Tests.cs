@@ -3684,6 +3684,7 @@ public static class Tests
                 ZetDodePlekken592(sim);
                 // BUG #631: MARCO2_KSPIEK=kans = korte kortsluitpiek bij een blokgrens die vanzelf verdwijnt (hardwarelog Marco 22-12)
                 if (double.TryParse(Environment.GetEnvironmentVariable("MARCO2_KSPIEK"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var kspiek631)) sim.KortsluitPiekKans631 = kspiek631;
+                if (int.TryParse(Environment.GetEnvironmentVariable("MARCO2_KSPIEKMELDER"), out var kspm640)) sim.KortsluitPiekMelder640 = kspm640;   // BUG #640
                 // meten: MARCO2_ZAAD=n = een andere toevalsreeks voor ruis/vuil/spook (0 = de vaste reeks van altijd)
                 if (int.TryParse(Environment.GetEnvironmentVariable("MARCO2_ZAAD"), out var zaad) && zaad != 0) sim.Zaai(zaad);
                 // BUG #601: MARCO2_KNIPPER601=1 = een melder knippert bij het wegrijden nog één keer bezet (hardwarelog Marco 20-12)
