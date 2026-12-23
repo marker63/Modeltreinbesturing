@@ -1342,6 +1342,10 @@ public partial class BaanVerkenner2
         {
             foreach (var a in kandidaten)
             {
+                // WAT (BUG #637): is de kortsluiting al weg vóór deze wissel om gaat, dan heeft geen wissel hem opgeheven: niets toeschrijven.
+                // WAAROM (controle Marco 23-12 08:34-08:39): Dinamo meldde om 08:39:22.0 "geen kortsluiting meer"; daarna pas ging wissel 27 om (bestaat niet),
+                // en het log zei "wissel 27 omzetten hief de kortsluiting op".
+                if (Environment.GetEnvironmentVariable("ZONDER637") != "1" && !Kortsluiting()) { _log.Info("Zelf opgelost: de kortsluiting was al weg; geen wissel als oorzaak onthouden (BUG #637, nog niet getest op de baan)."); return true; }
                 bool oud = Fysiek(a);
                 await ZetAdres(a, !oud);
                 if (await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(3)))

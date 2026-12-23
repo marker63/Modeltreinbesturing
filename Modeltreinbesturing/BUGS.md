@@ -5518,3 +5518,19 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Na een kortsluitpiek stond de loc op 129 en 10; de terugrit verwachtte 9, reed 129 -> 10 -> 9, maar melder 10 was al bezet en werd niet opnieuw
   gezien: valse overgang 129 -> 9 (achteruit). Daardoor bleef elk adres 'nog niet getest op 9>129' en gaf het eindrapport van 23-12 08:16
   0 adressen zonder effect. ZONDER634=1 = oud. Nog niet getest op de baan.
+## #636 Wisselstand in beide richtingen tijdens de controle (controle Marco 23-12 08:26; Marco 17-10 "wisselstanden gelden in beide richtingen")
+- 15 -> 8 -> 24 (achteruit) gaf kortsluiting met wissel 14 rechtdoor; bekend was alleen "24 -> 8 vooruit: wissel 14 rechtdoor kortsluiting, afbuigend 15".
+  Nu neemt de controle zo'n stand ook mee voor de omgekeerde richting (niet voor de motoren van de kruiswissel). Test met Marco's kaart van 08:16.
+  ZONDER636=1 = oud. Het open punt voor het blokkenschema en de wisselstraten blijft staan. Nog niet getest op de baan.
+## #637 Zelf oplossen stap 3: geen oorzaak aanwijzen als de kortsluiting al weg was (controle Marco 23-12 08:34-08:39)
+- Dinamo meldde om 08:39:22.0 "geen kortsluiting meer"; daarna ging wissel 27 om (bestaat niet) en het log zei "wissel 27 omzetten hief de kortsluiting
+  op". Nu eerst kijken of de kortsluiting er nog is. ZONDER637=1 = oud. Nog niet getest op de baan.
+## #638 Gevonden uitweg: taak klaar (controle Marco 23-12 09:08-09:17+, lus)
+- "Een uitweg zoeken na melder 8 (vooruit)" gaf elke keer melder 15 en begon 33 s later opnieuw: bij een gevonden uitweg werd de taak niet als klaar
+  onthouden, en de oude kortsluit-waarneming maakte hem steeds opnieuw aan. Nu wel (ook in de opgeslagen voortgang). ZONDER638=1 = oud.
+  Nog niet getest op de baan.
+## Versie 638: meting (23-12)
+- Vuil spoor, 5 toevalsreeksen (45 ritten): voltooid 39, melders 1002/1020, valse 3, 5327 min (versie 633: 39 / 1002 / 3 / 5974 min).
+- Verkenning + controle, vuil spoor (30 ritten): 25 voltooid (633: 24), kortsluitingen in de eerste controle per controle gelijk.
+- Kortsluitpieken (15 ritten): gelijk aan 633 (alle voltooid, 0 valse). Kopsporen spook start 12: 720 -> 173 min, 19 -> 21 melders; start 26: 356 -> 319 min.
+- CompileCheck ALLES OK (1175), WPF OK.

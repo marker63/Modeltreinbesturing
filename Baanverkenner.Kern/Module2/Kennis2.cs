@@ -339,6 +339,8 @@ public class Kennis2
     /// <summary>WAT: true tijdens de controle van de voltooide baan; dan tellen de standen uit de kortsluitproef mee in de eis (BUG #429). Een veld, geen
     /// eigenschap: het hoort niet in het opgeslagen bestand.</summary>
     public bool ProefInEis429;
+    /// <summary>BUG #636: de motoren van de kruiswissel (uit de instellingen); daarvoor geldt de regel 'stand in beide richtingen' niet. Geen opgeslagen veld.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public HashSet<int> KruisMotoren636 = new();
 
     /// <summary>WAT: de standen die bij de kortsluitproef na melder <paramref name="m"/> (<paramref name="r"/>) de kortsluiting ophieven (BUG #428/#429).</summary>
     public Dictionary<int, bool> ProefOplossingenBij(int m, Richting r)
@@ -420,6 +422,26 @@ public class Kennis2
                 foreach (var (a, v) in opl429)
                     if (!nieuw.ContainsKey(a) && kand.Any(s => s.Uitkomst == uit && s.Stand.Contains(a) == v && nieuw.All(e => s.Stand.Contains(e.Key) == e.Value)))
                         nieuw[a] = v;
+                if (nieuw.Count != eis.Count) res[i] = (uit, nieuw, tv, n);
+            }
+        // WAT (BUG #636): een wisselstand geldt in beide richtingen. Is van een gevonden wissel bekend dat de loc vanaf melder 'uitkomst' door m (andere richting)
+        // alleen met stand S bij 'via' uitkomt (de andere stand gaf kortsluiting of een andere melder), dan hoort S ook bij de eis voor via -> m -> uitkomst.
+        // Alleen tijdens de controle en niet voor de motoren van de kruiswissel (daar ligt het verband anders).
+        // WAAROM (controle Marco 23-12 08:26): 15 -> 8 -> 24 (achteruit) gaf kortsluiting met wissel 14 rechtdoor; bekend was alleen "24 -> 8 vooruit: wissel
+        // 14 rechtdoor kortsluiting, afbuigend melder 15". Marco 17-10: "wisselstanden gelden in beide richtingen".
+        if (ProefInEis429 && Environment.GetEnvironmentVariable("ZONDER636") != "1")
+            for (int i = 0; i < res.Count; i++)
+            {
+                var (uit, eis, tv, n) = res[i];
+                if (uit <= 0 || via <= 0) continue;
+                var nieuw = new Dictionary<int, bool>(eis);
+                foreach (var v in Vondsten.Where(v => v.Melder == m && v.Richting != r && v.Via == uit && !KruisMotoren636.Contains(v.Adres)))
+                {
+                    bool? s636 = v.Rechtdoor == via && v.Afbuigend != via ? false : v.Afbuigend == via && v.Rechtdoor != via ? true : null;
+                    if (s636 is bool sv && !nieuw.ContainsKey(v.Adres)
+                        && kand.Any(s => s.Uitkomst == uit && s.Stand.Contains(v.Adres) == sv && nieuw.All(e => s.Stand.Contains(e.Key) == e.Value)))
+                        nieuw[v.Adres] = sv;
+                }
                 if (nieuw.Count != eis.Count) res[i] = (uit, nieuw, tv, n);
             }
         // WAT: is dezelfde uitkomst gezien met twee standen die maar in één adres verschillen, dan doet dat adres er voor deze uitkomst niet toe: er komt een extra

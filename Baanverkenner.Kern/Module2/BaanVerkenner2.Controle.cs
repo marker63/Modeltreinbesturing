@@ -14,7 +14,7 @@ public partial class BaanVerkenner2
     private async Task<bool> Controle412(bool tweede = false)
     {
         _fase = "Controle";
-        _k.ProefInEis429 = true;
+        _k.ProefInEis429 = true; _k.KruisMotoren636 = KruisMotoren().ToHashSet();   // BUG #636
         try { return await Controle412Intern(tweede); }
         finally { _k.ProefInEis429 = false; }
     }
@@ -154,7 +154,7 @@ public partial class BaanVerkenner2
     /// geen uitvoerbare route is, met de reden. <paramref name="herstel"/> = eerst de correctie van #425 toepassen (zoals bij hervatten).</summary>
     public List<string> PlanTest425(bool herstel, Dictionary<int, bool>? standen = null)
     {
-        _fase = "Controle"; _k.ProefInEis429 = true;   // BUG #429: zoals in de echte controle
+        _fase = "Controle"; _k.ProefInEis429 = true; _k.KruisMotoren636 = KruisMotoren().ToHashSet();   // BUG #429: zoals in de echte controle
         if (herstel) NormaliseerAchteren426();
         if (Environment.GetEnvironmentVariable("MARCO2_ECHT_DEBUG") == "1")
         {

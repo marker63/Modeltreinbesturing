@@ -4890,6 +4890,27 @@ public static class Tests
         Eis(met >= 8 && zonder >= 1 && zonder < met, $"grote groep (#629): een dekkingsrit test weer meerdere adressen tegelijk (met #629 hoogstens {met}, zonder {zonder})");
     }
 
+    /// <summary>BUG #636 (controle Marco 23-12 08:26): met de kaart van 23-12 08:16 moet de controle voor 15 -> 8 -> 24 (achteruit) wissel 14 afbuigend
+    /// eisen (bekend uit 24 -> 8 vooruit: rechtdoor kortsluiting, afbuigend 15). Zonder #636 niet.</summary>
+    private static void BeideRichtingen636Test()
+    {
+        var pad = Path.Combine(AppContext.BaseDirectory, "testdata", "baankaart_2026-12-23_0816.json");
+        bool? Eis14(string? zonder)
+        {
+            Environment.SetEnvironmentVariable("ZONDER636", zonder);
+            try
+            {
+                var (v, _) = KaartNaarVerkenner566(pad);
+                v.Kennis.ProefInEis429 = true; v.Kennis.KruisMotoren636 = new HashSet<int> { 10, 13 };
+                var mog = v.Kennis.Mogelijkheden(15, 8, Richting.Achteruit).Where(x => x.Uitkomst == 24).ToList();
+                return mog.Count == 0 ? null : mog.All(x => x.Eis.TryGetValue(14, out var a) && a) ? true : false;
+            }
+            finally { Environment.SetEnvironmentVariable("ZONDER636", null); }
+        }
+        var met = Eis14(null); var zonder = Eis14("1");
+        Eis(met == true && zonder == false, $"beide richtingen (#636): controle eist wissel 14 afbuigend voor 15 -> 8 -> 24 (met #636: {met}, zonder: {zonder})");
+    }
+
     /// <summary>BUG #631: korte kortsluitpieken bij een blokgrens (vanzelf weg na 0,8 s, zoals in het hardwarelog van Marco 22-12) mogen de verkenning niet
     /// verstoren: de loc rijdt verder, de verkenning wordt voltooid zonder valse wissels, en de pieken worden herkend.</summary>
     private static void KortsluitPiek631Test()
@@ -5681,7 +5702,7 @@ public static class Tests
         if (Environment.GetEnvironmentVariable("ALLEEN_475") == "1") { StootjukTest475(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_471") == "1") { TreinlengteTest471(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_455") == "1") { SectieTest455(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
-        if (Environment.GetEnvironmentVariable("ALLEEN_630") == "1") { GroteGroep629Test(); Samenvoeging630Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
+        if (Environment.GetEnvironmentVariable("ALLEEN_630") == "1") { BeideRichtingen636Test(); GroteGroep629Test(); Samenvoeging630Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_631") == "1") { KortsluitPiek631Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_434") == "1") { TweedeTrajectTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_382") == "1") { SpookmelderTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
@@ -5867,6 +5888,7 @@ public static class Tests
         KortsluitPiek631Test();
         Samenvoeging630Test();
         GroteGroep629Test();
+        BeideRichtingen636Test();
         SectieTest455();
         TreinlengteTest471();
         StootjukTest475();

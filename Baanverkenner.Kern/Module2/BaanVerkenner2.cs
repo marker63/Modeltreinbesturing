@@ -2243,6 +2243,10 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             bool doorgang446 = _k.Stappen.Any(s => s.Melder == t.Melder && s.Richting == t.Richting && s.Uitkomst > 0);
             if (ProefOplossingen428(t.Melder, t.Richting).Count == 0 || (doorgang446 && Environment.GetEnvironmentVariable("ZONDER446B") != "1")) _k.GeenUitweg.Add(t.Sleutel);
         }
+        // WAT (BUG #638): is er wél een uitweg gevonden, dan is deze taak ook klaar en komt hij niet terug (de oude kortsluit-waarneming blijft staan, dus
+        // anders werd dezelfde taak steeds opnieuw gemaakt). WAAROM (controle Marco 23-12 09:08-09:17+): "een uitweg zoeken na melder 8 (vooruit)" gaf elke
+        // keer melder 15 en begon 33 s later opnieuw (een lus van tientallen keren).
+        else if (Environment.GetEnvironmentVariable("ZONDER638") != "1") _k.GeenUitweg.Add(t.Sleutel);
         return true;
     }
 
