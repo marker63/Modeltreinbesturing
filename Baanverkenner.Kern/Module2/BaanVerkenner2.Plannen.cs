@@ -737,6 +737,8 @@ public partial class BaanVerkenner2
         public int Winst;
         public string Sleutel = "";
         public string Omschrijving = "";
+        /// <summary>BUG #641: index in Pad van de melder vóór het stootjuk waar de loc omkeert (0 = niet omkeren).</summary>
+        public int Omkeer;
     }
 
     /// <summary>WAT: zoekt vanaf de bereikbare plekken het stuk bekende baan (hoogstens 25 stappen in één richting, zonder wissels om te zetten onderweg) waarop
@@ -780,7 +782,22 @@ public partial class BaanVerkenner2
         {
             var opties = _k.Mogelijkheden(t.Via, t.M, t.H).Where(o => o.Uitkomst > 0 && o.Eis.All(e => (!rit.Eis.TryGetValue(e.Key, out var v) || v == e.Value)
                 && (!binnen598.TryGetValue(e.Key, out var b598) || b598 == e.Value))).ToList();
-            if (opties.Count == 0) break;
+            if (opties.Count == 0)
+            {
+                // WAT (BUG #641): eindigt het stuk bij een kopspoor (na deze melder is het in deze richting doodlopend, stootjuk), dan keert de loc hier om en
+                // rijdt de rit in de andere richting verder terug, met dezelfde wisselstanden: zo wordt een kopspoor heen én terug in één rit getest.
+                // WAAROM (Marco 23-12: "alle wissels 1 keer om en de ronde rijden", ook voor andere banen): op de kopsporenbaan liggen 15 van de 22 stukken in
+                // geen enkele ronde; daar ging elke richting als aparte dekkingsrit, met steeds een stuk rijden ertussen om bij het begin te komen.
+                if (rit.Omkeer == 0 && rit.Pad.Count >= 2 && Environment.GetEnvironmentVariable("ZONDER641") != "1"
+                    && _k.Stappen.Any(x => x.Melder == t.M && x.Richting == t.H && x.Uitkomst == StapUitkomst.Doodlopend && !x.Afgeleid)
+                    && !_k.Stappen.Any(x => x.Melder == t.M && x.Richting == t.H && x.Uitkomst > 0))
+                {
+                    rit.Omkeer = rit.Pad.Count - 1;
+                    t = new Toestand(t.M, 0, t.H.Om());
+                    continue;
+                }
+                break;
+            }
             // WAT: kies de tak met de meeste nog niet geteste overgangen, en kijk daarbij ook één stap verder.
             // WAAROM (BUG #421, simulatie start 13): bij 24 (achteruit vanaf 21) was 24 -> 14 en 24 -> 129 gelijk 'nieuw' gewogen op deze stap alleen;
             // de rit koos steeds 14, zodat 24 -> 129 -> 14 nooit getest werd en adressen 3, 4, 7, 8, 11, 12 niet 'zonder effect' werden.
@@ -854,7 +871,8 @@ public partial class BaanVerkenner2
         }
         rit.Adressen = adressen.OrderBy(a => a).ToList();
         rit.Sleutel = $"D|{s.M}|{s.Via}|{s.H}|{string.Join(",", rit.Pad)}|{string.Join(",", rit.Adressen)}";
-        rit.Omschrijving = $"adres {string.Join(", ", rit.Adressen)} tegelijk omgezet testen over {string.Join(" - ", rit.Pad)} ({s.H.Tekst()})";
+        rit.Omschrijving = $"adres {string.Join(", ", rit.Adressen)} tegelijk omgezet testen over {string.Join(" - ", rit.Pad)} ({s.H.Tekst()}" + (rit.Omkeer > 0 ? $", omkeren bij {rit.Pad[rit.Omkeer]})" : ")");
+        if (rit.Omkeer > 0 && rit.Omkeer == rit.Pad.Count - 1) rit.Omkeer = 0;   // niets na het omkeren
         return rit;
     }
 
@@ -869,15 +887,46 @@ public partial class BaanVerkenner2
         foreach (var a in d.Adressen) zet[a] = !BasisStand(a);
         if (!await ZetStand(zet, "dekking")) return false;
         var basis = d.Adressen.ToDictionary(a => a, a => BasisStand(a));
-        var uit = await Rijd(new RitOpdracht2 { Richting = d.Start.H, Verwacht = d.Pad.Skip(1).ToList(), StopBijAfwijking = true, Reden = "adressen testen", Herstel = basis });
+        // BUG #641: met omkeren bij een kopspoor eerst tot de melder vóór het stootjuk, daarna in de andere richting de rest
+        var pad1 = d.Omkeer > 0 ? d.Pad.Take(d.Omkeer + 1).ToList() : d.Pad;
+        var uit = await Rijd(new RitOpdracht2 { Richting = d.Start.H, Verwacht = pad1.Skip(1).ToList(), StopBijAfwijking = true, Reden = "adressen testen", Herstel = basis });
         var reeks = uit.Reeks;
         int goed = 0;
-        for (int i = 1; i < reeks.Count && i < d.Pad.Count && reeks[i] == d.Pad[i]; i++)
+        for (int i = 1; i < reeks.Count && i < pad1.Count && reeks[i] == pad1[i]; i++)
         {
-            foreach (var a in d.Adressen) _k.MarkeerGetest(a, d.Pad[i - 1], d.Pad[i]);
+            foreach (var a in d.Adressen) _k.MarkeerGetest(a, pad1[i - 1], pad1[i]);
             goed = i;
         }
         bool afwijking = uit.Einde is RitEinde2.Kortsluiting or RitEinde2.Doodlopend || uit.AfwijkingIndex is not null;
+        if (!afwijking && d.Omkeer > 0 && goed == d.Omkeer)
+        {
+            var pad2 = d.Pad.Skip(d.Omkeer).ToList();   // begint met de omkeermelder
+            var uit2 = await Rijd(new RitOpdracht2 { Richting = d.Start.H.Om(), Verwacht = pad2.Skip(1).ToList(), StopBijAfwijking = true, Reden = "adressen testen (terug uit het kopspoor)", Herstel = basis });
+            int goed2 = 0;
+            for (int i = 1; i < uit2.Reeks.Count && i < pad2.Count && uit2.Reeks[i] == pad2[i]; i++)
+            {
+                foreach (var a in d.Adressen) _k.MarkeerGetest(a, pad2[i - 1], pad2[i]);
+                goed2 = i;
+            }
+            bool afw2 = uit2.Einde is RitEinde2.Kortsluiting or RitEinde2.Doodlopend || uit2.AfwijkingIndex is not null;
+            if (!afw2)
+            {
+                _log.Info($"Adres {string.Join(", ", d.Adressen)}: geen effect op {string.Join(" - ", d.Pad)} (heen en terug, BUG #641).");
+                if (!ProefPlek(uit2.Reeks[^1]))
+                {
+                    int j = uit2.Reeks.Count - 2;
+                    while (j > 0 && !ProefPlek(uit2.Reeks[j])) j--;
+                    await TerugNaarIndex(d.Start.H.Om(), uit2.Reeks, j);
+                }
+                await ZetStand(basis, "dekking terug");
+                return true;
+            }
+            _log.Vondst($"Met adres {string.Join(", ", d.Adressen)} omgezet ging de loc op de terugweg na melder {uit2.Reeks[Math.Min(goed2, uit2.Reeks.Count - 1)]} ergens anders heen ({(uit2.Einde == RitEinde2.Kortsluiting ? "kortsluiting" : uit2.Einde == RitEinde2.Doodlopend ? "doodlopend" : "melder " + uit2.Reeks[^1])}); dat wordt uitgezocht.");
+            await TerugNaarIndex(d.Start.H.Om(), uit2.Reeks, Math.Max(0, goed2 - 1), goed2 == 0 ? 0 : 0);
+            await ZetStand(basis, "dekking terug");
+            return true;
+        }
+        if (!afwijking && d.Omkeer > 0) afwijking = true;   // (de heenweg kwam niet tot het omkeerpunt)
         if (!afwijking)
         {
             _log.Info($"Adres {string.Join(", ", d.Adressen)}: geen effect op {string.Join(" - ", d.Pad)}.");
