@@ -70,3 +70,10 @@ Pas als Marco erom vraagt: één complete, langdurig geteste versie met alle fix
 | #637 | 23-12 08:34-08:39 | Zelf oplossen 5 min; daarna "wissel 27 hief de kortsluiting op" terwijl die al weg was (27 bestaat niet). | Valse aanwijzing. | in versie 638 |
 | #638 | 23-12 09:08-09:17+ | LUS: "uitweg zoeken na melder 8 (vooruit)" lukte steeds (melder 15) en begon steeds opnieuw. | Lus. | in versie 638 |
 
+
+## Na versie 638 (Marco 23-12 middag)
+| Nr | Wanneer | Wat | Gevolg | Status |
+|---|---|---|---|---|
+| - | 23-12 13:29-13:39 | Hervat met 638: verkenning stond al op voltooid (valse overgang 129 -> 9 eruit), controle gestart; om 13:39 25 van 55 overgangen gereden. | - | goed |
+| #639 | 23-12 13:31:25 | Weer een kortsluitpiek op de blokgrens 9/2 (129 -> 4), nu 3,2-3,6 s (de grens van #631 is 3 s): telde als kortsluiting, was 2 s later vanzelf weg. Tijdens de piek flikkerden melders 138, 137, 12, 3 en 11. | Eén onnodige kortsluiting in de controle. | grens naar 5 s (een echte kortsluiting blijft staan of komt binnen een paar seconden terug); meten |
+| #640 | 23-12 08:41:58 (versie 633) | Melder 138 (bestaat niet; flikkert bij elke kortsluitpiek op 9/2) staat nu als 24e melder in de kaart, blok onbekend, overgang 138 -> 11. Kwam erin tijdens de piek van 7,1 s om 08:41 (rit 129 -> 4 -> 138 -> 11). | Valse melder in kaart en rapport. | uitzoeken: melders die tijdens of vlak na een kortsluiting(piek) bezet worden, niet als nieuwe melder vastleggen (zoals #459 bij rijstroom op alle blokken) |
