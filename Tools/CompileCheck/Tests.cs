@@ -4912,6 +4912,54 @@ public static class Tests
         Eis(met == true && zonder == false, $"beide richtingen (#636): controle eist wissel 14 afbuigend voor 15 -> 8 -> 24 (met #636: {met}, zonder: {zonder})");
     }
 
+    /// <summary>BUG #635: proeftekening uit Marco's kaart van 23-12 08:16, melder 5 linksonder. Controleert: alle secties, de 8 gevonden wissels op een
+    /// splitsing, melder 5 in het linkeronderkwart. TEKENING635=pad schrijft de opzet als JSON (om te bekijken).</summary>
+    private static void Tekening635Test()
+    {
+        var pad = Path.Combine(AppContext.BaseDirectory, "testdata", "baankaart_2026-12-23_0816.json");
+        var kaart = Baankaart.VanJson(File.ReadAllText(pad))!;
+        var o = Baanverkenner.Kern.Tekening.BaanTekeningOpzet.Maak(kaart, 5);
+        var xs = o.Positie.Values.Select(v => v.X).ToList(); var ys = o.Positie.Values.Select(v => v.Y).ToList();
+        var a5 = o.Positie[new(5, Richting.Achteruit)]; var b5 = o.Positie[new(5, Richting.Vooruit)];
+        double u = ((a5.X + b5.X) / 2 - xs.Min()) / (xs.Max() - xs.Min()), v = (ys.Max() - (a5.Y + b5.Y) / 2) / (ys.Max() - ys.Min());
+        var adressen = o.Wissels.SelectMany(w => w.Adressen).Distinct().OrderBy(x => x).ToList();
+        Eis(o.Secties.Count == 23 && new[] { 1, 2, 5, 6, 9, 10, 13, 14 }.All(adressen.Contains) && u < 0.5 && v < 0.5,
+            $"proeftekening (#635): {o.Secties.Count} secties, {o.Wissels.Count} splitsingen, adressen [{string.Join(",", adressen)}], melder 5 op {u:0.00}/{v:0.00} (linksonder)");
+        // de symbolen voor het baanontwerp, met de blokken van Marco's project (tekening van 2-12), en daarna de tekeningcontrole (#485) erover
+        var (bbG, oBestaand, _) = LaadTekening485(Path.Combine(AppContext.BaseDirectory, "testdata", "tekening_gecorrigeerd_2026-12-02.json"));
+        List<BaanControleMelding> Controle(Modeltreinbesturing.BaanTekeningGenerator.Resultaat r)
+        {
+            var oT = new BaanOntwerpBeheerder();
+            foreach (var sym in r.Symbolen) oT.VoegSymboolToe(sym);
+            foreach (var (b, pos) in r.BlokPosities) oT.HerstelBlokPositie(b, pos, 2);
+            return TekeningKaartControle.Controleer(bbG, oT, kaart);
+        }
+        var gen0 = Modeltreinbesturing.BaanTekeningGenerator.Maak(kaart, 5, 2, bbG.Blokken);
+        var gen = Modeltreinbesturing.BaanTekeningGenerator.Maak(kaart, 5, 2, bbG.Blokken, beoordeel: r => Controle(r).Count, bestaandeWissels: oBestaand.Symbolen.OfType<Wissel>());
+        int m0 = Controle(gen0).Count;
+        var mG = Controle(gen);
+        Console.WriteLine($"  (#635: tekeningcontrole zonder zelf verbeteren {m0} meldingen, met {mG.Count})");
+        int wisselsG = gen.Symbolen.OfType<Wissel>().Count(), lijnenG = gen.Symbolen.OfType<Lijn>().Count();
+        if (Environment.GetEnvironmentVariable("TEKENING635") is { Length: > 0 }) foreach (var x in mG) Console.WriteLine($"   [{x.Ernst}] {x.Omschrijving}");
+        Eis(wisselsG == o.Wissels.Count && lijnenG > o.Secties.Count && gen.BlokPosities.Count >= 8 && !mG.Any(x => x.Omschrijving.Contains("zit nergens aan vast")),
+            $"proeftekening (#635): {lijnenG} lijnen, {wisselsG} wissels, {gen.BlokPosities.Count} blokken op het tabblad; alle wisselpoten vast; tekeningcontrole: {mG.Count} meldingen");
+        if (Environment.GetEnvironmentVariable("TEKENING635") is { Length: > 0 } uit)
+        {
+            var json = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                secties = o.Secties.Select(s => new { s.Melder, s.Blok, s.LengteCm, a = o.Positie[s.A], b = o.Positie[s.B] }),
+                verbindingen = o.Verbindingen.Select(x => new { van = o.Positie[x.Van], naar = o.Positie[x.Naar] }),
+                wissels = o.Wissels.Select(w => new { w.Adres, w.Adressen, punt = o.Positie[w.Punt], r = w.Rechtdoor is { } r ? o.Positie[r] : (0.0, 0.0), a = w.Afbuigend is { } a ? o.Positie[a] : (0.0, 0.0), bekend = w.Rechtdoor is not null }),
+                o.Opmerkingen,
+                lijnen = gen.Symbolen.OfType<Lijn>().Select(l => l.Punten.Select(q => new[] { q.X, q.Y })),
+                gwissels = gen.Symbolen.OfType<Wissel>().Select(w => new { w.Adres, poten = BaanOntwerpBeheerder.WisselAnkerpunten(w).Select(q => new[] { q.X, q.Y }) }),
+                blokken = gen.BlokPosities.Select(b => new { b.Blok.Nummer, x = b.Positie.X, y = b.Positie.Y }),
+                teksten = gen.Symbolen.OfType<Tekst>().Select(t => new { t.X, t.Y, t.Inhoud })
+            }, new System.Text.Json.JsonSerializerOptions { IncludeFields = true });
+            File.WriteAllText(uit, json);
+        }
+    }
+
     /// <summary>BUG #631: korte kortsluitpieken bij een blokgrens (vanzelf weg na 0,8 s, zoals in het hardwarelog van Marco 22-12) mogen de verkenning niet
     /// verstoren: de loc rijdt verder, de verkenning wordt voltooid zonder valse wissels, en de pieken worden herkend.</summary>
     private static void KortsluitPiek631Test()
@@ -5703,7 +5751,7 @@ public static class Tests
         if (Environment.GetEnvironmentVariable("ALLEEN_475") == "1") { StootjukTest475(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_471") == "1") { TreinlengteTest471(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_455") == "1") { SectieTest455(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
-        if (Environment.GetEnvironmentVariable("ALLEEN_630") == "1") { BeideRichtingen636Test(); GroteGroep629Test(); Samenvoeging630Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
+        if (Environment.GetEnvironmentVariable("ALLEEN_630") == "1") { Tekening635Test(); BeideRichtingen636Test(); GroteGroep629Test(); Samenvoeging630Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_631") == "1") { KortsluitPiek631Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_434") == "1") { TweedeTrajectTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_382") == "1") { SpookmelderTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
@@ -5890,6 +5938,7 @@ public static class Tests
         Samenvoeging630Test();
         GroteGroep629Test();
         BeideRichtingen636Test();
+        Tekening635Test();
         SectieTest455();
         TreinlengteTest471();
         StootjukTest475();

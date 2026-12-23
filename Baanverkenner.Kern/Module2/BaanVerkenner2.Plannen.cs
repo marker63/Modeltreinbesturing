@@ -597,6 +597,15 @@ public partial class BaanVerkenner2
                 else if (uit.Einde == RitEinde2.Kortsluiting) uitkomst = StapUitkomst.Kortsluiting;
                 else if (uit.Einde == RitEinde2.Doodlopend) uitkomst = StapUitkomst.Doodlopend;
             }
+            // WAT (BUG #643): kwam de loc op de volgende melder Y en gaf het daar meteen kortsluiting (de rit eindigt met kortsluiting op Y), dan is niet zeker
+            // of de uitkomst 'melder Y' of 'kortsluiting na m' is: de wielen kunnen nog op de wissel van m staan. Deze proef telt dan niet (opnieuw).
+            // WAAROM (simulatie kopsporenbaan vuil, start 17, zaad 6): twee proeven gaven 'kortsluiting', de controle "16, 8, 26 (kortsluiting)" telde als
+            // 'melder 26', en zo werd adres 25 als wissel vastgelegd (bestaat niet); idem adres 33 bij 4 -> 12 -> 25. MET643=0 = uit.
+            if (uitkomst is > 0 && uit.Einde == RitEinde2.Kortsluiting && reeks.Count == idxM + 2 && Environment.GetEnvironmentVariable("MET643") != "0")
+            {
+                _log.Info($"Proef {via} -> {m} ({r.Tekst()}): de loc kwam op melder {uitkomst} en gaf daar meteen kortsluiting; niet zeker of het 'melder {uitkomst}' of 'kortsluiting' is, de proef telt niet (BUG #643, nog niet getest op de baan).");
+                uitkomst = null;
+            }
             // WAT (BUG #631): was er tijdens deze proefrit een korte kortsluitpiek (de loc stond even stil op een blokgrens en reed daarna verder), dan telt de
             // uitkomst niet: de proef wordt opnieuw gedaan. WAAROM (simulatie met kortsluitpieken, start 8): na zo'n stop op de grens 1/12 kwam de loc bij 11
             // uit in plaats van 12, en het halveren wees daarop adres 12 en 3 aan (bestaan niet).
@@ -788,7 +797,8 @@ public partial class BaanVerkenner2
                 // rijdt de rit in de andere richting verder terug, met dezelfde wisselstanden: zo wordt een kopspoor heen én terug in één rit getest.
                 // WAAROM (Marco 23-12: "alle wissels 1 keer om en de ronde rijden", ook voor andere banen): op de kopsporenbaan liggen 15 van de 22 stukken in
                 // geen enkele ronde; daar ging elke richting als aparte dekkingsrit, met steeds een stuk rijden ertussen om bij het begin te komen.
-                if (rit.Omkeer == 0 && rit.Pad.Count >= 2 && Environment.GetEnvironmentVariable("ZONDER641") != "1"
+                // (standaard uit, MET641=1: in de meting met 10 toevalsreeksen 2 valse wissels meer dan zonder, en niet sneller)
+                if (rit.Omkeer == 0 && rit.Pad.Count >= 2 && Environment.GetEnvironmentVariable("MET641") == "1"
                     && _k.Stappen.Any(x => x.Melder == t.M && x.Richting == t.H && x.Uitkomst == StapUitkomst.Doodlopend && !x.Afgeleid)
                     && !_k.Stappen.Any(x => x.Melder == t.M && x.Richting == t.H && x.Uitkomst > 0))
                 {

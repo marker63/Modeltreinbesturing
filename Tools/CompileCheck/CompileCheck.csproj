@@ -28,6 +28,7 @@
     <Compile Include="../../Modeltreinbesturing/LengteRapport506.cs" />
     <Compile Include="../../Modeltreinbesturing/BaanOntwerpBeheerder.cs" />
     <Compile Include="../../Modeltreinbesturing/TekeningKaartControle.cs" />
+    <Compile Include="../../Modeltreinbesturing/BaanTekeningGenerator.cs" />
     <None Include="testdata/*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="testdata/*.xlsx" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Baanverkenner/koploper_referentie.json" Link="testdata/koploper_referentie.json" CopyToOutputDirectory="PreserveNewest" />

@@ -819,15 +819,25 @@ public partial class MainWindow : Window
             ToonResultaat(verkenner.Status);
             if (!af295)
             {
+                Activate();   // BUG #642
                 MessageBox.Show(this,
                     $"De verkenning is gestopt, maar nog NIET voltooid: van melder {string.Join(", ", zonderBlok295)} is het Dinamo-blok nog niet bekend.\n\n" +
                     "Zet de loc op het traject van die melders en kies 'Vorige verkenning hervatten / uitbreiden'. Pas daarna kan 'Voltooide baan nogmaals checken' gebruikt worden.",
                     "Nog niet voltooid", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
+            // WAT (BUG #642): duidelijk melden dat de verkenning klaar is en de loc niet meer aangestuurd wordt, met de punten die nog open staan.
+            // WAAROM (Marco 23-12 16:15): na het einde om 15:43 dacht Marco dat het programma hing (loc verplaatst, Dinamo spanningsloos); er stonden
+            // overgeslagen taken en een onbekende melder in de kaart, maar dat zag je alleen in het rapport.
+            var punten642 = verkenner.Kaart.Waarschuwingen.Take(6).ToList();
+            FaseTekst.Text = punten642.Count > 0 ? $"Verkenning klaar, met {verkenner.Kaart.Waarschuwingen.Count} punt(en) om na te kijken" : "Verkenning voltooid";
+            BezigTekst.Text = "De verkenning is gestopt; de loc wordt niet meer aangestuurd. " + BezigTekst.Text;
+            Activate();
             MessageBox.Show(this,
-                $"De verkenning is voltooid.\n\n{verkenner.Kaart.Melders.Count} melders, {verkenner.Kaart.Wissels.Count} wissels, {verkenner.Kaart.Kopsporen.Count} doodlopende einden en {verkenner.Kaart.VoorgesteldeBlokken.Count} voorgestelde blokken gevonden.\n\nMet 'Rapport bekijken' zie je het volledige overzicht.",
-                "Klaar", MessageBoxButton.OK, MessageBoxImage.Information);
+                $"De verkenning is klaar; de loc wordt niet meer aangestuurd.\n\n{verkenner.Kaart.Melders.Count} melders, {verkenner.Kaart.Wissels.Count} wissels, {verkenner.Kaart.Kopsporen.Count} doodlopende einden en {verkenner.Kaart.VoorgesteldeBlokken.Count} voorgestelde blokken gevonden." +
+                (punten642.Count > 0 ? $"\n\nLet op ({verkenner.Kaart.Waarschuwingen.Count} punt(en), zie het rapport):\n- " + string.Join("\n- ", punten642) : "") +
+                "\n\nMet 'Rapport bekijken' zie je het volledige overzicht.",
+                "Klaar", MessageBoxButton.OK, punten642.Count > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
         }
         catch (OperationCanceledException)
         {

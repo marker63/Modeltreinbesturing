@@ -37,6 +37,7 @@
                 <Button Content="↷ Opnieuw" Padding="8,4" Margin="4" Click="OpnieuwUitvoeren_Click" ToolTip="Verwijdert het laatst-ongedaan-gemaakte symbool opnieuw (sneltoets: Ctrl+Y)."/>
                 <Button Content="Wisselstraten beheren" Padding="8,4" Margin="8,4,4,4" Click="WisselstratenBeheren_Click"/>
                 <Button Content="Test alle wissels" Padding="8,4" Margin="4" Click="WisselTest_Click"/>
+                <Button Content="Tekening uit verkenning..." Padding="8,4" Margin="4" Click="TekeningUitVerkenning_Click" ToolTip="Maakt op een nieuw tabblad een eerste tekening uit de verkenning van de Baanverkenner (melders, wissels, verbindingen). De melder waar de loc bij de start van de verkenning stond komt linksonder. Daarna met de hand aanpassen (BUG #635)."/>
                 <Button Content="Seinen beheren" Padding="8,4" Margin="4" Click="SeinenBeheren_Click"/>
                 <Button Content="Rijregelaar" Padding="8,4" Margin="8,4,4,4" Click="Rijregelaar_Click" ToolTip="Een loc met de hand laten rijden en de locfuncties schakelen (BUG #468)."/>
                 <Button Content="Loc plaatsen" Padding="8,4" Margin="4" Click="LocPlaatsen_Click"/>

@@ -5534,3 +5534,22 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Verkenning + controle, vuil spoor (30 ritten): 25 voltooid (633: 24), kortsluitingen in de eerste controle per controle gelijk.
 - Kortsluitpieken (15 ritten): gelijk aan 633 (alle voltooid, 0 valse). Kopsporen spook start 12: 720 -> 173 min, 19 -> 21 melders; start 26: 356 -> 319 min.
 - CompileCheck ALLES OK (1175), WPF OK.
+## #635 Tekening uit de verkenning (Marco 23-12: "dit kan je er best bij maken, daarna met de hand aanpassen")
+- Nieuw: Baanverkenner.Kern/Tekening/BaanTekeningOpzet.cs (vorm uit verbindingen + rijtijden, stress majorization; de gekozen melder linksonder,
+  Marco: "de loc bij het opstarten daar zetten waar je de linkse onderste hoek wilt hebben", testbaan melder 5) en Modeltreinbesturing/BaanTekeningGenerator.cs
+  (lijnen per melder met bezetmelder en nummer, wissels met adres en vastgezette poten, verbindingslijnen; op een nieuw tabblad). Knop "Tekening uit
+  verkenning..." in het baanontwerp. Twijfelgevallen (poten, omgekeerd bedraad, welk adres) worden gekozen met de tekeningcontrole (#485): op Marco's
+  kaart van 23-12 08:16 van 8 naar 3 meldingen (alleen de kruiswissel 24, die als twee wissels getekend wordt). Test met die kaart. Nog niet getest op de baan.
+## #639 Kortsluitpiek-grens 5 s (controle Marco 23-12 13:31:25: piek van 3,2-3,6 s telde als kortsluiting). ZONDER639=1 = oud (3 s).
+## #640 Onbekende melder vlak voor een kortsluitpiek: die stap en de rest van de rit niet vastleggen (log 23-12 08:41 melder 138, 14:55 melder 137)
+- 14:55:30: 137 en 138 (bestaan niet) bezet 0,4 s vóór de kortsluiting in blok 9/8; 137 kwam als melder in de kaart, daarna 45 min zoeken en om 15:43
+  gestopt. Alleen bij een piek (bij een echte kortsluiting niet: bij het begin van een verkenning is elke nieuwe melder onbekend). ZONDER640=1 = oud.
+  Nog niet getest op de baan.
+## #641 (proef, standaard uit: MET641=1) Dekking bij een kopspoor heen én terug in één rit (Marco 23-12: rondes; ook voor andere banen)
+- Op de Miniworld-baan rijdt de dekking al hele rondes met alle nog niet gevonden adressen tegelijk (simulatie: 8 geslaagde dekkingsritten = 4 rondes
+  per richting). Op de kopsporenbaan liggen 15 van de 22 stukken in geen ronde; daar keert de dekkingsrit nu bij het kopspoor om (stopt op de melder vóór
+  het stootjuk) en rijdt met dezelfde standen terug. Meting 10 toevalsreeksen (90 ritten): kopsporen vaker voltooid, maar in totaal 2 valse wissels
+  meer en niet sneller; daarom standaard uit.
+## #642 Einde verkenning duidelijk melden (Marco 23-12 16:15: "het lijkt erop dat er iets hangt")
+- Na het einde om 15:43 deed het programma niets meer; nu: venster naar voren, "de loc wordt niet meer aangestuurd" en de open punten uit het rapport.
+## #643 Proef: melder Y en meteen kortsluiting op Y telt niet (simulatie kopsporen vuil start 17 zaad 6: valse wissels 25 en 33). MET643=0 = uit.

@@ -1037,6 +1037,66 @@ public partial class BaanontwerpWindow : Window
         dialoog.ShowDialog();
     }
 
+    /// <summary>
+    /// WAT (BUG #635, Marco 23-12): een eerste baantekening maken uit de verkenning, op een NIEUW tabblad (de bestaande tekening blijft staan).
+    /// Vraagt welke melder linksonder moet komen: de melder waar de loc bij de start van de verkenning stond (Marco: "de loc bij het opstarten daar
+    /// zetten waar je de linkse onderste hoek wilt hebben"; bij de testbaan melder 5). De generator probeert bij twijfelgevallen (poten, omgekeerd
+    /// bedraad, welk adres) de keuze die volgens de tekeningcontrole (#485) het beste bij de gereden routes past.
+    /// WAAROM: het programma weet hoe alles aan elkaar zit, maar niet hoe de baan er echt uitziet; dit is een begin om met de hand recht te zetten.
+    /// </summary>
+    private void TekeningUitVerkenning_Click(object sender, RoutedEventArgs e)
+    {
+        var kaart = Baanverkenner.Kern.BaankaartOverdracht.LaatsteKaart(out var bron);
+        if (kaart is null || MessageBox.Show(this, $"De nieuwste baankaart is van {kaart.Bijgewerkt.ToLocalTime():dd-MM-yyyy HH:mm} ({System.IO.Path.GetFileName(bron)}). Deze gebruiken?\n\nKies 'Nee' om zelf een baankaart (baankaart_....json) te kiezen.",
+                "Tekening uit verkenning", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.No)
+        {
+            var kies = new Microsoft.Win32.OpenFileDialog { Filter = "Baankaart (*.json)|*.json", Title = "Kies een baankaart van de Baanverkenner" };
+            if (kies.ShowDialog(this) != true) return;
+            try { kaart = Baanverkenner.Kern.Baankaart.VanJson(System.IO.File.ReadAllText(kies.FileName)); }
+            catch (Exception ex) { MessageBox.Show(this, "Deze baankaart kan niet gelezen worden: " + ex.Message, "Tekening uit verkenning"); return; }
+            if (kaart is null) return;
+        }
+        var vraag = new InputDialog("Tekening uit verkenning",
+            "Welke melder moet linksonder op de tekening komen? (de melder waar de loc bij de start van de verkenning stond)", kaart.StartMelder.ToString()) { Owner = this };
+        if (vraag.ShowDialog() != true || !int.TryParse(vraag.Resultaat.Trim(), out int hoek)) return;
+
+        int tabblad = _maxTabblad + 1;
+        int volgnummer = _baanBeheerder.Symbolen.OfType<Lijn>().Select(l => l.Volgnummer).DefaultIfEmpty(0).Max() + 1;
+        // beoordelen in een losse, tijdelijke tekening (de echte blokken worden daar niet verplaatst)
+        int Beoordeel(BaanTekeningGenerator.Resultaat r)
+        {
+            var proef = new BaanOntwerpBeheerder();
+            foreach (var sym in r.Symbolen) proef.VoegSymboolToe(sym);
+            foreach (var (b, pos) in r.BlokPosities) proef.HerstelBlokPositie(b, pos, tabblad);
+            return TekeningKaartControle.Controleer(_blokBeheerder, proef, kaart).Count(m => m.Ernst == "Waarschuwing");
+        }
+        BaanTekeningGenerator.Resultaat res;
+        try { res = BaanTekeningGenerator.Maak(kaart, hoek, tabblad, _blokBeheerder.Blokken, volgnummer, Beoordeel, _baanBeheerder.Symbolen.OfType<Wissel>()); }
+        catch (Exception ex) { MessageBox.Show(this, "De tekening kon niet gemaakt worden: " + ex.Message, "Tekening uit verkenning"); return; }
+
+        // Blokken staan maar op één tabblad: alleen verplaatsen als Marco dat wil (dan raakt de oude tekening ze kwijt). Anders een tekstje op die plek.
+        bool blokkenMee = res.BlokPosities.Count > 0 && MessageBox.Show(this,
+            $"Ook de {res.BlokPosities.Count} blokken naar het nieuwe tabblad verplaatsen? Dan kan het programma meteen over de nieuwe tekening rijden, maar staan ze niet meer op hun oude plek.\n\nKies 'Nee' om alleen te kijken; de blokken komen dan als tekst op de nieuwe tekening.",
+            "Tekening uit verkenning", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+        foreach (var sym in res.Symbolen)
+        {
+            // zonder de blokken: geen lijnen die aan een blok vastzitten (dat blok staat dan op een ander tabblad)
+            if (!blokkenMee && sym is Lijn l) for (int i = 0; i < l.PuntBlokAnkers.Count; i++) l.PuntBlokAnkers[i] = null;
+            _baanBeheerder.VoegSymboolToe(sym);
+        }
+        foreach (var (b, pos) in res.BlokPosities)
+        {
+            if (blokkenMee) _baanBeheerder.HerstelBlokPositie(b, pos, tabblad);
+            else _baanBeheerder.VoegSymboolToe(new Tekst { Tabblad = tabblad, X = pos.X + 12, Y = pos.Y + 16, Inhoud = $"[blok {b.Nummer}]" });
+        }
+        _maxTabblad = tabblad;
+        _huidigTabblad = tabblad;
+        VulTabbladenBalk();
+        Redraw();
+        MessageBox.Show(this, $"De tekening staat op tabblad {tabblad}." + (res.Opmerkingen.Count > 0 ? "\n\nLet op:\n- " + string.Join("\n- ", res.Opmerkingen.Distinct()) : ""),
+            "Tekening uit verkenning", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
     private void SeinenBeheren_Click(object sender, RoutedEventArgs e)
     {
         var dialoog = new SeinenDialog(_blokBeheerder, _baanBeheerder, _wisselstraatBeheerder, Redraw) { Owner = this };
