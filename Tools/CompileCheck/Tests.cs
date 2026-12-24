@@ -3646,6 +3646,55 @@ public static class Tests
         }
     }
 
+    /// <summary>BUG #660: MARCO2_VOORBEELD=ovaal,timesaver,inglenook (of alle) = module 2 op de voorbeeldbanen (VoorbeeldBanen), met instellingen zoals die
+    /// van Marco sinds 22-12 (niets gekoppeld, niets omgekeerd, meer adressen dan wissels). MARCO2_ZAAD en MARCO2_VUIL werken ook.
+    /// Kerngetallen: voltooid, alle melders, valse 0, gebruiker 0, zelf-mis 0.</summary>
+    internal static List<string> VoorbeeldBench660(string? banen = null)
+    {
+        var uit = new List<string>();
+        var namen = (banen ?? Environment.GetEnvironmentVariable("MARCO2_VOORBEELD") ?? "alle") == "alle" ? new[] { "ovaal", "timesaver", "inglenook" } : (banen ?? Environment.GetEnvironmentVariable("MARCO2_VOORBEELD")!).Split(',');
+        foreach (var naam in namen)
+        foreach (var start in Baanverkenner.Kern.Simulatie.VoorbeeldBanen.Starts[naam])
+        {
+            var vb = Baanverkenner.Kern.Simulatie.VoorbeeldBanen.Maak(naam, start);
+            var sim = vb.Sim;
+            if (double.TryParse(Environment.GetEnvironmentVariable("MARCO2_VUIL"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var vuil))
+                foreach (var m in vb.Melders) sim.GemisteMelders[m] = vuil;
+            if (int.TryParse(Environment.GetEnvironmentVariable("MARCO2_ZAAD"), out var zaad) && zaad != 0) sim.Zaai(zaad);
+            var ins = new VerkenInstellingen { LocAdres = 5408, LocStappen = 28, Verkensnelheid = 12, Kruipsnelheid = 5, WisselAdresVan = 1, WisselAdresTot = vb.AdresTot,
+                DinamoBlokken = vb.Blokken, HoogsteMelder = 40, GekoppeldeWissels = "", OmgekeerdAangesloten = "", Module2 = true };
+            sim.VerbindenAsync("SIM").GetAwaiter().GetResult();
+            var klok = new VirtueleKlok(); klok.Getikt += sim.Tik;
+            var log = new VerkenLog(klok);
+            int gevraagd = 0;
+            var v = new BaanVerkenner2(sim, ins, klok, log, (kop, tekst) =>
+            {
+                gevraagd++;
+                var mm = System.Text.RegularExpressions.Regex.Match(tekst, @"met de hand op melder (\d+)");
+                if (mm.Success) sim.ZetLocOpMelder(int.Parse(mm.Groups[1].Value));
+                return Task.FromResult(true);
+            }, new VerkenStatus { Instellingen = ins });
+            using var cts = new CancellationTokenSource();
+            var t0 = klok.Nu;
+            klok.Getikt += nu => { if ((nu - t0).TotalHours > 6) cts.Cancel(); };
+            string einde = "klaar";
+            try { v.VoerUit(cts.Token).GetAwaiter().GetResult(); } catch (OperationCanceledException) { einde = "tijdslimiet"; } catch (Exception ex) { einde = "FOUT: " + ex.Message; Console.WriteLine(ex); }
+            var k = v.Kaart;
+            var regels = log.Regels.Select(x => x.Tekst).ToList();
+            var gevonden = k.Wissels.Where(w => w.Waarnemingen.Count > 0).Select(w => w.Adres).OrderBy(a => a).ToList();
+            var r = $"VOORBEELD {naam,-9} start {start,3}: {einde} {(k.Voltooid ? "voltooid" : "NIET-voltooid")} melders {k.Melders.Count(m => vb.Melders.Contains(m.Nummer))}/{vb.Melders.Length} (+{k.Melders.Count(m => !vb.Melders.Contains(m.Nummer))} vals) " +
+                    $"wissels [{string.Join(",", gevonden)}] valse {gevonden.Count(a => !vb.EchteWissels.Contains(a))} gemist {vb.EchteWissels.Count(a => !gevonden.Contains(a))} kortsl {v.Kennis.Kortsluitingen} onder-loc {sim.OnderLocOmgezet} " +
+                    $"gebruiker {gevraagd} zelf-mis {regels.Count(x => x.Contains("Zelf oplossen lukte niet"))} lus {regels.Count(x => x.StartsWith("LUS:"))} overloop [{string.Join(";", v.Kennis.Overloop651.Select(e => string.Join("+", e.Split('|').Where((_, i2) => i2 == 0 || i2 == 2))))}] ritten {v.Kennis.Ritten} {(klok.Nu - t0).TotalMinutes:0} min";
+            Console.WriteLine(r); uit.Add(r);
+            if (Environment.GetEnvironmentVariable("MARCO_LOG") is { Length: > 0 } lp)
+            {
+                File.WriteAllLines($"{lp}_voorbeeld_{naam}_{start}.txt", log.Regels.Select(x => x.Tijd.ToString("HH:mm:ss.f") + "  " + x.Tekst));
+                File.WriteAllText($"{lp}_voorbeeld_{naam}_{start}_feitenboek.txt", Feitenboek.Maak(v.Kennis, k, klok.Nu));
+            }
+        }
+        return uit;
+    }
+
     internal static List<string> Marco2Bench(string? starts = null, string? varianten = null)
     {
         var uit = new List<string>();
@@ -5845,6 +5894,7 @@ public static class Tests
         if (Environment.GetEnvironmentVariable("MARCO") == "1") { MarcoBench(); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO2_BALLON") is { Length: > 0 } bal559) { BallonBench559(bal559); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO2_STOOTJUK") == "1") { StootjukBench583(); return 0; }   // BUG #583
+        if (Environment.GetEnvironmentVariable("MARCO2_VOORBEELD") is { Length: > 0 }) { VoorbeeldBench660(); return 0; }   // BUG #660
         if (Environment.GetEnvironmentVariable("MARCO2") == "1") { Marco2Bench(); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO2_KAART") is { Length: > 0 } kaartPad566) { Marco2KaartDiagnose566(kaartPad566); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO2_ECHT") is { Length: > 0 } echtPad) { Marco2EchteControle(echtPad); return 0; }

@@ -915,8 +915,13 @@ public partial class BaanVerkenner2
             // bleek de loc halverwege andersom te rijden (keerlus), dan hebben de stappen daarvóór nog de oude kaartrichting; bij de eerste stap is alles de nieuwe
             // BUG #559: de stap die de nieuwe melder binnenkomt (i == draaiIndex) is ook nog in de oude richting gereden (de loc reed op de vorige melder nog 'oud')
             var hi = draaiIndex > 1 && i <= draaiIndex ? h.Om() : h;
-            bool eersteTerug = i == 1 && terug && draaiIndex != 1;
-            int via = res.EersteStapOnzeker && i == 3 ? 0 : i >= 2 ? r[i - 2] : (eersteTerug || draaiIndex == 1 ? 0 : startVia);
+            bool eersteTerug = i == 1 && terug && draaiIndex != 1, omkeer661 = false;
+            // WAT (BUG #661): keerde de loc om op een melder waar het spoor achter hem doodloopt (stootjuk), dan is er maar één ingang: de eerste stap is dan
+            // een gewone waarneming (via 0), geen terugrit. WAAROM (voorbeeldbaan Inglenook): op een baan met alleen kopsporen is bijna elke rit een terugrit;
+            // "31 -> 32" en "31 -> 34" (met alle adressen afbuigend) werden dan nooit als tegenspraak uitgezocht en er werd geen enkele wissel gevonden.
+            if (eersteTerug && Environment.GetEnvironmentVariable("ZONDER661") != "1"
+                && _k.Stappen.Any(x => x.Melder == r[0] && x.Richting == hi.Om() && x.Uitkomst == StapUitkomst.Doodlopend && !x.Afgeleid)) { eersteTerug = false; omkeer661 = true; }
+            int via = res.EersteStapOnzeker && i == 3 ? 0 : i >= 2 ? r[i - 2] : (eersteTerug || omkeer661 || draaiIndex == 1 ? 0 : startVia);
             _k.Leg(via, r[i - 1], hi, stand, r[i], _klok.Nu, terug: eersteTerug, seconden: i - 1 < res.Seconden.Count ? res.Seconden[i - 1] : 0);
             _gereden412?.Add((r[i - 1], r[i], hi));   // BUG #412: voor de controle (welke overgangen zijn gereden)
         }
@@ -1546,7 +1551,19 @@ public partial class BaanVerkenner2
                 return true;
             }
         }
-        // WAT (BUG #649, idee van Marco 24-12 12:50): hielpen ook twee wissels samen niet, dan ALLE adressen in één keer naar afbuigend (en daarna naar rechtdoor).
+        // BUG #609: de polariteitsproef was uitgesteld omdat hij op deze baan steeds niets opleverde; de kortsluitproef hielp ook niet, dan nu toch proberen
+        if (overgeslagen609 && Kortsluiting() && await PolariteitsProef559(melder, r)) return true;
+        // 2. langzaam terugrijden (van het puntstuk af)
+        for (int poging = 0; poging < 2; poging++)
+        {
+            StuurSnelheid(Math.Max(1, _ins.Kruipsnelheid), r.Om(), BlokkenVoor(_monitor.Bezet, alles: true));
+            bool weg = await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(8));
+            await Wacht(TimeSpan.FromSeconds(1));
+            await Stop();
+            if (weg && !Kortsluiting()) { _log.Info("Zelf opgelost: langzaam terugrijden hief de kortsluiting op."); return true; }
+        }
+        // WAT (BUG #649, idee van Marco 24-12 12:50): hielpen de losse wissels en het langzaam terugrijden niet (en, met MET648, ook twee wissels samen niet),
+        // (pas NA het terugrijden: ervoor gaf het in de simulatie met vuil spoor valse wissels, zoals adres 11, door een adres dat toevallig 'nodig' leek) dan ALLE adressen in één keer naar afbuigend (en daarna naar rechtdoor).
         // Komt de loc daarmee los, dan gaan de adressen één voor één terug naar hun oude stand; komt de kortsluiting dan terug, dan is die wissel nodig en gaat
         // hij weer om. Wat overblijft is de combinatie die de loc vrijmaakte (bijvoorbeeld een overloop van twee wissels). ZONDER649=1 = uit.
         // WAAROM: een loc die op de puntstukken van meer dan twee verkeerd staande wissels staat, of een wissel die nog niet gevonden is, komt met losse
@@ -1559,7 +1576,7 @@ public partial class BaanVerkenner2
                 var oud649 = _adressen.ToDictionary(a => a, Fysiek);
                 var alles649 = _adressen.Where(a => oud649[a] != afb649).ToDictionary(a => a, _ => afb649);
                 if (alles649.Count == 0) continue;
-                _log.Stap($"Ook twee wissels samen hielpen niet: alle adressen in één keer naar {(afb649 ? "afbuigend" : "rechtdoor")} (idee Marco 24-12, BUG #649, nog niet getest op de baan).");
+                _log.Stap($"Losse wissels en terugrijden hielpen niet: alle adressen in één keer naar {(afb649 ? "afbuigend" : "rechtdoor")} (idee Marco 24-12, BUG #649, nog niet getest op de baan).");
                 // met ZetAdres (zoals de kortsluitproef): ZetStand slaat wissels onder de loc over (#395), en juist die moeten hier mee
                 foreach (var (a, v) in alles649) await ZetAdres(a, v);
                 if (!await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(4))) { foreach (var a in alles649.Keys) await ZetAdres(a, oud649[a]); await Wacht(TimeSpan.FromSeconds(1)); continue; }
@@ -1579,17 +1596,6 @@ public partial class BaanVerkenner2
                 _log.Vondst($"Kortsluitproef na melder {melder} ({r.Tekst()}): alle adressen {(afb649 ? "afbuigend" : "rechtdoor")} maakte de loc los; nodig bleek: wissel {string.Join(", ", nodig649)} {(afb649 ? "afbuigend" : "rechtdoor")} (BUG #649, nog niet getest op de baan).");
                 return true;
             }
-        }
-        // BUG #609: de polariteitsproef was uitgesteld omdat hij op deze baan steeds niets opleverde; de kortsluitproef hielp ook niet, dan nu toch proberen
-        if (overgeslagen609 && Kortsluiting() && await PolariteitsProef559(melder, r)) return true;
-        // 2. langzaam terugrijden (van het puntstuk af)
-        for (int poging = 0; poging < 2; poging++)
-        {
-            StuurSnelheid(Math.Max(1, _ins.Kruipsnelheid), r.Om(), BlokkenVoor(_monitor.Bezet, alles: true));
-            bool weg = await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(8));
-            await Wacht(TimeSpan.FromSeconds(1));
-            await Stop();
-            if (weg && !Kortsluiting()) { _log.Info("Zelf opgelost: langzaam terugrijden hief de kortsluiting op."); return true; }
         }
         // 3. de wissels van deze knoop (en daarna alle adressen) één voor één proberen
         var kandidaten = _k.RelevantInKnoop(melder, r).Concat(_adressen).Distinct().ToList();

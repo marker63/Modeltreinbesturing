@@ -2506,8 +2506,20 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                 .Select(v => v.Adres).Distinct().ToList();
         if (Environment.GetEnvironmentVariable("DEBUG590") == "1") foreach (var dv in _k.Vondsten) _log.Info($"DEBUG590 {dv.Adres} via {dv.Via} m {dv.Melder} {dv.Richting} rd {dv.Rechtdoor} af {dv.Afbuigend}");
         if (halveWissel590.Count > 0) _log.Waarschuwing($"Van wissel {string.Join(", ", halveWissel590)} is een tak nog niet gereden: de verkenning is nog niet af (BUG #590).");
+        // WAT (BUG #663): staan er nog tegenstrijdige waarnemingen open (na dezelfde melder in dezelfde richting twee uitkomsten, nog niet uitgezocht), dan ligt
+        // daar een wissel die nog niet gevonden is: dan is de verkenning niet af. WAAROM (voorbeeldbaan Timesaver, start 21): "21 -> 22" en (met alle adressen
+        // om) "21 -> 25" bleven open omdat de uitzoekrit niet te plannen was, en toch stond er 'voltooid' met 0 van de 4 wissels.
+        var open663 = Environment.GetEnvironmentVariable("ZONDER663") == "1" ? new List<string>() : Kandidaten(Soort.Tegenspraak).Where(t => !_k.Overgeslagen.Contains(t.Sleutel)).Select(t => t.Omschrijving).ToList();
+        // ook bij een melder vlak na een stootjuk (via 0, maar één ingang): die worden (nog) niet als taak uitgezocht, maar betekenen wel een onbekende wissel
+        if (Environment.GetEnvironmentVariable("ZONDER663") != "1")
+            foreach (var g in _k.Stappen.Where(x => !x.Afgeleid && x.Via == 0 && x.Uitkomst > 0).GroupBy(x => (x.Melder, x.Richting)))
+                if (g.Select(x => x.Uitkomst).Distinct().Count() >= 2 && _k.Stappen.Any(x => x.Melder == g.Key.Melder && x.Richting == g.Key.Richting.Om() && x.Uitkomst == StapUitkomst.Doodlopend)
+                    && !_k.Vondsten.Any(v => v.Melder == g.Key.Melder && v.Richting == g.Key.Richting))
+                    open663.Add($"na melder {g.Key.Melder} ({g.Key.Richting.Tekst()}, vlak na een stootjuk): {string.Join(" of ", g.Select(x => StapUitkomst.Tekst(x.Uitkomst)).Distinct())}");
+        if (open663.Count > 0) _log.Waarschuwing($"De verkenning is nog NIET af: {open663.Count} tegenstrijdige waarneming(en) niet uitgezocht ({string.Join("; ", open663.Take(3))}) (BUG #663, nog niet getest op de baan).");
         k.Voltooid = zonderBlok.Count == 0 && _locKwijt402 is null && _onbereikbaar == 0 && overgeslagen424 <= 2 && onverkend421.Count == 0 && halveWissel590.Count == 0
-            && _k.Definitief592.Count == 0;   // BUG #592: een stuk waar de loc steeds kwijtraakte is niet verkend
+            && _k.Definitief592.Count == 0   // BUG #592: een stuk waar de loc steeds kwijtraakte is niet verkend
+            && open663.Count == 0;
         // (een niet gereden onbekende tak houdt 'voltooid' niet tegen: in de simulatie bleek die vaak geen nieuwe tak te hebben; alleen een melding)
         if (onbekendeTak426.Count > 0) _log.Info($"Achter wissel {string.Join(", ", onbekendeTak426)} is de stand vanaf de andere kant nog niet gereden (BUG #426).");
         // WAT (BUG #456): een Engelse wissel heeft aan elke kant twee poten. Is van de kruiswisselmelder aan de ene kant maar één buur bekend en aan de andere kant

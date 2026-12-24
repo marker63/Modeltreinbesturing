@@ -406,7 +406,7 @@ public partial class BaanVerkenner2
                 doelen = kaart.Kosten.Keys.Where(x => x.M == t.Melder && x.Via > 0);
                 break;
             case Soort.Dekking:
-                doelen = new[] { t.Dekking!.Start };
+                doelen = new[] { t.Dekking!.PlanStart660 ?? t.Dekking!.Start };   // BUG #660
                 break;
             default:
                 // proeven: de kosten om bij de ingang te komen (de proef plant zichzelf bij het uitvoeren opnieuw)
@@ -421,7 +421,7 @@ public partial class BaanVerkenner2
             var p = PlanNaar(kaart, d, t.Soort == Soort.Dekking ? t.Dekking!.Eis : null);
             if (p is not null) return (p, p.Kosten);
         }
-        if (t.Soort == Soort.Dekking) _binnen598.Add(t.Dekking!.Start);   // BUG #598: volgende keer de rit vanaf deze plek met de binnenkomst-stand opbouwen
+        if (t.Soort == Soort.Dekking && t.Dekking!.PlanStart660 is null) _binnen598.Add(t.Dekking!.Start);   // BUG #598: volgende keer de rit vanaf deze plek met de binnenkomst-stand opbouwen
         // WAT (BUG #598): lukt een dekkingsrit niet omdat de kortste weg naar het begin een wissel in de andere stand nodig heeft, en die wissel op de
         // beginplek niet veilig om kan, dan opnieuw zoeken over alleen stappen die met de stand van de dekkingsrit kunnen (een langere weg).
         // WAAROM (simulatie ballonlus): de rit 6-5-4-3-2-1 (achteruit) moest via 3 -> 6 (wissel 1 afbuigend) beginnen en op 6 had wissel 1 rechtdoor gemoeten;
@@ -772,6 +772,8 @@ public partial class BaanVerkenner2
         public string Omschrijving = "";
         /// <summary>BUG #641: index in Pad van de melder vóór het stootjuk waar de loc omkeert (0 = niet omkeren).</summary>
         public int Omkeer;
+        /// <summary>BUG #660: de rit begint met omkeren: de loc rijdt eerst naar deze plek (zelfde melder als Start, andere richting) en keert daar om.</summary>
+        public Toestand? PlanStart660;
     }
 
     /// <summary>WAT: zoekt vanaf de bereikbare plekken het stuk bekende baan (hoogstens 25 stappen in één richting, zonder wissels om te zetten onderweg) waarop
@@ -784,9 +786,26 @@ public partial class BaanVerkenner2
         var kaart = Dijkstra();
         var ritten = new List<(DekkingRit Rit, double Score)>();
         bool dbg = Environment.GetEnvironmentVariable("MARCO2_DEBUG") == "1";
-        foreach (var (s, kost) in kaart.Kosten.OrderBy(kv => kv.Value).Take(60))
+        // WAT (BUG #660): ook vanaf een plek waar de loc eerst omkeert (zelfde melder, andere richting, zonder 'via'). WAAROM (voorbeeldbaan Inglenook): op een
+        // stuk tussen twee stootjukken (31 - 32) kwam elke bereikbare toestand vlak voor een stootjuk uit ("pad te kort"); de dekkingsrit vanaf 31 na het
+        // omkeren werd nooit bekeken, er werd geen enkel adres getest en de verkenning stond toch op 'voltooid' (2 van de 4 melders, 0 van de 2 wissels).
+        var plekken660 = kaart.Kosten.OrderBy(kv => kv.Value).Take(60).ToList();
+        if (Environment.GetEnvironmentVariable("ZONDER660") != "1")
+            foreach (var (s0, kost0) in plekken660.ToList())
+            {
+                var om = new Toestand(s0.M, 0, s0.H.Om());
+                if (!plekken660.Any(p => p.Key.Equals(om))) plekken660.Add(new KeyValuePair<Toestand, int>(om, kost0 + 1));
+            }
+        foreach (var (s, kost) in plekken660)
         {
             var rit = SimuleerDekking(s, open);
+            if (rit is not null && s.Via == 0 && !kaart.Kosten.ContainsKey(s))
+            {
+                // de loc kan hier alleen komen door eerst in de andere richting op deze melder aan te komen en dan om te keren
+                var aankomst = kaart.Kosten.Keys.Where(k => k.M == s.M && k.H == s.H.Om()).OrderBy(k => kaart.Kosten[k]).FirstOrDefault();
+                if (aankomst.M == 0) continue;
+                rit.PlanStart660 = aankomst;
+            }
             if (dbg) _log.Info($"DEBUG dekking vanaf {s.M}<{s.Via}{s.H}: {(rit is null ? "geen (" + _dekkingWaarom + ")" : $"winst {rit.Winst} pad {string.Join("-", rit.Pad)}")}");
             if (rit is null || rit.Winst == 0) continue;
             ritten.Add((rit, rit.Winst / (double)(kost + rit.Pad.Count + 6)));
@@ -892,8 +911,13 @@ public partial class BaanVerkenner2
                 : volgorde629.Where(_k.IsGevonden).Take(1).Concat(volgorde629.Where(a => !_k.IsGevonden(a)).Take((groep.Count(a => !_k.IsGevonden(a)) + 1) / 2)).ToHashSet();
             foreach (var a in groep) if (!houd.Contains(a)) nietSamen.Add(a);
         }
+        // WAT (BUG #662): een adres dat de rit zelf in een vaste stand nodig heeft (rit.Eis), wordt in deze rit niet gevarieerd: het telt niet als getest.
+        // WAAROM (voorbeeldbaan Inglenook, start op 33): wissel 1 moest afbuigend staan om 33 en 34 te bereiken; "adres 1 omgezet" (= afbuigend) gaf dan
+        // natuurlijk "geen effect" en wissel 1 werd als 'zonder effect' afgeschreven, terwijl hij rechtdoor naar 32 gaat. Ook niet: een adres dat nu al in de
+        // 'omgezette' stand staat (de kortsluitproef liet hem zo staan): omzetten verandert dan niets.
+        bool met662 = Environment.GetEnvironmentVariable("ZONDER662") != "1";
         for (int i = 1; i < rit.Pad.Count; i++)
-            foreach (var a in open) if (!nietSamen.Contains(a) && !_k.IsGetest(a, rit.Pad[i - 1], rit.Pad[i])) { adressen.Add(a); rit.Winst++; }
+            foreach (var a in open) if (!nietSamen.Contains(a) && !(met662 && (rit.Eis.ContainsKey(a) || Fysiek(a) != BasisStand(a))) && !_k.IsGetest(a, rit.Pad[i - 1], rit.Pad[i])) { adressen.Add(a); rit.Winst++; }
         // de nog niet gevonden adressen gaan op de startplek om: dat moet een geschikte plek zijn (geen kruising, niet te kort)
         if (!ProefPlek(s.M)) { _dekkingWaarom = "geen proefplek"; return null; }
         // de wissels die de rit nodig heeft, moeten op de startplek veilig om te zetten zijn
@@ -916,7 +940,7 @@ public partial class BaanVerkenner2
     {
         var d = t.Dekking!;
         if (!await VoerPlanUit(t.Plan!)) return false;
-        if (!Hier.Equals(d.Start)) return false;
+        if (!Hier.Equals(d.PlanStart660 ?? d.Start)) return false;   // BUG #660: met omkeren begint de rit op dezelfde melder in de andere richting
         var zet = new Dictionary<int, bool>(d.Eis);
         foreach (var a in d.Adressen) zet[a] = !BasisStand(a);
         if (!await ZetStand(zet, "dekking")) return false;
