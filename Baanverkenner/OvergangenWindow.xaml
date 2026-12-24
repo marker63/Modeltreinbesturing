@@ -1,0 +1,35 @@
+<Window x:Class="Baanverkenner.OvergangenWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Overgangen en wisselstanden (elke sectieovergang met de wisselstand)" Width="1150" Height="720"
+        WindowStartupLocation="CenterOwner">
+    <Grid Margin="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <WrapPanel Grid.Row="0" Margin="0,0,0,6">
+            <TextBlock VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap" MaxWidth="560"
+                       Text="Elke regel is een gereden overgang: van melder, richting, waar de loc vandaan kwam (via), waar hij uitkwam, en welke wissels toen afbuigend stonden. 'WISSEL' = na deze melder in deze richting zijn verschillende uitkomsten gezien: daar ligt een wissel. Nieuwste bovenaan."/>
+            <Button Content="Ververs" Click="Ververs_Click" Margin="0,0,6,0" Padding="8,2"/>
+            <CheckBox x:Name="AutoVerversen" Content="Automatisch verversen (elke 2 s)" IsChecked="True" VerticalAlignment="Center" Margin="6,0,12,0"/>
+            <CheckBox x:Name="AlleenSplitsingen" Content="Alleen splitsingen (wissels)" IsChecked="False" VerticalAlignment="Center" Margin="6,0,12,0" Click="Ververs_Click"/>
+        </WrapPanel>
+        <TextBlock x:Name="KopTekst" Grid.Row="1" Margin="0,0,0,6" FontWeight="SemiBold" TextWrapping="Wrap" Text="Nog geen verkenning bezig."/>
+        <DataGrid x:Name="Tabel" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="True" HeadersVisibility="Column">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Laatst" Binding="{Binding Laatst}"/>
+                <DataGridTextColumn Header="Van melder" Binding="{Binding Van}"/>
+                <DataGridTextColumn Header="Richting" Binding="{Binding Richting}"/>
+                <DataGridTextColumn Header="Via" Binding="{Binding Via}"/>
+                <DataGridTextColumn Header="Naar" Binding="{Binding Naar}"/>
+                <DataGridTextColumn Header="Wissels afbuigend" Binding="{Binding Wissels}" Width="*"/>
+                <DataGridTextColumn Header="Aantal" Binding="{Binding Aantal}"/>
+                <DataGridTextColumn Header="Sec" Binding="{Binding Seconden}"/>
+                <DataGridTextColumn Header="Splitsing" Binding="{Binding Splitsing}"/>
+                <DataGridTextColumn Header="Opmerking" Binding="{Binding Opmerking}"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </Grid>
+</Window>

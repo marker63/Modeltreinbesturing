@@ -112,6 +112,10 @@ public partial class BaanVerkenner2
             k.VoorgesteldeBlokken = BlokVoorstel.Bereken(k);
             k.Wisselstraatvoorstellen = WisselstraatVoorstel.Bereken(k);
             k.GekoppeldeWissels = GekoppeldWisselpaar.Uit(_ins);   // BUG #462: voor de import
+            // BUG #651: ook de zelf geleerde overloopsets (zelfde stand op de baan; TegengesteldCommando als de twee geleerde standen verschillen)
+            foreach (var (a1, s1, a2, s2) in Overloop651Lijst())
+                if (!k.GekoppeldeWissels.Any(g => (g.Meester == a1 && g.Volger == a2) || (g.Meester == a2 && g.Volger == a1)))
+                    k.GekoppeldeWissels.Add(new GekoppeldWisselpaar { Meester = a1, Volger = a2, TegengesteldCommando = s1 != s2 });
         }
         catch (Exception ex) { _log.Waarschuwing($"Blokvoorstel/wisselstraten konden niet berekend worden: {ex.Message}"); }
     }

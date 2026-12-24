@@ -630,9 +630,13 @@ public partial class BaanVerkenner2
                 && poging < 2 && Environment.GetEnvironmentVariable("ZONDER647") != "1")
             {
                 _log.Info($"Proef {via} -> {m} ({r.Tekst()}): de kortsluiting op de grens werd opgeheven door wissel {a644} {(v644 ? "afbuigend" : "rechtdoor")}; die hoort bij deze overgang (overloop). De proef wordt opnieuw gedaan met wissel {a644} erbij (BUG #647, nog niet getest op de baan).");
+                // BUG #651: de proefwissel(s) in de proefstand + deze wissel = een overloop; onthouden (ook voor alle volgende ritten)
+                foreach (var (px, pv) in stand.Where(kv => kv.Key != a644 && _k.IsGevonden(kv.Key) && (_k.Zone(kv.Key).Contains(m) || (_grens605 is (_, int gn651) && _k.Zone(kv.Key).Contains(gn651)))).Take(1).ToList())
+                    LeerOverloop651(px, pv, a644, v644, $"proef {via} -> {m}, #647");
                 stand = new Dictionary<int, bool>(stand) { [a644] = v644 };
                 herstel = null;
                 uitkomst = null;
+                vorigeAfwijking577 = null;   // BUG #651: de herhaling met de extra wissel is een nieuwe proef (14:51:19: #577 stopte hem omdat de reeks gelijk was)
             }
             // langs dezelfde weg terug tot 'via' (de proefstanden blijven staan tot de loc daar is)
             int viaIndex = idxM >= 1 ? idxM - 1 : Math.Max(0, reeks.LastIndexOf(via));

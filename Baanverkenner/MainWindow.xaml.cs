@@ -1311,7 +1311,10 @@ public partial class MainWindow : Window
             hw.AppendLine("Baanverkenner - hardware-communicatie (zonder keepalives)");
             foreach (var r in HardwareCommunicatieLog.Regels)
                 hw.AppendLine($"{r.Tijdstip:yyyy-MM-dd HH:mm:ss.fff}  {r.Richting,-4} {r.Tekst}");
-            var bestanden = AutoTussenstand.Schrijf(map, HuidigeKaart(), _log?.AlsTekst(), hw.ToString(), DateTime.Now, reden, out var fout);
+            // BUG #654: het feitenboek (wat de verkenner over de baan weet, in gewone taal) gaat mee met de tussenstand
+            string? feiten654 = null;
+            try { if (_verkenner is BaanVerkenner2 v654 && HuidigeKaart() is { } k654) feiten654 = Feitenboek.Maak(v654.Kennis, k654, DateTime.Now); } catch { /* mag nooit storen */ }
+            var bestanden = AutoTussenstand.Schrijf(map, HuidigeKaart(), _log?.AlsTekst(), hw.ToString(), DateTime.Now, reden, out var fout, feiten654);
             if (fout is not null) _log?.Waarschuwing($"Automatische tussenstand naar {map} mislukte: {fout}");
             else _log?.Info($"Automatische tussenstand ({reden}) geschreven naar {map}: {bestanden.Count} bestanden.");
         }
@@ -1561,6 +1564,12 @@ public partial class MainWindow : Window
     {
         if (KaartOfMelding() is null) return;
         new MelderschemaWindow(HuidigeKaart, HuidigBezet) { Owner = this }.Show();
+    }
+
+    /// <summary>BUG #658: het venster met elke sectieovergang en de wisselstand van dat moment (ververst elke 2 s).</summary>
+    private void Overgangen_Click(object sender, RoutedEventArgs e)
+    {
+        new OvergangenWindow(() => (_verkenner as BaanVerkenner2)?.Kennis) { Owner = this }.Show();
     }
 
     private void RapportHtml_Click(object sender, RoutedEventArgs e)

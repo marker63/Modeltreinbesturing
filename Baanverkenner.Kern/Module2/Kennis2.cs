@@ -644,6 +644,20 @@ public class Kennis2
     /// Daarmee rijdt de verkenner die stap later opnieuw, nu met die stand, om te zien welke melder er achter de wissel ligt (Marco 14-11 15:22).
     /// </summary>
     public HashSet<string> ProefOplossingen { get; set; } = new();
+    /// <summary>BUG #651: zelf geleerde overloopsets: "adresA|standA|adresB|standB" (fysieke stand, true = afbuigend). Staat A in standA, dan moet B in standB
+    /// (en andersom); ook samen terug naar de andere stand. Geleerd uit een kortsluiting op de grens die alleen met beide wissels samen verdween.</summary>
+    public List<string> Overloop651 { get; set; } = new();
+    /// <summary>BUG #650: hoe vaak de loc per "melder|richting" niet wegkwam terwijl het spoor daar doorloopt (vuil spoor/slecht contact); voor het rapport.</summary>
+    public Dictionary<string, int> NietWeg650 { get; set; } = new();
+    /// <summary>BUG #653: "melder|richting|adres|goedeStand": bij deze stap geeft het adres in de andere stand kortsluiting (bewezen met de kortsluitproef).</summary>
+    public HashSet<string> Stoorders653 { get; set; } = new();
+    /// <summary>BUG #654 (Marco 24-12: "houd echt heel goed bij welke wissels je hebt geschakeld en wanneer"): de laatste 300 wisselcommando's
+    /// als "tijd|adres|stand|locmelder|reden" (stand true = afbuigend), voor het feitenboek.</summary>
+    public List<string> WisselHistorie654 { get; set; } = new();
+    /// <summary>BUG #655: hoe vaak een stap "van|naar|richting" gezien werd terwijl de kaart hem tegensprak (#422).</summary>
+    public Dictionary<string, int> Tegen655 { get; set; } = new();
+    /// <summary>BUG #656: per taak hoe vaak hij begon zonder dat er een nieuw feit bij kwam ("taak" -> aantal), om lussen te stoppen.</summary>
+    public Dictionary<string, int> Lus656 { get; set; } = new();
     /// <summary>BUG #605: bij een kortsluitproef op de grens van twee melders: de melder aan de andere kant (sleutel melder|richting|adres).</summary>
     public Dictionary<string, int> ProefNaar605 { get; set; } = new();
 

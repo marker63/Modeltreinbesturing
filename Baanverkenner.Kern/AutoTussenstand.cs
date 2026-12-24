@@ -25,7 +25,7 @@ public static class AutoTussenstand
     public const int BewaarSets = 3;
     /// <summary>BUG #612: submap waarin de eindsets van verkenningen bewaard blijven (wordt nooit opgeruimd).</summary>
     public const string BewaarMap612 = "Voltooide verkenningen";
-    private static readonly string[] SetVoorvoegsels = { "baanrapport_", "baanverkenner-log_", "hardwarelog_", "baankaart_" };
+    private static readonly string[] SetVoorvoegsels = { "baanrapport_", "baanverkenner-log_", "hardwarelog_", "baankaart_", "feitenboek_" };
 
     /// <summary>BUG #257: verwijdert alle tussenstand-sets behalve de nieuwste <paramref name="bewaar"/>. Geeft het aantal verwijderde bestanden.</summary>
     public static int Opruimen(string map, int bewaar)
@@ -33,7 +33,7 @@ public static class AutoTussenstand
         int n = 0;
         try
         {
-            var re = new System.Text.RegularExpressions.Regex(@"^(baanrapport|baanverkenner-log|hardwarelog|baankaart)_(\d{4}-\d{2}-\d{2}_\d{4})\.(txt|html|json)$");
+            var re = new System.Text.RegularExpressions.Regex(@"^(baanrapport|baanverkenner-log|hardwarelog|baankaart|feitenboek)_(\d{4}-\d{2}-\d{2}_\d{4})\.(txt|html|json)$");
             var bestanden = Directory.GetFiles(map).Select(f => (Pad: f, M: re.Match(Path.GetFileName(f)))).Where(x => x.M.Success).ToList();
             var stempels = bestanden.Select(x => x.M.Groups[2].Value).Distinct().OrderByDescending(s => s, StringComparer.Ordinal).ToList();
             var weg = stempels.Skip(Math.Max(1, bewaar)).ToHashSet();
@@ -49,7 +49,7 @@ public static class AutoTussenstand
         => minuten > 0 && (vorige is null || (nu - vorige.Value).TotalMinutes >= minuten);
 
     /// <summary>Schrijft de set. Geeft de geschreven bestanden terug (of een foutmelding in <paramref name="fout"/>).</summary>
-    public static List<string> Schrijf(string map, Baankaart? kaart, string? logTekst, string? hardwareTekst, DateTime nu, string reden, out string? fout)
+    public static List<string> Schrijf(string map, Baankaart? kaart, string? logTekst, string? hardwareTekst, DateTime nu, string reden, out string? fout, string? feitenboek = null)
     {
         fout = null;
         var res = new List<string>();
@@ -72,6 +72,7 @@ public static class AutoTussenstand
             }
             Een($"baanverkenner-log_{st}.txt", logTekst);
             Een($"hardwarelog_{st}.txt", hardwareTekst);
+            Een($"feitenboek_{st}.txt", feitenboek);   // BUG #654
             var sb = new StringBuilder();
             sb.AppendLine($"Laatste automatische tussenstand: {nu:yyyy-MM-dd HH:mm:ss} ({reden})");
             foreach (var r in res) sb.AppendLine(r);

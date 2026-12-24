@@ -3894,6 +3894,7 @@ public static class Tests
             var k = v!.Kaart;
             var gevonden = k.Wissels.Where(w => w.Waarnemingen.Count > 0).Select(w => w.Adres).ToList();
             if (Environment.GetEnvironmentVariable("MARCO_LOG") is { } pad && pad.Length > 0) System.IO.File.WriteAllLines($"{pad}_m2_hervat_{start}{(realistisch ? "_r" : "")}.txt", alleRegels);
+            if (Environment.GetEnvironmentVariable("MARCO_LOG") is { } pad654 && pad654.Length > 0) System.IO.File.WriteAllText($"{pad654}_m2_hervat_{start}_feitenboek.txt", Feitenboek.Maak(v!.Kennis, v.Kaart, klok.Nu));   // BUG #654
             if (Environment.GetEnvironmentVariable("MARCO2_DEBUG") == "1") Console.WriteLine("ONGETEST adres 3: " + string.Join(" ", v.Kennis.GerichteOvergangen.Where(p => !v.Kennis.IsGetest(3, p.Van, p.Naar)).Select(p => $"{p.Van}>{p.Naar}")));
             string regel = $"MARCO2-HERVAT start {start}{(realistisch ? " realistisch" : "")} elke {minuten:0} min: {stops} keer gestopt en hervat, {(k.Voltooid ? "voltooid" : "NIET-voltooid")}, melders {k.Melders.Count}/23, met-blok {k.Melders.Count(m => m.DinamoBlok is not null)}, wissels [{string.Join(",", gevonden.OrderBy(x => x))}], valse {gevonden.Count(a => !echt.Contains(a))}, kortsl {v.Kennis.Kortsluitingen}, onder-loc {sim.OnderLocOmgezet}, gebruiker {gebruiker}, zonder-effect [{string.Join(",", k.AdressenZonderEffect)}], {(klok.Nu - t0).TotalMinutes:0} min";
             Console.WriteLine(regel);
@@ -4954,6 +4955,13 @@ public static class Tests
             Eis(r.Any(x => x.Contains("opgeheven door wissel 2 afbuigend") && x.Contains("BUG #647")), "overloop (#647): de proef wordt herhaald met wissel 2 erbij");
             Eis(r.Any(x => x.Contains("Wissel 1 andersom: 11 -> 12 (vooruit) met wissel 1 afbuigend -> melder 5")), "overloop (#647): wissel 1 afbuigend na 12 geeft melder 5 (niet 'kortsluiting')");
             Eis(gevraagd == 0 && !r.Any(x => x.Contains("Zelf oplossen lukte niet")), $"overloop (#644): geen hulp van de gebruiker nodig ({gevraagd} vragen)");
+            // BUG #651: het overloopfeit is onthouden; BUG #654: het feitenboek en de overgangentabel (#658) laten het zien
+            Eis(v.Kennis.Overloop651.Any(e => e.StartsWith("1|True|2|True") || e.StartsWith("2|True|1|True")), $"overloop (#651): wissel 1+2 als overloop onthouden ({string.Join("; ", v.Kennis.Overloop651)})");
+            var fb = Feitenboek.Maak(v.Kennis, v.Kaart, klok.Nu);
+            Eis(fb.Contains("1. GEVONDEN WISSELS") && fb.Contains("Overloop: wissel") && fb.Contains("7. LAATSTE WISSELCOMMANDO'S") && v.Kennis.WisselHistorie654.Count > 0, "feitenboek (#654): wissels, overloop en wisselcommando's staan erin");
+            var tab = OvergangenTabel.Maak(v.Kennis);
+            Eis(tab.Count == v.Kennis.Stappen.Count && tab.Any(x => x.Splitsing == "WISSEL") && OvergangenTabel.Kop(v.Kennis).Contains("Overloop: 1+2") || OvergangenTabel.Kop(v.Kennis).Contains("Overloop: 2+1"), "overgangentabel (#658): alle overgangen, splitsingen en de overloop in de kop");
+            Eis(r.Any(x => x.StartsWith("TOESTAND: loc op melder")), "toestand (#654): bij elke taak een regel met loc, wisselstanden en tellers");
         }
         finally { Baanverkenner.Kern.Simulatie.MiniworldBaan.EchteAansluiting = false; Environment.SetEnvironmentVariable("MARCO2_STRENG644", null); }
     }
@@ -4993,7 +5001,7 @@ public static class Tests
             var status2 = VerkenStatus.VanJson(v1.Status.AlsJson())!;
             status2.Module2!.Standen[1] = false; status2.Module2.Standen[2] = false;   // zoals in Marco's voortgang van 11:52: beide rechtdoor bewaard
             var log2 = new VerkenLog(klok);
-            if (via649) Environment.SetEnvironmentVariable("ZONDER648", "1");   // BUG #649: zonder de paren moet 'alles in één keer' het oplossen
+            if (!via649) Environment.SetEnvironmentVariable("MET648", "1");   // BUG #648 is standaard uit; deze variant test hem met MET648=1
             int gevraagd = 0;
             using var cts2 = new CancellationTokenSource();
             var v2 = new BaanVerkenner2(sim, ins, klok, log2, (kop, tekst) => { gevraagd++; cts2.Cancel(); return Task.FromResult(true); }, status2);
@@ -5005,7 +5013,36 @@ public static class Tests
             if (via649) Eis(gevraagd == 0 && r.Any(x => x.Contains("BUG #649") && x.Contains("nodig bleek: wissel 1, 2") || x.Contains("nodig bleek: wissel 2, 1")), $"klem bij hervatten (#649): alle adressen afbuigend maakt de loc los, nodig: wissel 1 en 2, zonder hulp ({gevraagd} vragen)");
             else Eis(gevraagd == 0 && r.Any(x => x.Contains("SAMEN hieven de kortsluiting") && x.Contains("wissel 1") && x.Contains("wissel 2")), $"klem bij hervatten (#648): wissel 1 en 2 samen omgezet heft de kortsluiting op, zonder hulp ({gevraagd} vragen)");
         }
-        finally { Baanverkenner.Kern.Simulatie.MiniworldBaan.EchteAansluiting = false; Environment.SetEnvironmentVariable("MARCO2_STRENG644", null); Environment.SetEnvironmentVariable("ZONDER648", null); }
+        finally { Baanverkenner.Kern.Simulatie.MiniworldBaan.EchteAansluiting = false; Environment.SetEnvironmentVariable("MARCO2_STRENG644", null); Environment.SetEnvironmentVariable("MET648", null); }
+    }
+
+    /// <summary>BUG #657: het stuurbestand (STUUR.txt in de map van de tussenstanden) wordt vóór de volgende taak gelezen, uitgevoerd en hernoemd.</summary>
+    private static void Stuurbestand657Test()
+    {
+        Baanverkenner.Kern.Simulatie.MiniworldBaan.EchteAansluiting = true;
+        var map = Path.Combine(Path.GetTempPath(), "stuur657_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(map);
+        try
+        {
+            File.WriteAllLines(Path.Combine(map, "STUUR.txt"), new[] { "# test", "OVERLOOP 1 2", "SCHAKEL ZONDER999=1", "SCHAKEL PATH=x", "SLA OVER verkennen wat er na melder 99", "NOTITIE hallo", "ONZIN 1 2" });
+            var sim = Baanverkenner.Kern.Simulatie.MiniworldBaan.Maak(true, 12);
+            var status = VerkenStatus.VanJson(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "testdata", "voortgang_2026-12-24_1152.json")))!;
+            var ins = status.Instellingen!; ins.AutoTussenstandMap = map;
+            sim.VerbindenAsync("SIM").GetAwaiter().GetResult();
+            var klok = new VirtueleKlok(); klok.Getikt += sim.Tik;
+            var log = new VerkenLog(klok);
+            var v = new BaanVerkenner2(sim, ins, klok, log, (kop, tekst) => Task.FromResult(true), status);
+            using var cts = new CancellationTokenSource();
+            var t0 = klok.Nu;
+            klok.Getikt += nu => { if ((nu - t0).TotalMinutes > 1.5) cts.Cancel(); };
+            try { v.VoerUit(cts.Token).GetAwaiter().GetResult(); } catch (OperationCanceledException) { }
+            var r = log.Regels.Select(x => x.Tekst).ToList();
+            Eis(!File.Exists(Path.Combine(map, "STUUR.txt")) && Directory.GetFiles(map, "STUUR_verwerkt_*.txt").Length == 1, "stuurbestand (#657): gelezen en hernoemd");
+            Eis(v.Kennis.Overloop651.Any(e => e.StartsWith("1|True|2|True")), "stuurbestand (#657): OVERLOOP 1 2 vastgelegd");
+            Eis(Environment.GetEnvironmentVariable("ZONDER999") == "1" && Environment.GetEnvironmentVariable("PATH") != "x", "stuurbestand (#657): alleen schakelaars ZONDERnnn/METnnn");
+            Eis(r.Count(x => x.StartsWith("STUURBESTAND:")) == 6 && r.Any(x => x.Contains("onbekende opdracht")), "stuurbestand (#657): elke regel in het logboek, onbekende genegeerd");
+        }
+        finally { Environment.SetEnvironmentVariable("ZONDER999", null); Baanverkenner.Kern.Simulatie.MiniworldBaan.EchteAansluiting = false; try { Directory.Delete(map, true); } catch { } }
     }
 
     private static void Tekening635Test()
@@ -5845,8 +5882,8 @@ public static class Tests
         if (Environment.GetEnvironmentVariable("ALLEEN_475") == "1") { StootjukTest475(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_471") == "1") { TreinlengteTest471(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_455") == "1") { SectieTest455(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
-        if (Environment.GetEnvironmentVariable("ALLEEN_648") == "1") { KlemBijHervatten648Test(); KlemBijHervatten648Test(true); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
-        if (Environment.GetEnvironmentVariable("ALLEEN_644") == "1") { Overloop644Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
+        if (Environment.GetEnvironmentVariable("ALLEEN_648") == "1") { KlemBijHervatten648Test(); KlemBijHervatten648Test(true); Stuurbestand657Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
+        if (Environment.GetEnvironmentVariable("ALLEEN_644") == "1") { Overloop644Test(); Stuurbestand657Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_630") == "1") { Tekening635Test(); BeideRichtingen636Test(); GroteGroep629Test(); Samenvoeging630Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_631") == "1") { KortsluitPiek631Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_434") == "1") { TweedeTrajectTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
@@ -6038,6 +6075,7 @@ public static class Tests
         Overloop644Test();
         KlemBijHervatten648Test();
         KlemBijHervatten648Test(true);
+        Stuurbestand657Test();
         SectieTest455();
         TreinlengteTest471();
         StootjukTest475();

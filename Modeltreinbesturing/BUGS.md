@@ -5586,3 +5586,22 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 ## #649 (idee Marco 24-12 12:50) Als laatste: alle adressen in één keer afbuigend (daarna rechtdoor); komt de loc los, dan één voor één terug en houden
   wat nodig is ("nodig bleek: wissel 1, 2 afbuigend" in de test). ZetAdres i.p.v. ZetStand (ZetStand slaat wissels onder de loc over, #395). ZONDER649=1 = uit.
 - Meting versie 649: standaard zaad 1-3 (27 ritten) precies gelijk aan 643 (22 voltooid, 594/612, valse 0); CompileCheck ALLES OK. Nog niet getest op de baan.
+## #650 Loc kwam niet weg ≠ doodlopend (Marco 24-12 14:29: "verkenning niet voltooid", melder 25 in beide richtingen 'doodlopend')
+- Kwam de loc geen melder verder terwijl er al gereden is van Y naar deze melder in de andere richting, dan loopt het spoor door: niet vastleggen.
+  Een eerder (zonder beweging) vastgelegd 'doodlopend' in de andere richting wordt vergeten. #650b: tegenspraak "doodlopend (1x) of melder Y (vaker)"
+  = stilstand, geen wissel zoeken (simulatie vanaf Marco's voortgang 15:05 gaf anders valse wissels 3 en 4 bij 25). ZONDER650=1 = uit.
+## #651 Overloop leren en onthouden (Marco 24-12 14:45-14:51: na het bewijs van 14:16 zette de proef weer alleen wissel 2 om)
+- Bewijs: #647 (proefwissel + kortsluitproef op de grens) en #649 (precies twee wissels nodig). Niet uit #648 (gaf in de simulatie de valse overloop 5+10),
+  niet 'beide rechtdoor', niet voor motoren van de Engelse wissel. ZetStand zet een geleerde overloop altijd samen. In voortgang en kaart (GekoppeldeWissels).
+  #647: na het herhalen met de extra wissel telt #577 opnieuw (14:51:19 stopte #577 de herhaling). ZONDER651=1 = uit.
+## #652 Knipperende melder (14:19:53 melder 4 0,4 s bezet bij 129 -> 14 werd de stap 129 -> 4 -> 14): een onverwachte nieuwe melder telt pas na 1,2 s,
+  als de loc zijn melder verlaat of als er nog een melder komt. Bij kortsluiting telt hij wel (grens). ZONDER652=1 = uit.
+## #653 Bewezen kortsluitoorzaak onthouden (08:32-08:51: 4x dezelfde taak 15 -> 16 met 16 proeven, allemaal kortsluiting door wissel 2 afbuigend)
+- Feit "na melder m (r): wissel a in de andere stand = kortsluiting" bewaard; tegenstrijdige waarnemingen worden vergeten i.p.v. opnieuw gehalveerd. ZONDER653=1 = uit.
+## #654 Feitenboek (feitenboek_<tijd>.txt bij elke tussenstand), TOESTAND-regel bij elke taak, wisselgeschiedenis (laatste 300 commando's)
+- Marco 24-12: "jouw logica kan ik als mens niet begrijpen", "toon alle variabelen, timers en wisselstanden", "houd bij welke wissels je hebt geschakeld".
+## #655 Kaart herstelt zichzelf: een stap die vaker gezien is dan de tegenstrijdige oude waarneming wint (14:58-15:01 eindeloze lus 11 -> 4 -> 129). ZONDER655=1 = uit.
+## #656 Lusrem: dezelfde taak 3x zonder één nieuw feit -> overgeslagen; na 6x deze sessie niet meer. ZONDER656=1 = uit.
+## #657 Stuurbestand C:\Marco\STUUR.txt (idee Marco 24-12): OVERLOOP, STOORDER, VERGEET, SLA OVER, SCHAKEL ZONDERnnn/METnnn, NOTITIE, STOP; daarna hernoemd.
+## #658 Venster "Overgangen en wisselstanden" (knop naast Melderschema, elke 2 s): elke sectieovergang met de wisselstand, splitsingen (WISSEL),
+  bijzondere spoorobjecten (overloop, Engelse wissel/kruising: melder met 4+ buren, stootjuk). Ook in het feitenboek.

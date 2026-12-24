@@ -49,6 +49,87 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     public KoploperReferentie? Referentie { get; set; }
     public VerkenLog Log => _log;
     public Baankaart Kaart => _status.Kaart;
+
+    /// <summary>WAT (BUG #654, Marco 24-12: "toon ook alle variabelen, timers en wisselstanden duidelijk in de logging"): één regel met de toestand bij elke taak:
+    /// waar de loc staat, alle wisselstanden (afbuigend), geleerde overloopsets, tellers (ritten, kortsluitingen, proeven, mislukte/overgeslagen taken) en
+    /// hoe lang de laatste kortsluiting geleden is. Zo is in het logboek zonder zoeken te zien waarmee de taak begint.</summary>
+    /// <summary>BUG #657: tekstdelen van taken die op verzoek uit het stuurbestand worden overgeslagen.</summary>
+    private readonly List<string> _overslaan657 = new();
+
+    /// <summary>
+    /// WAT (BUG #657, idee van Marco 24-12: "via een file in de bekende directory het verloop van het programma aanpassen"): vóór elke taak kijkt de verkenner
+    /// of er een bestand STUUR.txt in de map van de tussenstanden staat (standaard C:\Marco). Elke regel is één opdracht; daarna wordt het bestand hernoemd
+    /// naar STUUR_verwerkt_datum_tijd.txt en staat in het logboek wat er met elke regel gebeurd is. Zo kan Claude (of Marco) tijdens het rijden bijsturen
+    /// zonder nieuwe versie. Alleen deze opdrachten bestaan; al het andere wordt genegeerd:
+    ///   OVERLOOP a b            wissel a en b zijn een overloop (beide afbuigend samen, beide rechtdoor samen), zie #651
+    ///   STOORDER m richting a s bij de stap na melder m (vooruit/achteruit) geeft wissel a in de andere stand dan s (afbuigend/rechtdoor) kortsluiting (#653)
+    ///   VERGEET m richting u    vergeet de waarnemingen "na melder m (richting) -> u" (u = melder, kortsluiting of doodlopend)
+    ///   SLA OVER tekst          sla taken over waarvan de omschrijving deze tekst bevat
+    ///   SCHAKEL NAAM=waarde     zet een proef-schakelaar (zoals ZONDER644=1 of MET641=1) voor deze sessie
+    ///   NOTITIE tekst           alleen in het logboek
+    ///   STOP                    de verkenning netjes stoppen (de voortgang blijft bewaard)
+    /// Geeft true bij STOP.
+    /// </summary>
+    private bool VerwerkStuurbestand657()
+    {
+        string pad;
+        try { pad = Path.Combine(AutoTussenstand.Map(_ins.AutoTussenstandMap), "STUUR.txt"); if (!File.Exists(pad)) return false; }
+        catch { return false; }
+        string[] regels;
+        try { regels = File.ReadAllLines(pad); File.Move(pad, Path.Combine(Path.GetDirectoryName(pad)!, $"STUUR_verwerkt_{DateTime.Now:yyyyMMdd_HHmmss}.txt"), true); }
+        catch (Exception ex) { _log.Waarschuwing($"Stuurbestand {pad} kon niet gelezen worden: {ex.Message} (BUG #657)."); return false; }
+        bool stop = false;
+        Richting? Rt(string w) => w.StartsWith("v", StringComparison.OrdinalIgnoreCase) ? Richting.Vooruit : w.StartsWith("a", StringComparison.OrdinalIgnoreCase) ? Richting.Achteruit : null;
+        bool? St(string w) => w.StartsWith("af", StringComparison.OrdinalIgnoreCase) ? true : w.StartsWith("re", StringComparison.OrdinalIgnoreCase) ? false : null;
+        foreach (var ruw in regels)
+        {
+            var r = ruw.Trim();
+            if (r.Length == 0 || r.StartsWith("#")) continue;
+            var w = r.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            string op = w[0].ToUpperInvariant(), uit;
+            try
+            {
+                if (op == "OVERLOOP" && w.Length >= 3 && int.TryParse(w[1], out var a1) && int.TryParse(w[2], out var a2))
+                { LeerOverloop651(a1, true, a2, true, "stuurbestand"); uit = $"overloop {a1}+{a2} vastgelegd"; }
+                else if (op == "STOORDER" && w.Length >= 5 && int.TryParse(w[1], out var sm) && Rt(w[2]) is Richting sr && int.TryParse(w[3], out var sa) && St(w[4]) is bool sg)
+                { _k.Stoorders653.Add($"{sm}|{sr}|{sa}|{sg}"); uit = $"na melder {sm} ({sr.Tekst()}): wissel {sa} {(sg ? "afbuigend" : "rechtdoor")} is de goede stand"; }
+                else if (op == "VERGEET" && w.Length >= 4 && int.TryParse(w[1], out var vm) && Rt(w[2]) is Richting vr)
+                {
+                    int u = int.TryParse(w[3], out var um) ? um : w[3].StartsWith("k", StringComparison.OrdinalIgnoreCase) ? StapUitkomst.Kortsluiting : StapUitkomst.Doodlopend;
+                    int n = _k.Stappen.RemoveAll(x => x.Melder == vm && x.Richting == vr && x.Uitkomst == u);
+                    uit = $"{n} waarneming(en) 'na melder {vm} ({vr.Tekst()}) -> {StapUitkomst.Tekst(u)}' vergeten";
+                }
+                else if (op == "SLA" && w.Length >= 3 && w[1].Equals("OVER", StringComparison.OrdinalIgnoreCase))
+                { var t = r.Substring(r.IndexOf(w[1], StringComparison.OrdinalIgnoreCase) + 4).Trim(); _overslaan657.Add(t); uit = $"taken met '{t}' worden overgeslagen"; }
+                else if (op == "SCHAKEL" && w.Length >= 2 && w[1].Contains('='))
+                {
+                    var (naam, waarde) = (w[1][..w[1].IndexOf('=')], w[1][(w[1].IndexOf('=') + 1)..]);
+                    if (!System.Text.RegularExpressions.Regex.IsMatch(naam, @"^(ZONDER|MET)\d{3}[A-Z]?$")) uit = "geweigerd: alleen schakelaars ZONDERnnn of METnnn";
+                    else { Environment.SetEnvironmentVariable(naam, waarde.Length == 0 ? null : waarde); uit = $"schakelaar {naam}={waarde}"; }
+                }
+                else if (op == "NOTITIE") uit = "notitie";
+                else if (op == "STOP") { stop = true; uit = "de verkenning stopt na deze opdrachten"; }
+                else uit = "onbekende opdracht, genegeerd";
+            }
+            catch (Exception ex) { uit = "fout: " + ex.Message; }
+            _log.Waarschuwing($"STUURBESTAND: '{r}' -> {uit} (BUG #657).");
+        }
+        BewaarNu();
+        return stop;
+    }
+
+    /// <summary>BUG #656: een vingerafdruk van alle feiten (verandert alleen als er iets nieuws geleerd is, niet als dezelfde stap nog eens gereden wordt).</summary>
+    private string Feiten656() => $"{_k.Melders.Count()}|{_k.Stappen.Count(x => !x.Afgeleid)}|{string.Join(",", _k.Stappen.Where(x => !x.Afgeleid).Select(x => x.Uitkomst).Distinct().Count())}|{_k.Vondsten.Count}|{_k.ProefOplossingen.Count}|{_k.Stoorders653.Count}|{_k.Overloop651.Count}|{_k.Blokken.Count}|{_k.Getest.Values.Sum(l => l.Count)}";
+
+    private string Toestand654()
+    {
+        var afb = _k.Standen.Where(kv => kv.Value).Select(kv => kv.Key).OrderBy(x => x).ToList();
+        string ks = _laatsteKortsluiting419 is DateTime lk654 ? $"{(_klok.Nu - lk654).TotalSeconds:0} s geleden" : "nog geen";
+        string ov = _k.Overloop651.Count == 0 ? "geen" : string.Join(", ", _k.Overloop651.Select(e => { var d = e.Split('|'); return d.Length >= 3 ? $"{d[0]}+{d[2]}" : e; }));
+        return $"TOESTAND: loc op melder {_k.LocMelder}{(_k.LocVia > 0 ? $" (kwam van {_k.LocVia})" : "")}, rijrichting {_k.LocRichting.Tekst()}; wissels afbuigend: {(afb.Count == 0 ? "geen" : string.Join(",", afb))}; " +
+               $"gevonden wissels: {string.Join(",", _adressen.Where(_k.IsGevonden))}; overloop: {ov}; ritten {_k.Ritten}, kortsluitingen {_k.Kortsluitingen} (laatste {ks}), proeven {_k.Experimenten}, " +
+               $"stappen {_k.Stappen.Count}, mislukte taken {_k.Mislukt.Count}, overgeslagen {_k.Overgeslagen.Count}, verklaarde kortsluitingen {_k.ProefOplossingen.Count + _k.Stoorders653.Count} (BUG #654).";
+    }
     public VerkenStatus Status => _status;
     public Kennis2 Kennis => _k;
     public bool Gepauzeerd => _gepauzeerd;
@@ -254,11 +335,21 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                 _stukjeDoelen569.Clear();   // BUG #569
                 _bezig = taak.Omschrijving;
                 MeldVoortgang();
+                // BUG #657: opdrachten uit het stuurbestand (C:\Marco\STUUR.txt) eerst verwerken; een 'SLA OVER' kan deze taak overslaan
+                if (VerwerkStuurbestand657()) break;
+                if (_overslaan657.Any(p => taak.Omschrijving.Contains(p, StringComparison.OrdinalIgnoreCase)))
+                {
+                    if (!_k.Overgeslagen.Contains(taak.Sleutel)) _k.Overgeslagen.Add(taak.Sleutel);
+                    _log.Info($"Taak '{taak.Omschrijving}' wordt overgeslagen (lus #656 of stuurbestand #657).");
+                    continue;
+                }
                 _log.Stap($"Taak: {taak.Omschrijving}.");
+                if (Environment.GetEnvironmentVariable("ZONDER654") != "1") _log.Info(Toestand654());   // BUG #654
                 bool gelukt;
                 _nietNetjes387 = false;
                 _nietHier404 = false;
                 int meldersVoor394 = _k.Melders.Count(), stappenVoor394 = _k.Stappen.Count(x => !x.Afgeleid);
+                string feitenVoor656 = Feiten656();
                 try { gelukt = await VoerTaakUit(taak); }
                 catch (PlanFout pf) { _log.Waarschuwing($"Taak '{taak.Omschrijving}' lukt nu niet: {pf.Message}"); gelukt = false; }
                 // BUG #387: mislukte de taak alleen omdat de loc op de grens van twee melders stond, dan eerst netjes parkeren (begin van de lus) en niet als poging tellen
@@ -280,6 +371,29 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                         _k.Overgeslagen.Add(taak.Sleutel);
                         _log.Waarschuwing($"Taak '{taak.Omschrijving}' is twee keer niet gelukt en wordt overgeslagen.");
                     }
+                }
+                // WAT (BUG #656): begint dezelfde taak voor de derde keer zonder dat er tussendoor één nieuw feit bij kwam (geen nieuwe stap, melder, wissel,
+                // verklaarde kortsluiting of overloop), dan is het een lus: de taak wordt overgeslagen (aan het eind nog één herkansing, #404).
+                // WAAROM (Marco 24-12 14:58-15:01: "je zit weer in een loop"): "na de kortsluitproef: 11 -> 4 met wissel 9 afbuigend" werd elke 34 s opnieuw
+                // gereden, met steeds precies dezelfde uitkomst. Lussen zijn er de afgelopen weken vaker geweest (#638, #577); dit is de algemene noodrem.
+                if (Environment.GetEnvironmentVariable("ZONDER656") != "1")
+                {
+                    if (Feiten656() == feitenVoor656)
+                    {
+                        int l656 = _k.Lus656[taak.Omschrijving] = _k.Lus656.GetValueOrDefault(taak.Omschrijving) + 1;
+                        if (l656 >= 3 && !_k.Overgeslagen.Contains(taak.Sleutel))
+                        {
+                            _k.Overgeslagen.Add(taak.Sleutel);
+                            _log.Waarschuwing($"LUS: de taak '{taak.Omschrijving}' is {l656} keer gedaan zonder één nieuw feit; hij wordt overgeslagen (BUG #656, nog niet getest op de baan).");
+                        }
+                        // komt hij toch steeds terug (de lijst overgeslagen taken wordt bij nieuws weer leeggemaakt, #394), dan na 6 keer voor deze sessie helemaal niet meer
+                        if (l656 >= 6 && !_overslaan657.Contains(taak.Omschrijving))
+                        {
+                            _overslaan657.Add(taak.Omschrijving);
+                            _log.Waarschuwing($"LUS: de taak '{taak.Omschrijving}' komt na {l656} keer zonder nieuw feit deze sessie niet meer aan de beurt (BUG #656).");
+                        }
+                    }
+                    else _k.Lus656.Remove(taak.Omschrijving);
                 }
                 BewaarNu();
             }
@@ -1451,8 +1565,61 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     private (int, int)? _tegenspraak599;
     private bool _enkel599;   // BUG #599: alleen bij een proef met één adres (daar valt de beslissing welk adres het is)
 
+    /// <summary>
+    /// WAT (BUG #653): onthoud dat bij deze stap (melder, richting) wissel <paramref name="adres"/> in de andere stand dan <paramref name="goed"/> kortsluiting geeft
+    /// (de kortsluitproef liet zien dat <paramref name="goed"/> de kortsluiting ophief). Waarnemingen bij deze stap met die wissel in de 'kortsluitstand' en
+    /// een andere uitkomst dan kortsluiting kunnen niet kloppen (de wisselmotor liep toen waarschijnlijk niet om): die worden vergeten.
+    /// WAAROM (Marco 24-12: "het lijkt of je bepaalde verzamelde feiten niet onthoudt"; log 08:32-08:51): de taak "uitzoeken welk adres 15 -> 16 verandert"
+    /// kwam 4 keer terug met 16 proeven, allemaal kortsluiting, omdat de 'eerste uitkomst' (melder 5) een waarneming met wissel 2 afbuigend was. Om 08:36 was al
+    /// gezien dat wissel 2 de kortsluiting gaf (#424), maar dat werd na de taak vergeten en elke nieuwe taak begon weer met wissel 2 afbuigend.
+    /// </summary>
+    private void Stoorder653(Taak t, int adres, bool goed)
+    {
+        if (Environment.GetEnvironmentVariable("ZONDER653") == "1") return;
+        string feit = $"{t.Melder}|{t.Richting}|{adres}|{goed}";
+        if (_k.Stoorders653.Add(feit))
+            _log.Vondst($"Onthouden: bij de stap na melder {t.Melder} ({t.Richting.Tekst()}) geeft wissel {adres} {(goed ? "rechtdoor" : "afbuigend")} kortsluiting; bij het uitzoeken van deze stap staat hij voortaan {(goed ? "afbuigend" : "rechtdoor")} (BUG #653, nog niet getest op de baan).");
+        int weg = _k.Stappen.RemoveAll(x => !x.Afgeleid && x.Melder == t.Melder && x.Richting == t.Richting && x.Stand.Contains(adres) != goed && x.Uitkomst != StapUitkomst.Kortsluiting
+                                              && !(_k.IsGevonden(adres) && _k.RelevantInKnoop(t.Melder, t.Richting).Contains(adres)));
+        if (weg > 0) _log.Info($"{weg} waarneming(en) bij melder {t.Melder} ({t.Richting.Tekst()}) met wissel {adres} {(goed ? "rechtdoor" : "afbuigend")} en géén kortsluiting vergeten: die kunnen niet kloppen (BUG #653).");
+    }
+
     private async Task<bool> DoeTegenspraak599(Taak t, StapWaarneming a, StapWaarneming b)
     {
+        // WAT (BUG #650b): is de tegenspraak "doodlopend of melder Y", is 'doodlopend' maar één keer gezien en melder Y vaker (of is er al van Y naar deze melder
+        // gereden in de andere richting), dan was 'doodlopend' een loc die niet wegkwam (vuil spoor, slecht contact): vergeten in plaats van een wissel te zoeken.
+        // WAAROM (simulatie vanaf Marco's voortgang van 24-12 15:05): de stilstand op melder 25 van 14:29 stond nog als 'doodlopend' in de kennis; het halveren
+        // wees daarna adres 3 en 4 aan als wissel bij 25 (bestaan niet).
+        if (Environment.GetEnvironmentVariable("ZONDER650") != "1"
+            && (a.Uitkomst == StapUitkomst.Doodlopend) != (b.Uitkomst == StapUitkomst.Doodlopend) && Math.Max(a.Uitkomst, b.Uitkomst) > 0)
+        {
+            var dood = a.Uitkomst == StapUitkomst.Doodlopend ? a : b;
+            var echt = ReferenceEquals(dood, a) ? b : a;
+            bool terugBekend = _k.Stappen.Any(x => !x.Afgeleid && x.Melder == echt.Uitkomst && x.Richting == t.Richting.Om() && x.Uitkomst == t.Melder);
+            int doodN = _k.Stappen.Where(x => !x.Afgeleid && x.Melder == t.Melder && x.Richting == t.Richting && x.Uitkomst == StapUitkomst.Doodlopend).Sum(x => Math.Max(1, x.Aantal));
+            int echtN = _k.Stappen.Where(x => !x.Afgeleid && x.Melder == t.Melder && x.Richting == t.Richting && x.Uitkomst == echt.Uitkomst).Sum(x => Math.Max(1, x.Aantal));
+            if (doodN <= 1 && (echtN >= 2 || terugBekend))
+            {
+                int weg = _k.Stappen.RemoveAll(x => x.Melder == t.Melder && x.Richting == t.Richting && x.Uitkomst == StapUitkomst.Doodlopend);
+                _log.Info($"Na melder {t.Melder} ({t.Richting.Tekst()}) was één keer 'doodlopend' gezien en {echtN} keer melder {echt.Uitkomst}{(terugBekend ? $" (en de loc reed al van {echt.Uitkomst} naar {t.Melder})" : "")}: dat 'doodlopend' was een loc die niet wegkwam; {weg} waarneming(en) vergeten, geen wissel zoeken (BUG #650, nog niet getest op de baan).");
+                return true;
+            }
+        }
+        // BUG #653: bekende stoorders van deze stap: spreekt een van de twee waarnemingen zo'n feit tegen, dan die vergeten in plaats van opnieuw te halveren
+        if (Environment.GetEnvironmentVariable("ZONDER653") != "1")
+            foreach (var f in _k.Stoorders653.ToList())
+            {
+                var d = f.Split('|');
+                if (d.Length != 4 || d[0] != t.Melder.ToString() || d[1] != t.Richting.ToString() || !int.TryParse(d[2], out var sa) || !bool.TryParse(d[3], out var sg)) continue;
+                if (_k.IsGevonden(sa) && _k.RelevantInKnoop(t.Melder, t.Richting).Contains(sa)) continue;   // dan bepaalt die wissel deze stap zelf
+                foreach (var x in new[] { a, b })
+                    if (x.Stand.Contains(sa) != sg && x.Uitkomst != StapUitkomst.Kortsluiting && _k.Stappen.Remove(x))
+                    {
+                        _log.Info($"Waarneming '{x}' spreekt een bekend feit tegen (wissel {sa} {(sg ? "rechtdoor" : "afbuigend")} geeft hier kortsluiting): vergeten, niet opnieuw uitzoeken (BUG #653, nog niet getest op de baan).");
+                        return true;
+                    }
+            }
+
         // A = de 'schoonste' stand (het minst afwijkend van de basisstand): de proeven zetten dan adressen ERBIJ, zodat een effect dat alleen door een
         // combinatie ontstaat niet ten onrechte aan één adres wordt toegeschreven.
         int Vuil(StapWaarneming x) => _adressen.Count(q => x.Stand.Contains(q) != BasisStand(q));
@@ -1924,6 +2091,8 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                     .Select(d => (Adres: int.Parse(d[2]), Stand: bool.Parse(d[3]))).FirstOrDefault(x => !kandidaten.Contains(x.Adres) && _k.IsGevonden(x.Adres));
                 if (stoorder.Adres > 0)
                 {
+                    // BUG #653: dit feit onthouden (ook voor latere taken bij deze stap) en de waarnemingen die het tegenspreken vergeten
+                    Stoorder653(t, stoorder.Adres, stoorder.Stand);
                     opnieuw424++;
                     basis[stoorder.Adres] = stoorder.Stand;
                     aGezien = false;

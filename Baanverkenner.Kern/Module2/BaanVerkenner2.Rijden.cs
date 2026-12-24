@@ -420,6 +420,9 @@ public partial class BaanVerkenner2
         int stilPogingen = 0;
         // BUG #459: een mogelijke stroompiek-melding die nog niet geteld is (zie PiekKandidaat459)
         int piekM = 0, piekVan = 0; DateTime piekTijd = default;
+        // BUG #652: een onverwachte nieuwe melder die bezet werd terwijl de loc nog op zijn melder stond, wacht op bevestiging (zie hieronder)
+        int knipM = 0; DateTime knipTijd = default;
+        bool Uit652() => Environment.GetEnvironmentVariable("ZONDER652") == "1";
 
         // Een nieuwe melder is bezet geworden: vastleggen, vergelijken met wat verwacht werd, en beslissen of de loc hier gaat parkeren.
         void Binnen(int n, DateTime tijd)
@@ -499,6 +502,25 @@ public partial class BaanVerkenner2
                 omgedraaidInRit = true;
                 draaiIndex = res.Reeks.Count;   // index die n zo krijgt
                 tegen = false;
+            }
+            // WAT (BUG #655): spreekt de kaart deze stap tegen, maar zag de loc hem nu al vaker dan de tegenstrijdige waarneming(en) ooit gezien zijn, dan
+            // was die oude waarneming fout (bijvoorbeeld een melder die 0,4 s knipperde) en wordt hij vergeten: de kaart herstelt zichzelf.
+            // WAAROM (Marco 24-12 14:58-15:01, "je zit weer in een loop"): om 14:19 knipperde melder 4 even bij de rit 129 -> 14; dat werd de stap "129 -> 4 -> 14".
+            // Daarna weigerde #422 elke keer de echte stap 11 -> 4 -> 129, en de taak "na de kortsluitproef: 11 -> 4 met wissel 9 afbuigend" herhaalde zich
+            // eindeloos (elke 34 s dezelfde rit).
+            if (tegen && !mee && Environment.GetEnvironmentVariable("ZONDER655") != "1")
+            {
+                var oud655 = _k.Stappen.Where(x => !x.Terug && ((x.Melder == n && x.Richting == h && x.Uitkomst == vorigeM) || (x.Melder == vorigeM && x.Richting == h.Om() && x.Uitkomst == n))).ToList();
+                string sl655 = $"{vorigeM}|{n}|{h}";
+                int nu655 = _k.Tegen655[sl655] = _k.Tegen655.GetValueOrDefault(sl655) + 1;
+                int oudAantal = oud655.Sum(x => Math.Max(1, x.Aantal));
+                if (oud655.Count > 0 && nu655 >= 2 && nu655 > oudAantal)
+                {
+                    foreach (var x in oud655) _k.Stappen.Remove(x);
+                    _k.Tegen655.Remove(sl655);
+                    _log.Vondst($"De stap {vorigeM} -> {n} ({h.Tekst()}) is nu {nu655} keer gezien; de tegenstrijdige waarneming{(oud655.Count > 1 ? "en" : "")} ({string.Join("; ", oud655)}, samen {oudAantal}x) was fout en wordt vergeten (BUG #655, nog niet getest op de baan).");
+                    tegen = false;
+                }
             }
             if (tegen && !mee)
             {
@@ -689,6 +711,23 @@ public partial class BaanVerkenner2
                         VerwerpPiek459(piekM, piekVan, $"de loc reed van melder {piekVan} naar melder {w.Melder}");
                         piekM = 0;
                     }
+                    // WAT (BUG #652): een nieuwe, NIET verwachte melder die bezet wordt terwijl de loc nog op zijn melder staat, telt pas als hij langer dan
+                    // 1,2 s bezet blijft, de loc zijn melder verlaat of er nog een nieuwe melder komt. Gaat hij binnen 1,2 s weer vrij, dan was het knipperen
+                    // (de loc is korter dan een melder, dus bij een echte doorgang komt eerst de vorige melder vrij).
+                    // WAAROM (log Marco 24-12 14:19:53): melder 4 was 0,4 s bezet bij de rit 129 -> 14; dat werd de stap "129 -> 4 -> 14". Die valse stap
+                    // blokkeerde daarna de echte stap 11 -> 4 -> 129 (#422) en gaf om 14:58 een eindeloze lus.
+                    if (knipM > 0 && w.Melder != knipM)
+                    {
+                        int k652 = knipM; knipM = 0;
+                        if (bezet.Add(k652)) Binnen(k652, knipTijd);   // er komt nog een melder: de vorige was echt
+                    }
+                    if (!Uit652() && knipM == 0 && !bezet.Contains(w.Melder) && res.Reeks.Count > 0 && bezet.Contains(res.Reeks[^1])
+                        && !(res.Reeks.Count >= 2 && w.Melder == res.Reeks[^2])
+                        && !(res.Reeks.Count - 1 < verwacht.Count && verwacht[res.Reeks.Count - 1] == w.Melder))
+                    {
+                        knipM = w.Melder; knipTijd = w.Tijd;
+                        continue;
+                    }
                     if (!bezet.Add(w.Melder)) continue;
                     if (res.Reeks.Count >= 2 && w.Melder == res.Reeks[^2]) continue;   // even terug op de melder waar de loc net vandaan kwam (flikkering of uitrollen)
                     Binnen(w.Melder, w.Tijd);
@@ -708,6 +747,21 @@ public partial class BaanVerkenner2
                         int echt459 = piekM; piekM = 0;
                         if (bezet.Add(echt459)) Binnen(echt459, piekTijd);
                     }
+                    if (knipM > 0 && w.Melder == knipM)
+                    {
+                        knipM = 0;
+                        if ((w.Tijd - knipTijd).TotalSeconds < 1.2)
+                        {
+                            _log.Info($"Melder {w.Melder} was maar {(w.Tijd - knipTijd).TotalSeconds:0.0} s bezet terwijl de loc op melder {res.Reeks[^1]} bleef: knipperen, telt niet als nieuwe melder (BUG #652, nog niet getest op de baan).");
+                            continue;
+                        }
+                        bezet.Add(w.Melder); Binnen(w.Melder, knipTijd);
+                    }
+                    else if (knipM > 0 && res.Reeks.Count > 0 && w.Melder == res.Reeks[^1])
+                    {
+                        int k652 = knipM; knipM = 0;
+                        if (bezet.Add(k652)) Binnen(k652, knipTijd);   // de loc verlaat zijn melder: de nieuwe melder is echt
+                    }
                     bezet.Remove(w.Melder);
                     res.Vrij471.Add((w.Melder, w.Tijd));   // BUG #471
                     if (bezet.Count == 1 && bezet.Contains(res.Reeks[^1]))
@@ -721,6 +775,12 @@ public partial class BaanVerkenner2
             {
                 VerwerpPiek459(piekM, piekVan, $"de loc bleef op melder {piekVan} staan");
                 piekM = 0;
+                laatsteWijziging = _klok.Nu;
+            }
+            if (knipM > 0 && (_klok.Nu - knipTijd).TotalSeconds >= 1.2)
+            {
+                int k652 = knipM; knipM = 0;
+                if (bezet.Add(k652)) Binnen(k652, knipTijd);   // BUG #652: lang genoeg bezet: echt
                 laatsteWijziging = _klok.Nu;
             }
             if (parkeren && soloSinds is null && bezet.Count == 1 && bezet.Contains(res.Reeks[^1])) soloSinds = _klok.Nu;
@@ -778,6 +838,10 @@ public partial class BaanVerkenner2
         await Stop();
         if (piekM > 0) { VerwerpPiek459(piekM, piekVan, $"de loc bleef op melder {piekVan} staan"); piekM = 0; }   // BUG #459
         res.Einde = einde.Value;
+        // BUG #652: wachtte er nog een nieuwe melder op bevestiging en eindigde de rit met kortsluiting, dan staat de loc op de grens: wel meetellen
+        // (zodat de grens-afhandeling hieronder, #605/#644/#647, hem ziet)
+        if (knipM > 0 && res.Einde == RitEinde2.Kortsluiting && bezet.Add(knipM)) Binnen(knipM, knipTijd);
+        knipM = 0;
         if (res.Einde == RitEinde2.Kortsluiting && res.Reeks.Count >= 2 && bezet.Contains(res.Reeks[^1]) && bezet.Contains(res.Reeks[^2]))
         {
             // De loc stond nog op beide melders: de kortsluiting zit in de knoop tussen die twee (de wisseltong ligt al in het gebied van de nieuwe melder,
@@ -894,12 +958,35 @@ public partial class BaanVerkenner2
                 _nietWeg410 = r[0];
                 _log.Waarschuwing($"De loc kwam niet weg van melder {r[0]} ({h.Tekst()}), terwijl hij met deze wisselstand al eens naar melder {vb.Uitkomst} reed: niet als doodlopend vastgelegd, eerst rijstroom per blok proberen (BUG #410, nog niet getest op de baan).");
             }
+            // WAT (BUG #650): de loc kwam niet van melder X weg, maar er is al eens gereden van een melder Y naar X in de andere richting. Dan loopt het spoor
+            // vanaf X in deze richting gewoon door naar Y: het is geen stootjuk, de loc kon niet weg (vuil spoor, slecht contact, dode plek). Niet vastleggen.
+            // Was vlak daarvoor (zonder dat de loc bewoog) ook de andere richting als doodlopend vastgelegd, dan klopt dat evenmin: weer vergeten.
+            // WAAROM (Marco 24-12 14:29): de loc bleef op melder 25 staan. "Na melder 25 (achteruit) doodlopend", daarna "na melder 25 (vooruit) doodlopend"
+            // (terwijl hij net van 17 naar 25 gereden was) en de verkenning stopte als "NIET af: taken konden vanaf melder 25 niet gepland worden"; om 14:41
+            // gebeurde dat nog eens. Een melder die in beide richtingen doodloopt bestaat op een aangesloten baan niet.
+            else if (Environment.GetEnvironmentVariable("ZONDER650") != "1"
+                     && _k.Stappen.FirstOrDefault(x => x.Richting == h.Om() && x.Uitkomst == r[0] && x.Melder > 0 && x.Melder != r[0]) is { } terug650)
+            {
+                locKwijt = true;
+                _nietWeg410 = r[0];
+                _k.NietWeg650[$"{r[0]}|{h}"] = _k.NietWeg650.GetValueOrDefault($"{r[0]}|{h}") + 1;
+                _log.Waarschuwing($"De loc kwam niet weg van melder {r[0]} ({h.Tekst()}), maar er is al gereden van melder {terug650.Melder} naar {r[0]} in de andere richting: het spoor loopt hier door. Geen doodlopend spoor (vuil spoor of slecht contact?); niet vastgelegd, eerst rijstroom per blok proberen (BUG #650, nog niet getest op de baan).");
+            }
+            if (locKwijt && _stil650 is (int sm650, Richting sr650) && sm650 == r[0] && sr650 == h.Om() && Environment.GetEnvironmentVariable("ZONDER650") != "1")
+            {
+                int weg650 = _k.Stappen.RemoveAll(x => x.Melder == sm650 && x.Richting == sr650 && x.Uitkomst == StapUitkomst.Doodlopend);
+                if (weg650 > 0) _log.Waarschuwing($"Ook 'na melder {sm650} ({sr650.Tekst()}) doodlopend' was vastgelegd terwijl de loc niet van zijn plek kwam; dat wordt weer vergeten (BUG #650, nog niet getest op de baan).");
+                _stil650 = null;
+            }
         }
+        // BUG #650: onthouden of het laatste 'doodlopend' zonder beweging was (de loc kwam geen melder verder); een rit die wel verder kwam wist dit
+        if (r.Count >= 2) _stil650 = null;
         if (!locKwijt && res.Einde is RitEinde2.Kortsluiting or RitEinde2.Doodlopend)
         {
             int via = r.Count >= 2 ? r[^2] : (terug ? 0 : startVia);
             _k.Leg(via, r[^1], h, stand, res.Einde == RitEinde2.Kortsluiting ? StapUitkomst.Kortsluiting : StapUitkomst.Doodlopend, _klok.Nu, terug: r.Count == 1 && terug);
             if (res.Einde == RitEinde2.Doodlopend) _log.Vondst($"Na melder {r[^1]} ({h.Tekst()}) komt geen nieuwe melder: doodlopend (of de loc kon niet verder).");
+            if (res.Einde == RitEinde2.Doodlopend && r.Count == 1) _stil650 = (r[0], h);   // BUG #650
         }
         foreach (var m in r) _status.Kaart.Melder(m);
         _status.Kaart.Ritten.Add(new GeredenRit
@@ -908,6 +995,9 @@ public partial class BaanVerkenner2
             Einde = res.Einde switch { RitEinde2.Kortsluiting => RitEinde.Kortsluiting, RitEinde2.Doodlopend => RitEinde.Doodlopend, RitEinde2.Maximum => RitEinde.Maximum, RitEinde2.Afwijking => RitEinde.AfwijkingGevonden, _ => RitEinde.DoelBereikt }
         });
     }
+
+    /// <summary>BUG #650: het laatste 'doodlopend' waarbij de loc geen melder verder kwam (melder, richting), of null.</summary>
+    private (int Melder, Richting R)? _stil650;
 
     /// <summary>BUG #572: hoe vaak de loc per melder en richting "niet weg kwam" (#410).</summary>
     private readonly Dictionary<string, int> _nietWeg572 = new();
@@ -1050,9 +1140,67 @@ public partial class BaanVerkenner2
         return true;
     }
 
+    /// <summary>BUG #654: elk wisselcommando onthouden (tijd, adres, stand, waar de loc stond) voor het feitenboek; maximaal 300.</summary>
+    private void Historie654(int a, bool afb)
+    {
+        _k.WisselHistorie654.Add($"{_klok.Nu:HH:mm:ss}|{a}|{afb}|{_k.LocMelder}|{_fase}");
+        if (_k.WisselHistorie654.Count > 300) _k.WisselHistorie654.RemoveRange(0, _k.WisselHistorie654.Count - 300);
+    }
+
+    /// <summary>BUG #651: de geleerde overloopsets als (adresA, standA, adresB, standB).</summary>
+    private IEnumerable<(int A1, bool S1, int A2, bool S2)> Overloop651Lijst()
+    {
+        foreach (var e in _k.Overloop651)
+        {
+            var d = e.Split('|');
+            if (d.Length >= 4 && int.TryParse(d[0], out var a1) && bool.TryParse(d[1], out var s1) && int.TryParse(d[2], out var a2) && bool.TryParse(d[3], out var s2))
+                yield return (a1, s1, a2, s2);
+        }
+    }
+
+    /// <summary>WAT (BUG #651): onthoud dat wissel a1 (stand s1) en a2 (stand s2) samen een overloop vormen. Daarna zet <see cref="ZetStand"/> ze altijd samen.
+    /// WAAROM (Marco 24-12 14:11 en 14:47): om 14:16 was al bewezen dat alleen wissel 1 én 2 samen afbuigend de loc vrijmaakten (#649), en om 14:46 nog eens met
+    /// de kortsluitproef. Toch zette de proef "wissel 2 andersom" daarna weer alleen wissel 2 om (14:45, 14:47, 14:51) en stond de loc steeds opnieuw klem.
+    /// Marco: "het lijkt of je bepaalde verzamelde feiten niet onthoudt". Dit feit wordt nu bewaard (ook in de voortgang en in de kaart).</summary>
+    private void LeerOverloop651(int a1, bool s1, int a2, bool s2, string bron)
+    {
+        if (a1 == a2 || Environment.GetEnvironmentVariable("ZONDER651") == "1") return;
+        // Een overloop zet je om naar de andere tak: 'beide rechtdoor' is de gewone stand en geen overloopstand; motoren van een Engelse wissel horen bij elkaar
+        // op een andere manier (#636). Die worden dus niet als overloop geleerd.
+        if (!s1 && !s2) return;
+        var kruis651 = KruisMotoren();
+        if (kruis651.Contains(a1) || kruis651.Contains(a2)) return;
+        if (Overloop651Lijst().Any(o => (o.A1 == a1 && o.A2 == a2) || (o.A1 == a2 && o.A2 == a1))) return;
+        _k.Overloop651.Add($"{a1}|{s1}|{a2}|{s2}|{bron}");
+        _log.Vondst($"Geleerd: wissel {a1} en {a2} vormen een overloop (wissel {a1} {(s1 ? "afbuigend" : "rechtdoor")} hoort bij wissel {a2} {(s2 ? "afbuigend" : "rechtdoor")}); voortaan worden ze altijd samen gezet ({bron}; BUG #651, nog niet getest op de baan).");
+    }
+
+    /// <summary>WAT (BUG #651): vult een gewenste stand aan met de geleerde overloopsets. Vraagt de stand één van de twee wissels in zijn 'overloopstand', dan gaan
+    /// beide in de overloopstand; anders (komt één van de twee erin voor) beide in de andere stand. Zo staat een overloop nooit half.</summary>
+    private IReadOnlyDictionary<int, bool> MetOverloop651(IReadOnlyDictionary<int, bool> stand, string reden)
+    {
+        var lijst = Overloop651Lijst().ToList();
+        if (lijst.Count == 0) return stand;
+        Dictionary<int, bool>? uit = null;
+        foreach (var (a1, s1, a2, s2) in lijst)
+        {
+            bool h1 = stand.TryGetValue(a1, out var v1), h2 = stand.TryGetValue(a2, out var v2);
+            if (!h1 && !h2) continue;
+            bool overloop = (h1 && v1 == s1) || (h2 && v2 == s2);
+            bool w1 = overloop ? s1 : !s1, w2 = overloop ? s2 : !s2;
+            if ((h1 ? v1 : Fysiek(a1)) == w1 && (h2 ? v2 : Fysiek(a2)) == w2 && h1 && h2) continue;
+            uit ??= new Dictionary<int, bool>(stand);
+            if (!h1 || v1 != w1 || !h2 || v2 != w2)
+                _log.Info($"Overloop {a1}+{a2}: samen {(overloop ? "in de overloopstand" : "terug")} ({reden}; BUG #651).");
+            uit[a1] = w1; uit[a2] = w2;
+        }
+        return uit ?? stand;
+    }
+
     /// <summary>WAT: zet een reeks adressen (alleen de adressen die anders staan). Eerst controleren of ALLES veilig kan; anders niets.</summary>
     private async Task<bool> ZetStand(IReadOnlyDictionary<int, bool> stand, string reden = "")
     {
+        stand = MetOverloop651(stand, reden);   // BUG #651
         _monitor.Bijwerken();
         var bezet = _monitor.Bezet.ToList();
         var nodig = stand.Where(kv => _adressen.Contains(kv.Key) && Fysiek(kv.Key) != kv.Value).ToList();
@@ -1108,6 +1256,7 @@ public partial class BaanVerkenner2
         {
             _laatsteCmd621[a] = (v, _klok.Nu);
             _hw.ZetWissel(a, v);
+            Historie654(a, v);
             _log.Rijden($"Adres {a}: {(v ? "afbuigend" : "rechtdoor")} (samen met {lijst.Count - 1} andere, BUG #560).");
         }
         // wachten tot alles teruggemeld is: per commando ruim 0,5 s (Dinamo-cyclus + puls), plus 4 s marge
@@ -1186,6 +1335,7 @@ public partial class BaanVerkenner2
             long totaalVoor = bron?.AantalWisselBevestigingen ?? 0;
             _laatsteCmd621[a] = (afb, _klok.Nu);
             _hw.ZetWissel(a, afb);
+            Historie654(a, afb);
             _log.Rijden($"Adres {a}: {(afb ? "afbuigend" : "rechtdoor")}{(poging > 0 ? $" (poging {poging + 1})" : "")}.");
             if (bron is null)
             {
@@ -1369,7 +1519,9 @@ public partial class BaanVerkenner2
         // staat (of net stond).
         // WAAROM (Marco 24-12 12:25, "ik heb de loc op de kortsluiting tussen wissel 1 en 2 laten staan"): bij het hervatten staat de loc al klem in de
         // overloop met beide wissels verkeerd; er is dan geen proefwissel om terug te zetten (#644) en één wissel alleen helpt niet. ZONDER648=1 = uit.
-        if (Kortsluiting() && Environment.GetEnvironmentVariable("ZONDER648") != "1" && _klok.Nu - t0 < ZelfZoekenMaximaal * 0.9)
+        // Standaard UIT (MET648=1 = aan): in de simulatie kopsporen vuil (zaad 4, start 17) gaf het samen omzetten van paren 4 valse wissels; #649 (alles in één
+        // keer, daarna één voor één terug) lost dezelfde klem op zonder dat (test KlemBijHervatten648Test).
+        if (Kortsluiting() && Environment.GetEnvironmentVariable("MET648") == "1" && _klok.Nu - t0 < ZelfZoekenMaximaal * 0.9)
         {
             _monitor.Bijwerken();
             var plek648 = new HashSet<int>(_monitor.Bezet) { melder };
@@ -1389,6 +1541,7 @@ public partial class BaanVerkenner2
                 // Geen herhaling ter bevestiging: de twee wissels gaan na elkaar om, en terug-en-weer onder een stilstaande loc gaf in de simulatie juist een
                 // nieuwe kortsluiting (eerst de ene wissel terug = 'omgezet onder de loc'). Alleen gevonden wissels bij de melders van de loc doen mee.
                 OnthoudOnderLoc395(a1); OnthoudOnderLoc395(a2);
+                // (geen overloop leren uit #648: samen omzetten zegt niet dat ze allebei nodig waren; in de simulatie gaf dat de valse overloop 5+10)
                 _log.Vondst($"Kortsluitproef na melder {melder} ({r.Tekst()}): wissel {a1} {(!o1 ? "afbuigend" : "rechtdoor")} en wissel {a2} {(!o2 ? "afbuigend" : "rechtdoor")} SAMEN hieven de kortsluiting op (een overloop: twee wissels samen); ze blijven zo staan (BUG #648, nog niet getest op de baan).");
                 return true;
             }
@@ -1421,6 +1574,7 @@ public partial class BaanVerkenner2
                     if (await WachtOpKortsluiting593(TimeSpan.FromSeconds(2.5))) { await ZetAdres(a, afb649); nodig649.Add(a); await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(4)); }
                 }
                 foreach (var a in nodig649) OnthoudOnderLoc395(a);
+                if (nodig649.Count == 2 && !Kortsluiting()) LeerOverloop651(nodig649[0], afb649, nodig649[1], afb649, $"alles omzetten na melder {melder}, #649");
                 if (Kortsluiting()) { _log.Info("Na het terugzetten bleef de kortsluiting staan (BUG #649); verder zoeken."); break; }
                 _log.Vondst($"Kortsluitproef na melder {melder} ({r.Tekst()}): alle adressen {(afb649 ? "afbuigend" : "rechtdoor")} maakte de loc los; nodig bleek: wissel {string.Join(", ", nodig649)} {(afb649 ? "afbuigend" : "rechtdoor")} (BUG #649, nog niet getest op de baan).");
                 return true;
