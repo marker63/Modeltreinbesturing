@@ -915,7 +915,8 @@ public partial class BaanVerkenner2
         // WAAROM (voorbeeldbaan Inglenook, start op 33): wissel 1 moest afbuigend staan om 33 en 34 te bereiken; "adres 1 omgezet" (= afbuigend) gaf dan
         // natuurlijk "geen effect" en wissel 1 werd als 'zonder effect' afgeschreven, terwijl hij rechtdoor naar 32 gaat. Ook niet: een adres dat nu al in de
         // 'omgezette' stand staat (de kortsluitproef liet hem zo staan): omzetten verandert dan niets.
-        bool met662 = Environment.GetEnvironmentVariable("ZONDER662") != "1";
+        // Standaard UIT (MET662=1 = aan): op de kopsporenbaan (vuil, zaad 3, start 12) werden zo wissel 19 en 20 nooit omgezet en stopte de verkenning met 11 van de 22 melders.
+        bool met662 = Environment.GetEnvironmentVariable("MET662") == "1";
         for (int i = 1; i < rit.Pad.Count; i++)
             foreach (var a in open) if (!nietSamen.Contains(a) && !(met662 && (rit.Eis.ContainsKey(a) || Fysiek(a) != BasisStand(a))) && !_k.IsGetest(a, rit.Pad[i - 1], rit.Pad[i])) { adressen.Add(a); rit.Winst++; }
         // de nog niet gevonden adressen gaan op de startplek om: dat moet een geschikte plek zijn (geen kruising, niet te kort)

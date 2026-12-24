@@ -5594,8 +5594,9 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Bewijs: #647 (proefwissel + kortsluitproef op de grens) en #649 (precies twee wissels nodig). Niet uit #648 (gaf in de simulatie de valse overloop 5+10),
   niet 'beide rechtdoor', niet voor motoren van de Engelse wissel. ZetStand zet een geleerde overloop altijd samen. In voortgang en kaart (GekoppeldeWissels).
   #647: na het herhalen met de extra wissel telt #577 opnieuw (14:51:19 stopte #577 de herhaling). ZONDER651=1 = uit.
-## #652 Knipperende melder (14:19:53 melder 4 0,4 s bezet bij 129 -> 14 werd de stap 129 -> 4 -> 14): een onverwachte nieuwe melder telt pas na 1,2 s,
-  als de loc zijn melder verlaat of als er nog een melder komt. Bij kortsluiting telt hij wel (grens). ZONDER652=1 = uit.
+## #652 Knipperende melder (14:19:53 melder 4 0,4 s bezet bij 129 -> 14 werd de stap 129 -> 4 -> 14): de eerste nieuwe melder van een rit die een bekende
+  buur ACHTER de loc is (aan de andere kant van de startmelder) telt niet (zoals #601). ZONDER652=1 = uit. De eerste opzet (elke onverwachte melder 1,2 s
+  laten wachten, MET652B=1) gaf in de simulatie met vuil spoor 2 valse wissels (zaad 2 start 8).
 ## #653 Bewezen kortsluitoorzaak onthouden (08:32-08:51: 4x dezelfde taak 15 -> 16 met 16 proeven, allemaal kortsluiting door wissel 2 afbuigend)
 - Feit "na melder m (r): wissel a in de andere stand = kortsluiting" bewaard; tegenstrijdige waarnemingen worden vergeten i.p.v. opnieuw gehalveerd. ZONDER653=1 = uit.
 ## #654 Feitenboek (feitenboek_<tijd>.txt bij elke tussenstand), TOESTAND-regel bij elke taak, wisselgeschiedenis (laatste 300 commando's)
@@ -5605,3 +5606,15 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 ## #657 Stuurbestand C:\Marco\STUUR.txt (idee Marco 24-12): OVERLOOP, STOORDER, VERGEET, SLA OVER, SCHAKEL ZONDERnnn/METnnn, NOTITIE, STOP; daarna hernoemd.
 ## #658 Venster "Overgangen en wisselstanden" (knop naast Melderschema, elke 2 s): elke sectieovergang met de wisselstand, splitsingen (WISSEL),
   bijzondere spoorobjecten (overloop, Engelse wissel/kruising: melder met 4+ buren, stootjuk). Ook in het feitenboek.
+## #649 (wijziging 24-12 avond) "alles in één keer" pas NA het langzaam terugrijden (ervoor gaf in de simulatie vuil spoor zaad 1 start 13 de valse wissel 11).
+## #648 standaard UIT (MET648=1): paren samen omzetten gaf in de simulatie kopsporen vuil (zaad 4, start 17) 4 valse wissels; #649 lost de klem ook op.
+## #660 Voorbeeldbanen in de simulatie (Marco 24-12: "allerlei modelspoorbanen waarvan je de layout op internet kunt vinden"): MARCO2_VOORBEELD=ovaal|timesaver|inglenook|alle
+- Dubbelsporige ovaal met twee overlopen (verbinding korter dan de loc), John Allen's Timesaver (5 wissels, omloop, kopsporen; benadering), Inglenook Sidings.
+  Instellingen zoals Marco (niets gekoppeld/omgekeerd). Dekkingsrit ook vanaf een plek waar de loc eerst omkeert (Inglenook: anders geen enkel adres getest).
+## #661 Omkeren op een melder vlak na een stootjuk: de eerste stap is een gewone waarneming (via 0), geen terugrit (anders werd op kopsporenbanen niets uitgezocht).
+## #662 (proef, standaard UIT: MET662=1) Dekkingsrit: een adres dat de rit zelf nodig heeft, of dat al in de 'omgezette' stand staat, telt niet als getest
+  (Inglenook start 33: wissel 1 'zonder effect'). Aan gaf op de kopsporenbaan (vuil, zaad 3, start 12) 'voltooid' met 11 van de 22 melders.
+## #663 Niet 'voltooid' zolang er tegenstrijdige waarnemingen open staan (ook vlak na een stootjuk). Timesaver start 21: 'voltooid' met 0 van 4 wissels -> nu NIET af.
+## #664 (open) Tegenspraak met via 0 (melder vlak na een stootjuk) wordt nog niet als taak uitgezocht; Timesaver: wissels in het meldergebied van het trekspoor.
+## #665 Adres niet als 'onbekende wissel' afschrijven als Dinamo helemaal geen wisselcommando's meer uitvoert (24-12 16:09-16:17: adres 2 en 6, gevonden wissels!)
+- Alleen als na het begin van de reeks een ander adres wel teruggemeld is; een gevonden wissel nooit; bij hervatten worden afgeschreven gevonden wissels hersteld.

@@ -5895,6 +5895,14 @@ public static class Tests
         if (Environment.GetEnvironmentVariable("MARCO2_BALLON") is { Length: > 0 } bal559) { BallonBench559(bal559); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO2_STOOTJUK") == "1") { StootjukBench583(); return 0; }   // BUG #583
         if (Environment.GetEnvironmentVariable("MARCO2_VOORBEELD") is { Length: > 0 }) { VoorbeeldBench660(); return 0; }   // BUG #660
+        // BUG #654: MARCO2_FEITENBOEK=voortgang.json = het feitenboek van een echte voortgang afdrukken (om te controleren wat erin staat)
+        if (Environment.GetEnvironmentVariable("MARCO2_FEITENBOEK") is { Length: > 0 } fbPad)
+        {
+            var st654 = VerkenStatus.VanJson(File.ReadAllText(fbPad))!;
+            Console.WriteLine(Feitenboek.Maak(st654.Module2!, st654.Kaart, DateTime.Now));
+            foreach (var r in OvergangenTabel.Maak(st654.Module2!).Take(15)) Console.WriteLine($"TABEL {r.Laatst} {r.Van} {r.Richting} via {r.Via} -> {r.Naar} [{r.Wissels}] {r.Aantal}x {r.Splitsing} {r.Opmerking}");
+            return 0;
+        }
         if (Environment.GetEnvironmentVariable("MARCO2") == "1") { Marco2Bench(); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO2_KAART") is { Length: > 0 } kaartPad566) { Marco2KaartDiagnose566(kaartPad566); return 0; }
         if (Environment.GetEnvironmentVariable("MARCO2_ECHT") is { Length: > 0 } echtPad) { Marco2EchteControle(echtPad); return 0; }

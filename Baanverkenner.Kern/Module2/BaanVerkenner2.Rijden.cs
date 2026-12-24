@@ -422,7 +422,8 @@ public partial class BaanVerkenner2
         int piekM = 0, piekVan = 0; DateTime piekTijd = default;
         // BUG #652: een onverwachte nieuwe melder die bezet werd terwijl de loc nog op zijn melder stond, wacht op bevestiging (zie hieronder)
         int knipM = 0; DateTime knipTijd = default;
-        bool Uit652() => Environment.GetEnvironmentVariable("ZONDER652") == "1";
+        // (de wachtende bevestiging gaf in de simulatie met vuil spoor valse wissels: standaard uit, MET652B=1 = aan; zie de buurregel van #652 in Binnen)
+        bool Uit652() => Environment.GetEnvironmentVariable("MET652B") != "1";
 
         // Een nieuwe melder is bezet geworden: vastleggen, vergelijken met wat verwacht werd, en beslissen of de loc hier gaat parkeren.
         void Binnen(int n, DateTime tijd)
@@ -436,6 +437,18 @@ public partial class BaanVerkenner2
             // WAAROM (log Marco 20-12 08:58-09:01): na elke blokproef ("terug na blokproef") knipperde de vorige melder (14 vrij/bezet/vrij). Die telde als
             // nieuwe melder, de rit stopte daardoor niet op melder 13 maar reed door naar 5, en 14 werd als 'via' onthouden. Melders 5 en 16 werden zo
             // overgeslagen en daarna klopte de 'via' steeds niet.
+            // WAT (BUG #652): de eerste nieuwe melder van een rit is een bekende buur van de startmelder AAN DE ANDERE KANT (achter de loc, de loc rijdt er
+            // juist vandaan): dan is het knipperen (wielen op de grens, of een melder die de loc nog net raakte), geen stap. WAAROM (log Marco 24-12 14:19:53):
+            // melder 4 was 0,4 s bezet bij de rit 129 -> 14 achteruit; 4 ligt aan de andere kant van 129. Dat werd de stap "129 -> 4 -> 14", die later de echte
+            // stap 11 -> 4 -> 129 blokkeerde (#422) en tot een eindeloze lus leidde. ZONDER652=1 = uit.
+            if (Environment.GetEnvironmentVariable("ZONDER652") != "1" && res.Reeks.Count == 1 && n != startVia
+                && _k.Stappen.Any(x => !x.Afgeleid && x.Uitkomst > 0 && ((x.Melder == res.Reeks[0] && x.Richting == h.Om() && x.Uitkomst == n) || (x.Melder == n && x.Richting == h && x.Uitkomst == res.Reeks[0])))
+                && !_k.KeerlusBewezen559
+                && !_k.Stappen.Any(x => !x.Afgeleid && ((x.Melder == res.Reeks[0] && x.Richting == h && x.Uitkomst == n) || (x.Melder == n && x.Richting == h.Om() && x.Uitkomst == res.Reeks[0]))))
+            {
+                _log.Info($"Melder {n} ligt achter de loc (aan de andere kant van melder {res.Reeks[0]}, de loc rijdt {h.Tekst()} er vandaan): knipperen, telt niet als nieuwe melder (BUG #652, nog niet getest op de baan).");
+                return;
+            }
             if (Environment.GetEnvironmentVariable("ZONDER601") != "1" && res.Reeks.Count == 1 && n == startVia && h == _k.LocRichting
                 && (startViaBezet601 || (Environment.GetEnvironmentVariable("ZONDER625") != "1" && (tijd - binnenTijd).TotalSeconds < 3)))
                 // BUG #625 (log Marco 22-12 07:50:33): na de blokproef voor 8 was melder 17 bij de start al vrij en knipperde 1,0 s later nog één keer bezet;
@@ -1371,7 +1384,13 @@ public partial class BaanVerkenner2
             if (!_geenTerug553.TryGetValue(a, out var reeks)) reeks = (_klok.Nu, 0);
             reeks = (reeks.Begin, reeks.Aantal + 1);
             _geenTerug553[a] = reeks;
-            bool anderenWel = _laatsteTerugmelding553.Any(kv => kv.Key != a && kv.Value > reeks.Begin - TimeSpan.FromMinutes(10));
+            // BUG #665: ook NA het begin van deze reeks moet een ander adres teruggemeld zijn (Dinamo werkt nu dus wel). WAAROM (log Marco 24-12 16:09-16:17):
+            // toen Dinamo geen enkel wisselcommando meer uitvoerde (Marco ging naar huis), werden adres 2 en 6 (allebei gevonden wissels!) na elkaar als
+            // 'onbekende wissel' afgeschreven, omdat er vóór de storing wel terugmeldingen waren. ZONDER665=1 = oud.
+            bool anderenWel = _laatsteTerugmelding553.Any(kv => kv.Key != a && kv.Value > reeks.Begin - TimeSpan.FromMinutes(10))
+                              && (Environment.GetEnvironmentVariable("ZONDER665") == "1" || _laatsteTerugmelding553.Any(kv => kv.Key != a && kv.Value > reeks.Begin));
+            // en een al gevonden wissel heeft per definitie een uitgang: die nooit afschrijven
+            if (_k.IsGevonden(a) && Environment.GetEnvironmentVariable("ZONDER665") != "1") anderenWel = false;
             if (reeks.Aantal > 10 && anderenWel)
             {
                 _k.GeenTerugmelding553.Add(a);

@@ -157,6 +157,9 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         _paren = ins.GekoppeldeParen();
         _omgekeerd = ins.OmgekeerdeWissels();
         _log.OmgekeerdeWissels = _omgekeerd;
+        // BUG #665: een gevonden wissel die (door een Dinamo-storing) als 'onbekend' was afgeschreven, doet weer mee (Marco's voortgang 24-12 16:17: adres 2 en 6)
+        if (Environment.GetEnvironmentVariable("ZONDER665") != "1")
+            foreach (var a665 in _k.GeenTerugmelding553.Where(_k.IsGevonden).ToList()) _k.GeenTerugmelding553.Remove(a665);
         _adressen = ins.WisselAdressen().Where(a => !_paren.Any(p => p.Volger == a) && !_k.GeenTerugmelding553.Contains(a)).ToList();   // #553
         // Zelfde melderbewaking als module 1: ontdenderen, flikkerende en vastzittende melders herkennen (BUG #262/#306).
         _monitor = new MelderMonitor(klok, () => _ins.OntdenderMs, m => _k.Melders.Contains(m));

@@ -90,3 +90,16 @@ Pas als Marco erom vraagt: één complete, langdurig geteste versie met alle fix
 | #646 | 24-12 10:37-10:48 | Marco zette de loc met de hand op 11, maar het scherm bleef melder 12 bezet tonen. Hardwarelog: blok 2 stond vanaf 10:37:22 in kortsluiting (Dinamo zet dan de spanning van het blok af) en Dinamo stuurde 11 minuten geen enkele melderwijziging. Pas na "geen kortsluiting meer in blok 2" (10:48:25) kwamen 12 vrij en 11 bezet binnen. Geen fout in het programma, maar het scherm zegt het niet. | Verwarrend voor de gebruiker (net als #642). | plan: zolang een blok in kortsluiting staat, in het scherm en in de vraag "loc terugzetten" melden dat de melders van dat blok (hier 4, 11, 12) niet gelezen kunnen worden tot de kortsluiting weg is; de vraag pas afsluiten als de melder van de loc echt bezet is. IN WERK-NA624: de vraag meldt het (afsluiten pas bij bezet: nog open) |
 | #647 | 24-12 10:52 | Door #644 is de verkenning "voltooid" met een fout in de kaart: wissel 1 en wissel 2 "afbuigend: kortsluiting" (de overloop 12 <-> 5 ontbreekt). Daarna kwam de loc meteen weer klem tussen 1 en 2 (beide rechtdoor). | Kaart onvolledig, opnieuw klem. | met #644: de overloop als stap 12 <-> 5 met 1+2 afbuigend vastleggen; "afbuigend: kortsluiting" niet als eindoordeel nemen als de loc daarbij wel op de volgende melder kwam (grens 12/5) |
 | #648 | 24-12 12:25 | Marco liet de loc klem staan tussen wissel 1 en 2 (beide rechtdoor, "dubbele kortsluiting op beide puntstukken") en hervatte; na de vraag zette hij 1 en 2 met de hand om en de loc reed weer. | Zelf oplossen kon één wissel tegelijk niet oplossen. | in versie 649: twee wissels samen (#648), daarna alles in één keer (#649, idee Marco) |
+
+
+## Na versie 649 (Marco 24-12 middag, nieuwe verkenning vanaf melder 12 om 14:10, daarna hervat)
+| Nr | Wanneer | Wat | Gevolg | Status |
+|---|---|---|---|---|
+| #649 | 24-12 14:11-14:16 | Klem tussen 1 en 2 bij de start: na 5,5 min zelf opgelost met "alles afbuigend; nodig bleek wissel 1, 2". | Werkte op de baan. | in versie 649 |
+| #650 | 24-12 14:29 en 14:41 | Loc bleef op 25 staan; "doodlopend" in beide richtingen, verkenning "NIET af". | 2x gestopt. | in werk-na624 |
+| #651 | 24-12 14:45-14:51 | Proef "wissel 2 andersom" zette weer alleen 2 om (3x klem), terwijl 1+2 om 14:16 al bewezen was. | Klem, Marco: "feiten niet onthouden". | in werk-na624 (overloop leren) |
+| #652/#655 | 24-12 14:19 en 14:58-16:21 | Knipperende melder 4 gaf de valse stap 129 -> 4 -> 14; daarna 37x "na de kortsluitproef: 11 -> 4 met wissel 9 afbuigend" (lus). | Lus tot Marco naar huis ging. | in werk-na624 (knipper, kaartherstel, lusrem #656) |
+| #653 | 24-12 08:32-08:51 | 4x dezelfde uitzoektaak met 16 proeven (wissel 2 afbuigend steeds kortsluiting). | ~20 min verloren. | in werk-na624 |
+| #654/#658 | 24-12 (Marco) | Feiten, wisselstanden, overgangen en bijzondere spoorobjecten leesbaar maken. | - | in werk-na624: feitenboek, TOESTAND-regel, venster Overgangen en wisselstanden |
+| #657 | 24-12 (Marco) | Bijsturen via een bestand in C:\Marco. | - | in werk-na624: STUUR.txt |
+| - | 24-12 16:18 (voortgang) | Dinamo gaf voor adres 2 en 6 geen terugmelding meer (#553): die doen niet meer mee als adres. | Opletten. | uitzoeken met het hardwarelog |

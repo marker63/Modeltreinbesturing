@@ -188,3 +188,24 @@ type en firmware van de centrale, protocolversie, dipswitches, piekbelasting, op
 status en firmware, en de 64 configuratievariabelen van de centrale (actief en opgeslagen). Het rapport opent in de browser (met knop Afdrukken)
 en wordt bewaard in `%AppData%\Modeltreinbesturing\Rapporten\dinamo-configuratie_<datum>_<tijd>.html`. Er wordt niets ingesteld.
 De instellingen in de modules zelf (TM44: HFI, vertragingen, PWM, OCD; PM32: pulstijden; OC32) staan er nog niet in.
+
+
+## Meelezen en bijsturen (nieuw 24-12, nog niet getest op de baan)
+- **Venster "Overgangen en wisselstanden"** (knop naast "Melderschema tonen"): elke gereden sectieovergang met de wisselstand van dat moment (welke adressen
+  afbuigend stonden), hoe vaak en wanneer het laatst. "WISSEL" in de kolom Splitsing = na deze melder in deze richting zijn verschillende uitkomsten gezien:
+  daar ligt een wissel. Bovenaan: waar de loc staat, de wisselstanden nu, de geleerde overloopsets en bijzondere spoorobjecten (Engelse wissel/kruising,
+  stootjuk). Ververst elke 2 seconden.
+- **Feitenboek**: bij elke tussenstand komt er een bestand `feitenboek_<datum_tijd>.txt` bij: alles wat de verkenner over de baan weet, in gewone taal
+  (gevonden wissels, splitsingen met de wisselstanden, overlopen, verklaarde kortsluitingen, stootjukken, plekken waar de loc niet wegkwam, de laatste 60
+  wisselcommando's).
+- **TOESTAND-regel**: in het logboek staat bij elke taak één regel met de plek van de loc, alle wisselstanden, de gevonden wissels, de overlopen en de tellers.
+- **Stuurbestand** `C:\Marco\STUUR.txt` (de map van de tussenstanden): vóór elke taak gelezen, daarna hernoemd naar `STUUR_verwerkt_<tijd>.txt`.
+  Eén opdracht per regel:
+  - `OVERLOOP 1 2` - wissel 1 en 2 vormen een overloop (altijd samen om)
+  - `STOORDER 16 vooruit 2 rechtdoor` - na melder 16 (vooruit) moet wissel 2 rechtdoor staan, anders kortsluiting
+  - `VERGEET 25 achteruit doodlopend` - vergeet de waarnemingen "na melder 25 (achteruit) doodlopend" (ook een melder of `kortsluiting`)
+  - `SLA OVER tekst` - sla taken over waarvan de omschrijving deze tekst bevat
+  - `SCHAKEL ZONDER651=1` - zet een proefschakelaar voor deze sessie (alleen ZONDERnnn of METnnn)
+  - `NOTITIE tekst` - alleen in het logboek
+  - `STOP` - de verkenning netjes stoppen
+  In het logboek staat bij elke regel wat ermee gebeurd is ("STUURBESTAND: ...").
