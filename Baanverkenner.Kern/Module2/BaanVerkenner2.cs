@@ -1579,6 +1579,9 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     private void Stoorder653(Taak t, int adres, bool goed)
     {
         if (Environment.GetEnvironmentVariable("ZONDER653") == "1") return;
+        // alleen als deze wissel zelf bij deze stap gevonden is (hij ligt hier): bij de kruiswissel zonder ingestelde motoren gaf het anders valse wissels
+        // (simulatie met Marco's instellingen, vuil, zaad 1, start 13: adres 7 en 11 na melder 8)
+        if (!_k.Vondsten.Any(v => v.Adres == adres && v.Melder == t.Melder && v.Richting == t.Richting) && Environment.GetEnvironmentVariable("MET653ALLES") != "1") return;
         string feit = $"{t.Melder}|{t.Richting}|{adres}|{goed}";
         if (_k.Stoorders653.Add(feit))
             _log.Vondst($"Onthouden: bij de stap na melder {t.Melder} ({t.Richting.Tekst()}) geeft wissel {adres} {(goed ? "rechtdoor" : "afbuigend")} kortsluiting; bij het uitzoeken van deze stap staat hij voortaan {(goed ? "afbuigend" : "rechtdoor")} (BUG #653, nog niet getest op de baan).");

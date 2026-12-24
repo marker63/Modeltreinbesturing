@@ -5599,7 +5599,8 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
   buur ACHTER de loc is (aan de andere kant van de startmelder) telt niet (zoals #601). ZONDER652=1 = uit. De eerste opzet (elke onverwachte melder 1,2 s
   laten wachten, MET652B=1) gaf in de simulatie met vuil spoor 2 valse wissels (zaad 2 start 8).
 ## #653 Bewezen kortsluitoorzaak onthouden (08:32-08:51: 4x dezelfde taak 15 -> 16 met 16 proeven, allemaal kortsluiting door wissel 2 afbuigend)
-- Feit "na melder m (r): wissel a in de andere stand = kortsluiting" bewaard; tegenstrijdige waarnemingen worden vergeten i.p.v. opnieuw gehalveerd. ZONDER653=1 = uit.
+- Feit "na melder m (r): wissel a in de andere stand = kortsluiting" bewaard; tegenstrijdige waarnemingen worden vergeten i.p.v. opnieuw gehalveerd.
+  Alleen als die wissel bij deze stap zelf gevonden is (anders, bij de kruiswissel zonder ingestelde motoren, valse wissels 7 en 11). ZONDER653=1 = uit.
 ## #654 Feitenboek (feitenboek_<tijd>.txt bij elke tussenstand), TOESTAND-regel bij elke taak, wisselgeschiedenis (laatste 300 commando's)
 - Marco 24-12: "jouw logica kan ik als mens niet begrijpen", "toon alle variabelen, timers en wisselstanden", "houd bij welke wissels je hebt geschakeld".
 ## #655 Kaart herstelt zichzelf: een stap die vaker gezien is dan de tegenstrijdige oude waarneming wint (14:58-15:01 eindeloze lus 11 -> 4 -> 129). ZONDER655=1 = uit.
