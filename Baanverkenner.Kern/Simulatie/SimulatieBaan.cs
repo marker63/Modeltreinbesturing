@@ -395,6 +395,13 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
     /// <summary>Nachtwerk 25/26-10: wisseladressen waarvan de motor omgekeerd is aangesloten (zoals wissel 6 bij Marco): Dinamo 'afbuigend' = op de baan rechtdoor.</summary>
     public HashSet<int> OmgekeerdeAdressen { get; set; } = new();
 
+    /// <summary>WAT (BUG #644): staat de loc in een kortsluiting en wordt een wissel ONDER de loc (niet die waar hij tegenaan staat) in een andere stand
+    /// gezet dan waarmee de loc eroverheen reed, dan blijft de kortsluiting staan tot die wissel weer goed staat. WAAROM (Marco 24-12 10:27): de loc stond
+    /// klem in de overloop tussen wissel 1 en 2; de verkenner zette wissel 1 terug (beide rechtdoor) en daarna loste geen enkele losse wissel het op.
+    /// In de oude simulatie hief wissel 2 alleen het al op. Standaard uit (MARCO2_STRENG644=1).</summary>
+    public bool OnderLocBlijftKort644 { get; set; }
+    private readonly Dictionary<Wissel, bool> _doorgereden644 = new();
+
     public virtual void ZetWissel(int adres, bool dinamoAfbuigend) => InWachtrij(() =>
     {
         bool afbuigend = OmgekeerdeAdressen.Contains(adres) ? !dinamoAfbuigend : dinamoAfbuigend;
@@ -419,16 +426,18 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
                 continue;
             }
             // Terugzetten van de wissel die onder de loc is omgezet haalt de kortsluiting weg
-            if (_kortsluiting && _omzetOud is { } oudeLijst && oudeLijst.All(o => o.W.Afbuigend == o.Stand1 && o.W.Afbuigend2 == o.Stand2))
+            if (_kortsluiting && _omzetOud is { } oudeLijst && oudeLijst.All(o => o.W.Afbuigend == o.Stand1 && o.W.Afbuigend2 == o.Stand2) && !VerkeerdOnderLoc644())
             {
                 _kortsluiting = false; _omzetOud = null; AlarmUit();
                 if (MeldtKortsluiting) KortsluitingStatusGewijzigd?.Invoke(false);
             }
             // Zoals op de echte baan (log 09:24:50): een loc die van achteren tegen een verkeerd staande wissel kortgesloten zit, is vrij zodra de
             // wissel naar de tak wordt gezet waar de loc vandaan komt.
-            else if (_kortsluiting && _omzetOud is null && ReferenceEquals(_element, w))
+            else if (_kortsluiting && _omzetOud is null && (ReferenceEquals(_element, w) || (OnderLocBlijftKort644 && _element is Wissel { Kruis: false })))
             {
-                bool vrij = w.Kruis ? !KruisUit(w, _wisselIn).Kort : (_wisselIn == Poort.Af) == afbuigend;
+                // BUG #644: ook een wissel onder de loc terugzetten kan de kortsluiting (van de wissel vooraan) opheffen, als alles daarna klopt
+                var ew = (Wissel)_element!;
+                bool vrij = (ew.Kruis ? !KruisUit(ew, _wisselIn).Kort : (_wisselIn == Poort.Af) == ew.Afbuigend) && !VerkeerdOnderLoc644();
                 if (vrij)
                 {
                     _kortsluiting = false; AlarmUit();
@@ -451,6 +460,15 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
         }
         HardwareCommunicatieLog.Log("Uit", $"[Simulatie] wissel {adres} -> {(afbuigend ? "afbuigend" : "rechtdoor")}");
     });
+
+    /// <summary>BUG #644: is er een wissel onder de loc (niet het element vooraan) die anders staat dan toen de loc eroverheen reed?</summary>
+    private bool VerkeerdOnderLoc644()
+    {
+        if (!OnderLocBlijftKort644) return false;
+        foreach (var e in ElementenOnderLoc())
+            if (e is Wissel w && !w.Kruis && !ReferenceEquals(w, _element) && _doorgereden644.TryGetValue(w, out var st) && st != w.Afbuigend) return true;
+        return false;
+    }
 
     public void ZetSein(int adres, bool onveiligRood) { }
 
@@ -944,6 +962,7 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
         _wisselUit = uit;
         _pos = 0;
         _orientatie = 1 * v;
+        if (!nw.Kruis) _doorgereden644[nw] = inPoort == Poort.Stam ? nw.Afbuigend : inPoort == Poort.Af;   // BUG #644: met welke stand de loc eroverheen reed
         Registreer(nw, nw.Lengte, v);
         return true;
     }

@@ -1018,6 +1018,8 @@ public partial class BaanVerkenner2
 
     /// <summary>BUG #605: de twee melders waar de loc bij de laatste kortsluiting-op-de-grens op stond (of null).</summary>
     private (int Van, int Naar)? _grens605;
+    /// <summary>BUG #647: de kortsluitproef van de laatste kortsluiting loste hem op met deze wissel, terwijl de loc op de grens na 'Melder' stond.</summary>
+    private (int Melder, int Adres, bool Stand)? _ksOpl644;
 
     /// <summary>BUG #395/#397: het omzetten of terugzetten van wissel a hief een kortsluiting op, dus ligt a onder of vlak bij de loc: de melders waar de loc nu staat
     /// horen voortaan bij de zone van a (daar wordt a niet meer omgezet; simulatie met start op 25: 864 keer wissel 10 omgezet met de loc op 24).</summary>
@@ -1266,6 +1268,8 @@ public partial class BaanVerkenner2
         await Stop();
         // 1. de voor deze rit omgezette wissels terug (van de gesplitste kant bereden: dat lost het op)
         // Eén voor één, en na elke wissel kijken: zodra de kortsluiting weg is, gaat er niets meer om (de loc kan dan op een volgende wissel staan).
+        var nietGeholpen644 = new List<(int Adres, bool Oud)>();
+        _ksOpl644 = null;
         foreach (var (a, v) in terug.Where(kv => Fysiek(kv.Key) != kv.Value).ToList())
         {
             // WAT (BUG #633): is de kortsluiting al weg vóórdat deze wissel teruggaat, dan heeft geen enkele wissel hem opgeheven: niets toeschrijven.
@@ -1278,7 +1282,9 @@ public partial class BaanVerkenner2
                 _log.Info("Zelf opgelost: de kortsluiting was al vanzelf weg; de wissels van deze rit staan weer terug, maar geen wissel wordt als oorzaak onthouden (BUG #633, nog niet getest op de baan).");
                 return true;
             }
+            bool oud644 = Fysiek(a);
             await ZetAdres(a, v);
+            nietGeholpen644.Add((a, oud644));
             if (await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(2)))
             {
                 _log.Info($"Zelf opgelost: wissel {a} terugzetten hief de kortsluiting op.");
@@ -1302,9 +1308,28 @@ public partial class BaanVerkenner2
         var kans563 = KansrijkeAdressen563();
         var proefKand = _k.RelevantInKnoop(melder, r).Concat(_adressen.Where(a => _k.Zone(a).Contains(melder) || _k.Zone(a).Contains(_k.LocVia)))
                           .Concat(_adressen.Where(kans563.Contains)).Concat(_adressen).Distinct().ToList();
+        // WAT (BUG #644): lukte de kortsluitproef niet en hielp het terugzetten van precies één wissel van deze rit ook niet (die wissel ligt bij de melders
+        // van de grens waarop de loc staat), dan gaat die wissel weer in de stand waarmee de loc eroverheen reed en komt de kortsluitproef nog één keer.
+        // WAAROM (Marco 24-12 10:27, "klem tussen wissel 1 en 2, beide rechtdoor, ze moesten beide afbuigend"): de proef zette wissel 1 afbuigend; de loc reed
+        // via 12 de overloop in en liep vast tegen wissel 2 (rechtdoor). Wissel 1 terugzetten hielp niet (de loc stond er al op) en daarna stonden beide verkeerd:
+        // geen enkele losse wissel kon het nog oplossen. Staat wissel 1 weer zoals de loc eroverheen reed, dan lost wissel 2 alleen het op.
+        // Pas NA de gewone kortsluitproef (eerst ervoor gaf in de simulatie minder vondsten, bijvoorbeeld 'wissel 1 na melder 1').
+        for (int ronde644 = 0; ronde644 < 2; ronde644++)
+        {
+        if (ronde644 == 1)
+        {
+            if (!(Kortsluiting() && nietGeholpen644.Count == 1 && _grens605 is (int gv644, int gn644) && gv644 == melder
+                  && (_k.Zone(nietGeholpen644[0].Adres).Contains(melder) || _k.Zone(nietGeholpen644[0].Adres).Contains(gn644))
+                  && Fysiek(nietGeholpen644[0].Adres) != nietGeholpen644[0].Oud && Environment.GetEnvironmentVariable("ZONDER644") != "1")) break;
+            var (a644, oud644) = nietGeholpen644[0];
+            await ZetAdres(a644, oud644);
+            _log.Info($"Terugzetten van wissel {a644} hielp niet en de kortsluitproef ook niet: wissel {a644} weer in de stand waarmee de loc eroverheen reed (de loc staat er waarschijnlijk op), daarna de kortsluitproef nog een keer (BUG #644, nog niet getest op de baan).");
+            if (await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(2))) { _log.Info("Zelf opgelost: de kortsluiting is weg."); return true; }
+        }
         foreach (var a in proefKand)
         {
-            if (_klok.Nu - t0 >= ZelfZoekenMaximaal / 2) break;
+            if (ronde644 == 1 && a == nietGeholpen644[0].Adres) continue;
+            if (_klok.Nu - t0 >= (ronde644 == 0 ? ZelfZoekenMaximaal / 2 : ZelfZoekenMaximaal * 0.8)) break;
             if (!Kortsluiting()) { _log.Info("Zelf opgelost: de kortsluiting is weg."); return true; }
             bool oud = Fysiek(a);
             await ZetAdres(a, !oud);
@@ -1332,12 +1357,13 @@ public partial class BaanVerkenner2
                 OnthoudOnderLoc395(a);
                 _k.ProefOplossingen.Add($"{melder}|{r}|{a}|{!oud}");   // BUG #421: later de stap met deze stand opnieuw rijden
                 // BUG #605: stond de loc op de grens met de volgende melder, dan ligt de wissel tussen die twee secties (voor het melderschema)
-                if (_grens605 is (int g0, int g1) && g0 == melder) _k.ProefNaar605[$"{melder}|{r}|{a}"] = g1;
+                if (_grens605 is (int g0, int g1) && g0 == melder) { _k.ProefNaar605[$"{melder}|{r}|{a}"] = g1; _ksOpl644 = (melder, a, !oud); }   // BUG #647
                 return true;
             }
             // niet zeker: zorg dat de kortsluiting weg is als dat met deze stand kan, anders terug naar de oude stand
             if (Kortsluiting()) { await ZetAdres(a, !Fysiek(a)); await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(5)); }
             if (!Kortsluiting()) { _log.Info($"Kortsluiting weg na omzetten van wissel {a}, maar de herhaling klopte niet ({gelukt} van {KortsluitProefHerhalen}): niet als oorzaak vastgelegd (BUG #414)."); return true; }
+        }
         }
         // BUG #609: de polariteitsproef was uitgesteld omdat hij op deze baan steeds niets opleverde; de kortsluitproef hielp ook niet, dan nu toch proberen
         if (overgeslagen609 && Kortsluiting() && await PolariteitsProef559(melder, r)) return true;
@@ -1380,7 +1406,18 @@ public partial class BaanVerkenner2
         }
         _log.Waarschuwing("Zelf oplossen lukte niet in 10 minuten. Gebruiker heeft de loc gevraagd terug te zetten.");
         int doel = _k.LocVia > 0 ? _k.LocVia : melder;
-        await _vraag("Loc terugzetten", $"De loc zit na melder {melder} in een kortsluiting die niet zelf op te lossen was. Zet de loc met de hand op melder {doel}, zodat de verkenning verder kan, en klik op OK.");
+        // WAT (BUG #646): staat er nog een blok in kortsluiting, dan in de vraag zeggen dat de melders van dat blok niet gelezen worden tot de kortsluiting weg is.
+        // WAAROM (Marco 24-12 10:37-10:48): hij zette de loc op 11, maar het scherm bleef 12 bezet tonen. Dinamo zet een blok in kortsluiting spanningsloos en
+        // meldt dan van de melders in dat blok niets meer (11 minuten geen enkele melderwijziging); pas na 'geen kortsluiting meer in blok 2' kwam 11 binnen.
+        string extra646 = "";
+        if (_hw is IBlokAlarmBron ab646 && ab646.ActieveAlarmBlokken.ToList() is { Count: > 0 } alarm646)
+        {
+            var mel646 = _k.Blokken.Where(kv => alarm646.Contains(kv.Value)).Select(kv => kv.Key).OrderBy(x => x).ToList();
+            extra646 = $"\n\nLet op: blok {string.Join(", ", alarm646)} staat nog in kortsluiting. Dinamo zet dat blok spanningsloos en kan de melders daarin" +
+                       (mel646.Count > 0 ? $" ({string.Join(", ", mel646)})" : "") + " pas weer lezen als de kortsluiting weg is (loc eraf of Dinamo resetten). Tot die tijd toont het scherm nog de oude stand.";
+            _log.Info($"Blok {string.Join(", ", alarm646)} staat nog in kortsluiting: de melders daarin worden niet gelezen tot de kortsluiting weg is (BUG #646).");
+        }
+        await _vraag("Loc terugzetten", $"De loc zit na melder {melder} in een kortsluiting die niet zelf op te lossen was. Zet de loc met de hand op melder {doel}, zodat de verkenning verder kan, en klik op OK.{extra646}");
         await Wacht(TimeSpan.FromSeconds(2));
         _monitor.Bijwerken();
         _k.LocMelder = doel; _k.LocVia = 0;

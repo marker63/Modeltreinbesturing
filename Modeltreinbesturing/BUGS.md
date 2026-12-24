@@ -5559,3 +5559,24 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Miniworld + kopsporen vuil, zaad 1-10 (90 ritten): 78 voltooid, melders 1989/2040, valse 4 (638: precies hetzelfde). Zaad 11-15 (45): 43 voltooid,
   valse 8 (638: hetzelfde). Verkenning+controle (30): gelijk aan 638. Alle simulaties (alles.sh): gelijk aan 638. Kortsluitpieken 0,05 / 0,1 / met
   spookmelder 138: 15/15 voltooid, valse 0 (638 ook). #639/#640 komen uit de echte logs van 23-12 en veranderen in de simulatie niets; nog niet getest op de baan.
+## #644 Overloop: terugzetten van de proefwissel hielp niet -> weer in de stand waarmee de loc eroverheen reed (Marco 24-12 10:27 en 10:54)
+- Proef "wissel 1 andersom" (11 -> 12, alleen wissel 1 afbuigend; Marco's instellingen sinds 22-12: geen gekoppelde wissels): loc via 12 de overloop in,
+  klem tegen wissel 2 (rechtdoor). Zelf oplossen zette wissel 1 terug (toen beide verkeerd) en daarna loste geen enkele losse wissel het op; 2x Marco nodig.
+- Nu: lukte de kortsluitproef niet, hielp het terugzetten van precies één wissel ook niet, staat de loc op een grens en ligt die wissel bij die melders,
+  dan gaat hij terug in de stand waarmee de loc eroverheen reed en komt de kortsluitproef nog één keer (vindt dan wissel 2). ZONDER644=1 = oud.
+  Eerdere opzetten (meteen terugdraaien, vóór de kortsluitproef; ook met een groep wissels) gaven in de simulatie minder vondsten (start 25 zaad 3 niet
+  voltooid; treinlengte-test: 'wissel 1/2 na melder 1' ontbrak); daarom pas als laatste redmiddel.
+- Simulatie: MARCO2_STRENG644=1 (een wissel onder de loc in de verkeerde stand houdt de kortsluiting vast; overloop korter dan de loc),
+  MARCO2_LEEG=1 (Marco's instellingen: niets gekoppeld, niets omgekeerd). Test Overloop644Test: hervatten vanaf Marco's voortgang van 24-12 11:52.
+  Nog niet getest op de baan.
+## #645 (open) Taak "wissel 13 na melder 24 (achteruit) ook rechtdoor rijden" kwam 24-12 09:50-10:13 ~10 keer terug (geen veilige plek). Uitzoeken.
+## #646 "Loc terugzetten": staat een blok nog in kortsluiting, dan zegt de vraag dat de melders van dat blok niet gelezen worden tot de kortsluiting weg is
+- Marco 24-12 10:37-10:48: loc op 11 gezet, scherm bleef 12 bezet tonen; Dinamo meldde 11 min niets (blok 2 spanningsloos door de kortsluiting).
+## #647 Proef: kortsluiting op de grens die de kortsluitproef met een andere wissel ophief -> proef opnieuw met die wissel erbij (overloop)
+- Zo werd 24-12 "wissel 1 afbuigend: kortsluiting" en "wissel 2 afbuigend: kortsluiting" vastgelegd en ontbrak de overloop 12 <-> 5 in de kaart.
+  In de test nu: "Wissel 1 andersom: 11 -> 12 met wissel 1 afbuigend -> melder 5" en "adres 2 na melder 12: afbuigend -> melder 5". ZONDER647=1 = oud.
+## Meting versie 647 tegen 643
+- Standaard (Miniworld + kopsporen vuil, zaad 1-5, 45 ritten): precies gelijk aan 643 (39 voltooid, melders 1002/1020, valse 3).
+- Marco's instellingen (niets gekoppeld) in de strenge simulatie (MARCO2_LEEG + MARCO2_STRENG644, start 5/13/8, zaad 1-2): voltooid 5/6 (oud 5/6),
+  melders 135/138 (oud 132), valse 2 (oud 4). Overloop644Test vanaf Marco's voortgang van 24-12 11:52: zelf opgelost, overloop 12 -> 5 in de kaart.
+  CompileCheck ALLES OK, WPF OK. Nog niet getest op de baan.

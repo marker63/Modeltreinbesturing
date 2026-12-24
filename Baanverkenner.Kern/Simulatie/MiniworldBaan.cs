@@ -49,7 +49,8 @@ public static class MiniworldBaan
         var s5 = b.NieuweSectie(5, 120, 3);
         var s129 = b.NieuweSectie(129, 65, 9); var s10 = b.NieuweSectie(10, 60, 9);
         var s4 = b.NieuweSectie(4, 30, 2); var s11 = b.NieuweSectie(11, 245, 2); var s12 = b.NieuweSectie(12, 120, 2);
-        var verbinding = b.NieuweSectie(5, 25, 3);
+        // BUG #644: MARCO2_STRENG644=1 = het verbindingsstuk van de overloop is korter dan de loc (op de baan stond de loc klem tússen wissel 1 en 2, op beide tegelijk)
+        var verbinding = b.NieuweSectie(5, Environment.GetEnvironmentVariable("MARCO2_STRENG644") == "1" ? 10 : 25, 3);
         SimulatieBaan.Sectie? s1 = null, s9 = null;
         if (keerlus) { s1 = b.NieuweSectie(1, 150, 1); s9 = b.NieuweSectie(9, 120, 1); s10.Blok = 1; }   // verbindingsstuk van de overloop: ligt in het gebied van melder 5 (geen losse melder, anders valt de loc zonder voeding stil)
 

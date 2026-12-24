@@ -3685,6 +3685,7 @@ public static class Tests
                 // BUG #631: MARCO2_KSPIEK=kans = korte kortsluitpiek bij een blokgrens die vanzelf verdwijnt (hardwarelog Marco 22-12)
                 if (double.TryParse(Environment.GetEnvironmentVariable("MARCO2_KSPIEK"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var kspiek631)) sim.KortsluitPiekKans631 = kspiek631;
                 if (int.TryParse(Environment.GetEnvironmentVariable("MARCO2_KSPIEKMELDER"), out var kspm640)) sim.KortsluitPiekMelder640 = kspm640;   // BUG #640
+                if (Environment.GetEnvironmentVariable("MARCO2_STRENG644") == "1") sim.OnderLocBlijftKort644 = true;   // BUG #644
                 // meten: MARCO2_ZAAD=n = een andere toevalsreeks voor ruis/vuil/spook (0 = de vaste reeks van altijd)
                 if (int.TryParse(Environment.GetEnvironmentVariable("MARCO2_ZAAD"), out var zaad) && zaad != 0) sim.Zaai(zaad);
                 // BUG #601: MARCO2_KNIPPER601=1 = een melder knippert bij het wegrijden nog één keer bezet (hardwarelog Marco 20-12)
@@ -3699,6 +3700,8 @@ public static class Tests
                 sim.StatusBericht += t => { if (t.Contains("KORTSLUITING") || t.Contains("met de hand")) simMeld.Add((sim.HuidigeSimTijd, "##SIM## " + t)); };
                 var ins = new VerkenInstellingen { LocAdres = 5408, LocStappen = 28, Verkensnelheid = 12, Kruipsnelheid = 5, WisselAdresVan = 1, WisselAdresTot = int.TryParse(Environment.GetEnvironmentVariable("MARCO2_ADRESTOT"), out var at575) ? at575 : 14 /* BUG #575: groter bereik zoals op Marco's baan */, DinamoBlokken = "1-12", KruisMotoren = "10+13", HoogsteMelder = 150,
                     GekoppeldeWissels = "5+6,2+1", OmgekeerdAangesloten = Environment.GetEnvironmentVariable("MARCO_OUD9") == "1" ? "6" : "6,9", WisselHerhalingen = variant == "vertraagd6" ? 6 : 1 };
+                // BUG #644: MARCO2_LEEG=1 = Marco's instellingen sinds 22-12: geen gekoppelde wissels en niets omgekeerd aangesloten (alles zelf leren)
+                if (Environment.GetEnvironmentVariable("MARCO2_LEEG") == "1") { ins.GekoppeldeWissels = ""; ins.OmgekeerdAangesloten = ""; }
                 sim.VerbindenAsync("SIM").GetAwaiter().GetResult();
                 var klok = new VirtueleKlok(); klok.Getikt += sim.Tik;
                 var log = new VerkenLog(klok);
@@ -3858,6 +3861,9 @@ public static class Tests
             sim.VerbindenAsync("SIM").GetAwaiter().GetResult();
             var klok = new VirtueleKlok(); klok.Getikt += sim.Tik;
             VerkenStatus? status = Environment.GetEnvironmentVariable("MARCO2_STATUS") is { Length: > 0 } sp ? VerkenStatus.VanJson(System.IO.File.ReadAllText(sp)) : null;   // hervatten vanaf Marco's echte voortgang
+            // BUG #644: MARCO2_LEEG=1 met MARCO2_STATUS = Marco's eigen instellingen uit die voortgang (sinds 22-12 niets gekoppeld, niets omgekeerd, adressen 1-32)
+            if (Environment.GetEnvironmentVariable("MARCO2_LEEG") == "1" && status?.Instellingen is { } ei) ins = ei;
+            if (Environment.GetEnvironmentVariable("MARCO2_STRENG644") == "1") sim.OnderLocBlijftKort644 = true;
             var t0 = klok.Nu; int stops = 0, gebruiker = 0; var alleRegels = new List<string>();
             BaanVerkenner2? v = null;
             for (int ronde = 0; ronde < 40; ronde++)
@@ -4914,6 +4920,44 @@ public static class Tests
 
     /// <summary>BUG #635: proeftekening uit Marco's kaart van 23-12 08:16, melder 5 linksonder. Controleert: alle secties, de 8 gevonden wissels op een
     /// splitsing, melder 5 in het linkeronderkwart. TEKENING635=pad schrijft de opzet als JSON (om te bekijken).</summary>
+    /// <summary>BUG #644/#647 (Marco 24-12 10:27 en 10:54): hervatten vanaf Marco's echte voortgang (instellingen zonder gekoppelde wissels). De proef
+    /// "wissel 1 andersom" (11 -> 12, alleen wissel 1 afbuigend) loopt vast in de overloop tegen wissel 2. Verwacht: wissel 1 gaat terug in de stand waarmee
+    /// de loc eroverheen reed, de kortsluitproef vindt wissel 2, de proef wordt met wissel 1 en 2 afbuigend herhaald en geeft melder 5 (geen hulp van Marco).
+    /// De simulatie is daarvoor strenger: een wissel onder de loc in de verkeerde stand houdt de kortsluiting vast, en de overloop is korter dan de loc.</summary>
+    private static void Overloop644Test()
+    {
+        Environment.SetEnvironmentVariable("MARCO2_STRENG644", "1");
+        Baanverkenner.Kern.Simulatie.MiniworldBaan.EchteAansluiting = true;
+        try
+        {
+            var sim = Baanverkenner.Kern.Simulatie.MiniworldBaan.Maak(true, 12);
+            sim.OnderLocBlijftKort644 = true;
+            var status = VerkenStatus.VanJson(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "testdata", "voortgang_2026-12-24_1152.json")))!;
+            var ins = status.Instellingen!;
+            sim.VerbindenAsync("SIM").GetAwaiter().GetResult();
+            var klok = new VirtueleKlok(); klok.Getikt += sim.Tik;
+            var log = new VerkenLog(klok);
+            int gevraagd = 0;
+            var v = new BaanVerkenner2(sim, ins, klok, log, (kop, tekst) =>
+            {
+                gevraagd++;
+                var m = System.Text.RegularExpressions.Regex.Match(tekst, @"met de hand op melder (\d+)");
+                if (m.Success) sim.ZetLocOpMelder(int.Parse(m.Groups[1].Value));
+                return Task.FromResult(true);
+            }, status);
+            using var cts = new CancellationTokenSource();
+            var t0 = klok.Nu;
+            klok.Getikt += nu => { if ((nu - t0).TotalMinutes > 10) cts.Cancel(); };
+            try { v.VoerUit(cts.Token).GetAwaiter().GetResult(); } catch (OperationCanceledException) { }
+            var r = log.Regels.Select(x => x.Tekst).ToList();
+            Eis(r.Any(x => x.Contains("Terugzetten van wissel 1 hielp niet")), "overloop (#644): wissel 1 gaat terug in de stand waarmee de loc eroverheen reed");
+            Eis(r.Any(x => x.Contains("opgeheven door wissel 2 afbuigend") && x.Contains("BUG #647")), "overloop (#647): de proef wordt herhaald met wissel 2 erbij");
+            Eis(r.Any(x => x.Contains("Wissel 1 andersom: 11 -> 12 (vooruit) met wissel 1 afbuigend -> melder 5")), "overloop (#647): wissel 1 afbuigend na 12 geeft melder 5 (niet 'kortsluiting')");
+            Eis(gevraagd == 0 && !r.Any(x => x.Contains("Zelf oplossen lukte niet")), $"overloop (#644): geen hulp van de gebruiker nodig ({gevraagd} vragen)");
+        }
+        finally { Baanverkenner.Kern.Simulatie.MiniworldBaan.EchteAansluiting = false; Environment.SetEnvironmentVariable("MARCO2_STRENG644", null); }
+    }
+
     private static void Tekening635Test()
     {
         var pad = Path.Combine(AppContext.BaseDirectory, "testdata", "baankaart_2026-12-23_0816.json");
@@ -5751,6 +5795,7 @@ public static class Tests
         if (Environment.GetEnvironmentVariable("ALLEEN_475") == "1") { StootjukTest475(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_471") == "1") { TreinlengteTest471(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_455") == "1") { SectieTest455(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
+        if (Environment.GetEnvironmentVariable("ALLEEN_644") == "1") { Overloop644Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_630") == "1") { Tekening635Test(); BeideRichtingen636Test(); GroteGroep629Test(); Samenvoeging630Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_631") == "1") { KortsluitPiek631Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_434") == "1") { TweedeTrajectTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
@@ -5939,6 +5984,7 @@ public static class Tests
         GroteGroep629Test();
         BeideRichtingen636Test();
         Tekening635Test();
+        Overloop644Test();
         SectieTest455();
         TreinlengteTest471();
         StootjukTest475();

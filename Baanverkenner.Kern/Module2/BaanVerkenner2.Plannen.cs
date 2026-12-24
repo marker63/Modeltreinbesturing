@@ -586,6 +586,7 @@ public partial class BaanVerkenner2
             var herstelStand = herstel ?? HerstelStand(via, m, r, stand);
             _grensMelder599 = 0;
             int pieken631 = _k.Pieken631;
+            _ksOpl644 = null;
             var uit = await Rijd(new RitOpdracht2 { Richting = richting, Verwacht = melders, ExtraStappen = 1, StopBijAfwijking = true, Reden = "proef", Herstel = herstelStand });
             var reeks = uit.Reeks;
             int idxM = reeks.IndexOf(m);
@@ -619,6 +620,18 @@ public partial class BaanVerkenner2
             if (uitkomst is not null && _k.Pieken631 > pieken631 && Environment.GetEnvironmentVariable("ZONDER631B") != "1")
             {
                 _log.Info($"Tijdens de proef op {via} -> {m} ({r.Tekst()}) was er een korte kortsluitpiek; deze uitkomst telt niet, de proef wordt opnieuw gedaan (BUG #631, nog niet getest op de baan).");
+                uitkomst = null;
+            }
+            // WAT (BUG #647): gaf de proef kortsluiting op de grens met de volgende melder en loste de kortsluitproef dat op met een andere wissel, dan hoort
+            // die wissel bij deze overgang (een overloop: twee wissels samen). De proef telt dan niet en wordt opnieuw gedaan met die wissel erbij.
+            // WAAROM (Marco 24-12): "wissel 1 andersom" (11 -> 12, alleen wissel 1 afbuigend) liep steeds vast in de overloop 12 -> 5 (wissel 2 rechtdoor) en
+            // werd vastgelegd als 'wissel 1 afbuigend: kortsluiting'; de overloop 12 <-> 5 ontbrak in de kaart en de loc kwam er telkens weer klem.
+            if (uitkomst == StapUitkomst.Kortsluiting && _ksOpl644 is (int m644, int a644, bool v644) && m644 == m && !stand.ContainsKey(a644)
+                && poging < 2 && Environment.GetEnvironmentVariable("ZONDER647") != "1")
+            {
+                _log.Info($"Proef {via} -> {m} ({r.Tekst()}): de kortsluiting op de grens werd opgeheven door wissel {a644} {(v644 ? "afbuigend" : "rechtdoor")}; die hoort bij deze overgang (overloop). De proef wordt opnieuw gedaan met wissel {a644} erbij (BUG #647, nog niet getest op de baan).");
+                stand = new Dictionary<int, bool>(stand) { [a644] = v644 };
+                herstel = null;
                 uitkomst = null;
             }
             // langs dezelfde weg terug tot 'via' (de proefstanden blijven staan tot de loc daar is)
