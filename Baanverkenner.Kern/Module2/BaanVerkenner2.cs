@@ -1593,7 +1593,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         // gereden in de andere richting), dan was 'doodlopend' een loc die niet wegkwam (vuil spoor, slecht contact): vergeten in plaats van een wissel te zoeken.
         // WAAROM (simulatie vanaf Marco's voortgang van 24-12 15:05): de stilstand op melder 25 van 14:29 stond nog als 'doodlopend' in de kennis; het halveren
         // wees daarna adres 3 en 4 aan als wissel bij 25 (bestaan niet).
-        if (Environment.GetEnvironmentVariable("ZONDER650") != "1"
+        if (Environment.GetEnvironmentVariable("ZONDER650") != "1" && Environment.GetEnvironmentVariable("ZONDER650B") != "1"
             && (a.Uitkomst == StapUitkomst.Doodlopend) != (b.Uitkomst == StapUitkomst.Doodlopend) && Math.Max(a.Uitkomst, b.Uitkomst) > 0)
         {
             var dood = a.Uitkomst == StapUitkomst.Doodlopend ? a : b;
@@ -1601,7 +1601,10 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             bool terugBekend = _k.Stappen.Any(x => !x.Afgeleid && x.Melder == echt.Uitkomst && x.Richting == t.Richting.Om() && x.Uitkomst == t.Melder);
             int doodN = _k.Stappen.Where(x => !x.Afgeleid && x.Melder == t.Melder && x.Richting == t.Richting && x.Uitkomst == StapUitkomst.Doodlopend).Sum(x => Math.Max(1, x.Aantal));
             int echtN = _k.Stappen.Where(x => !x.Afgeleid && x.Melder == t.Melder && x.Richting == t.Richting && x.Uitkomst == echt.Uitkomst).Sum(x => Math.Max(1, x.Aantal));
-            if (doodN <= 1 && (echtN >= 2 || terugBekend))
+            // (alleen als het spoor hier OOK in de andere richting 'doodlopend' gaf: in beide richtingen doodlopend kan niet, dat was een loc die niet wegkwam.
+            // Zonder die voorwaarde gaf het op de kopsporenbaan met vuil spoor (zaad 4, start 26) 4 valse wissels: daar was 'doodlopend' een echte tak.)
+            bool beide650 = _k.Stappen.Any(x => x.Melder == t.Melder && x.Richting == t.Richting.Om() && x.Uitkomst == StapUitkomst.Doodlopend);
+            if (doodN <= 1 && (echtN >= 2 || terugBekend) && beide650)
             {
                 int weg = _k.Stappen.RemoveAll(x => x.Melder == t.Melder && x.Richting == t.Richting && x.Uitkomst == StapUitkomst.Doodlopend);
                 _log.Info($"Na melder {t.Melder} ({t.Richting.Tekst()}) was één keer 'doodlopend' gezien en {echtN} keer melder {echt.Uitkomst}{(terugBekend ? $" (en de loc reed al van {echt.Uitkomst} naar {t.Melder})" : "")}: dat 'doodlopend' was een loc die niet wegkwam; {weg} waarneming(en) vergeten, geen wissel zoeken (BUG #650, nog niet getest op de baan).");

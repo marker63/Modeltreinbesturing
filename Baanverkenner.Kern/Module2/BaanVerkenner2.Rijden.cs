@@ -982,13 +982,15 @@ public partial class BaanVerkenner2
             // WAAROM (Marco 24-12 14:29): de loc bleef op melder 25 staan. "Na melder 25 (achteruit) doodlopend", daarna "na melder 25 (vooruit) doodlopend"
             // (terwijl hij net van 17 naar 25 gereden was) en de verkenning stopte als "NIET af: taken konden vanaf melder 25 niet gepland worden"; om 14:41
             // gebeurde dat nog eens. Een melder die in beide richtingen doodloopt bestaat op een aangesloten baan niet.
-            else if (Environment.GetEnvironmentVariable("ZONDER650") != "1"
+            // (alleen als vlak daarvoor, zonder dat de loc bewoog, ook de andere richting 'doodlopend' gaf: in beide richtingen doodlopend kan niet. Ruimer
+            // (bij elke bekende stap in de andere richting) gaf op de kopsporenbaan met vuil spoor 4 valse wissels.)
+            else if (Environment.GetEnvironmentVariable("ZONDER650") != "1" && _stil650 is (int sm0, Richting sr0) && sm0 == r[0] && sr0 == h.Om()
                      && _k.Stappen.FirstOrDefault(x => x.Richting == h.Om() && x.Uitkomst == r[0] && x.Melder > 0 && x.Melder != r[0]) is { } terug650)
             {
                 locKwijt = true;
                 _nietWeg410 = r[0];
                 _k.NietWeg650[$"{r[0]}|{h}"] = _k.NietWeg650.GetValueOrDefault($"{r[0]}|{h}") + 1;
-                _log.Waarschuwing($"De loc kwam niet weg van melder {r[0]} ({h.Tekst()}), maar er is al gereden van melder {terug650.Melder} naar {r[0]} in de andere richting: het spoor loopt hier door. Geen doodlopend spoor (vuil spoor of slecht contact?); niet vastgelegd, eerst rijstroom per blok proberen (BUG #650, nog niet getest op de baan).");
+                _log.Waarschuwing($"De loc kwam niet weg van melder {r[0]} ({h.Tekst()}), en net daarvoor ook niet in de andere richting; er is al gereden van melder {terug650.Melder} naar {r[0]}: het spoor loopt hier door. Geen doodlopend spoor (vuil spoor of slecht contact?); niet vastgelegd, eerst rijstroom per blok proberen (BUG #650, nog niet getest op de baan).");
             }
             if (locKwijt && _stil650 is (int sm650, Richting sr650) && sm650 == r[0] && sr650 == h.Om() && Environment.GetEnvironmentVariable("ZONDER650") != "1")
             {

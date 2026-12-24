@@ -5587,8 +5587,9 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
   wat nodig is ("nodig bleek: wissel 1, 2 afbuigend" in de test). ZetAdres i.p.v. ZetStand (ZetStand slaat wissels onder de loc over, #395). ZONDER649=1 = uit.
 - Meting versie 649: standaard zaad 1-3 (27 ritten) precies gelijk aan 643 (22 voltooid, 594/612, valse 0); CompileCheck ALLES OK. Nog niet getest op de baan.
 ## #650 Loc kwam niet weg ≠ doodlopend (Marco 24-12 14:29: "verkenning niet voltooid", melder 25 in beide richtingen 'doodlopend')
-- Kwam de loc geen melder verder terwijl er al gereden is van Y naar deze melder in de andere richting, dan loopt het spoor door: niet vastleggen.
-  Een eerder (zonder beweging) vastgelegd 'doodlopend' in de andere richting wordt vergeten. #650b: tegenspraak "doodlopend (1x) of melder Y (vaker)"
+- Kwam de loc in beide richtingen na elkaar geen melder verder (zonder te bewegen) terwijl er al gereden is van Y naar deze melder, dan loopt het spoor
+  door: niet vastleggen, en het eerste 'doodlopend' wordt vergeten. #650b alleen als 'doodlopend' in beide richtingen in de kennis staat. Ruimere
+  versies gaven op de kopsporenbaan met vuil spoor tot 4 valse wissels. #650b: tegenspraak "doodlopend (1x) of melder Y (vaker)"
   = stilstand, geen wissel zoeken (simulatie vanaf Marco's voortgang 15:05 gaf anders valse wissels 3 en 4 bij 25). ZONDER650=1 = uit.
 ## #651 Overloop leren en onthouden (Marco 24-12 14:45-14:51: na het bewijs van 14:16 zette de proef weer alleen wissel 2 om)
 - Bewijs: #647 (proefwissel + kortsluitproef op de grens) en #649 (precies twee wissels nodig). Niet uit #648 (gaf in de simulatie de valse overloop 5+10),
