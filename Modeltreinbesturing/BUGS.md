@@ -5621,3 +5621,13 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 ## #664 (open) Tegenspraak met via 0 (melder vlak na een stootjuk) wordt nog niet als taak uitgezocht; Timesaver: wissels in het meldergebied van het trekspoor.
 ## #665 Adres niet als 'onbekende wissel' afschrijven als Dinamo helemaal geen wisselcommando's meer uitvoert (24-12 16:09-16:17: adres 2 en 6, gevonden wissels!)
 - Alleen als na het begin van de reeks een ander adres wel teruggemeld is; een gevonden wissel nooit; bij hervatten worden afgeschreven gevonden wissels hersteld.
+## Meting versie 665 (alle wijzigingen #650-#665, standaardinstellingen) tegen 643
+- Miniworld + kopsporen vuil, zaad 1-10 (90 ritten): 80 voltooid (643: 78), melders 1992/2040 (1989), valse 4 (4), 10466 min (10491).
+- Marco's instellingen (niets gekoppeld) + strenge overloop-simulatie, start 5/13/8, zaad 1-2: 6/6 voltooid, 135/138 melders, valse 1
+  (versie 647: 5/6, 135, valse 2; zonder #644/#647: 5/6, 132, valse 3).
+- Alle simulaties (alles.sh): gelijk aan 643 op 3 kopsporen-varianten na (spook/vuil, valse in totaal 4 -> 3, één keer 'voltooid' met 19/22).
+- Voorbeeldbanen: ovaal 12/12 melders en 4/4 wissels (beide starts), Inglenook start 31 alles, start 33 4/5 en 1/2 wissels, Timesaver 5/8 melders
+  (wissels in het meldergebied van het trekspoor, #664 open); nergens een valse wissel.
+- Hervatten vanaf Marco's echte voortgang van 24-12 15:05 en 16:18 (met de lus): geen lus meer, geen hulp nodig; in de voortgang van 16:18 staat
+  al een valse wissel 3 (uit de stilstand op 25 om 14:29): advies: een nieuwe verkenning beginnen.
+- Klem in de overloop (na een proef en bij hervatten) zelf opgelost (Overloop644Test, KlemBijHervatten648Test). CompileCheck ALLES OK, WPF OK.

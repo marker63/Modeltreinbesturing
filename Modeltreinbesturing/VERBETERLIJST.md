@@ -96,10 +96,11 @@ Pas als Marco erom vraagt: één complete, langdurig geteste versie met alle fix
 | Nr | Wanneer | Wat | Gevolg | Status |
 |---|---|---|---|---|
 | #649 | 24-12 14:11-14:16 | Klem tussen 1 en 2 bij de start: na 5,5 min zelf opgelost met "alles afbuigend; nodig bleek wissel 1, 2". | Werkte op de baan. | in versie 649 |
-| #650 | 24-12 14:29 en 14:41 | Loc bleef op 25 staan; "doodlopend" in beide richtingen, verkenning "NIET af". | 2x gestopt. | in werk-na624 |
-| #651 | 24-12 14:45-14:51 | Proef "wissel 2 andersom" zette weer alleen 2 om (3x klem), terwijl 1+2 om 14:16 al bewezen was. | Klem, Marco: "feiten niet onthouden". | in werk-na624 (overloop leren) |
-| #652/#655 | 24-12 14:19 en 14:58-16:21 | Knipperende melder 4 gaf de valse stap 129 -> 4 -> 14; daarna 37x "na de kortsluitproef: 11 -> 4 met wissel 9 afbuigend" (lus). | Lus tot Marco naar huis ging. | in werk-na624 (knipper, kaartherstel, lusrem #656) |
-| #653 | 24-12 08:32-08:51 | 4x dezelfde uitzoektaak met 16 proeven (wissel 2 afbuigend steeds kortsluiting). | ~20 min verloren. | in werk-na624 |
-| #654/#658 | 24-12 (Marco) | Feiten, wisselstanden, overgangen en bijzondere spoorobjecten leesbaar maken. | - | in werk-na624: feitenboek, TOESTAND-regel, venster Overgangen en wisselstanden |
-| #657 | 24-12 (Marco) | Bijsturen via een bestand in C:\Marco. | - | in werk-na624: STUUR.txt |
-| - | 24-12 16:18 (voortgang) | Dinamo gaf voor adres 2 en 6 geen terugmelding meer (#553): die doen niet meer mee als adres. | Opletten. | uitzoeken met het hardwarelog |
+| #650 | 24-12 14:29 en 14:41 | Loc bleef op 25 staan; "doodlopend" in beide richtingen, verkenning "NIET af". | 2x gestopt. | in versie 665 |
+| #651 | 24-12 14:45-14:51 | Proef "wissel 2 andersom" zette weer alleen 2 om (3x klem), terwijl 1+2 om 14:16 al bewezen was. | Klem, Marco: "feiten niet onthouden". | in versie 665 (overloop leren) |
+| #652/#655 | 24-12 14:19 en 14:58-16:21 | Knipperende melder 4 gaf de valse stap 129 -> 4 -> 14; daarna 37x "na de kortsluitproef: 11 -> 4 met wissel 9 afbuigend" (lus). | Lus tot Marco naar huis ging. | in versie 665 (knipper, kaartherstel, lusrem #656) |
+| #653 | 24-12 08:32-08:51 | 4x dezelfde uitzoektaak met 16 proeven (wissel 2 afbuigend steeds kortsluiting). | ~20 min verloren. | in versie 665 |
+| #654/#658 | 24-12 (Marco) | Feiten, wisselstanden, overgangen en bijzondere spoorobjecten leesbaar maken. | - | in versie 665: feitenboek, TOESTAND-regel, venster Overgangen en wisselstanden |
+| #657 | 24-12 (Marco) | Bijsturen via een bestand in C:\Marco. | - | in versie 665: STUUR.txt |
+| - | 24-12 16:18 (voortgang) | Dinamo gaf voor adres 2 en 6 geen terugmelding meer (#553): die doen niet meer mee als adres. | Opletten. | in versie 665 (#665): Dinamo voerde helemaal niets meer uit; adres 2 en 6 worden bij hervatten weer meegenomen |
+| #664 | 24-12 (voorbeeldbanen) | Op banen met alleen kopsporen (Timesaver) wordt een tegenspraak vlak na een stootjuk (via 0) nog niet uitgezocht, en wissels in het meldergebied van het enige toegangsspoor zijn moeilijk te bereiken. | Timesaver 5/8 melders. | open (de Miniworld-baan heeft hier geen last van) |
