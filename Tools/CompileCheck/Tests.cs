@@ -4958,6 +4958,56 @@ public static class Tests
         finally { Baanverkenner.Kern.Simulatie.MiniworldBaan.EchteAansluiting = false; Environment.SetEnvironmentVariable("MARCO2_STRENG644", null); }
     }
 
+    /// <summary>BUG #648 (Marco 24-12 12:25: "ik heb de loc op de kortsluiting tussen wissel 1 en 2 laten staan"): eerst met de oude werkwijze (zonder #644,
+    /// #647, #648) vanaf Marco's voortgang tot de vraag "loc terugzetten"; de loc blijft dan klem staan (beide wissels verkeerd). Daarna hervatten met de
+    /// nieuwe werkwijze: verwacht dat het samen omzetten van wissel 1 en 2 de kortsluiting opheft, zonder hulp van de gebruiker.</summary>
+    private static void KlemBijHervatten648Test(bool via649 = false)
+    {
+        Environment.SetEnvironmentVariable("MARCO2_STRENG644", "1");
+        Baanverkenner.Kern.Simulatie.MiniworldBaan.EchteAansluiting = true;
+        try
+        {
+            var sim = Baanverkenner.Kern.Simulatie.MiniworldBaan.Maak(true, 12);
+            sim.OnderLocBlijftKort644 = true;
+            var status = VerkenStatus.VanJson(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "testdata", "voortgang_2026-12-24_1152.json")))!;
+            var ins = status.Instellingen!;
+            sim.VerbindenAsync("SIM").GetAwaiter().GetResult();
+            var klok = new VirtueleKlok(); klok.Getikt += sim.Tik;
+            // fase 1: oude werkwijze tot de vraag om de loc terug te zetten; dan stoppen met de loc klem
+            foreach (var e in new[] { "ZONDER644", "ZONDER647", "ZONDER648" }) Environment.SetEnvironmentVariable(e, "1");
+            var log1 = new VerkenLog(klok);
+            using var cts1 = new CancellationTokenSource();
+            var v1 = new BaanVerkenner2(sim, ins, klok, log1, (kop, tekst) => { cts1.Cancel(); return Task.FromResult(true); }, status);
+            var t0 = klok.Nu;
+            // stoppen zodra de loc in de overloop klem staat (zoals Marco hem liet staan); daarna wissel 1 terug, zoals de oude werkwijze deed: beide rechtdoor
+            Action<DateTime> tik1 = nu => { if ((nu - t0).TotalMinutes > 30 || log1.Regels.Any(x => x.Tekst.Contains("KORTSLUITING na melder 12"))) cts1.Cancel(); };
+            klok.Getikt += tik1;
+            try { v1.VoerUit(cts1.Token).GetAwaiter().GetResult(); } catch (OperationCanceledException) { }
+            klok.Getikt -= tik1;
+            foreach (var e in new[] { "ZONDER644", "ZONDER647", "ZONDER648" }) Environment.SetEnvironmentVariable(e, null);
+            sim.ZetWissel(1, false); sim.ZetWissel(2, false);
+            klok.Wacht(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
+            bool klem = sim.HeeftKortsluiting;
+            Eis(klem, $"klem bij hervatten (#648): de loc staat klem in de overloop met wissel 1 en 2 rechtdoor (kortsluiting {klem})");
+            // fase 2: hervatten met de loc nog klem
+            var status2 = VerkenStatus.VanJson(v1.Status.AlsJson())!;
+            status2.Module2!.Standen[1] = false; status2.Module2.Standen[2] = false;   // zoals in Marco's voortgang van 11:52: beide rechtdoor bewaard
+            var log2 = new VerkenLog(klok);
+            if (via649) Environment.SetEnvironmentVariable("ZONDER648", "1");   // BUG #649: zonder de paren moet 'alles in één keer' het oplossen
+            int gevraagd = 0;
+            using var cts2 = new CancellationTokenSource();
+            var v2 = new BaanVerkenner2(sim, ins, klok, log2, (kop, tekst) => { gevraagd++; cts2.Cancel(); return Task.FromResult(true); }, status2);
+            var t1 = klok.Nu;
+            klok.Getikt += nu => { if ((nu - t1).TotalMinutes > 15) cts2.Cancel(); };
+            try { v2.VoerUit(cts2.Token).GetAwaiter().GetResult(); } catch (OperationCanceledException) { }
+            var r = log2.Regels.Select(x => x.Tekst).ToList();
+            if (Environment.GetEnvironmentVariable("MARCO_LOG") is { Length: > 0 } lp) File.WriteAllLines(lp + "_klem648.txt", log1.Regels.Concat(log2.Regels).Select(x => x.Tijd.ToString("HH:mm:ss.f") + "  " + x.Tekst));
+            if (via649) Eis(gevraagd == 0 && r.Any(x => x.Contains("BUG #649") && x.Contains("nodig bleek: wissel 1, 2") || x.Contains("nodig bleek: wissel 2, 1")), $"klem bij hervatten (#649): alle adressen afbuigend maakt de loc los, nodig: wissel 1 en 2, zonder hulp ({gevraagd} vragen)");
+            else Eis(gevraagd == 0 && r.Any(x => x.Contains("SAMEN hieven de kortsluiting") && x.Contains("wissel 1") && x.Contains("wissel 2")), $"klem bij hervatten (#648): wissel 1 en 2 samen omgezet heft de kortsluiting op, zonder hulp ({gevraagd} vragen)");
+        }
+        finally { Baanverkenner.Kern.Simulatie.MiniworldBaan.EchteAansluiting = false; Environment.SetEnvironmentVariable("MARCO2_STRENG644", null); Environment.SetEnvironmentVariable("ZONDER648", null); }
+    }
+
     private static void Tekening635Test()
     {
         var pad = Path.Combine(AppContext.BaseDirectory, "testdata", "baankaart_2026-12-23_0816.json");
@@ -5795,6 +5845,7 @@ public static class Tests
         if (Environment.GetEnvironmentVariable("ALLEEN_475") == "1") { StootjukTest475(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_471") == "1") { TreinlengteTest471(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_455") == "1") { SectieTest455(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
+        if (Environment.GetEnvironmentVariable("ALLEEN_648") == "1") { KlemBijHervatten648Test(); KlemBijHervatten648Test(true); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_644") == "1") { Overloop644Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_630") == "1") { Tekening635Test(); BeideRichtingen636Test(); GroteGroep629Test(); Samenvoeging630Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_631") == "1") { KortsluitPiek631Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
@@ -5985,6 +6036,8 @@ public static class Tests
         BeideRichtingen636Test();
         Tekening635Test();
         Overloop644Test();
+        KlemBijHervatten648Test();
+        KlemBijHervatten648Test(true);
         SectieTest455();
         TreinlengteTest471();
         StootjukTest475();

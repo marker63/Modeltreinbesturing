@@ -5580,3 +5580,9 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Marco's instellingen (niets gekoppeld) in de strenge simulatie (MARCO2_LEEG + MARCO2_STRENG644, start 5/13/8, zaad 1-2): voltooid 5/6 (oud 5/6),
   melders 135/138 (oud 132), valse 2 (oud 4). Overloop644Test vanaf Marco's voortgang van 24-12 11:52: zelf opgelost, overloop 12 -> 5 in de kaart.
   CompileCheck ALLES OK, WPF OK. Nog niet getest op de baan.
+## #648 Zelf oplossen: helpt geen enkele losse wissel, dan twee gevonden wissels bij de melders van de loc tegelijk omzetten
+- Marco 24-12 12:25: loc bewust klem laten staan tussen wissel 1 en 2 (beide rechtdoor) en hervat; Marco: "de loc staat op het puntstuk van wissel 1 en 2,
+  een dubbele kortsluiting". Bij hervatten is er geen proefwissel (#644 helpt niet). Test KlemBijHervatten648Test. ZONDER648=1 = uit.
+## #649 (idee Marco 24-12 12:50) Als laatste: alle adressen in één keer afbuigend (daarna rechtdoor); komt de loc los, dan één voor één terug en houden
+  wat nodig is ("nodig bleek: wissel 1, 2 afbuigend" in de test). ZetAdres i.p.v. ZetStand (ZetStand slaat wissels onder de loc over, #395). ZONDER649=1 = uit.
+- Meting versie 649: standaard zaad 1-3 (27 ritten) precies gelijk aan 643 (22 voltooid, 594/612, valse 0); CompileCheck ALLES OK. Nog niet getest op de baan.

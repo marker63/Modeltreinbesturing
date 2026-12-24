@@ -1365,6 +1365,67 @@ public partial class BaanVerkenner2
             if (!Kortsluiting()) { _log.Info($"Kortsluiting weg na omzetten van wissel {a}, maar de herhaling klopte niet ({gelukt} van {KortsluitProefHerhalen}): niet als oorzaak vastgelegd (BUG #414)."); return true; }
         }
         }
+        // WAT (BUG #648): hielp geen enkele losse wissel, dan twee wissels tegelijk omzetten: de gevonden wissels die bij de melders liggen waar de loc nu
+        // staat (of net stond).
+        // WAAROM (Marco 24-12 12:25, "ik heb de loc op de kortsluiting tussen wissel 1 en 2 laten staan"): bij het hervatten staat de loc al klem in de
+        // overloop met beide wissels verkeerd; er is dan geen proefwissel om terug te zetten (#644) en één wissel alleen helpt niet. ZONDER648=1 = uit.
+        if (Kortsluiting() && Environment.GetEnvironmentVariable("ZONDER648") != "1" && _klok.Nu - t0 < ZelfZoekenMaximaal * 0.9)
+        {
+            _monitor.Bijwerken();
+            var plek648 = new HashSet<int>(_monitor.Bezet) { melder };
+            if (_k.LocVia > 0) plek648.Add(_k.LocVia);
+            if (_grens605 is (int g648a, int g648b)) { plek648.Add(g648a); plek648.Add(g648b); }
+            var kand648 = _adressen.Where(a => _k.IsGevonden(a) && _k.Zone(a).Overlaps(plek648)).Take(6).ToList();
+            if (kand648.Count >= 2)
+                _log.Stap($"Geen enkele losse wissel hief de kortsluiting op; nu twee wissels tegelijk omzetten (wissels bij melder {string.Join(", ", plek648.Where(x => x > 0).OrderBy(x => x))}: {string.Join(", ", kand648)}; BUG #648, nog niet getest op de baan).");
+            for (int i = 0; i < kand648.Count && Kortsluiting(); i++)
+            for (int j = i + 1; j < kand648.Count && Kortsluiting(); j++)
+            {
+                if (_klok.Nu - t0 >= ZelfZoekenMaximaal * 0.9) break;
+                int a1 = kand648[i], a2 = kand648[j];
+                bool o1 = Fysiek(a1), o2 = Fysiek(a2);
+                await ZetAdres(a1, !o1); await ZetAdres(a2, !o2);
+                if (!await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(2.5))) { await ZetAdres(a1, o1); await ZetAdres(a2, o2); await Wacht(TimeSpan.FromSeconds(1)); continue; }
+                // Geen herhaling ter bevestiging: de twee wissels gaan na elkaar om, en terug-en-weer onder een stilstaande loc gaf in de simulatie juist een
+                // nieuwe kortsluiting (eerst de ene wissel terug = 'omgezet onder de loc'). Alleen gevonden wissels bij de melders van de loc doen mee.
+                OnthoudOnderLoc395(a1); OnthoudOnderLoc395(a2);
+                _log.Vondst($"Kortsluitproef na melder {melder} ({r.Tekst()}): wissel {a1} {(!o1 ? "afbuigend" : "rechtdoor")} en wissel {a2} {(!o2 ? "afbuigend" : "rechtdoor")} SAMEN hieven de kortsluiting op (een overloop: twee wissels samen); ze blijven zo staan (BUG #648, nog niet getest op de baan).");
+                return true;
+            }
+        }
+        // WAT (BUG #649, idee van Marco 24-12 12:50): hielpen ook twee wissels samen niet, dan ALLE adressen in één keer naar afbuigend (en daarna naar rechtdoor).
+        // Komt de loc daarmee los, dan gaan de adressen één voor één terug naar hun oude stand; komt de kortsluiting dan terug, dan is die wissel nodig en gaat
+        // hij weer om. Wat overblijft is de combinatie die de loc vrijmaakte (bijvoorbeeld een overloop van twee wissels). ZONDER649=1 = uit.
+        // WAAROM: een loc die op de puntstukken van meer dan twee verkeerd staande wissels staat, of een wissel die nog niet gevonden is, komt met losse
+        // wissels of paren nooit vrij.
+        if (Kortsluiting() && Environment.GetEnvironmentVariable("ZONDER649") != "1" && _klok.Nu - t0 < ZelfZoekenMaximaal * 0.9)
+        {
+            foreach (bool afb649 in new[] { true, false })
+            {
+                if (!Kortsluiting()) break;
+                var oud649 = _adressen.ToDictionary(a => a, Fysiek);
+                var alles649 = _adressen.Where(a => oud649[a] != afb649).ToDictionary(a => a, _ => afb649);
+                if (alles649.Count == 0) continue;
+                _log.Stap($"Ook twee wissels samen hielpen niet: alle adressen in één keer naar {(afb649 ? "afbuigend" : "rechtdoor")} (idee Marco 24-12, BUG #649, nog niet getest op de baan).");
+                // met ZetAdres (zoals de kortsluitproef): ZetStand slaat wissels onder de loc over (#395), en juist die moeten hier mee
+                foreach (var (a, v) in alles649) await ZetAdres(a, v);
+                if (!await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(4))) { foreach (var a in alles649.Keys) await ZetAdres(a, oud649[a]); await Wacht(TimeSpan.FromSeconds(1)); continue; }
+                // los: de adressen één voor één terug (eerst die verder van de loc), en houden wat nodig is
+                _monitor.Bijwerken();
+                var plek649 = new HashSet<int>(_monitor.Bezet) { melder };
+                var volgorde649 = alles649.Keys.OrderBy(a => _k.Zone(a).Overlaps(plek649) ? 1 : 0).ToList();
+                var nodig649 = new List<int>();
+                foreach (var a in volgorde649)
+                {
+                    await ZetAdres(a, oud649[a]);
+                    if (await WachtOpKortsluiting593(TimeSpan.FromSeconds(2.5))) { await ZetAdres(a, afb649); nodig649.Add(a); await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(4)); }
+                }
+                foreach (var a in nodig649) OnthoudOnderLoc395(a);
+                if (Kortsluiting()) { _log.Info("Na het terugzetten bleef de kortsluiting staan (BUG #649); verder zoeken."); break; }
+                _log.Vondst($"Kortsluitproef na melder {melder} ({r.Tekst()}): alle adressen {(afb649 ? "afbuigend" : "rechtdoor")} maakte de loc los; nodig bleek: wissel {string.Join(", ", nodig649)} {(afb649 ? "afbuigend" : "rechtdoor")} (BUG #649, nog niet getest op de baan).");
+                return true;
+            }
+        }
         // BUG #609: de polariteitsproef was uitgesteld omdat hij op deze baan steeds niets opleverde; de kortsluitproef hielp ook niet, dan nu toch proberen
         if (overgeslagen609 && Kortsluiting() && await PolariteitsProef559(melder, r)) return true;
         // 2. langzaam terugrijden (van het puntstuk af)
