@@ -2515,7 +2515,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         // WAT (BUG #663): staan er nog tegenstrijdige waarnemingen open (na dezelfde melder in dezelfde richting twee uitkomsten, nog niet uitgezocht), dan ligt
         // daar een wissel die nog niet gevonden is: dan is de verkenning niet af. WAAROM (voorbeeldbaan Timesaver, start 21): "21 -> 22" en (met alle adressen
         // om) "21 -> 25" bleven open omdat de uitzoekrit niet te plannen was, en toch stond er 'voltooid' met 0 van de 4 wissels.
-        var open663 = Environment.GetEnvironmentVariable("ZONDER663") == "1" ? new List<string>() : Kandidaten(Soort.Tegenspraak).Where(t => !_k.Overgeslagen.Contains(t.Sleutel)).Select(t => t.Omschrijving).ToList();
+        var open663 = Environment.GetEnvironmentVariable("ZONDER663") == "1" ? new List<string>() : Kandidaten(Soort.Tegenspraak).Select(t => t.Omschrijving).ToList();   // ook overgeslagen (lus #656): open is open
         // ook bij een melder vlak na een stootjuk (via 0, maar één ingang): die worden (nog) niet als taak uitgezocht, maar betekenen wel een onbekende wissel
         if (Environment.GetEnvironmentVariable("ZONDER663") != "1")
             foreach (var g in _k.Stappen.Where(x => !x.Afgeleid && x.Via == 0 && x.Uitkomst > 0).GroupBy(x => (x.Melder, x.Richting)))
