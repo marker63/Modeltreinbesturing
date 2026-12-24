@@ -5610,7 +5610,8 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 ## #648 standaard UIT (MET648=1): paren samen omzetten gaf in de simulatie kopsporen vuil (zaad 4, start 17) 4 valse wissels; #649 lost de klem ook op.
 ## #660 Voorbeeldbanen in de simulatie (Marco 24-12: "allerlei modelspoorbanen waarvan je de layout op internet kunt vinden"): MARCO2_VOORBEELD=ovaal|timesaver|inglenook|alle
 - Dubbelsporige ovaal met twee overlopen (verbinding korter dan de loc), John Allen's Timesaver (5 wissels, omloop, kopsporen; benadering), Inglenook Sidings.
-  Instellingen zoals Marco (niets gekoppeld/omgekeerd). Dekkingsrit ook vanaf een plek waar de loc eerst omkeert (Inglenook: anders geen enkel adres getest).
+  Instellingen zoals Marco (niets gekoppeld/omgekeerd). Dekkingsrit ook vanaf een plek waar de loc eerst omkeert (Inglenook: anders geen enkel adres getest):
+  standaard UIT (MET660=1), want het gaf in de Miniworld-simulatie de valse wissel 3 en op de kopsporenbaan 'voltooid' met 19/22.
 ## #661 Omkeren op een melder vlak na een stootjuk: de eerste stap is een gewone waarneming (via 0), geen terugrit (anders werd op kopsporenbanen niets uitgezocht).
 ## #662 (proef, standaard UIT: MET662=1) Dekkingsrit: een adres dat de rit zelf nodig heeft, of dat al in de 'omgezette' stand staat, telt niet als getest
   (Inglenook start 33: wissel 1 'zonder effect'). Aan gaf op de kopsporenbaan (vuil, zaad 3, start 12) 'voltooid' met 11 van de 22 melders.

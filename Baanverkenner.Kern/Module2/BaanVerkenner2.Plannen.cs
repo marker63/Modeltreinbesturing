@@ -790,7 +790,9 @@ public partial class BaanVerkenner2
         // stuk tussen twee stootjukken (31 - 32) kwam elke bereikbare toestand vlak voor een stootjuk uit ("pad te kort"); de dekkingsrit vanaf 31 na het
         // omkeren werd nooit bekeken, er werd geen enkel adres getest en de verkenning stond toch op 'voltooid' (2 van de 4 melders, 0 van de 2 wissels).
         var plekken660 = kaart.Kosten.OrderBy(kv => kv.Value).Take(60).ToList();
-        if (Environment.GetEnvironmentVariable("ZONDER660") != "1")
+        // Standaard UIT (MET660=1 = aan): in de simulatie Miniworld (vuil, zaad 1, start 13, streng) gaf het de valse wissel 3 en op de kopsporenbaan
+        // (vuil, zaad 3, start 26) 'voltooid' met 19 van de 22 melders.
+        if (Environment.GetEnvironmentVariable("MET660") == "1")
             foreach (var (s0, kost0) in plekken660.ToList())
             {
                 var om = new Toestand(s0.M, 0, s0.H.Om());
