@@ -421,6 +421,8 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                     _monitor.Bijwerken();
                     if (_monitor.Bezet.Count != 1) { try { await Herparkeer(_k.LocRichting, alleBlokken: true); } catch (PlanFout) { } }
                     _monitor.Bijwerken();
+                    // BUG #681: nog steeds op de grens van twee melders en in geen richting weg te krijgen: waarschijnlijk een stroomloos hartstuk (wissel verkeerd)
+                    if (_monitor.Bezet.Count == 2 && !Kortsluiting() && await Stilvalproef681()) _monitor.Bijwerken();
                     if (_monitor.Bezet.Count == 1) _k.LocMelder = _monitor.Bezet.First();
                     // BUG #402 (Marco 12-11 08:42: "de voltooide verkenning klopt totaal niet, 17 minuten"): na een rit met alle adressen omgezet verdween de loc voorbij
                     // melder 129 (129 en 14 vrij, daarna geen enkele melder meer). Het programma noemde dat "doodlopend" in beide richtingen en rondde af als VOLTOOID,

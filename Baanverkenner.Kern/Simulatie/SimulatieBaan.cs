@@ -187,6 +187,12 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
     public Dictionary<int, (double Van, double Tot)> VastePlekken675 { get; } = new();
     private DateTime? _start675;
     public int VastGeraakt675 { get; private set; }
+    /// <summary>BUG #681: stroomloos hartstuk op de kruiswissel (Engelse wissel). Rijdt de loc de kruiswissel op met een stand waarbij hij er niet door kan,
+    /// dan GEEN kortsluiting maar valt hij stil (het hartstuk krijgt bij die stand geen stroom), op de grens van de vorige melder en de kruiswissel. Zodra een
+    /// motor zo omgezet wordt dat de route klopt, krijgt hij weer stroom en rijdt hij verder (zoals Marco 26-12: "hij reed vanzelf weer verder").</summary>
+    public bool KruisStroomloos681 { get; set; }
+    private Wissel? _stroomloos681; private Poort _stroomloosIn681; private int _stroomloosV681;
+    public int StroomloosGeraakt681 { get; private set; }
     private Random _toeval592 = new(592);
     private object? _vorigElement421;
     private readonly HashSet<int> _gemistNu421 = new();
@@ -308,6 +314,7 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
     {
         var s = _secties.FirstOrDefault(x => x.Melder == melder);
         if (s is null) return false;
+        _stroomloos681 = null;   // BUG #681
         PlaatsLoc(s, s.Lengte / 2, _orientatieIn.TryGetValue(s, out var o) ? o : 1);
         _decoderStap = 0;
         StatusBericht?.Invoke($"[Simulatie] Loc met de hand op melder {melder} gezet.");
@@ -847,6 +854,13 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
         if (VastePlekken675.Count > 0 && _element is Sectie vs675 && vs675.Melder > 0 && VastePlekken675.TryGetValue(vs675.Melder, out var vv675)
             && (nu - _start675.Value).TotalMinutes is double mn675 && mn675 >= vv675.Van && mn675 < vv675.Tot && doelV > 0)
         { if (_bewegend) VastGeraakt675++; _bewegend = false; return; }
+        // BUG #681: met de voorste wielen op een stroomloos hartstuk van de kruiswissel: in die richting geen beweging tot de stand klopt; terug kan wel
+        // (de achterste wielen staan nog op een stuk met stroom). Daarna gaat het rijden gewoon verder (de loc rijdt de kruiswissel dan normaal op).
+        if (_stroomloos681 is Wissel sw681)
+        {
+            if (v != _stroomloosV681 || !KruisUit(sw681, _stroomloosIn681).Item2) _stroomloos681 = null;
+            else { _bewegend = false; return; }
+        }
         // BUG #592: op een dode plek staat de loc vast in de richting waarin hij binnenkwam
         if (_dood592 is not null)
         {
@@ -932,6 +946,14 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
         if (nw.Kruis)
         {
             var (kUit, kort) = KruisUit(nw, inPoort);
+            if (kort && KruisStroomloos681)
+            {
+                // de loc blijft aan het eind van het vorige stuk staan, met de voorste wielen op het stroomloze hartstuk: vorige melder én kruiswissel bezet
+                if (_stroomloos681 is null) StroomloosGeraakt681++;
+                _stroomloos681 = nw; _stroomloosIn681 = inPoort; _stroomloosV681 = v;
+                BijwerkenMelders(false);
+                return false;
+            }
             if (kort)
             {
                 _element = nw; _wisselIn = inPoort; _wisselUit = inPoort; _pos = 0.5;
@@ -1009,6 +1031,7 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
         if (_dood592 is not null && ReferenceEquals(_element, _dood592)) return res;   // BUG #592: geen stroom op de dode plek = geen detectie
         if (_element is Sectie s && s.Melder > 0) res.Add(s.Melder);
         if (_element is Wissel kw && kw.Melder > 0) res.Add(kw.Melder);
+        if (_stroomloos681 is Wissel sl681 && sl681.Melder > 0) res.Add(sl681.Melder);   // BUG #681: voorste wielen op de kruiswissel
         if (_spookTot is not null) res.Add(_spookMelder);
         if (_piekTot459 is not null) res.Add(StroompiekMelder);   // BUG #459
         if (KortsluitPiekMelder640 > 0 && _piekMelderTot640 is not null) res.Add(KortsluitPiekMelder640);   // BUG #640

@@ -1044,6 +1044,69 @@ public partial class BaanVerkenner2
     private readonly Dictionary<string, int> _nietWeg572 = new();
 
     /// <summary>WAT: alleen netjes op één melder gaan staan (kruipen in richting <paramref name="r"/> tot de loc alleen op één melder staat, plus het doorrijstuk).</summary>
+    /// <summary>
+    /// WAT (BUG #681, STILVALPROEF): staat de loc op de grens van twee melders en komt hij met rijstroom op alle blokken in geen enkele richting weg (geen
+    /// kortsluiting), dan staat hij waarschijnlijk op een stroomloos hartstuk: het puntstuk van een wissel (of de kruising van een Engelse wissel) krijgt
+    /// alleen stroom als de wissel goed staat. Net als bij de kortsluitproef (#414) worden met de loc STIL de wissels van deze plek één voor één omgezet; na
+    /// elk omzetten krijgt de loc 3 s een kruipcommando in de richting waarin hij reed. Beweegt hij (een melder wordt vrij of een nieuwe bezet), dan was dat
+    /// de wissel: die blijft zo staan en wordt onthouden als de stand die op deze plek nodig is (zoals een kortsluitproef-uitkomst).
+    /// WAAROM (Marco 26-12 16:20-17:57 "hij reed vanzelf weer verder zonder acties van mij"): de loc viel steeds stil op de grens 24/21 (Engelse wissel) en
+    /// 21/29, zonder kortsluiting. Wissels omzetten mocht niet ("de loc staat niet netjes op één melder", #395), dus elke taak faalde en de verkenning liep
+    /// vast. Pas als er toevallig iets omging, reed hij weer. In de simulatie (MARCO2_KRUISDOOD=1) liep één zo'n stilval de hele verkenning stuk.
+    /// Uit: ZONDER681=1.
+    /// </summary>
+    private async Task<bool> Stilvalproef681()
+    {
+        if (Environment.GetEnvironmentVariable("ZONDER681") == "1" || _adressen.Count == 0) return false;
+        _monitor.Bijwerken();
+        var grens = _monitor.Bezet.OrderBy(x => x).ToList();
+        if (grens.Count != 2) return false;
+        var h = _k.LocRichting;
+        var t0 = _klok.Nu;
+        var kans = KansrijkeAdressen563();
+        var kand = grens.SelectMany(m => _k.RelevantInKnoop(m, h).Concat(_k.RelevantInKnoop(m, h.Om())))
+            .Concat(_adressen.Where(a => grens.Any(m => _k.Zone(a).Contains(m))))
+            .Concat(_adressen.Where(kans.Contains)).Concat(_adressen).Distinct().ToList();
+        _log.Waarschuwing($"De loc staat op de grens van melder {grens[0]} en {grens[1]} en komt in geen richting weg, zonder kortsluiting: waarschijnlijk een stroomloos " +
+                          $"hartstuk (wissel verkeerd). Stilvalproef: met de loc stil de wissels één voor één omzetten en telkens kort proberen te rijden (BUG #681, nog niet getest op de baan).");
+        foreach (var a in kand)
+        {
+            if (_klok.Nu - t0 >= ZelfZoekenMaximaal / 2) break;
+            if (Kortsluiting()) return false;
+            bool oud = Fysiek(a);
+            await ZetAdres(a, !oud);
+            if (await Beweegt681(grens, h))
+            {
+                _log.Vondst($"Stilvalproef op de grens {grens[0]}/{grens[1]}: na het omzetten van wissel {a} naar {(!oud ? "afbuigend" : "rechtdoor")} reed de loc weer ({h.Tekst()}). " +
+                            $"Deze wissel moet hier zo staan en blijft zo staan (BUG #681, nog niet getest op de baan).");
+                int m681 = _k.LocMelder > 0 && grens.Contains(_k.LocMelder) ? _k.LocMelder : grens[0];
+                _k.ProefOplossingen.Add($"{m681}|{h}|{a}|{!oud}");
+                OnthoudOnderLoc395(a);
+                try { await Herparkeer(h, alleBlokken: true); } catch (PlanFout) { }
+                return true;
+            }
+            await ZetAdres(a, oud);
+        }
+        _log.Info("Stilvalproef: geen enkele wissel bracht de loc weer in beweging (BUG #681).");
+        return false;
+    }
+
+    /// <summary>BUG #681: 3 s kruipen met rijstroom op alle blokken; true als de bezette melders veranderen.</summary>
+    private async Task<bool> Beweegt681(List<int> voor, Richting h)
+    {
+        StuurSnelheid(Math.Max(_ins.Kruipsnelheid, 5), h, AlleBlokken());
+        var eind = _klok.Nu + TimeSpan.FromSeconds(3);
+        bool anders = false;
+        while (_klok.Nu < eind && !anders)
+        {
+            await _klok.Wacht(TimeSpan.FromMilliseconds(200));
+            _monitor.Bijwerken();
+            anders = !_monitor.Bezet.OrderBy(x => x).SequenceEqual(voor);
+        }
+        await Stop();
+        return anders && !Kortsluiting();
+    }
+
     private async Task Herparkeer(Richting r, bool alleBlokken = false)
     {
         _monitor.Bijwerken();

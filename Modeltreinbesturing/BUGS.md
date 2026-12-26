@@ -5686,3 +5686,9 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
   blok in (29 -> 30), dan valt hij op de scheiding stil; pas na 8 s "lijkt stil te staan" krijgen alle blokken stroom en kruipt hij door, te laat (#679).
   Hetzelfde patroon bij 25 en 21/29. GEEN vuil spoor of vuile loc (Marco). Plan: bij een rit het onbekende in direct ook de blokken zonder bekende melder
   rijstroom geven (of veel korter wachten), met oog op de stroompiek-melder (#459). Meten met MARCO2_SCHEIDING.
+- #681 tussenstand 26-12 avond: STILVALPROEF gebouwd (loc op een grens, in geen richting weg, geen kortsluiting: met de loc stil wissels één voor één om
+  en 3 s kruipen; beweegt hij, dan die stand onthouden als ProefOplossing). Simulatie: MARCO2_KRUISDOOD=1 = stroomloos hartstuk op de kruiswissel (voorste
+  wielen op het hartstuk: vorige melder + 24 bezet, vooruit geen stroom, terug wel). Standaardmetingen (zaad 1-2, 24 ritten): precies gelijk aan 679.
+  Met KRUISDOOD: met en zonder #681 gelijk (de loc komt achteruit los); start 13 NIET af (43x stilgevallen, wissel 13 niet gevonden), start 8 voltooid.
+  Open: stilvallen als uitkomst leren (zoals kortsluiting) i.p.v. "loc kwam niet weg"; #577 ('bekend stootjuk') mag niet gelden voor een 'doodlopend'
+  dat ontstond terwijl de loc op een grens stilviel (log Marco 17:33: achteruit van 24 niet geduwd door een vals stootjuk).
