@@ -33,6 +33,9 @@ public partial class OvergangenWindow : Window
             if (k is null) { KopTekst.Text = "Nog geen verkenning met module 2 bezig."; return; }
             var regels = OvergangenTabel.Maak(k);
             if (AlleenSplitsingen.IsChecked == true) regels = regels.Where(r => r.Splitsing.Length > 0).ToList();
+            // BUG #676 (Marco 26-12: "24 vooruit via 14 naar 21 en in dezelfde seconde 21 achteruit via 29 naar 24, hoe moet ik dit lezen?"): de berekende
+            // regels voor de andere richting staan standaard uit; alleen wat echt gereden is.
+            if (OokAfgeleid.IsChecked != true) regels = regels.Where(r => !r.Opmerking.StartsWith("afgeleid")).ToList();
             string sleutel = OvergangenTabel.Kop(k) + "|" + regels.Count + "|" + string.Join(";", regels.Take(5).Select(r => r.Laatst + r.Van + r.Naar + r.Aantal));
             KopTekst.Text = OvergangenTabel.Kop(k);
             if (!altijd && sleutel == _vorige) return;

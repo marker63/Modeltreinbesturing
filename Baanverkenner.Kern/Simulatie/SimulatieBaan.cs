@@ -182,6 +182,11 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
     /// <summary>BUG #592: hoe vaak de loc op een dode plek bleef staan.</summary>
     public int DodePlekGeraakt { get; private set; }
     private Sectie? _dood592; private int _doodV592;
+    /// <summary>BUG #675: melder -> (van, tot) in minuten simulatietijd: zolang de loc op die melder staat, komt hij in geen enkele richting weg
+    /// (vuile loc/vuil spoor, zoals Marco 26-12 bij melder 25). Leeggemaakt als 'Marco' het nakijkt (de vraag van #675 met OK beantwoordt).</summary>
+    public Dictionary<int, (double Van, double Tot)> VastePlekken675 { get; } = new();
+    private DateTime? _start675;
+    public int VastGeraakt675 { get; private set; }
     private Random _toeval592 = new(592);
     private object? _vorigElement421;
     private readonly HashSet<int> _gemistNu421 = new();
@@ -837,6 +842,11 @@ public class SimulatieBaan : IHardwareInterface, IBlokAlarmBron
         double doelV = DoelSnelheid(_decoderStap);
         if (TraagheidCmPerS2 > 0) _vHuidig = _vHuidig < doelV ? Math.Min(doelV, _vHuidig + TraagheidCmPerS2 * dt) : Math.Max(doelV, _vHuidig - TraagheidCmPerS2 * dt);
         else _vHuidig = doelV;
+        // BUG #675: vaste plek (beide richtingen) in een tijdvenster
+        _start675 ??= nu;
+        if (VastePlekken675.Count > 0 && _element is Sectie vs675 && vs675.Melder > 0 && VastePlekken675.TryGetValue(vs675.Melder, out var vv675)
+            && (nu - _start675.Value).TotalMinutes is double mn675 && mn675 >= vv675.Van && mn675 < vv675.Tot && doelV > 0)
+        { if (_bewegend) VastGeraakt675++; _bewegend = false; return; }
         // BUG #592: op een dode plek staat de loc vast in de richting waarin hij binnenkwam
         if (_dood592 is not null)
         {

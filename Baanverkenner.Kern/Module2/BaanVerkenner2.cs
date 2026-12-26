@@ -110,6 +110,75 @@ public partial class BaanVerkenner2 : IBaanVerkenner
 
     private DateTime _laatsteLive667 = DateTime.MinValue;
 
+    // =================================================================================================================================
+    // BUG #675 (Marco 26-12: "de verkenning lijkt spontaan gestopt terwijl nog niet eens een kwart van de baan gereden is")
+    // =================================================================================================================================
+    /// <summary>Per melder: wanneer de loc daar niet van zijn plek kwam (rit zonder enige nieuwe melder).</summary>
+    private readonly Dictionary<int, List<DateTime>> _vast675 = new();
+    private readonly Dictionary<int, int> _vastGevraagd675 = new();
+    private int _zonderBeweging675;
+    private DateTime _vastSinds675;
+
+    private void NoteerVast675(int melder)
+    {
+        if (!_vast675.TryGetValue(melder, out var l)) _vast675[melder] = l = new();
+        l.Add(_klok.Nu);
+        l.RemoveAll(t => _klok.Nu - t > TimeSpan.FromMinutes(30));
+    }
+
+    /// <summary>
+    /// WAT (BUG #675): komt de loc bij één melder steeds niet van zijn plek, dan eerst zelf blijven proberen (zoals altijd: rijstroom per blok, andere richting,
+    /// andere taken). Lukt dat na ZelfZoekenMinuten (standaard 10) nog steeds niet (minstens 4 keer niet weg bij dezelfde melder), of zou de verkenning
+    /// daardoor als "NIET af" stoppen (minstens 3 keer in het afgelopen kwartier), dan Marco vragen: kijk of de loc of het spoor bij die melder vuil is of de
+    /// loc vastzit. Na OK krijgen alle overgeslagen taken weer een kans. Hooguit 3 keer per melder; daarna het oude gedrag.
+    /// WAAROM (log Marco 26-12): 12:04-12:45 kwam de loc 28 keer niet verder na melder 29 (vooruit) (elke keer vergeten als doodlopend, #650, en weer
+    /// geprobeerd), en 12:58-13:14 kwam hij bij melder 25 in beide richtingen niet weg. Alle taken werden één voor één overgeslagen en de verkenning stopte
+    /// als "NIET af" met 14 van de 23 melders, zonder iets te vragen. Een stilstaande loc lost de software niet op; een korte vraag na 10 minuten wel.
+    /// Uit: ZONDER675=1.
+    /// </summary>
+    /// <summary>BUG #675: is ooit verder gereden vanaf melder m in richting r, of van een andere melder naar m in de andere richting (dan loopt het spoor door)?</summary>
+    private bool LooptDoor675(int m, Richting r) =>
+        _k.Stappen.Any(x => (x.Melder == m && x.Richting == r && x.Uitkomst > 0) || (x.Uitkomst == m && x.Richting == r.Om() && x.Melder > 0 && x.Melder != m));
+
+    private async Task<bool> VastVraag675(bool eindeVerkenning)
+    {
+        if (Environment.GetEnvironmentVariable("ZONDER675") == "1") return false;
+        int? melder = null; string hoe = "";
+        foreach (var (m, l) in _vast675.OrderByDescending(kv => kv.Value.Count))
+        {
+            l.RemoveAll(t => _klok.Nu - t > TimeSpan.FromMinutes(30));
+            if (_vastGevraagd675.GetValueOrDefault(m) >= 3) continue;
+            bool lang = l.Count >= 4 && l[^1] - l[0] >= ZelfZoekenMaximaal;
+            bool einde = eindeVerkenning && l.Count(t => _klok.Nu - t <= TimeSpan.FromMinutes(15)) >= 3;
+            if (!lang && !einde) continue;
+            melder = m; hoe = $"{l.Count} keer in {(l[^1] - l[0]).TotalMinutes:0} minuten";
+            break;
+        }
+        // de verkenning zou stoppen terwijl de laatste ritten de loc geen melder verder brachten: eerst laten nakijken (ook als 'voltooid')
+        // (alleen bij een melder midden op de baan: in beide richtingen is al eens verder gereden; een kopspoor-einde telt niet)
+        if (melder is null && eindeVerkenning && _zonderBeweging675 >= 2 && _k.LocMelder > 0 && _vastGevraagd675.GetValueOrDefault(_k.LocMelder) < 3
+            && LooptDoor675(_k.LocMelder, Richting.Vooruit) && LooptDoor675(_k.LocMelder, Richting.Achteruit))
+        { melder = _k.LocMelder; hoe = $"de laatste {_zonderBeweging675} ritten"; }
+        if (melder is not int mv) return false;
+        _vastGevraagd675[mv] = _vastGevraagd675.GetValueOrDefault(mv) + 1;
+        var tekst = $"De loc komt bij melder {mv} niet van zijn plek ({hoe}). " +
+                    $"Kijk of de loc of het spoor bij melder {mv} vuil is of de loc vastzit; maak het zo nodig schoon of duw de loc even aan (laat hem op of bij melder {mv} staan). " +
+                    "Klik daarna op OK; de verkenning gaat dan verder en probeert de overgeslagen taken opnieuw.";
+        _log.Waarschuwing($"VRAAG AAN MARCO: {tekst} (BUG #675, nog niet getest op de baan)");
+        await _vraag("Loc komt niet van zijn plek", tekst);
+        // wat tijdens het vastzitten als 'doodlopend' bij deze melder is vastgelegd, klopt niet (de loc kon niet weg): vergeten
+        var sinds = _vast675.TryGetValue(mv, out var lv) && lv.Count > 0 ? (lv[0] < _vastSinds675 || _zonderBeweging675 == 0 ? lv[0] : _vastSinds675) : _vastSinds675;
+        int weg = _k.Stappen.RemoveAll(x => x.Melder == mv && x.Uitkomst == StapUitkomst.Doodlopend && x.Laatst >= sinds - TimeSpan.FromSeconds(5));
+        if (weg > 0) _log.Info($"'Doodlopend na melder {mv}' was vastgelegd terwijl de loc vastzat; dat wordt vergeten (BUG #675).");
+        _vast675.Remove(mv); _zonderBeweging675 = 0;
+        _nietWeg572.Remove($"{mv}|{Richting.Vooruit}"); _nietWeg572.Remove($"{mv}|{Richting.Achteruit}");
+        _k.Overgeslagen.Clear(); _k.Mislukt.Clear(); _k.Lus656.Clear(); _overslaan657.Clear();
+        _herkansing404 = false;
+        _monitor.Bijwerken();
+        _log.Info("Na de controle door Marco krijgen alle overgeslagen taken weer een kans (BUG #675).");
+        return true;
+    }
+
     /// <summary>BUG #669: tekst van de Dinamo-aansturing als zelf herstellen niet gelukt is (komt op de timer-thread binnen; de vraag gaat tussen twee taken).</summary>
     private volatile string? _uitAan669;
     private void HerstelMislukt669(string tekst) => _uitAan669 = tekst;
@@ -395,6 +464,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                 // BUG #394 (werkwijze van Marco): staat de loc netjes op een melder waarvan het blok nog onbekend is, dan daar meteen de blokproef.
                 if (W3a && _monitor.Bezet.Count == 1 && !Kortsluiting() && _k.LocMelder == _monitor.Bezet.First()) await BlokProefAlsNodig();
                 NormaliseerAchteren426();   // BUG #426
+                if (await VastVraag675(eindeVerkenning: false)) continue;   // BUG #675
                 var taak = KiesTaak();
                 if (taak is null)
                 {
@@ -406,6 +476,8 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                     // ("4 taken konden vanaf melder 129 niet gepland worden") zonder de loc te zoeken.
                     _monitor.Bijwerken();
                     if (_monitor.Bezet.Count == 0 && !Kortsluiting() && verplaatst <= 6) continue;
+                    // BUG #675: kwam de loc de laatste tijd steeds niet van zijn plek, dan niet stoppen met "NIET af" maar Marco vragen de loc/het spoor na te kijken
+                    if (await VastVraag675(eindeVerkenning: true)) { verplaatst = 0; continue; }
                     // BUG #592: is er verder niets meer te doen, dan de stukken waar de loc steeds kwijtraakte nog één keer proberen
                     if (_k.Verdacht592.Count > 0 && !_k.EindPoging592)
                     {

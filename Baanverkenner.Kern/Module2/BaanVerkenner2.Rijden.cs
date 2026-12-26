@@ -850,6 +850,24 @@ public partial class BaanVerkenner2
         }
         await Stop();
         if (piekM > 0) { VerwerpPiek459(piekM, piekVan, $"de loc bleef op melder {piekVan} staan"); piekM = 0; }   // BUG #459
+        // WAT (BUG #679): eindigde een rit als 'doodlopend', maar raakt vlak na het stoppen een nieuwe melder bezet terwijl de loc nog op de laatste melder
+        // staat, dan is de loc op de grens van die twee melders gekomen: de nieuwe melder telt als bereikt (na de laatste melder komt deze melder).
+        // WAAROM (Marco 26-12 16:20 "je roept steeds na melder 29 komt niets, maar je stopt gewoon op de scheiding van 30 en ziet het niet, of te laat"):
+        // de loc kroop pas na het rijcommando naar alle blokken net op melder 30; de rit was toen al als doodlopend afgesloten, daarna zag de verkenner
+        // "29 en 30 bezet" en zette hij de loc netjes terug op 29. Zo ging het steeds opnieuw (lus). ZONDER679=1 = uit.
+        if (einde == RitEinde2.Doodlopend && !parkeren && res.Reeks.Count > 0 && Environment.GetEnvironmentVariable("ZONDER679") != "1")
+        {
+            await _klok.Wacht(TimeSpan.FromMilliseconds(1500));
+            _monitor.Bijwerken();
+            int laatste679 = res.Reeks[^1];
+            var nieuw679 = _monitor.Bezet.Where(m => m != laatste679 && !res.Reeks.Contains(m) && m > 0 && m <= _ins.HoogsteMelder && !Verdacht459(m)).ToList();
+            if (_monitor.Bezet.Contains(laatste679) && nieuw679.Count == 1 && !Kortsluiting())
+            {
+                _log.Rijden($"Vlak na het stoppen werd melder {nieuw679[0]} bezet terwijl de loc nog op melder {laatste679} staat: de loc staat op de grens, melder {nieuw679[0]} telt als bereikt (BUG #679, nog niet getest op de baan).");
+                Binnen(nieuw679[0], _klok.Nu);
+                einde = RitEinde2.Geparkeerd;
+            }
+        }
         res.Einde = einde.Value;
         // BUG #652: wachtte er nog een nieuwe melder op bevestiging en eindigde de rit met kortsluiting, dan staat de loc op de grens: wel meetellen
         // (zodat de grens-afhandeling hieronder, #605/#644/#647, hem ziet)
@@ -999,6 +1017,9 @@ public partial class BaanVerkenner2
                 _stil650 = null;
             }
         }
+        // BUG #675: de loc kwam niet van zijn plek terwijl bekend is dat het spoor daar doorloopt (#410/#650; een echt stootjuk telt dus niet): tellen per melder
+        if (r.Count == 1 && locKwijt) NoteerVast675(r[0]);
+        if (r.Count == 1) { if (_zonderBeweging675++ == 0) _vastSinds675 = _klok.Nu; } else _zonderBeweging675 = 0;   // BUG #675: ritten achter elkaar zonder één nieuwe melder
         // BUG #650: onthouden of het laatste 'doodlopend' zonder beweging was (de loc kwam geen melder verder); een rit die wel verder kwam wist dit
         if (r.Count >= 2) _stil650 = null;
         if (!locKwijt && res.Einde is RitEinde2.Kortsluiting or RitEinde2.Doodlopend)

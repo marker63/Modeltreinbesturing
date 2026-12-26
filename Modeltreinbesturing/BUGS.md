@@ -5681,3 +5681,8 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 ## #674 Idee Marco 26-12: na elke gevonden wissel het traject rijden met alle andere adressen afbuigend en daarna rechtdoor
 - Gebouwd (Bevestig674), maar standaard UIT (MET674=1): in de meting 5 valse wissels tegen 1 (een tweede rit met alle adressen om bracht de loc soms elders
   en de afwijking werd daarna aan een adres toegeschreven). De bestaande versie van dit idee (#575, bij een vermoeden van ruis) blijft aan.
+## #681 (open, voor de versie van 29-12) Loc valt stil op een scheiding naar een blok zonder rijstroom (Marco 26-12 16:3x: "lag zeker niet aan het spoor, hij reed vanzelf weer verder")
+- Oorzaak (log 26-12 16:20): bij een verkenningsrit krijgt alleen het blok van de huidige melder rijstroom (#459: buren bekend). Rijdt de loc een nog onbekend
+  blok in (29 -> 30), dan valt hij op de scheiding stil; pas na 8 s "lijkt stil te staan" krijgen alle blokken stroom en kruipt hij door, te laat (#679).
+  Hetzelfde patroon bij 25 en 21/29. GEEN vuil spoor of vuile loc (Marco). Plan: bij een rit het onbekende in direct ook de blokken zonder bekende melder
+  rijstroom geven (of veel korter wachten), met oog op de stroompiek-melder (#459). Meten met MARCO2_SCHEIDING.

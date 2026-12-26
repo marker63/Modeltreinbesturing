@@ -9,7 +9,11 @@ namespace Baanverkenner.Kern;
 /// </summary>
 public static class OvergangenTabel
 {
-    public sealed record Regel(string Laatst, int Van, string Richting, string Via, string Naar, string Wissels, int Aantal, string Seconden, string Splitsing, string Opmerking);
+    public sealed record Regel(string Laatst, int Van, string Richting, string Via, string Naar, string Wissels, int Aantal, string Seconden, string Splitsing, string Opmerking)
+    {
+        /// <summary>BUG #678 (Marco 26-12: "zet het op 1 lijntje achter elkaar met daarin de richtingen"): de rit zoals hij gereden is, bijv. "17 → 8 → 15 (vooruit)".</summary>
+        public string Rit => $"{(Via.Length > 0 ? Via + " → " : "")}{Van} → {Naar.Replace("melder ", "")} ({Richting})";
+    }
 
     public static List<Regel> Maak(Kennis2 k)
     {
@@ -24,11 +28,29 @@ public static class OvergangenTabel
             if (x.Uitkomst > 0) hier.UnionWith(tellen.GetValueOrDefault((x.Uitkomst, x.Richting.Om())) ?? new());
             string opm = x.Afgeleid ? "afgeleid (andere richting)" : x.Terug ? "terugrit" : "";
             if (k.Stoorders653.Any(f => f.StartsWith($"{x.Melder}|{x.Richting}|"))) opm = (opm.Length > 0 ? opm + "; " : "") + "bekende kortsluitoorzaak";
+            // BUG #680 (Marco 26-12: "je meldt in de log dat wissel 13 het probleem oplost, maar in de tabel zie ik alleen WISSEL staan"): wat de kortsluitproef
+            // bij deze melder en richting liet zien (welke wissel in welke stand de kortsluiting opheft), ook als die wissel nog niet als gevonden telt
+            if (x.Uitkomst == StapUitkomst.Kortsluiting)
+                foreach (var po in k.ProefOplossingen.Where(f => f.StartsWith($"{x.Melder}|{x.Richting}|")).ToList())
+                {
+                    var d = po.Split('|');
+                    if (d.Length == 4 && bool.TryParse(d[3], out var goed))
+                        opm = (opm.Length > 0 ? opm + "; " : "") + $"kortsluitproef: wissel {d[2]} {(goed ? "afbuigend" : "rechtdoor")} heft de kortsluiting op";
+                }
             lijst.Add(new Regel(x.Laatst == default ? "" : x.Laatst.ToString("HH:mm:ss"), x.Melder, x.Richting.Tekst(), x.Via > 0 ? x.Via.ToString() : "",
                 StapUitkomst.Tekst(x.Uitkomst), hier.Count == 0 ? (tellen.Count == 0 ? "(nog geen wissel gevonden)" : "geen wissel") : string.Join(", ", hier.Select(a => $"{a} {(x.Stand.Contains(a) ? "afbuigend" : "rechtdoor")}")), x.Aantal,
                 x.Metingen > 0 ? x.Seconden.ToString("0.0") : "", split.Contains((x.Melder, x.Richting)) ? "WISSEL" : "", opm));
         }
-        return lijst;
+        // WAT (BUG #677, Marco 26-12: "als je een wissel ontdekt hebt, dan ook de oude regels die mogelijk niet meer correct zijn uit de tabel verwijderen"):
+        // regels die er na het vinden van een wissel hetzelfde uitzien (zelfde van/richting/via/naar en dezelfde stand van de wissels die hier tellen) worden
+        // samengevoegd tot één regel (aantal opgeteld, laatste tijd). Vóór de vondst verschilden ze alleen in adressen zonder invloed.
+        // Gaf dezelfde overgang met dezelfde stand van de tellende wissels verschillende uitkomsten, dan staat er "tegenspraak (wordt nog uitgezocht)":
+        // dat is nog niet verklaard (ruis of een wissel die nog niet gevonden is) en de verkenner zoekt het zelf uit.
+        var samen = lijst.GroupBy(r => (r.Van, r.Richting, r.Via, r.Naar, r.Wissels, r.Opmerking))
+            .Select(g => g.First() with { Aantal = g.Sum(r => r.Aantal), Seconden = g.Select(r => r.Seconden).FirstOrDefault(x => x.Length > 0) ?? "" }).ToList();
+        var tegen = samen.Where(r => !r.Opmerking.StartsWith("afgeleid") && r.Wissels != "(nog geen wissel gevonden)")
+            .GroupBy(r => (r.Van, r.Richting, r.Via, r.Wissels)).Where(g => g.Select(r => r.Naar).Distinct().Count() >= 2).Select(g => g.Key).ToHashSet();
+        return samen.Select(r => tegen.Contains((r.Van, r.Richting, r.Via, r.Wissels)) ? r with { Opmerking = (r.Opmerking.Length > 0 ? r.Opmerking + "; " : "") + "tegenspraak (wordt nog uitgezocht)" } : r).ToList();
     }
 
     /// <summary>

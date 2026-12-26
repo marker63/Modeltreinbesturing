@@ -3731,6 +3731,12 @@ public static class Tests
                 if (double.TryParse(Environment.GetEnvironmentVariable("MARCO2_VUIL"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var vuil554))
                     for (int m554 = 1; m554 <= 400; m554++) sim.GemisteMelders[m554] = vuil554;
                 ZetDodePlekken592(sim);
+                // BUG #675: MARCO2_VAST="melder:vanMin:totMin,..." = de loc komt op die melder in dat tijdvenster in geen richting weg (vuile loc/vuil spoor, Marco 26-12)
+                foreach (var d675 in (Environment.GetEnvironmentVariable("MARCO2_VAST") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var p675 = d675.Split(':');
+                    if (p675.Length == 3 && int.TryParse(p675[0], out var m675) && double.TryParse(p675[1], out var van675) && double.TryParse(p675[2], out var tot675)) sim.VastePlekken675[m675] = (van675, tot675);
+                }
                 // BUG #631: MARCO2_KSPIEK=kans = korte kortsluitpiek bij een blokgrens die vanzelf verdwijnt (hardwarelog Marco 22-12)
                 if (double.TryParse(Environment.GetEnvironmentVariable("MARCO2_KSPIEK"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var kspiek631)) sim.KortsluitPiekKans631 = kspiek631;
                 if (int.TryParse(Environment.GetEnvironmentVariable("MARCO2_KSPIEKMELDER"), out var kspm640)) sim.KortsluitPiekMelder640 = kspm640;   // BUG #640
@@ -3758,6 +3764,7 @@ public static class Tests
                 {
                     var m = System.Text.RegularExpressions.Regex.Match(tekst, @"met de hand op melder (\d+)");
                     if (kop is "Loc terugzetten" or "Loc naar het volgende traject" && m.Success) sim.ZetLocOpMelder(int.Parse(m.Groups[1].Value));
+                    if (kop == "Loc komt niet van zijn plek") sim.VastePlekken675.Clear();   // BUG #675: 'Marco' maakt schoon
                     return Task.FromResult(true);
                 }, StartStatus445(ins));
                 using var cts = new CancellationTokenSource();
@@ -3768,7 +3775,7 @@ public static class Tests
                 var k = v.Kaart;
                 var regels = log.Regels.Select(x => x.Tekst).ToList();
                 var gevonden = k.Wissels.Where(w => w.Waarnemingen.Count > 0).Select(w => w.Adres).ToList();
-                string regel = $"MARCO2 start {start,3} {variant,-11}: {einde,-12} {(k.Voltooid ? "voltooid" : "NIET-voltooid"),-13} melders {k.Melders.Count,2}/23  met-blok {k.Melders.Count(m => m.DinamoBlok is not null),2}  wissels [{string.Join(",", gevonden.OrderBy(x => x))}]  valse {gevonden.Count(a => !echt.Contains(a))}  kortsl {v.Kennis.Kortsluitingen,2}  onder-loc {sim.OnderLocOmgezet,2}  gebruiker {regels.Count(x => x.Contains("Gebruiker heeft de loc"))}  zelf-ok {regels.Count(x => x.Contains("Zelf opgelost"))}  zelf-mis {regels.Count(x => x.Contains("Zelf oplossen lukte niet"))}  ritten {v.Kennis.Ritten}  proeven {v.Kennis.Experimenten}  zonder-effect [{string.Join(",", k.AdressenZonderEffect)}]  overgeslagen {v.Kennis.Overgeslagen.Count}  {(klok.Nu - t0).TotalMinutes:0} min{(sim.Sectiescheidingen.Count > 0 ? $"  vast-op-grens {sim.KeerVastOpGrens}" : "")}  tak-8-24 {(k.Overgangen.Any(o => (o.Van == 8 && o.Naar == 24) || (o.Van == 24 && o.Naar == 8)) ? "ja" : "nee")}  stootjuk {sim.StootjukGeraakt}x {sim.StootjukSeconden:0}s  dood {sim.DodePlekGeraakt}x";   // BUG #456, #583, #592
+                string regel = $"MARCO2 start {start,3} {variant,-11}: {einde,-12} {(k.Voltooid ? "voltooid" : "NIET-voltooid"),-13} melders {k.Melders.Count,2}/23  met-blok {k.Melders.Count(m => m.DinamoBlok is not null),2}  wissels [{string.Join(",", gevonden.OrderBy(x => x))}]  valse {gevonden.Count(a => !echt.Contains(a))}  kortsl {v.Kennis.Kortsluitingen,2}  onder-loc {sim.OnderLocOmgezet,2}  gebruiker {regels.Count(x => x.Contains("Gebruiker heeft de loc"))}  zelf-ok {regels.Count(x => x.Contains("Zelf opgelost"))}  zelf-mis {regels.Count(x => x.Contains("Zelf oplossen lukte niet"))}  ritten {v.Kennis.Ritten}  proeven {v.Kennis.Experimenten}  zonder-effect [{string.Join(",", k.AdressenZonderEffect)}]  overgeslagen {v.Kennis.Overgeslagen.Count}  {(klok.Nu - t0).TotalMinutes:0} min{(sim.Sectiescheidingen.Count > 0 ? $"  vast-op-grens {sim.KeerVastOpGrens}" : "")}  tak-8-24 {(k.Overgangen.Any(o => (o.Van == 8 && o.Naar == 24) || (o.Van == 24 && o.Naar == 8)) ? "ja" : "nee")}  stootjuk {sim.StootjukGeraakt}x {sim.StootjukSeconden:0}s  dood {sim.DodePlekGeraakt}x{(sim.VastePlekken675.Count > 0 || regels.Any(x => x.Contains("BUG #675")) ? $"  vast675 {sim.VastGeraakt675}x vraag {regels.Count(x => x.StartsWith("VRAAG AAN MARCO"))}" : "")}";   // BUG #456, #583, #592
                 if (sim.StroompiekMelder > 0) regel += $"  piek {sim.StroompiekenGemeld}x, 268 in kaart {(k.Melders.Any(m => m.Nummer == 268) ? "JA" : "nee")}, blok-tegen-ander {regels.Count(x => x.Contains("Rijstroom: snelheid") && x.Contains("naar blok") && !x.Contains("alle"))}";   // BUG #459
                 if (uv is { VertraagdeUitvoering: true }) regel += $"  (langste achterstand Dinamo {uv.LangsteAchterstand.TotalSeconds:0} s)";
                 if (uv is { NegeerHelftBijKortsluiting: true } || uv is { UitvalVanafCommando: < 1000 }) regel += $"  (uitval: {uv!.GenegeerdeCommandos} genegeerd, bij kortsluiting {uv.GenegeerdBijKortsluiting})";
@@ -5009,7 +5016,7 @@ public static class Tests
             var fb = Feitenboek.Maak(v.Kennis, v.Kaart, klok.Nu);
             Eis(fb.Contains("1. GEVONDEN WISSELS") && fb.Contains("Overloop: wissel") && fb.Contains("7. LAATSTE WISSELCOMMANDO'S") && v.Kennis.WisselHistorie654.Count > 0, "feitenboek (#654): wissels, overloop en wisselcommando's staan erin");
             var tab = OvergangenTabel.Maak(v.Kennis);
-            Eis(tab.Count == v.Kennis.Stappen.Count && tab.Any(x => x.Splitsing == "WISSEL") && OvergangenTabel.Kop(v.Kennis).Contains("Overloop: 1+2") || OvergangenTabel.Kop(v.Kennis).Contains("Overloop: 2+1"), "overgangentabel (#658): alle overgangen, splitsingen en de overloop in de kop");
+            Eis(tab.Count > 0 && tab.Count <= v.Kennis.Stappen.Count && tab.Sum(x => x.Aantal) == v.Kennis.Stappen.Sum(x => x.Aantal) && (tab.Any(x => x.Splitsing == "WISSEL") && OvergangenTabel.Kop(v.Kennis).Contains("Overloop: 1+2") || OvergangenTabel.Kop(v.Kennis).Contains("Overloop: 2+1")), "overgangentabel (#658/#677): alle overgangen (gelijke samengevoegd), splitsingen en de overloop in de kop");
             Eis(r.Any(x => x.StartsWith("TOESTAND: loc op melder")), "toestand (#654): bij elke taak een regel met loc, wisselstanden en tellers");
         }
         finally { Baanverkenner.Kern.Simulatie.MiniworldBaan.EchteAansluiting = false; Environment.SetEnvironmentVariable("MARCO2_STRENG644", null); }
