@@ -467,6 +467,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                 if (W3a && _monitor.Bezet.Count == 1 && !Kortsluiting() && _k.LocMelder == _monitor.Bezet.First()) await BlokProefAlsNodig();
                 NormaliseerAchteren426();   // BUG #426
                 if (await VastVraag675(eindeVerkenning: false)) continue;   // BUG #675
+                if (_stilval683) { _stilval683 = false; _monitor.Bijwerken(); if (_monitor.Bezet.Count == 2 && !Kortsluiting()) await Stilvalproef681(); }   // BUG #683 (proef)
                 var taak = KiesTaak();
                 if (taak is null)
                 {

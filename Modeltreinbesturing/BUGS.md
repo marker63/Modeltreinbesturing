@@ -5692,3 +5692,9 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
   Met KRUISDOOD: met en zonder #681 gelijk (de loc komt achteruit los); start 13 NIET af (43x stilgevallen, wissel 13 niet gevonden), start 8 voltooid.
   Open: stilvallen als uitkomst leren (zoals kortsluiting) i.p.v. "loc kwam niet weg"; #577 ('bekend stootjuk') mag niet gelden voor een 'doodlopend'
   dat ontstond terwijl de loc op een grens stilviel (log Marco 17:33: achteruit van 24 niet geduwd door een vals stootjuk).
+## #682 Geen 'bekend stootjuk' (#577) als de loc op een grens van twee melders staat: dan wel doorduwen. Standaard en KRUISDOOD: gelijk (neutraal).
+## #683 'Doodlopend' met de loc op de grens van twee melders = stilgevallen (scheiding/hartstuk), niet vastleggen; telt niet voor de vraag van #675.
+- Standaard (zaad 1-2, 24 ritten): precies gelijk aan 679. KRUISDOOD (start 25/13/8): 682 = voltooid 16/23 (VALS voltooid), NIET 23/23, voltooid 23/23;
+  683 = NIET 23/23 (alle 8 wissels), NIET 23/23, NIET 19/23. Geen valse 'voltooid' meer; start 8 wel slechter. Open voor zondag: start 8 en de resterende
+  vragen (#675) bij stilvallen; MET683P=1 (meteen stilvalproef) gaf voltooid 16/23 (vals) / 23/23 / 23/23: nog niet goed genoeg, opt-in.
+- Open: waarom kan 'voltooid' gemeld worden met 16 van 23 melders (taken achter een stilval-plek overgeslagen)? Moet "NIET af" zijn.

@@ -833,7 +833,11 @@ public partial class BaanVerkenner2
                 // tegen het stootjuk; na 30 s ging de rijstroom met snelheid 20 naar alle blokken en duwde de loc nog bijna een halve minuut door.
                 int laatste577 = res.Reeks.Count > 0 ? res.Reeks[^1] : 0;
                 bool bekendEinde577 = (Environment.GetEnvironmentVariable("ZONDER577") != "1" && Environment.GetEnvironmentVariable("ZONDER577C") != "1") && laatste577 > 0
-                    && _k.Stappen.Any(x => x.Melder == laatste577 && x.Richting == h && x.Uitkomst == StapUitkomst.Doodlopend && !x.Afgeleid);
+                    && _k.Stappen.Any(x => x.Melder == laatste577 && x.Richting == h && x.Uitkomst == StapUitkomst.Doodlopend && !x.Afgeleid)
+                    // BUG #682: staat de loc op de grens van twee melders, dan staat hij niet tegen een stootjuk (dat staat altijd binnen één melder) maar is hij
+                    // stilgevallen op een scheiding of hartstuk: wel doorduwen met rijstroom op alle blokken. (Log Marco 26-12 17:33: achteruit van 24/21 werd niet
+                    // geduwd door een 'doodlopend' dat eerder bij zo'n stilval was vastgelegd.) ZONDER682=1 = oud.
+                    && (Environment.GetEnvironmentVariable("ZONDER682") == "1" || bezet.Count <= 1);
                 if (stilPogingen++ == 0 && !bekendEinde577)
                 {
                     _log.Rijden("De loc lijkt stil te staan: rijcommando naar alle blokken.");
@@ -1017,8 +1021,23 @@ public partial class BaanVerkenner2
                 _stil650 = null;
             }
         }
+        // WAT (BUG #683): eindigt een rit als 'doodlopend' terwijl de loc op de grens van twee melders staat (de laatste melder en nog een), dan staat hij niet
+        // tegen een stootjuk (dat staat binnen één melder) maar is hij stilgevallen op een scheiding of een stroomloos hartstuk: niet als doodlopend vastleggen.
+        // WAAROM (simulatie MARCO2_KRUISDOOD, start 25): een stilval op de kruiswissel werd "na melder 24 doodlopend"; daarna gold dat als bekend stootjuk
+        // (#584), de loc reed die kant nooit meer op en de verkenning eindigde als 'voltooid' met 16 van de 23 melders. Op de baan (Marco 26-12) leerde de
+        // verkenner zo bij 24/21 ook een vals stootjuk. ZONDER683=1 = oud.
+        bool grens683 = false;
+        if (!locKwijt && res.Einde == RitEinde2.Doodlopend && Environment.GetEnvironmentVariable("ZONDER683") != "1"
+            && _monitor.Bezet.Count == 2 && _monitor.Bezet.Contains(r[^1]))
+        {
+            locKwijt = true; grens683 = true;
+            _nietWeg410 = r[^1];
+            if (Environment.GetEnvironmentVariable("MET683P") == "1") _stilval683 = true;
+            _log.Waarschuwing($"Na melder {r[^1]} ({h.Tekst()}) kwam de loc niet verder, maar hij staat op de grens van melder {string.Join(" en ", _monitor.Bezet.OrderBy(x => x))}: " +
+                              "stilgevallen op een scheiding of hartstuk, geen stootjuk; niet als doodlopend vastgelegd (BUG #683, nog niet getest op de baan).");
+        }
         // BUG #675: de loc kwam niet van zijn plek terwijl bekend is dat het spoor daar doorloopt (#410/#650; een echt stootjuk telt dus niet): tellen per melder
-        if (r.Count == 1 && locKwijt) NoteerVast675(r[0]);
+        if (r.Count == 1 && locKwijt && !grens683) NoteerVast675(r[0]);   // (#683: stilvallen op een grens is een wisselstand, geen vuil: niet vragen)
         if (r.Count == 1) { if (_zonderBeweging675++ == 0) _vastSinds675 = _klok.Nu; } else _zonderBeweging675 = 0;   // BUG #675: ritten achter elkaar zonder één nieuwe melder
         // BUG #650: onthouden of het laatste 'doodlopend' zonder beweging was (de loc kwam geen melder verder); een rit die wel verder kwam wist dit
         if (r.Count >= 2) _stil650 = null;
@@ -1055,6 +1074,9 @@ public partial class BaanVerkenner2
     /// vast. Pas als er toevallig iets omging, reed hij weer. In de simulatie (MARCO2_KRUISDOOD=1) liep één zo'n stilval de hele verkenning stuk.
     /// Uit: ZONDER681=1.
     /// </summary>
+    /// <summary>BUG #683 (proef, MET683P=1): na een stilval op een grens meteen de stilvalproef doen.</summary>
+    private bool _stilval683;
+
     private async Task<bool> Stilvalproef681()
     {
         if (Environment.GetEnvironmentVariable("ZONDER681") == "1" || _adressen.Count == 0) return false;
