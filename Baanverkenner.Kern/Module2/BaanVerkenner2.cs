@@ -110,6 +110,29 @@ public partial class BaanVerkenner2 : IBaanVerkenner
 
     private DateTime _laatsteLive667 = DateTime.MinValue;
 
+    /// <summary>BUG #669: tekst van de Dinamo-aansturing als zelf herstellen niet gelukt is (komt op de timer-thread binnen; de vraag gaat tussen twee taken).</summary>
+    private volatile string? _uitAan669;
+    private void HerstelMislukt669(string tekst) => _uitAan669 = tekst;
+
+    /// <summary>
+    /// WAT (BUG #669): vóór elke taak: de hersteltijd uit de afstelling doorgeven aan de Dinamo-aansturing, en als die zelf niet verder kwam (Reset Fault en
+    /// opnieuw verbinden hielpen niet, minstens 10 minuten) Marco vragen de Dinamo uit en aan te zetten; daarna opnieuw verbinden en de wissels opnieuw sturen.
+    /// WAAROM: 24-12 16:09-16:17 voerde de Dinamo minutenlang niets uit zonder een foutstatus te melden; de verkenning reed intussen door op wisselstanden
+    /// die niet klopten.
+    /// </summary>
+    private async Task DinamoHerstel669()
+    {
+        if (_hw is not DinamoHardware d) return;
+        d.Herstel669.Seconden = Afstelling.Getal("DinamoHerstelSeconden");
+        var tekst = _uitAan669;
+        if (tekst is null) return;
+        _uitAan669 = null;
+        _log.Waarschuwing("DINAMO: " + tekst + " (BUG #669)");
+        await _vraag("Dinamo uit en aan zetten", tekst);
+        try { await d.HerstelNaUitAan669(); _log.Info("Dinamo opnieuw verbonden na uit/aan; de onbevestigde wissels zijn opnieuw gestuurd (BUG #669)."); }
+        catch (Exception ex) { _log.Fout($"Opnieuw verbinden met de Dinamo mislukt: {ex.Message} (BUG #669)."); }
+    }
+
     /// <summary>
     /// WAT (BUG #667): schrijft elke paar seconden (echte tijd, "ZET StatusSeconden n") het bestand baanverkenner_live.txt in C:\Marco: de huidige taak,
     /// de TOESTAND-regel, de actieve aanpassingen, de afstelwaarden en de laatste 80 regels van het logboek.
@@ -287,6 +310,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         {
             await Voorbereiden();
             PasErvaringToe668();   // BUG #668: ervaring laden (en toepassen als de wissels bij een hervatting al gevonden zijn)
+            if (_hw is DinamoHardware dh669) dh669.HerstelMislukt669 += HerstelMislukt669;   // BUG #669
             _lader666.MaakMap();   // BUG #666: C:\Marco\Aanpassingen met LEESMIJ.txt
             _lader666.Controleer(Ctx666, altijd: true);   // BUG #666: aanpassingen die al klaarstaan meteen inladen
             // BUG #412: 'Voltooide baan nogmaals checken' met module 2
@@ -426,6 +450,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                     continue;
                 }
                 SchrijfLive667();   // BUG #667
+                await DinamoHerstel669();   // BUG #669
                 if (_overslaan657.Any(p => taak.Omschrijving.Contains(p, StringComparison.OrdinalIgnoreCase)))
                 {
                     if (!_k.Overgeslagen.Contains(taak.Sleutel)) _k.Overgeslagen.Add(taak.Sleutel);
@@ -509,6 +534,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         finally
         {
             try { _lader666.StopAlles(Ctx666); } catch { }   // BUG #666
+            if (_hw is DinamoHardware dh669) dh669.HerstelMislukt669 -= HerstelMislukt669;   // BUG #669
             BewaarErvaring668(altijd: true);   // BUG #668
             SchrijfLive667(altijd: true);   // BUG #667
             _hw.BezetmeldingGewijzigd -= _monitor.Ontvang;

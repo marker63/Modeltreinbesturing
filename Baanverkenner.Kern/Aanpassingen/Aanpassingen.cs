@@ -99,6 +99,7 @@ public static class Afstelling
         ["MisluktDrempel"] = (2, "na hoeveel mislukte pogingen een taak wordt overgeslagen"),
         ["ZelfZoekenMinuten"] = (10, "hoeveel minuten de verkenner zelf zoekt voordat hij Marco iets vraagt (#305)"),
         ["MaxTaken"] = (900, "hoogste aantal taken in één verkenning"),
+        ["DinamoHerstelSeconden"] = (120, "na hoeveel seconden zonder enkele terugmelding van wisselcommando's de Dinamo zelf hersteld wordt, per stap (#669; 0 = uit)"),
         ["StatusSeconden"] = (5, "hoe vaak (seconden) het live-statusbestand in C:\\Marco wordt bijgewerkt (#667)"),
     };
 

@@ -5655,3 +5655,11 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Marco's instellingen + strenge overloop, zaad 1-2, start 5/13/8, ronde 2 met de ervaring van ronde 1: gelijk aan ronde 1 (in deze ritten werd geen
   overloop geleerd, de 1-2 kortsluitoorzaken hadden geen invloed): het ervaringsgeheugen maakt niets slechter. Effect alleen in het geval van 24-12 (Ervaring668Test).
 - Tools/Aanpassingen/Proef: PROEF666 OK. CompileCheck ALLES OK, WPF OK.
+## #669 Dinamo zelf herstellen als wisselcommando's niet meer teruggemeld worden (Marco 26-12: "een reset als je 5 minuten geen terugmelding hebt")
+- WisselHerstel669 (Hardware) + DinamoHardware: vanaf het eerste wisselcommando zonder terugmelding, per stap DinamoHerstelSeconden (standaard 120, `ZET DinamoHerstelSeconden n`, 0 = uit):
+  stap 1 Reset Fault (ook zonder F-bit; 24-12 16:09-16:17 meldde de Dinamo niets), stap 2 COM-poort sluiten/openen en de onbevestigde wissels opnieuw sturen,
+  stap 3 (minstens 10 min na het begin, #305) Marco vragen de Dinamo uit en aan te zetten; daarna opnieuw verbinden en de wissels opnieuw sturen.
+  Eén terugmelding van welke wissel ook = herstel geslaagd, alles terug naar het begin. Alles in het hardwarelog ("HERSTEL STAP n").
+- Een volledige herstart van de Dinamo via het protocol is niet bekend; de Baanverkenner stuurt verder alleen leesopdrachten (configuratie blijft onaangeroerd).
+- Getest: beslislogica (WisselHerstel669Test). Reset Fault/opnieuw verbinden op de echte Dinamo: nog niet getest op de baan. Ook het hoofdprogramma krijgt stap 1 en 2.
+- Let op: na opnieuw verbinden kan de Dinamo (zoals bij elk verbinden, #45) de laatste snelheid hervatten; de Baanverkenner stuurt wissels alleen met de loc stil.

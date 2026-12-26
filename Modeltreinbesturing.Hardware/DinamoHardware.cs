@@ -186,6 +186,81 @@ public class DinamoHardware : IHardwareInterface, IBlokAlarmBron, IVerbindingsBr
         return sb.ToString().TrimEnd();
     }
 
+    // =================================================================================================================================
+    // BUG #669: zelf herstellen als de Dinamo wisselcommando's niet meer terugmeldt (zie WisselHerstel669 voor de stappen en het waarom).
+    // =================================================================================================================================
+
+    /// <summary>De beslisser (tijden instelbaar: Herstel669.Seconden; 0 = uit).</summary>
+    public WisselHerstel669 Herstel669 { get; } = new();
+
+    /// <summary>Wordt aangeroepen als zelf herstellen niet gelukt is: Marco moet de Dinamo uit en aan zetten (tekst voor de melding).</summary>
+    public event Action<string>? HerstelMislukt669;
+
+    private string? _comPoort;
+    private readonly Dictionary<int, bool> _onbevestigd669 = new();   // adres -> laatst gestuurde stand, sinds de laatste terugmelding
+    private int _bezig669;   // 1 = opnieuw verbinden loopt (niet twee keer tegelijk)
+    private static double Sec669 => (double)System.Diagnostics.Stopwatch.GetTimestamp() / System.Diagnostics.Stopwatch.Frequency;
+
+    /// <summary>WAT: elke stuur-tik (200 ms): vraagt de beslisser of er een herstelstap nodig is en voert die uit.</summary>
+    private void ControleerHerstel669()
+    {
+        WisselHerstel669.Actie actie; double? sinds; List<int> adressen;
+        lock (Herstel669)
+        {
+            actie = Herstel669.Tik(Sec669);
+            sinds = Herstel669.OnbevestigdSinds is double b ? Sec669 - b : null;
+            adressen = _onbevestigd669.Keys.OrderBy(a => a).ToList();
+        }
+        if (actie == WisselHerstel669.Actie.Niets) return;
+        string wat = $"al {sinds ?? 0:0} s geen enkele terugmelding van wisselcommando's (onbevestigd: wissel {string.Join(", ", adressen)})";
+        switch (actie)
+        {
+            case WisselHerstel669.Actie.ResetFault:
+                HardwareCommunicatieLog.Log("Info", $"[Dinamo] HERSTEL STAP 1 (BUG #669): {wat}. Reset Fault gestuurd.");
+                try { StatusBericht?.Invoke($"Dinamo: {wat}. Herstel stap 1: Reset Fault (BUG #669)."); } catch { }
+                StuurResetFault();
+                break;
+            case WisselHerstel669.Actie.OpnieuwVerbinden:
+                if (Interlocked.Exchange(ref _bezig669, 1) == 1) return;
+                HardwareCommunicatieLog.Log("Info", $"[Dinamo] HERSTEL STAP 2 (BUG #669): {wat}. COM-poort {_comPoort} wordt gesloten en opnieuw geopend.");
+                try { StatusBericht?.Invoke($"Dinamo: {wat}. Herstel stap 2: opnieuw verbinden (BUG #669)."); } catch { }
+                Dictionary<int, bool> opnieuw;
+                lock (Herstel669) opnieuw = new(_onbevestigd669);
+                // In een aparte taak: Ontkoppelen stopt de stuurtimer, en deze methode draait juist ín die timer.
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        if (_comPoort is null) return;
+                        await VerbindenAsync(_comPoort);
+                        HardwareCommunicatieLog.Log("Info", $"[Dinamo] HERSTEL STAP 2 (BUG #669): opnieuw verbonden; {opnieuw.Count} wissel(s) opnieuw gestuurd: " +
+                            string.Join(", ", opnieuw.Select(kv => $"{kv.Key} {(kv.Value ? "afbuigend" : "rechtdoor")}")) + ".");
+                        foreach (var (a, afb) in opnieuw.OrderBy(kv => kv.Key)) ZetWissel(a, afb);
+                    }
+                    catch (Exception ex) { HardwareCommunicatieLog.Log("Info", $"[Dinamo] HERSTEL STAP 2 (BUG #669) mislukt: {ex.Message}"); }
+                    finally { Interlocked.Exchange(ref _bezig669, 0); }
+                });
+                break;
+            case WisselHerstel669.Actie.MarcoVragen:
+                var tekst = $"De Dinamo voert {(sinds ?? 0) / 60:0} minuten geen wisselcommando's meer uit (geen enkele terugmelding), ook niet na Reset Fault en opnieuw verbinden. " +
+                            "Zet de Dinamo even uit en weer aan, en klik daarna op OK.";
+                HardwareCommunicatieLog.Log("Info", $"[Dinamo] HERSTEL STAP 3 (BUG #669): zelf herstellen niet gelukt: {wat}. Marco wordt gevraagd de Dinamo uit en aan te zetten.");
+                try { StatusBericht?.Invoke("Dinamo: zelf herstellen niet gelukt, de Dinamo moet uit en aan (BUG #669)."); } catch { }
+                try { HerstelMislukt669?.Invoke(tekst); } catch { }
+                break;
+        }
+    }
+
+    /// <summary>WAT (BUG #669): na het uit- en aanzetten van de Dinamo door Marco: opnieuw verbinden en de onbevestigde wissels opnieuw sturen.</summary>
+    public async Task HerstelNaUitAan669()
+    {
+        Dictionary<int, bool> opnieuw;
+        lock (Herstel669) { opnieuw = new(_onbevestigd669); Herstel669.Terugmelding(); _onbevestigd669.Clear(); }
+        if (_comPoort is not null) await VerbindenAsync(_comPoort);
+        HardwareCommunicatieLog.Log("Info", $"[Dinamo] HERSTEL (BUG #669): na uit/aan opnieuw verbonden; {opnieuw.Count} wissel(s) opnieuw gestuurd.");
+        foreach (var (a, afb) in opnieuw.OrderBy(kv => kv.Key)) ZetWissel(a, afb);
+    }
+
     /// <inheritdoc/>
     public void LogWisselUitval(string reden)
     {
@@ -331,6 +406,7 @@ public class DinamoHardware : IHardwareInterface, IBlokAlarmBron, IVerbindingsBr
                 // 'COMx' is denied" kan geven (gebruikersmelding: kreeg deze foutmelding
                 // pas na een eerdere, al geslaagde verbinding, niet meteen).
                 Ontkoppelen();
+                _comPoort = comPoort;   // BUG #669: onthouden om bij het herstel opnieuw te kunnen verbinden
 
                 _poort = new SerialPort(comPoort, 19200, Parity.Odd, 8, StopBits.One)
                 {
@@ -516,6 +592,7 @@ public class DinamoHardware : IHardwareInterface, IBlokAlarmBron, IVerbindingsBr
         // BUG #352: per adres een eigen pulstijd (1/60 s), bijv. langer voor de kruismotoren in plaats van 6 losse pulsen
         lock (_pulsTijden) if (_pulsTijden.TryGetValue(adres, out var pt) && pt > 0) byte3 = (byte)Math.Min(127, pt);
         NoteerWisselCommando(adres, afbuigend);
+        lock (Herstel669) { Herstel669.Commando(Sec669); _onbevestigd669[adres] = afbuigend; }   // BUG #669
         for (int i = 0; i < _wisselHerhalingen; i++)
             VerstuurDatagram(new byte[] { byte1, byte2, byte3 }, prioriteit: true);
     }
@@ -983,6 +1060,7 @@ public class DinamoHardware : IHardwareInterface, IBlokAlarmBron, IVerbindingsBr
     {
         if (_poort is null || !Verbonden) return;
         ControleerStilte();
+        ControleerHerstel669();
 
         // BUG #45: nooit twee tikken tegelijk. Loopt de vorige tik nog (trage schrijfactie),
         // dan slaan we deze tik over - de volgende komt over 200 ms vanzelf. Voorheen schreven
@@ -1249,6 +1327,14 @@ public class DinamoHardware : IHardwareInterface, IBlokAlarmBron, IVerbindingsBr
                         _laatsteTerugmeldingen[int.Parse(tAdres)] = (System.Diagnostics.Stopwatch.GetTimestamp(), tStand);
                         var sleutel307 = (int.Parse(tAdres), tStand.StartsWith("afb", StringComparison.OrdinalIgnoreCase));   // BUG #307
                         _bevestigingenPerStand[sleutel307] = _bevestigingenPerStand.TryGetValue(sleutel307, out var n307) ? n307 + 1 : 1;
+                    }
+                    // BUG #669: een terugmelding = de Dinamo voert wisselcommando's weer uit; een lopend herstel is daarmee klaar
+                    bool herstelLiep669;
+                    lock (Herstel669) { herstelLiep669 = Herstel669.Terugmelding(); _onbevestigd669.Clear(); }
+                    if (herstelLiep669)
+                    {
+                        HardwareCommunicatieLog.Log("Info", $"[Dinamo] HERSTEL (BUG #669): de Dinamo meldt weer wisselcommando's terug (wissel {tAdres} {tStand}). Herstel geslaagd.");
+                        try { StatusBericht?.Invoke($"Dinamo voert wisselcommando's weer uit (herstel geslaagd, BUG #669)."); } catch { }
                     }
                 }
                 string vertaling = DinamoLogVertaler.KortTekst("In", frameBytes);

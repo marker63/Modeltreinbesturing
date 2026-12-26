@@ -207,7 +207,7 @@ De instellingen in de modules zelf (TM44: HFI, vertragingen, PWM, OCD; PM32: pul
   - `SLA OVER tekst` - sla taken over waarvan de omschrijving deze tekst bevat
   - `SCHAKEL ZONDER651=1` - zet een proefschakelaar voor deze sessie (alleen ZONDERnnn of METnnn)
   - `ZET LusDrempel 2` - een afstelwaarde veranderen (nieuw 26-12); `ZET ?` zet alle afstelwaarden in het logboek. Bekend: `LusDrempel` (3),
-    `LusSessie` (6), `MisluktDrempel` (2), `ZelfZoekenMinuten` (10), `MaxTaken` (900), `StatusSeconden` (5)
+    `LusSessie` (6), `MisluktDrempel` (2), `ZelfZoekenMinuten` (10), `MaxTaken` (900), `DinamoHerstelSeconden` (120), `StatusSeconden` (5)
   - `ERVARING WEG` - het ervaringsgeheugen wissen (bijv. na een verbouwing van de baan)
   - `NOTITIE tekst` - alleen in het logboek
   - `STOP` - de verkenning netjes stoppen
@@ -225,3 +225,9 @@ De instellingen in de modules zelf (TM44: HFI, vertragingen, PWM, OCD; PM32: pul
 - **Ervaringsgeheugen** `C:\Marco\ervaring_baanverkenner.json`: wat in eerdere verkenningen bewezen is (overloopsets, wisselstanden die kortsluiting
   geven) blijft bewaard. In een nieuwe verkenning geldt het pas weer als dezelfde wissels op dezelfde plek opnieuw gevonden zijn; op een andere baan
   wordt er dus niets van overgenomen. Wissen: `ERVARING WEG` in STUUR.txt of het bestand weggooien.
+
+## Dinamo zelf herstellen (nieuw 26-12, nog niet getest op de baan)
+Komt er 2 minuten lang geen enkele terugmelding op wisselcommando's, dan stuurt het programma eerst "Reset Fault" naar de Dinamo. Helpt dat na nog
+2 minuten niet, dan sluit het de COM-poort, opent hem opnieuw en stuurt de wissels zonder terugmelding opnieuw. Pas als ook dat niet helpt (en
+minstens 10 minuten na het begin) vraagt de Baanverkenner u de Dinamo uit en aan te zetten; na OK verbindt hij opnieuw. Eén terugmelding = hersteld.
+In het hardwarelog staat elke stap als "HERSTEL STAP n". Tijd per stap aanpassen: `ZET DinamoHerstelSeconden 300` in STUUR.txt (0 = uit).

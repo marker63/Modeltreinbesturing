@@ -5201,6 +5201,32 @@ public static class Tests
         finally { Environment.SetEnvironmentVariable("ERVARING_BESTAND", null); Environment.SetEnvironmentVariable("MARCO2_STRENG644", null); Environment.SetEnvironmentVariable("ZONDER668", null); Baanverkenner.Kern.Simulatie.MiniworldBaan.EchteAansluiting = false; try { File.Delete(pad); } catch { } }
     }
 
+    /// <summary>BUG #669: herstelstappen als de Dinamo wisselcommando's niet terugmeldt: na 120 s Reset Fault, na 240 s opnieuw verbinden, Marco pas na
+    /// minstens 10 minuten; één terugmelding zet alles terug; 0 = uit.</summary>
+    private static void WisselHerstel669Test()
+    {
+        var h = new Modeltreinbesturing.Hardware.WisselHerstel669();
+        var acties = new List<(int T, Modeltreinbesturing.Hardware.WisselHerstel669.Actie A)>();
+        h.Commando(1000);
+        for (int t = 1000; t <= 1800; t++) { if (t % 7 == 0) h.Commando(t); var a = h.Tik(t); if (a != Modeltreinbesturing.Hardware.WisselHerstel669.Actie.Niets) acties.Add((t - 1000, a)); }
+        Eis(acties.Count == 3 && acties[0] == (120, Modeltreinbesturing.Hardware.WisselHerstel669.Actie.ResetFault) && acties[1] == (240, Modeltreinbesturing.Hardware.WisselHerstel669.Actie.OpnieuwVerbinden)
+            && acties[2] == (600, Modeltreinbesturing.Hardware.WisselHerstel669.Actie.MarcoVragen),
+            $"Dinamo-herstel (#669): stappen {string.Join(", ", acties.Select(x => $"{x.A} na {x.T} s"))}");
+        // terugmelding tussendoor: terug naar het begin
+        var h2 = new Modeltreinbesturing.Hardware.WisselHerstel669();
+        h2.Commando(0); var b1 = h2.Tik(121); bool liep = h2.Terugmelding(); var b2 = h2.Tik(400); h2.Commando(500); var b3 = h2.Tik(619); var b4 = h2.Tik(620);
+        Eis(b1 == Modeltreinbesturing.Hardware.WisselHerstel669.Actie.ResetFault && liep && b2 == Modeltreinbesturing.Hardware.WisselHerstel669.Actie.Niets
+            && b3 == Modeltreinbesturing.Hardware.WisselHerstel669.Actie.Niets && b4 == Modeltreinbesturing.Hardware.WisselHerstel669.Actie.ResetFault,
+            "Dinamo-herstel (#669): een terugmelding zet het herstel terug; een nieuwe uitval begint weer bij stap 1");
+        var h3 = new Modeltreinbesturing.Hardware.WisselHerstel669 { Seconden = 0 };
+        h3.Commando(0);
+        Eis(h3.Tik(10000) == Modeltreinbesturing.Hardware.WisselHerstel669.Actie.Niets, "Dinamo-herstel (#669): 0 seconden = uit");
+        // de echte DinamoHardware zonder poort: een wisselcommando zet het herstel aan
+        var d = new Modeltreinbesturing.Hardware.DinamoHardware();
+        d.ZetWissel(2, true);
+        Eis(d.Herstel669.OnbevestigdSinds is not null, "Dinamo-herstel (#669): ZetWissel telt als onbevestigd commando");
+    }
+
     private static void Tekening635Test()
     {
         var pad = Path.Combine(AppContext.BaseDirectory, "testdata", "baankaart_2026-12-23_0816.json");
@@ -6048,7 +6074,7 @@ public static class Tests
         if (Environment.GetEnvironmentVariable("ALLEEN_471") == "1") { TreinlengteTest471(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_455") == "1") { SectieTest455(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_648") == "1") { KlemBijHervatten648Test(); KlemBijHervatten648Test(true); Stuurbestand657Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
-        if (Environment.GetEnvironmentVariable("ALLEEN_666") == "1") { Stuurbestand657Test(); Aanpassing666Test(); Ervaring668Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
+        if (Environment.GetEnvironmentVariable("ALLEEN_666") == "1") { Stuurbestand657Test(); Aanpassing666Test(); Ervaring668Test(); WisselHerstel669Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_644") == "1") { Overloop644Test(); Stuurbestand657Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_630") == "1") { Tekening635Test(); BeideRichtingen636Test(); GroteGroep629Test(); Samenvoeging630Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_631") == "1") { KortsluitPiek631Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
@@ -6244,6 +6270,7 @@ public static class Tests
         Stuurbestand657Test();
         Aanpassing666Test();
         Ervaring668Test();
+        WisselHerstel669Test();
         SectieTest455();
         TreinlengteTest471();
         StootjukTest475();
