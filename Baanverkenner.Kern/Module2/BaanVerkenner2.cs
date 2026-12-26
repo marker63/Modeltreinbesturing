@@ -2132,6 +2132,26 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             }
             _log.Info($"Stap {t.Via} -> {t.Melder} ({t.Richting.Tekst()}): de afwijking kwam terug, er zit echt een wissel tussen; nu halveren (BUG #575).");
         }
+        // WAT (BUG #672): gaf een proef kortsluiting en liet de kortsluitproef zien dat een AL GEVONDEN wissel die hier meetelt (geen verdachte) de oorzaak was,
+        // dan zegt die proef niets over de verdachte adressen: de helft wordt dan niet als schuldige aangewezen en het uitzoeken stopt voor nu (de taak komt later
+        // terug, en wordt na twee keer zonder resultaat overgeslagen).
+        // WAAROM (log Marco 26-12 10:24-10:34): bij 29 -> 21 -> ? stond wissel 13 in de eerste waarneming afbuigend; om 10:18 was al bewezen dat 13 rechtdoor de
+        // kortsluiting opheft, maar elke proef zette 13 weer afbuigend: 10 keer achter elkaar kortsluiting, elk met 6 keer wissel 13 om (kortsluitproef).
+        // (Geprobeerd: wissel 13 in de proeven in de 'goede' stand zetten. Dat gaf in de simulatie meer valse wissels: de proeven verschilden dan in twee
+        // dingen van de eerste waarneming. Daarom nu alleen stoppen in plaats van doorzoeken; MET672OUD=1 = de geprobeerde versie.)
+        bool oud672 = Environment.GetEnvironmentVariable("MET672OUD") == "1", zonder672 = Environment.GetEnvironmentVariable("ZONDER672") == "1";
+        void PasToe672(IEnumerable<string> oplossingen)
+        {
+            foreach (var po in oplossingen.ToList())
+            {
+                var d = po.Split('|');
+                if (d.Length != 4 || d[0] != t.Melder.ToString() || d[1] != t.Richting.ToString() || !int.TryParse(d[2], out var x) || !bool.TryParse(d[3], out var v)) continue;
+                if (kandidaten.Contains(x) || !rel.Contains(x) || !basis.TryGetValue(x, out var was) || was == v) continue;
+                basis[x] = v;
+                _log.Info($"Wissel {x} staat bij het verder uitzoeken van {t.Via} -> {t.Melder} steeds {(v ? "afbuigend" : "rechtdoor")} (BUG #672 oud).");
+            }
+        }
+        if (oud672 && Environment.GetEnvironmentVariable("MET672START") == "1") PasToe672(_k.ProefOplossingen);
         var hints607 = new Dictionary<string, int>(_k.Hints555);   // BUG #607c: stand van de hints bij het begin van het halveren
         var kort453 = a.Uitkomst == StapUitkomst.Kortsluiting ? a : b.Uitkomst == StapUitkomst.Kortsluiting ? b : null;
         var goed453 = kort453 is null ? null : ReferenceEquals(kort453, a) ? b : a;
@@ -2165,6 +2185,12 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             var u = await Proef(t.Via, t.Melder, t.Richting, stand, herstel: a.Uitkomst > 0 ? new Dictionary<int, bool>(basis) : new Dictionary<int, bool>(), terugProef: terugProef453);
             _enkel599 = false;
             if (u is null) return false;
+            if (!oud672 && !zonder672 && u.Value == StapUitkomst.Kortsluiting && _ksOpl644 is (int m672, int a672, bool v672) && m672 == t.Melder && !kandidaten.Contains(a672) && rel.Contains(a672))
+            {
+                _log.Waarschuwing($"Proef {proeven} bij {t.Via} -> {t.Melder} gaf kortsluiting door de al gevonden wissel {a672} ({(v672 ? "afbuigend" : "rechtdoor")} heft hem op), niet door de verdachte adressen; " +
+                                  $"deze proef telt niet en het uitzoeken stopt voor nu (BUG #672, nog niet getest op de baan).");
+                return false;
+            }
             if (u.Value != a.Uitkomst) { kandidaten = helft; uitkomstLos = helft.Count == 1 ? u : null; }
             else { kandidaten = kandidaten.Except(helft).ToList(); uitkomstLos = null; aGezien = true; }
             if (!zonder571) _halveren571[sl571] = kandidaten.ToList();   // BUG #571b: voortgang onthouden
@@ -2177,6 +2203,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                 if (schuldig453) { kandidaten = helft2; uitkomstLos = null; bewezen453 = helft2.Count == 1; }
             }
             if (u.Value == StapUitkomst.Kortsluiting && KortsluitproefWijst423(voor423, kandidaten) is int bewijs) { kandidaten = new() { bewijs }; bewezen423 = true; aGezien = true; break; }
+            if (oud672 && u.Value == StapUitkomst.Kortsluiting && _ksOpl644 is (int m672o, int a672o, bool v672o) && m672o == t.Melder) PasToe672(new[] { $"{t.Melder}|{t.Richting}|{a672o}|{v672o}" });
             // WAT (BUG #607): de regel van #555 (twee keer dezelfde wissel teruggezet hief de kortsluiting op = dat is het adres) ook TIJDENS het halveren
             // toepassen, na elke proef die kortsluiting gaf. WAAROM (log Marco 20-12 09:17-09:23): bij 29 -> 21 hief "wissel 13 terugzetten" de kortsluiting
             // om 09:17:20 en 09:18:41 op, maar het halveren was al begonnen; pas na nog drie proeven en twee kortsluitingen (09:23:09) werd wissel 13
@@ -2319,7 +2346,37 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         _k.Vondsten.Add(v);
         _log.Vondst($"WISSEL GEVONDEN: adres {adres} na melder {t.Melder} ({t.Richting.Tekst()}, vanaf {t.Via}): rechtdoor -> {(v.Rechtdoor is int rd ? StapUitkomst.Tekst(rd) : "nog niet gereden")}, afbuigend -> {(v.Afbuigend is int af ? StapUitkomst.Tekst(af) : "nog niet gereden")}.");
         foreach (var p in _paren.Where(p => p.Meester == adres)) _log.Info($"Wissel {p.Volger} schakelt mee met wissel {adres} (overloopset); hij krijgt dezelfde vondst.");
+        await Bevestig674(t, adres, aAfb, a.Uitkomst, basis, alleVerschil, kruis);
         return true;
+    }
+
+    /// <summary>
+    /// WAT (BUG #674, idee Marco 26-12: "rijd van sectie A naar B met alle wissels afbuigend en daarna rechtdoor, behalve de gevonden wissel; dan weet je zeker
+    /// dat er geen tweede wissel in dit trajectje zit"): direct na het vinden van een wissel het traject twee keer rijden met de gevonden wissel in de stand
+    /// van de eerste uitkomst en alle andere verdachte adressen eerst allemaal afbuigend, dan allemaal rechtdoor. Beide keren dezelfde uitkomst = bewezen dat
+    /// er op dit traject geen tweede wissel zit (dat komt in het logboek en het feitenboek). Gaat een van de twee anders (andere melder of kortsluiting), dan
+    /// staat die waarneming in de kennis en zoekt de verkenner die tweede wissel daarna vanzelf uit (zoals altijd: wissels uitsluiten door te halveren).
+    /// Standaard UIT tot de metingen in de simulatie laten zien dat het niet slechter wordt: MET674=1 = aan.
+    /// </summary>
+    private async Task Bevestig674(Taak t, int adres, bool aAfb, int uitkomstA, Dictionary<int, bool> basis, List<int> alleVerschil, List<int> kruis)
+    {
+        if (Environment.GetEnvironmentVariable("MET674") != "1" || uitkomstA <= 0) return;
+        var anderen = alleVerschil.Where(x => x != adres && !kruis.Contains(x) && !_k.IsGevonden(x)).ToList();
+        if (anderen.Count < 2) return;
+        foreach (var afb in new[] { true, false })
+        {
+            var st = new Dictionary<int, bool>(basis) { [adres] = aAfb };
+            foreach (var x in anderen) st[x] = afb;
+            _log.Stap($"Controle (BUG #674, idee Marco): wissel {adres} {(aAfb ? "afbuigend" : "rechtdoor")}, de {anderen.Count} andere adressen allemaal {(afb ? "afbuigend" : "rechtdoor")}: komt de loc weer op {StapUitkomst.Tekst(uitkomstA)}?");
+            var u = await Proef(t.Via, t.Melder, t.Richting, st, herstel: new Dictionary<int, bool>(basis));
+            if (u is null) { _log.Info("De controle (BUG #674) is hier niet te rijden."); return; }
+            if (u.Value != uitkomstA)
+            {
+                _log.Waarschuwing($"Controle (BUG #674): met de andere adressen {(afb ? "afbuigend" : "rechtdoor")} kwam de loc op {StapUitkomst.Tekst(u.Value)}: er zit op {t.Via} -> {t.Melder} nog een wissel; die wordt hierna uitgezocht.");
+                return;
+            }
+        }
+        _log.Vondst($"Bewezen (BUG #674): op het traject {t.Via} -> {t.Melder} ({t.Richting.Tekst()}) zit naast wissel {adres} geen tweede wissel (alle {anderen.Count} andere adressen afbuigend én rechtdoor: steeds {StapUitkomst.Tekst(uitkomstA)}).");
     }
 
     // ================================================================ taak: bevestigen (de tweede stand van een gevonden wissel)

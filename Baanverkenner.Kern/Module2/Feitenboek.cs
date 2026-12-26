@@ -15,7 +15,10 @@ public static class Feitenboek
     public static string Maak(Kennis2 k, Baankaart kaart, DateTime nu)
     {
         var sb = new StringBuilder();
-        string Afb(IEnumerable<int> stand) { var l = stand.OrderBy(x => x).ToList(); return l.Count == 0 ? "alles rechtdoor" : "afbuigend: " + string.Join(", ", l); }
+        // BUG #671 (Marco 26-12: "er worden heel veel wissels genoemd waarvan de wissel fysiek niet bestaat"): alleen de wissels die de verkenner echt
+        // gevonden heeft (bewezen invloed); de andere adressen kregen alleen commando's (bijv. alle adressen tegelijk om een klem op te lossen, #649).
+        var gevonden671 = k.Relevant.Values.SelectMany(l => l).ToHashSet();
+        string Afb(IEnumerable<int> stand) { var l = stand.Where(gevonden671.Contains).OrderBy(x => x).ToList(); return l.Count == 0 ? "alle gevonden wissels rechtdoor" : "afbuigend: " + string.Join(", ", l); }
         string R(Richting r) => r.Tekst();
         sb.AppendLine("FEITENBOEK - wat de verkenner over de baan weet (BUG #654)");
         sb.AppendLine($"Gemaakt: {nu:yyyy-MM-dd HH:mm:ss}. Startmelder: {kaart.StartMelder}. De loc staat op melder {k.LocMelder}" + (k.LocVia > 0 ? $" (kwam van {k.LocVia}, {R(k.LocRichting)})" : "") + ".");
@@ -39,8 +42,8 @@ public static class Feitenboek
             foreach (var u in g.GroupBy(x => x.Uitkomst).OrderByDescending(u => u.Sum(x => x.Aantal)))
             {
                 // per uitkomst: de wissels die bij ELKE waarneming afbuigend stonden (dat zijn de kandidaten voor die tak)
-                var altijd = u.Select(x => (IEnumerable<int>)x.Stand).Aggregate((a, b) => a.Intersect(b)).OrderBy(x => x).ToList();
-                sb.AppendLine($"      -> {Uit(u.Key),-14} {u.Sum(x => x.Aantal),3}x; steeds afbuigend: {(altijd.Count == 0 ? "geen" : string.Join(", ", altijd))}; laatst {u.Max(x => x.Laatst):HH:mm} met {Afb(u.OrderByDescending(x => x.Laatst).First().Stand)}");
+                var altijd = u.Select(x => (IEnumerable<int>)x.Stand).Aggregate((a, b) => a.Intersect(b)).Where(gevonden671.Contains).OrderBy(x => x).ToList();   // #671
+                sb.AppendLine($"      -> {Uit(u.Key),-14} {u.Sum(x => x.Aantal),3}x; steeds afbuigend (gevonden wissels): {(altijd.Count == 0 ? "geen" : string.Join(", ", altijd))}; laatst {u.Max(x => x.Laatst):HH:mm} met {Afb(u.OrderByDescending(x => x.Laatst).First().Stand)}");
             }
         }
         if (!een) sb.AppendLine("   nog geen");

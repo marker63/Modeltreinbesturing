@@ -1182,7 +1182,7 @@ public partial class BaanVerkenner2
     /// WAAROM (Marco 24-12 14:11 en 14:47): om 14:16 was al bewezen dat alleen wissel 1 én 2 samen afbuigend de loc vrijmaakten (#649), en om 14:46 nog eens met
     /// de kortsluitproef. Toch zette de proef "wissel 2 andersom" daarna weer alleen wissel 2 om (14:45, 14:47, 14:51) en stond de loc steeds opnieuw klem.
     /// Marco: "het lijkt of je bepaalde verzamelde feiten niet onthoudt". Dit feit wordt nu bewaard (ook in de voortgang en in de kaart).</summary>
-    private void LeerOverloop651(int a1, bool s1, int a2, bool s2, string bron)
+    internal void LeerOverloop651(int a1, bool s1, int a2, bool s2, string bron)
     {
         if (a1 == a2 || Environment.GetEnvironmentVariable("ZONDER651") == "1") return;
         // Een overloop zet je om naar de andere tak: 'beide rechtdoor' is de gewone stand en geen overloopstand; motoren van een Engelse wissel horen bij elkaar
@@ -1191,8 +1191,33 @@ public partial class BaanVerkenner2
         var kruis651 = KruisMotoren();
         if (kruis651.Contains(a1) || kruis651.Contains(a2)) return;
         if (Overloop651Lijst().Any(o => (o.A1 == a1 && o.A2 == a2) || (o.A1 == a2 && o.A2 == a1))) return;
+        // WAT (BUG #673): een wissel die alleen gevonden is bij een melder met vier of meer buren (een Engelse wissel of kruising, zelf herkend uit de gereden
+        // overgangen) wordt niet als overloopwissel geleerd: daar horen wissels op een andere manier bij elkaar.
+        // WAAROM (log Marco 26-12 11:24): de proef 14 -> 129 met wissel 9 rechtdoor reed door tot op de Engelse wissel bij melder 24 en gaf kortsluiting op de
+        // grens 129/24; wissel 10 (een motor van de Engelse wissel, ingesteld als Engelse wissel was hij niet) hief die op. Dat werd geleerd als 'overloop 9+10',
+        // die op de baan niet bestaat (de overlopen zijn 1+2 en 5+6), en kwam zo ook in het ervaringsgeheugen.
+        if (Environment.GetEnvironmentVariable("ZONDER673") != "1" && (InKruising673(a1) || InKruising673(a2)))
+        {
+            _log.Info($"Wissel {a1} en {a2} worden NIET als overloop geleerd: wissel {(InKruising673(a1) ? a1 : a2)} is alleen gevonden bij een melder met vier of meer buren " +
+                      $"(waarschijnlijk een Engelse wissel of kruising) ({bron}; BUG #673, nog niet getest op de baan).");
+            return;
+        }
         _k.Overloop651.Add($"{a1}|{s1}|{a2}|{s2}|{bron}");
         _log.Vondst($"Geleerd: wissel {a1} en {a2} vormen een overloop (wissel {a1} {(s1 ? "afbuigend" : "rechtdoor")} hoort bij wissel {a2} {(s2 ? "afbuigend" : "rechtdoor")}); voortaan worden ze altijd samen gezet ({bron}; BUG #651, nog niet getest op de baan).");
+    }
+
+    /// <summary>BUG #673: is adres a alleen gevonden bij melders met vier of meer verschillende buren (Engelse wissel / kruising)?</summary>
+    internal bool InKruising673(int a)
+    {
+        var plekken = _k.Vondsten.Where(v => v.Adres == a).Select(v => v.Melder).Distinct().ToList();
+        if (plekken.Count == 0) return false;
+        var buren = new Dictionary<int, HashSet<int>>();
+        foreach (var x in _k.Stappen.Where(x => x.Uitkomst > 0 && x.Melder > 0))
+        {
+            (buren.TryGetValue(x.Melder, out var p) ? p : buren[x.Melder] = new()).Add(x.Uitkomst);
+            (buren.TryGetValue(x.Uitkomst, out var q) ? q : buren[x.Uitkomst] = new()).Add(x.Melder);
+        }
+        return plekken.All(m => buren.TryGetValue(m, out var b) && b.Count >= 4);
     }
 
     /// <summary>WAT (BUG #651): vult een gewenste stand aan met de geleerde overloopsets. Vraagt de stand één van de twee wissels in zijn 'overloopstand', dan gaan

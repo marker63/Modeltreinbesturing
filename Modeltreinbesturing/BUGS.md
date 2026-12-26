@@ -5663,3 +5663,21 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Een volledige herstart van de Dinamo via het protocol is niet bekend; de Baanverkenner stuurt verder alleen leesopdrachten (configuratie blijft onaangeroerd).
 - Getest: beslislogica (WisselHerstel669Test). Reset Fault/opnieuw verbinden op de echte Dinamo: nog niet getest op de baan. Ook het hoofdprogramma krijgt stap 1 en 2.
 - Let op: na opnieuw verbinden kan de Dinamo (zoals bij elk verbinden, #45) de laatste snelheid hervatten; de Baanverkenner stuurt wissels alleen met de loc stil.
+## #670 "Loc stilgevallen" verscheen terwijl de verkenning al klaar was (Marco 26-12)
+- De melding "Klaar" wacht op OK; intussen liep de stilstand-controle door en meldde na 5 minuten dat de loc stilstond. Nu stopt die controle (en het
+  geen-melder-alarm) zodra de verkenner klaar is. Nog niet getest op de baan.
+## #671 Overgangentabel en feitenboek: alleen wissels die er echt zijn (Marco 26-12: "veel te veel wisselstanden bij een rit", "wissels die fysiek niet bestaan eruit")
+- De tabel toonde de hele wisselstand van dat moment; na de klem-oplossing (#649, alle adressen 1-32 tegelijk) stonden daar tot 25 adressen afbuigend.
+  Nu per overgang A -> B alleen de wissels met bewezen invloed (Kennis2.Relevant) na A in die richting en na B in de andere richting, met hun stand;
+  "geen wissel" = recht spoor. Kop: stand van de gevonden wissels. Feitenboek (splitsingen): alleen gevonden wissels. Tabel671Test (Marco's voortgang 26-12: 11 -> 4 = geen wissel).
+## #672 Tien keer dezelfde kortsluiting tijdens het halveren (log 26-12 10:24-10:34, 29 -> 21 -> ?)
+- Wissel 13 (gevonden, geen verdachte) stond in de eerste waarneming afbuigend; elke proef zette hem weer zo en gaf kortsluiting, en elke kortsluiting
+  telde als "de helft is schuldig". Nu: kortsluiting waarvan de kortsluitproef een al gevonden niet-verdachte wissel als oorzaak aanwijst = proef telt niet,
+  uitzoeken stopt voor nu. Geprobeerd en verworpen (meer valse wissels): de wissel in de proeven in de goede stand zetten (MET672OUD=1, MET672START=1).
+- Meting (zaad 1-2, 18 standaard + 6 Marco-instellingen streng) tegen 665: voltooid +2 (kopsporen start 17), valse 1 = 1, minder kortsluitingen in 4 van 6 strenge ritten. ZONDER672=1 = uit.
+## #673 Geen overloop leren met een wissel die alleen bij een Engelse wissel/kruising ligt (log 26-12 11:24: valse "overloop 9+10")
+- Wissel 10 was alleen gevonden bij melder 24 (4 buren = Engelse wissel, zelf herkend). Ook uit het ervaringsgeheugen wordt zo'n overloop niet meer overgenomen.
+  In de simulaties geen verschil (daar werd zo'n overloop niet geleerd). ZONDER673=1 = uit.
+## #674 Idee Marco 26-12: na elke gevonden wissel het traject rijden met alle andere adressen afbuigend en daarna rechtdoor
+- Gebouwd (Bevestig674), maar standaard UIT (MET674=1): in de meting 5 valse wissels tegen 1 (een tweede rit met alle adressen om bracht de loc soms elders
+  en de afwijking werd daarna aan een adres toegeschreven). De bestaande versie van dit idee (#575, bij een vermoeden van ruis) blijft aan.

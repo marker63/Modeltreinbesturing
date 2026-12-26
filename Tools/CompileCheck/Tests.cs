@@ -5227,6 +5227,31 @@ public static class Tests
         Eis(d.Herstel669.OnbevestigdSinds is not null, "Dinamo-herstel (#669): ZetWissel telt als onbevestigd commando");
     }
 
+    /// <summary>BUG #671/#673 met Marco's echte voortgang van 26-12 11:52: de tabel toont per overgang alleen gevonden wissels (11 -> 4: geen wissel; nooit een adres
+    /// zonder vondst), en wissel 10 (alleen gevonden bij melder 24, een Engelse wissel) wordt niet als overloop met 9 geleerd.</summary>
+    private static void Tabel671Test()
+    {
+        var st = VerkenStatus.VanJson(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "testdata", "voortgang_2026-12-26_1152.json")))!;
+        var k = st.Module2!;
+        var gevonden = k.Relevant.Values.SelectMany(l => l).ToHashSet();
+        var tab = OvergangenTabel.Maak(k);
+        bool alleenGevonden = tab.All(r => r.Wissels.Contains("wissel") || r.Wissels.Split(", ").All(w => int.TryParse(w.Split(' ')[0], out var a) && gevonden.Contains(a)));
+        var r114 = tab.Where(r => r.Van == 11 && r.Naar == "melder 4").ToList();
+        Eis(alleenGevonden && r114.Count > 0 && r114.All(r => r.Wissels == "geen wissel") && OvergangenTabel.Kop(k).Contains("Gevonden wissels nu: 1 rechtdoor"),
+            $"overgangentabel (#671): alleen gevonden wissels; 11 -> 4: {string.Join(" / ", r114.Select(r => r.Wissels).Distinct())}");
+        var fb = Feitenboek.Maak(k, st.Kaart, DateTime.Now);
+        Eis(!fb.Contains("afbuigend: 3, 4, 7") && !fb.Contains("31, 32"), "feitenboek (#671): geen adressen zonder vondst bij de splitsingen");
+        // #673: verkenner op deze kennis (zonder te rijden), overloop 9+10 weggehaald en opnieuw proberen te leren
+        st.Module2!.Overloop651.Clear();
+        var sim = Baanverkenner.Kern.Simulatie.MiniworldBaan.Maak(true, 129);
+        var klok = new VirtueleKlok(); var log = new VerkenLog(klok);
+        var v = new BaanVerkenner2(sim, st.Instellingen!, klok, log, (kop, tekst) => Task.FromResult(true), st);
+        v.LeerOverloop651(9, false, 10, true, "test");
+        Eis(v.InKruising673(10) && !v.InKruising673(2) && v.Kennis.Overloop651.Count == 0, $"overloop (#673): 10 bij de Engelse wissel {v.InKruising673(10)}, 2 niet {!v.InKruising673(2)}, 9+10 niet geleerd ({v.Kennis.Overloop651.Count})");
+        v.LeerOverloop651(1, true, 2, true, "test");
+        Eis(v.Kennis.Overloop651.Count == 1, "overloop (#673): 1+2 wordt wel geleerd");
+    }
+
     private static void Tekening635Test()
     {
         var pad = Path.Combine(AppContext.BaseDirectory, "testdata", "baankaart_2026-12-23_0816.json");
@@ -6033,7 +6058,8 @@ public static class Tests
         {
             var st654 = VerkenStatus.VanJson(File.ReadAllText(fbPad))!;
             Console.WriteLine(Feitenboek.Maak(st654.Module2!, st654.Kaart, DateTime.Now));
-            foreach (var r in OvergangenTabel.Maak(st654.Module2!).Take(15)) Console.WriteLine($"TABEL {r.Laatst} {r.Van} {r.Richting} via {r.Via} -> {r.Naar} [{r.Wissels}] {r.Aantal}x {r.Splitsing} {r.Opmerking}");
+            Console.WriteLine("KOP " + OvergangenTabel.Kop(st654.Module2!));
+            foreach (var r in OvergangenTabel.Maak(st654.Module2!).Take(int.TryParse(Environment.GetEnvironmentVariable("TABEL_REGELS"), out var tr) ? tr : 15)) Console.WriteLine($"TABEL {r.Laatst} {r.Van} {r.Richting} via {r.Via} -> {r.Naar} [{r.Wissels}] {r.Aantal}x {r.Splitsing} {r.Opmerking}");
             return 0;
         }
         if (Environment.GetEnvironmentVariable("MARCO2") == "1") { Marco2Bench(); return 0; }
@@ -6074,7 +6100,7 @@ public static class Tests
         if (Environment.GetEnvironmentVariable("ALLEEN_471") == "1") { TreinlengteTest471(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_455") == "1") { SectieTest455(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_648") == "1") { KlemBijHervatten648Test(); KlemBijHervatten648Test(true); Stuurbestand657Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
-        if (Environment.GetEnvironmentVariable("ALLEEN_666") == "1") { Stuurbestand657Test(); Aanpassing666Test(); Ervaring668Test(); WisselHerstel669Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
+        if (Environment.GetEnvironmentVariable("ALLEEN_666") == "1") { Stuurbestand657Test(); Aanpassing666Test(); Ervaring668Test(); WisselHerstel669Test(); Tabel671Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_644") == "1") { Overloop644Test(); Stuurbestand657Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_630") == "1") { Tekening635Test(); BeideRichtingen636Test(); GroteGroep629Test(); Samenvoeging630Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_631") == "1") { KortsluitPiek631Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
@@ -6271,6 +6297,7 @@ public static class Tests
         Aanpassing666Test();
         Ervaring668Test();
         WisselHerstel669Test();
+        Tabel671Test();
         SectieTest455();
         TreinlengteTest471();
         StootjukTest475();

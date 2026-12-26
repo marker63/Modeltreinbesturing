@@ -784,6 +784,7 @@ public partial class MainWindow : Window
         LiveKruipBox.Text = ins.Kruipsnelheid.ToString();
         _cts = new CancellationTokenSource();
         _bezig = true;
+        _verkennerKlaar670 = false;   // BUG #670
         _startTijd = DateTime.Now;
         _autoIns = ins;
         _laatsteAutoTussenstand = null;
@@ -799,6 +800,11 @@ public partial class MainWindow : Window
         try
         {
             await Task.Run(() => verkenner.VoerUit(token));
+            // BUG #670 (Marco 26-12): de verkenner is klaar; vanaf nu geen "loc stilgevallen"-venster of geen-melder-alarm meer, ook niet zolang de
+            // melding "Klaar" nog openstaat (die melding wacht op OK, en intussen liep de controle door en meldde na 5 minuten dat de loc stilstond).
+            _verkennerKlaar670 = true;
+            SluitStilgevallen558();
+            StopAlarm570();
             if (controleRit)
             {
                 FaseTekst.Text = "Controle voltooid";
@@ -877,6 +883,8 @@ public partial class MainWindow : Window
     /// <summary>Al getoond voor deze stand van de melders (zelf dichtgeklikt = niet elke seconde opnieuw).</summary>
     private bool _getoond558;
     private static readonly TimeSpan StilNa558 = TimeSpan.FromMinutes(5);
+    /// <summary>BUG #670: de verkenner zelf is klaar (de loc wordt niet meer aangestuurd), ook al staat de eindmelding nog open.</summary>
+    private bool _verkennerKlaar670;
 
     /// <summary>
     /// WAT (BUG #558): elke seconde tijdens een verkenning kijken welke melders bezet zijn. Is al 5 minuten precies dezelfde ene melder bezet, dan een venster
@@ -887,7 +895,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void ControleerStilgevallen558()
     {
-        if (!_bezig || _sim is not null) { SluitStilgevallen558(); return; }
+        if (!_bezig || _verkennerKlaar670 || _sim is not null) { SluitStilgevallen558(); return; }   // BUG #670
         var bezet = HuidigBezet().OrderBy(x => x).ToList();
         var sleutel = string.Join(",", bezet);
         if (sleutel != _bezet558)
@@ -949,7 +957,7 @@ public partial class MainWindow : Window
     private void ControleerGeenMelders570()
     {
         // (pas als de verkenner draait: tijdens het verbinden en het eerste uitlezen van de melders is er nog niets bezet)
-        if (!_bezig || _sim is not null || _verkenner is null) { StopAlarm570(); _leegSinds570 = null; return; }
+        if (!_bezig || _verkennerKlaar670 || _sim is not null || _verkenner is null) { StopAlarm570(); _leegSinds570 = null; return; }   // BUG #670
         // WAT (BUG #582): een melder telt pas als "gezien" als hij minstens 3 tellen achter elkaar bezet is. WAAROM (Marco 17-12: "je meldt niet dat er geen
         // bezetmelding is (alarm)"): melder 24 knipperde elke halve seconde bezet/vrij terwijl de loc stil tegen het stootjuk stond; elk kort 'bezet' zette
         // de teller van het alarm weer op nul.

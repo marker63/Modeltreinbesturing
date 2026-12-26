@@ -11,7 +11,7 @@
         </Grid.RowDefinitions>
         <WrapPanel Grid.Row="0" Margin="0,0,0,6">
             <TextBlock VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap" MaxWidth="560"
-                       Text="Elke regel is een gereden overgang: van melder, richting, waar de loc vandaan kwam (via), waar hij uitkwam, en welke wissels toen afbuigend stonden. 'WISSEL' = na deze melder in deze richting zijn verschillende uitkomsten gezien: daar ligt een wissel. Nieuwste bovenaan."/>
+                       Text="Elke regel is een gereden overgang: van melder, richting, waar de loc vandaan kwam (via), waar hij uitkwam, en de stand van de wissels die voor die overgang tellen (alleen wissels die de verkenner echt gevonden heeft; 'geen wissel' = recht spoor). 'WISSEL' = na deze melder in deze richting zijn verschillende uitkomsten gezien: daar ligt een wissel. Nieuwste bovenaan."/>
             <Button Content="Ververs" Click="Ververs_Click" Margin="0,0,6,0" Padding="8,2"/>
             <CheckBox x:Name="AutoVerversen" Content="Automatisch verversen (elke 2 s)" IsChecked="True" VerticalAlignment="Center" Margin="6,0,12,0"/>
             <CheckBox x:Name="AlleenSplitsingen" Content="Alleen splitsingen (wissels)" IsChecked="False" VerticalAlignment="Center" Margin="6,0,12,0" Click="Ververs_Click"/>
@@ -24,7 +24,7 @@
                 <DataGridTextColumn Header="Richting" Binding="{Binding Richting}"/>
                 <DataGridTextColumn Header="Via" Binding="{Binding Via}"/>
                 <DataGridTextColumn Header="Naar" Binding="{Binding Naar}"/>
-                <DataGridTextColumn Header="Wissels afbuigend" Binding="{Binding Wissels}" Width="*"/>
+                <DataGridTextColumn Header="Wisselstand (alleen wissels die hier tellen)" Binding="{Binding Wissels}" Width="*"/>
                 <DataGridTextColumn Header="Aantal" Binding="{Binding Aantal}"/>
                 <DataGridTextColumn Header="Sec" Binding="{Binding Seconden}"/>
                 <DataGridTextColumn Header="Splitsing" Binding="{Binding Splitsing}"/>
