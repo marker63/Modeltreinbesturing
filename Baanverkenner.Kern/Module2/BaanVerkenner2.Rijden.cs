@@ -1440,6 +1440,7 @@ public partial class BaanVerkenner2
         _polVrij564 = false;   // BUG #564: na een kortsluiting staat de loc (misschien) nog op de scheiding
         int melder = _k.LocMelder;
         _log.Waarschuwing($"KORTSLUITING na melder {melder} ({r.Tekst()}). Zelf oplossen.");
+        _lader666.BijKortsluiting(Ctx666, melder, r);   // BUG #666
         var t0 = _klok.Nu;
         await Stop();
         // 1. de voor deze rit omgezette wissels terug (van de gesplitste kant bereden: dat lost het op)

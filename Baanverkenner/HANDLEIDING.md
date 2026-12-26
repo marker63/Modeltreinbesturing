@@ -206,6 +206,22 @@ De instellingen in de modules zelf (TM44: HFI, vertragingen, PWM, OCD; PM32: pul
   - `VERGEET 25 achteruit doodlopend` - vergeet de waarnemingen "na melder 25 (achteruit) doodlopend" (ook een melder of `kortsluiting`)
   - `SLA OVER tekst` - sla taken over waarvan de omschrijving deze tekst bevat
   - `SCHAKEL ZONDER651=1` - zet een proefschakelaar voor deze sessie (alleen ZONDERnnn of METnnn)
+  - `ZET LusDrempel 2` - een afstelwaarde veranderen (nieuw 26-12); `ZET ?` zet alle afstelwaarden in het logboek. Bekend: `LusDrempel` (3),
+    `LusSessie` (6), `MisluktDrempel` (2), `ZelfZoekenMinuten` (10), `MaxTaken` (900), `StatusSeconden` (5)
+  - `ERVARING WEG` - het ervaringsgeheugen wissen (bijv. na een verbouwing van de baan)
   - `NOTITIE tekst` - alleen in het logboek
   - `STOP` - de verkenning netjes stoppen
   In het logboek staat bij elke regel wat ermee gebeurd is ("STUURBESTAND: ...").
+
+## Aanpassingen tijdens het rijden, live status en ervaring (nieuw 26-12, nog niet getest op de baan)
+- **Aanpassingen** `C:\Marco\Aanpassingen\*.dll`: Claude kan tijdens een verkenning een stukje programmacode neerzetten dat de verkenner meteen inlaadt,
+  zonder te stoppen of een nieuwe zip. Zo'n aanpassing kan vóór elke taak beslissen (doorgaan, overslaan, netjes stoppen), na elke taak meekijken,
+  bij een kortsluiting meekijken, de kennis verbeteren en opdrachten geven zoals in STUUR.txt. Het logboek toont "AANPASSING INGELADEN" met naam, uitleg
+  en vingerafdruk. Bestand vervangen = de nieuwe versie geldt; bestand weghalen = weer het gewone gedrag. Een aanpassing die drie keer een fout geeft,
+  wordt vanzelf uitgezet; de verkenning loopt altijd door. Claude test elke aanpassing eerst in de simulatie. Schermen (knoppen, vensters) kunnen zo
+  niet veranderd worden; daarvoor blijft een nieuwe versie nodig.
+- **Live status** `C:\Marco\baanverkenner_live.txt`: elke 5 seconden bijgewerkt met de taak, de TOESTAND-regel, de actieve aanpassingen, de
+  afstelwaarden en de laatste 80 regels van het logboek. Zo kan Claude meelezen zonder op de tussenstand van 10 minuten te wachten.
+- **Ervaringsgeheugen** `C:\Marco\ervaring_baanverkenner.json`: wat in eerdere verkenningen bewezen is (overloopsets, wisselstanden die kortsluiting
+  geven) blijft bewaard. In een nieuwe verkenning geldt het pas weer als dezelfde wissels op dezelfde plek opnieuw gevonden zijn; op een andere baan
+  wordt er dus niets van overgenomen. Wissen: `ERVARING WEG` in STUUR.txt of het bestand weggooien.

@@ -5073,7 +5073,7 @@ public static class Tests
         Directory.CreateDirectory(map);
         try
         {
-            File.WriteAllLines(Path.Combine(map, "STUUR.txt"), new[] { "# test", "OVERLOOP 1 2", "SCHAKEL ZONDER999=1", "SCHAKEL PATH=x", "SLA OVER verkennen wat er na melder 99", "NOTITIE hallo", "ONZIN 1 2" });
+            File.WriteAllLines(Path.Combine(map, "STUUR.txt"), new[] { "# test", "OVERLOOP 1 2", "SCHAKEL ZONDER999=1", "SCHAKEL PATH=x", "SLA OVER verkennen wat er na melder 99", "NOTITIE hallo", "ONZIN 1 2", "ZET LusDrempel 4", "ZET Onzin 1" });
             var sim = Baanverkenner.Kern.Simulatie.MiniworldBaan.Maak(true, 12);
             var status = VerkenStatus.VanJson(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "testdata", "voortgang_2026-12-24_1152.json")))!;
             var ins = status.Instellingen!; ins.AutoTussenstandMap = map;
@@ -5089,9 +5089,116 @@ public static class Tests
             Eis(!File.Exists(Path.Combine(map, "STUUR.txt")) && Directory.GetFiles(map, "STUUR_verwerkt_*.txt").Length == 1, "stuurbestand (#657): gelezen en hernoemd");
             Eis(v.Kennis.Overloop651.Any(e => e.StartsWith("1|True|2|True")), "stuurbestand (#657): OVERLOOP 1 2 vastgelegd");
             Eis(Environment.GetEnvironmentVariable("ZONDER999") == "1" && Environment.GetEnvironmentVariable("PATH") != "x", "stuurbestand (#657): alleen schakelaars ZONDERnnn/METnnn");
-            Eis(r.Count(x => x.StartsWith("STUURBESTAND:")) == 6 && r.Any(x => x.Contains("onbekende opdracht")), "stuurbestand (#657): elke regel in het logboek, onbekende genegeerd");
+            Eis(r.Count(x => x.StartsWith("STUURBESTAND:")) == 8 && r.Any(x => x.Contains("onbekende opdracht")), "stuurbestand (#657): elke regel in het logboek, onbekende genegeerd");
+            Eis(r.Any(x => x.Contains("'ZET LusDrempel 4' -> LusDrempel = 4")) && r.Any(x => x.Contains("onbekende afstelwaarde 'Onzin'")), "stuurbestand (#667): ZET past een afstelwaarde aan, onbekende naam geweigerd");
+            Eis(File.Exists(Path.Combine(map, "baanverkenner_live.txt")) && File.ReadAllText(Path.Combine(map, "baanverkenner_live.txt")).Contains("TOESTAND:"), "live-statusbestand (#667) in de map geschreven");
+            // een nieuwe verkenning begint weer met de standaardwaarden
+            _ = new BaanVerkenner2(sim, ins, klok, new VerkenLog(klok), (kop, tekst) => Task.FromResult(true), null);
+            Eis(Baanverkenner.Kern.Aanpassingen.Afstelling.Geheel("LusDrempel") == 3, "afstelling (#667): nieuwe verkenning = standaardwaarden");
         }
         finally { Environment.SetEnvironmentVariable("ZONDER999", null); Baanverkenner.Kern.Simulatie.MiniworldBaan.EchteAansluiting = false; try { Directory.Delete(map, true); } catch { } }
+    }
+
+    /// <summary>BUG #666: een aanpassing (hier rechtstreeks toegevoegd; het laden van een echte DLL wordt getest met Tools/Aanpassingen/Proef) slaat taken over,
+    /// geeft opdrachten en wordt na drie fouten uitgezet zonder dat de verkenning stopt.</summary>
+    private sealed class TestAanpassing666 : Baanverkenner.Kern.Aanpassingen.IAanpassing
+    {
+        public int Voor, Na, Ks; public bool Fout;
+        public string Naam => "test666"; public string Omschrijving => "test";
+        public void Start(Baanverkenner.Kern.Aanpassingen.AanpassingContext ctx) => ctx.Opdracht("ZET MisluktDrempel 5");
+        public Baanverkenner.Kern.Aanpassingen.TaakBesluit VoorTaak(Baanverkenner.Kern.Aanpassingen.AanpassingContext ctx, string taak)
+        { Voor++; return Voor == 3 ? Baanverkenner.Kern.Aanpassingen.TaakBesluit.Overslaan : Baanverkenner.Kern.Aanpassingen.TaakBesluit.Doorgaan; }
+        public void NaTaak(Baanverkenner.Kern.Aanpassingen.AanpassingContext ctx, string taak, bool gelukt, bool nieuw) { Na++; ctx.Geheugen["n"] = Na.ToString(); if (Fout) throw new Exception("test"); }
+        public void BijKortsluiting(Baanverkenner.Kern.Aanpassingen.AanpassingContext ctx, int melder, Richting r) => Ks++;
+    }
+
+    private static void Aanpassing666Test()
+    {
+        Baanverkenner.Kern.Simulatie.MiniworldBaan.EchteAansluiting = true;
+        try
+        {
+            foreach (bool fout in new[] { false, true })
+            {
+                var sim = Baanverkenner.Kern.Simulatie.MiniworldBaan.Maak(true, 13);
+                var ins = new VerkenInstellingen { LocAdres = 5408, LocStappen = 28, Verkensnelheid = 12, Kruipsnelheid = 5, WisselAdresVan = 1, WisselAdresTot = 14, DinamoBlokken = "1-12",
+                    KruisMotoren = "10+13", HoogsteMelder = 150, GekoppeldeWissels = "5+6,2+1", OmgekeerdAangesloten = "6,9" };
+                sim.VerbindenAsync("SIM").GetAwaiter().GetResult();
+                var klok = new VirtueleKlok(); klok.Getikt += sim.Tik;
+                var log = new VerkenLog(klok);
+                var v = new BaanVerkenner2(sim, ins, klok, log, (kop, tekst) => Task.FromResult(true), new VerkenStatus { Instellingen = ins });
+                var a = new TestAanpassing666 { Fout = fout };
+                v.Aanpassingen.VoegToe(a, () => new Baanverkenner.Kern.Aanpassingen.AanpassingContext { Kennis = v.Kennis, Log = log, Klok = () => klok.Nu,
+                    Opdracht = v.VoerStuurRegelUit, Bezet = () => Array.Empty<int>(), HuidigeTaak = () => "" });
+                using var cts = new CancellationTokenSource();
+                var t0 = klok.Nu;
+                klok.Getikt += nu => { if ((nu - t0).TotalHours > 12) cts.Cancel(); };
+                string einde = "klaar";
+                try { v.VoerUit(cts.Token).GetAwaiter().GetResult(); } catch (OperationCanceledException) { einde = "tijdslimiet"; }
+                var r = log.Regels.Select(x => x.Tekst).ToList();
+                if (!fout)
+                    Eis(einde == "klaar" && v.Kaart.Voltooid && a.Voor > 20 && a.Na == a.Voor - 1 && a.Ks == v.Kennis.Kortsluitingen && r.Count(x => x.Contains("-> overslaan")) == 1
+                        && Baanverkenner.Kern.Aanpassingen.Afstelling.Geheel("MisluktDrempel") == 5,
+                        $"aanpassing (#666): {einde}, voltooid {v.Kaart.Voltooid}, voor {a.Voor} na {a.Na} kortsl {a.Ks}/{v.Kennis.Kortsluitingen}, één taak overgeslagen, opdracht uitgevoerd");
+                else
+                    Eis(einde == "klaar" && v.Kaart.Voltooid && a.Na == 3 && r.Count(x => x.Contains("drie fouten en wordt uitgezet")) == 1,
+                        $"aanpassing (#666): met fouten na {a.Na} keer uitgezet, verkenning gewoon {einde} en voltooid {v.Kaart.Voltooid}");
+            }
+        }
+        finally { Baanverkenner.Kern.Simulatie.MiniworldBaan.EchteAansluiting = false; Baanverkenner.Kern.Aanpassingen.Afstelling.Herstel(); }
+    }
+
+    /// <summary>BUG #668: ervaringsgeheugen. Eerste verkenning (Marco's instellingen: niets gekoppeld) leert de overloopsets en schrijft ze in het bestand; de tweede
+    /// verkenning op dezelfde baan neemt ze over zodra de wissels op dezelfde plek gevonden zijn. Op een andere baan (kopsporen) wordt niets overgenomen.</summary>
+    private static void Ervaring668Test()
+    {
+        Baanverkenner.Kern.Simulatie.MiniworldBaan.EchteAansluiting = true;
+        var pad = Path.Combine(Path.GetTempPath(), $"ervaring668_{Guid.NewGuid():N}.json");
+        Environment.SetEnvironmentVariable("ERVARING_BESTAND", pad);
+        Environment.SetEnvironmentVariable("MARCO2_STRENG644", "1");   // de loc kan klem komen in de overloop (zoals op Marco's baan)
+        try
+        {
+            var marco = VerkenStatus.VanJson(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "testdata", "voortgang_2026-12-24_1152.json")))!;
+            (BaanVerkenner2 V, List<string> R, Baanverkenner.Kern.Simulatie.SimulatieBaan S) Rit(Func<Baanverkenner.Kern.Simulatie.SimulatieBaan> maak, VerkenStatus? hervat)
+            {
+                var sim = maak(); sim.OnderLocBlijftKort644 = true;
+                var ins = VerkenStatus.VanJson(marco.AlsJson())!.Instellingen!;   // Marco's eigen instellingen: niets gekoppeld, niets omgekeerd
+                sim.VerbindenAsync("SIM").GetAwaiter().GetResult();
+                var klok = new VirtueleKlok(); klok.Getikt += sim.Tik;
+                var log = new VerkenLog(klok);
+                var v = new BaanVerkenner2(sim, ins, klok, log, (kop, tekst) =>
+                {
+                    var m = System.Text.RegularExpressions.Regex.Match(tekst, @"met de hand op melder (\d+)");
+                    if (m.Success) sim.ZetLocOpMelder(int.Parse(m.Groups[1].Value));
+                    return Task.FromResult(true);
+                }, hervat ?? new VerkenStatus { Instellingen = ins });
+                using var cts = new CancellationTokenSource();
+                var t0 = klok.Nu;
+                klok.Getikt += nu => { if ((nu - t0).TotalHours > 12) cts.Cancel(); };
+                try { v.VoerUit(cts.Token).GetAwaiter().GetResult(); } catch (OperationCanceledException) { }
+                return (v, log.Regels.Select(x => x.Tekst).ToList(), sim);
+            }
+            // rit 1: Marco's verkenning van 24-12 hervat (de loc staat klem tussen wissel 1 en 2): leert overloop 1+2
+            var (v1, r1, _) = Rit(() => Baanverkenner.Kern.Simulatie.MiniworldBaan.Maak(true, 12), VerkenStatus.VanJson(marco.AlsJson()));
+            var e1 = Ervaring668.Lees(pad);
+            Eis(e1.Overlopen.Any(o => (o.A1 == 1 && o.A2 == 2) || (o.A1 == 2 && o.A2 == 1)) && e1.Overlopen.All(o => o.Keer == 1 && o.Buren1.Count > 0 && o.Buren2.Count > 0),
+                $"ervaring (#668): na rit 1 bewaard: overloop [{string.Join(",", e1.Overlopen.Select(o => $"{o.A1}+{o.A2} ({o.Keer}x, buren {string.Join("/", o.Buren1)} en {string.Join("/", o.Buren2)})"))}], {e1.Stoorders.Count} kortsluitoorzaak/-oorzaken");
+            // rit 2: nieuwe verkenning op dezelfde baan, vanaf melder 5 (zoals Marco begint), met en zonder ervaring
+            var (v2, r2, s2) = Rit(() => Baanverkenner.Kern.Simulatie.MiniworldBaan.Maak(true, 5), null);
+            Environment.SetEnvironmentVariable("ZONDER668", "1");
+            var (v2z, r2z, s2z) = Rit(() => Baanverkenner.Kern.Simulatie.MiniworldBaan.Maak(true, 5), null);
+            Environment.SetEnvironmentVariable("ZONDER668", null);
+            int uitErv = r2.Count(x => x.Contains("uit de ervaring overgenomen"));
+            foreach (var (nm, vv) in new[] { ("rit1", v1), ("rit2", v2) }) Console.WriteLine($"   {nm} vondsten 1/2: " + string.Join("; ", vv.Kennis.Vondsten.Where(x => x.Adres is 1 or 2).Select(x => $"a{x.Adres} {x.Via}>{x.Melder}{x.Richting.ToString()[0]} R={x.Rechtdoor} A={x.Afbuigend}")));
+            Console.WriteLine($"   rit 2 plekken: 1 = {string.Join("/", v2.Kennis.Vondsten.Where(x => x.Adres == 1).Select(x => $"{x.Melder}|{x.Richting}").Distinct())}, 2 = {string.Join("/", v2.Kennis.Vondsten.Where(x => x.Adres == 2).Select(x => $"{x.Melder}|{x.Richting}").Distinct())}; rit 1: 1 = {string.Join("/", v1.Kennis.Vondsten.Where(x => x.Adres == 1).Select(x => $"{x.Melder}|{x.Richting}|{x.Via}").Distinct())}");
+            Eis(uitErv >= 1 && v2.Kaart.Voltooid && v2.Kennis.Kortsluitingen <= v2z.Kennis.Kortsluitingen,
+                $"ervaring (#668): rit 2 nam {uitErv} overloop(s) over; voltooid {v2.Kaart.Voltooid}/{v2z.Kaart.Voltooid}, kortsluitingen met ervaring {v2.Kennis.Kortsluitingen}, zonder {v2z.Kennis.Kortsluitingen}; onder-loc {s2.OnderLocOmgezet}/{s2z.OnderLocOmgezet}");
+            var e2 = Ervaring668.Lees(pad);
+            Eis(e2.Overlopen.Count >= e1.Overlopen.Count, $"ervaring (#668): na rit 2 nog steeds bewaard ({string.Join(",", e2.Overlopen.Select(o => $"{o.A1}+{o.A2} {o.Keer}x"))})");
+            // andere baan (kopsporen): niets overnemen
+            var (v3, r3, _) = Rit(() => Baanverkenner.Kern.Simulatie.StootjukBaan.Maak(26), null);
+            Eis(!r3.Any(x => x.Contains("uit de ervaring overgenomen") || x.Contains("Uit de ervaring (")), "ervaring (#668): op een andere baan wordt niets overgenomen");
+        }
+        finally { Environment.SetEnvironmentVariable("ERVARING_BESTAND", null); Environment.SetEnvironmentVariable("MARCO2_STRENG644", null); Environment.SetEnvironmentVariable("ZONDER668", null); Baanverkenner.Kern.Simulatie.MiniworldBaan.EchteAansluiting = false; try { File.Delete(pad); } catch { } }
     }
 
     private static void Tekening635Test()
@@ -5941,6 +6048,7 @@ public static class Tests
         if (Environment.GetEnvironmentVariable("ALLEEN_471") == "1") { TreinlengteTest471(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_455") == "1") { SectieTest455(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_648") == "1") { KlemBijHervatten648Test(); KlemBijHervatten648Test(true); Stuurbestand657Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
+        if (Environment.GetEnvironmentVariable("ALLEEN_666") == "1") { Stuurbestand657Test(); Aanpassing666Test(); Ervaring668Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_644") == "1") { Overloop644Test(); Stuurbestand657Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_630") == "1") { Tekening635Test(); BeideRichtingen636Test(); GroteGroep629Test(); Samenvoeging630Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_631") == "1") { KortsluitPiek631Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
@@ -6134,6 +6242,8 @@ public static class Tests
         KlemBijHervatten648Test();
         KlemBijHervatten648Test(true);
         Stuurbestand657Test();
+        Aanpassing666Test();
+        Ervaring668Test();
         SectieTest455();
         TreinlengteTest471();
         StootjukTest475();

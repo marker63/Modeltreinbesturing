@@ -1,4 +1,5 @@
 ﻿using Modeltreinbesturing.Hardware;
+using Baanverkenner.Kern.Aanpassingen;
 
 namespace Baanverkenner.Kern;
 
@@ -66,6 +67,8 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     ///   VERGEET m richting u    vergeet de waarnemingen "na melder m (richting) -> u" (u = melder, kortsluiting of doodlopend)
     ///   SLA OVER tekst          sla taken over waarvan de omschrijving deze tekst bevat
     ///   SCHAKEL NAAM=waarde     zet een proef-schakelaar (zoals ZONDER644=1 of MET641=1) voor deze sessie
+    ///   ZET naam waarde         afstelwaarde veranderen (BUG #667), bijv. ZET LusDrempel 2; "ZET ?" zet alle waarden in het logboek
+    ///   ERVARING WEG            het ervaringsgeheugen van eerdere verkenningen wissen (BUG #668)
     ///   NOTITIE tekst           alleen in het logboek
     ///   STOP                    de verkenning netjes stoppen (de voortgang blijft bewaard)
     /// Geeft true bij STOP.
@@ -78,44 +81,109 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         string[] regels;
         try { regels = File.ReadAllLines(pad); File.Move(pad, Path.Combine(Path.GetDirectoryName(pad)!, $"STUUR_verwerkt_{DateTime.Now:yyyyMMdd_HHmmss}.txt"), true); }
         catch (Exception ex) { _log.Waarschuwing($"Stuurbestand {pad} kon niet gelezen worden: {ex.Message} (BUG #657)."); return false; }
-        bool stop = false;
-        Richting? Rt(string w) => w.StartsWith("v", StringComparison.OrdinalIgnoreCase) ? Richting.Vooruit : w.StartsWith("a", StringComparison.OrdinalIgnoreCase) ? Richting.Achteruit : null;
-        bool? St(string w) => w.StartsWith("af", StringComparison.OrdinalIgnoreCase) ? true : w.StartsWith("re", StringComparison.OrdinalIgnoreCase) ? false : null;
+        _stop666 = false;
         foreach (var ruw in regels)
         {
             var r = ruw.Trim();
             if (r.Length == 0 || r.StartsWith("#")) continue;
-            var w = r.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-            string op = w[0].ToUpperInvariant(), uit;
-            try
-            {
-                if (op == "OVERLOOP" && w.Length >= 3 && int.TryParse(w[1], out var a1) && int.TryParse(w[2], out var a2))
-                { LeerOverloop651(a1, true, a2, true, "stuurbestand"); uit = $"overloop {a1}+{a2} vastgelegd"; }
-                else if (op == "STOORDER" && w.Length >= 5 && int.TryParse(w[1], out var sm) && Rt(w[2]) is Richting sr && int.TryParse(w[3], out var sa) && St(w[4]) is bool sg)
-                { _k.Stoorders653.Add($"{sm}|{sr}|{sa}|{sg}"); uit = $"na melder {sm} ({sr.Tekst()}): wissel {sa} {(sg ? "afbuigend" : "rechtdoor")} is de goede stand"; }
-                else if (op == "VERGEET" && w.Length >= 4 && int.TryParse(w[1], out var vm) && Rt(w[2]) is Richting vr)
-                {
-                    int u = int.TryParse(w[3], out var um) ? um : w[3].StartsWith("k", StringComparison.OrdinalIgnoreCase) ? StapUitkomst.Kortsluiting : StapUitkomst.Doodlopend;
-                    int n = _k.Stappen.RemoveAll(x => x.Melder == vm && x.Richting == vr && x.Uitkomst == u);
-                    uit = $"{n} waarneming(en) 'na melder {vm} ({vr.Tekst()}) -> {StapUitkomst.Tekst(u)}' vergeten";
-                }
-                else if (op == "SLA" && w.Length >= 3 && w[1].Equals("OVER", StringComparison.OrdinalIgnoreCase))
-                { var t = r.Substring(r.IndexOf(w[1], StringComparison.OrdinalIgnoreCase) + 4).Trim(); _overslaan657.Add(t); uit = $"taken met '{t}' worden overgeslagen"; }
-                else if (op == "SCHAKEL" && w.Length >= 2 && w[1].Contains('='))
-                {
-                    var (naam, waarde) = (w[1][..w[1].IndexOf('=')], w[1][(w[1].IndexOf('=') + 1)..]);
-                    if (!System.Text.RegularExpressions.Regex.IsMatch(naam, @"^(ZONDER|MET)\d{3}[A-Z]?$")) uit = "geweigerd: alleen schakelaars ZONDERnnn of METnnn";
-                    else { Environment.SetEnvironmentVariable(naam, waarde.Length == 0 ? null : waarde); uit = $"schakelaar {naam}={waarde}"; }
-                }
-                else if (op == "NOTITIE") uit = "notitie";
-                else if (op == "STOP") { stop = true; uit = "de verkenning stopt na deze opdrachten"; }
-                else uit = "onbekende opdracht, genegeerd";
-            }
-            catch (Exception ex) { uit = "fout: " + ex.Message; }
-            _log.Waarschuwing($"STUURBESTAND: '{r}' -> {uit} (BUG #657).");
+            _log.Waarschuwing($"STUURBESTAND: '{r}' -> {VoerStuurRegelUit(r)} (BUG #657).");
         }
         BewaarNu();
-        return stop;
+        return _stop666;
+    }
+
+
+    /// <summary>BUG #666: STOP uit het stuurbestand of uit een aanpassing.</summary>
+    private bool _stop666;
+
+    /// <summary>BUG #666: de aanpassingen die tijdens het rijden uit C:\Marco\Aanpassingen geladen worden.</summary>
+    private readonly AanpassingenLader _lader666;
+    public AanpassingenLader Aanpassingen => _lader666;
+
+    /// <summary>BUG #666: wat een aanpassing te zien en te doen krijgt (de functies lezen steeds de actuele toestand).</summary>
+    private AanpassingContext Ctx666() => new()
+    {
+        Kennis = _k, Log = _log, Klok = () => _klok.Nu, Opdracht = VoerStuurRegelUit,
+        Bezet = () => { try { return _monitor.Bezet.ToList(); } catch { return Array.Empty<int>(); } },
+        HuidigeTaak = () => _bezig,
+    };
+
+    private DateTime _laatsteLive667 = DateTime.MinValue;
+
+    /// <summary>
+    /// WAT (BUG #667): schrijft elke paar seconden (echte tijd, "ZET StatusSeconden n") het bestand baanverkenner_live.txt in C:\Marco: de huidige taak,
+    /// de TOESTAND-regel, de actieve aanpassingen, de afstelwaarden en de laatste 80 regels van het logboek.
+    /// WAAROM: zo kan Claude tijdens het rijden meelezen zonder te wachten op de tussenstand van 10 minuten, en een lus meteen zien en met een
+    /// aanpassing of STUUR.txt verhelpen. Alleen als de map bestaat (in de simulatie dus niet).
+    /// </summary>
+    private void SchrijfLive667(bool altijd = false)
+    {
+        try
+        {
+            if (Environment.GetEnvironmentVariable("ZONDER667") == "1") return;
+            if (!altijd && (DateTime.UtcNow - _laatsteLive667).TotalSeconds < Math.Max(1, Afstelling.Getal("StatusSeconden"))) return;
+            _laatsteLive667 = DateTime.UtcNow;
+            var map = AutoTussenstand.Map(_ins.AutoTussenstandMap);
+            if (!Directory.Exists(map)) return;
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine($"Baanverkenner module 2 - live status (BUG #667), bijgewerkt {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+            sb.AppendLine($"Fase: {_fase}{(_gepauzeerd ? " (gepauzeerd)" : "")}; taak: {_bezig}");
+            sb.AppendLine(Toestand654());
+            var act = _lader666.Actief;
+            sb.AppendLine($"Aanpassingen ({_lader666.Map}): {(act.Count == 0 ? "geen" : string.Join("; ", act))}");
+            sb.AppendLine("Afstelling: " + Afstelling.Overzicht());
+            sb.AppendLine($"Overgeslagen taken: {_k.Overgeslagen.Count}; lus-tellers: {string.Join("; ", _k.Lus656.Where(kv => kv.Value >= 2).Select(kv => $"{kv.Key} = {kv.Value}x"))}");
+            sb.AppendLine(new string('-', 100));
+            var regels = _log.Regels;
+            foreach (var r in regels.Skip(Math.Max(0, regels.Count - 80))) sb.AppendLine(VerkenLog.Opmaak(r));
+            var pad = Path.Combine(map, "baanverkenner_live.txt");
+            File.WriteAllText(pad + ".tmp", sb.ToString());
+            File.Move(pad + ".tmp", pad, true);
+        }
+        catch { /* het statusbestand mag de verkenning nooit hinderen */ }
+    }
+
+    /// <summary>
+    /// WAT (BUG #657/#666): voert één opdrachtregel uit (uit STUUR.txt of vanuit een aanpassing) en geeft in gewone woorden terug wat er gebeurde.
+    /// Nieuw in #667: "ZET naam waarde" (afstelwaarde, zie <see cref="Afstelling"/>) en "ZET ?" (overzicht in het logboek).
+    /// </summary>
+    internal string VoerStuurRegelUit(string r)
+    {
+        Richting? Rt(string w) => w.StartsWith("v", StringComparison.OrdinalIgnoreCase) ? Richting.Vooruit : w.StartsWith("a", StringComparison.OrdinalIgnoreCase) ? Richting.Achteruit : null;
+        bool? St(string w) => w.StartsWith("af", StringComparison.OrdinalIgnoreCase) ? true : w.StartsWith("re", StringComparison.OrdinalIgnoreCase) ? false : null;
+        var w = r.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (w.Length == 0) return "lege regel";
+        string op = w[0].ToUpperInvariant(), uit;
+        try
+        {
+            if (op == "OVERLOOP" && w.Length >= 3 && int.TryParse(w[1], out var a1) && int.TryParse(w[2], out var a2))
+            { LeerOverloop651(a1, true, a2, true, "stuurbestand"); uit = $"overloop {a1}+{a2} vastgelegd"; }
+            else if (op == "STOORDER" && w.Length >= 5 && int.TryParse(w[1], out var sm) && Rt(w[2]) is Richting sr && int.TryParse(w[3], out var sa) && St(w[4]) is bool sg)
+            { _k.Stoorders653.Add($"{sm}|{sr}|{sa}|{sg}"); uit = $"na melder {sm} ({sr.Tekst()}): wissel {sa} {(sg ? "afbuigend" : "rechtdoor")} is de goede stand"; }
+            else if (op == "VERGEET" && w.Length >= 4 && int.TryParse(w[1], out var vm) && Rt(w[2]) is Richting vr)
+            {
+                int u = int.TryParse(w[3], out var um) ? um : w[3].StartsWith("k", StringComparison.OrdinalIgnoreCase) ? StapUitkomst.Kortsluiting : StapUitkomst.Doodlopend;
+                int n = _k.Stappen.RemoveAll(x => x.Melder == vm && x.Richting == vr && x.Uitkomst == u);
+                uit = $"{n} waarneming(en) 'na melder {vm} ({vr.Tekst()}) -> {StapUitkomst.Tekst(u)}' vergeten";
+            }
+            else if (op == "SLA" && w.Length >= 3 && w[1].Equals("OVER", StringComparison.OrdinalIgnoreCase))
+            { var t = r.Substring(r.IndexOf(w[1], StringComparison.OrdinalIgnoreCase) + 4).Trim(); _overslaan657.Add(t); uit = $"taken met '{t}' worden overgeslagen"; }
+            else if (op == "SCHAKEL" && w.Length >= 2 && w[1].Contains('='))
+            {
+                var (naam, waarde) = (w[1][..w[1].IndexOf('=')], w[1][(w[1].IndexOf('=') + 1)..]);
+                if (!System.Text.RegularExpressions.Regex.IsMatch(naam, @"^(ZONDER|MET)\d{3}[A-Z]?$")) uit = "geweigerd: alleen schakelaars ZONDERnnn of METnnn";
+                else { Environment.SetEnvironmentVariable(naam, waarde.Length == 0 ? null : waarde); uit = $"schakelaar {naam}={waarde}"; }
+            }
+            else if (op == "ZET" && w.Length >= 2 && w[1] == "?") uit = "afstelling: " + Afstelling.Overzicht();
+            else if (op == "ZET" && w.Length >= 3 && double.TryParse(w[2].Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var zw))
+                uit = Afstelling.Zet(w[1], zw);
+            else if (op == "ERVARING" && w.Length >= 2 && w[1].Equals("WEG", StringComparison.OrdinalIgnoreCase)) uit = WisErvaring668();   // BUG #668
+            else if (op == "NOTITIE") uit = "notitie";
+            else if (op == "STOP") { _stop666 = true; uit = "de verkenning stopt na deze opdrachten"; }
+            else uit = "onbekende opdracht, genegeerd";
+        }
+        catch (Exception ex) { uit = "fout: " + ex.Message; }
+        return uit;
     }
 
     /// <summary>BUG #656: een vingerafdruk van alle feiten (verandert alleen als er iets nieuws geleerd is, niet als dezelfde stap nog eens gereden wordt).</summary>
@@ -140,9 +208,10 @@ public partial class BaanVerkenner2 : IBaanVerkenner
 
     private static readonly TimeSpan Poll = TimeSpan.FromMilliseconds(50);
     private static readonly TimeSpan DinamoCyclus = TimeSpan.FromMilliseconds(200);
-    /// <summary>Marco 25-10 (BUG #305): eerst 10 minuten zelf proberen, pas daarna iets aan Marco vragen.</summary>
-    private static readonly TimeSpan ZelfZoekenMaximaal = TimeSpan.FromMinutes(10);
-    private const int MaxTaken = 900;
+    /// <summary>Marco 25-10 (BUG #305): eerst 10 minuten zelf proberen, pas daarna iets aan Marco vragen. BUG #667: afstelbaar met "ZET ZelfZoekenMinuten n" (standaard 10).</summary>
+    private static TimeSpan ZelfZoekenMaximaal => TimeSpan.FromMinutes(Math.Max(1, Afstelling.Getal("ZelfZoekenMinuten")));
+    /// <summary>BUG #667: afstelbaar met "ZET MaxTaken n" (standaard 900).</summary>
+    private static int MaxTaken => Afstelling.Geheel("MaxTaken");
 
     public BaanVerkenner2(IHardwareInterface hw, VerkenInstellingen ins, IKlok klok, VerkenLog log,
         Func<string, string, Task<bool>> vraag, VerkenStatus? hervatVan = null)
@@ -163,6 +232,10 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         _adressen = ins.WisselAdressen().Where(a => !_paren.Any(p => p.Volger == a) && !_k.GeenTerugmelding553.Contains(a)).ToList();   // #553
         // Zelfde melderbewaking als module 1: ontdenderen, flikkerende en vastzittende melders herkennen (BUG #262/#306).
         _monitor = new MelderMonitor(klok, () => _ins.OntdenderMs, m => _k.Melders.Contains(m));
+        // BUG #666/#667: aanpassingen uit C:\Marco\Aanpassingen (in de simulatie AANPASSINGEN_MAP) en de afstelwaarden van een vorige verkenning terug naar standaard
+        Afstelling.Herstel();
+        _lader666 = new AanpassingenLader(Environment.GetEnvironmentVariable("AANPASSINGEN_MAP") is { Length: > 0 } am666 ? am666
+            : Path.Combine(AutoTussenstand.Map(_ins.AutoTussenstandMap), "Aanpassingen"), _log);
         foreach (var sp in _k.Spookmelders) _monitor.MarkeerSpook(sp);   // BUG #382
     }
 
@@ -213,6 +286,9 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         try
         {
             await Voorbereiden();
+            PasErvaringToe668();   // BUG #668: ervaring laden (en toepassen als de wissels bij een hervatting al gevonden zijn)
+            _lader666.MaakMap();   // BUG #666: C:\Marco\Aanpassingen met LEESMIJ.txt
+            _lader666.Controleer(Ctx666, altijd: true);   // BUG #666: aanpassingen die al klaarstaan meteen inladen
             // BUG #412: 'Voltooide baan nogmaals checken' met module 2
             // Klopt alles, dan is de controle klaar. Zijn er fouten (kortsluiting, afwijking, niet te bereiken), dan lost de gewone verkenning ze meteen op
             // (de nieuwe waarnemingen geven tegenspraak-taken) en daarna volgt een tweede controle.
@@ -340,6 +416,16 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                 MeldVoortgang();
                 // BUG #657: opdrachten uit het stuurbestand (C:\Marco\STUUR.txt) eerst verwerken; een 'SLA OVER' kan deze taak overslaan
                 if (VerwerkStuurbestand657()) break;
+                // BUG #666: nieuwe/gewijzigde aanpassingen inladen en ze laten beslissen over deze taak
+                _lader666.Controleer(Ctx666);
+                var besluit666 = _lader666.VoorTaak(Ctx666, taak.Omschrijving);
+                if (besluit666 == TaakBesluit.StopVerkenning || _stop666) break;
+                if (besluit666 == TaakBesluit.Overslaan)
+                {
+                    if (!_k.Overgeslagen.Contains(taak.Sleutel)) _k.Overgeslagen.Add(taak.Sleutel);
+                    continue;
+                }
+                SchrijfLive667();   // BUG #667
                 if (_overslaan657.Any(p => taak.Omschrijving.Contains(p, StringComparison.OrdinalIgnoreCase)))
                 {
                     if (!_k.Overgeslagen.Contains(taak.Sleutel)) _k.Overgeslagen.Add(taak.Sleutel);
@@ -369,10 +455,10 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                 if (!gelukt && !nieuws394)
                 {
                     int n = _k.Mislukt[taak.Sleutel] = _k.Mislukt.GetValueOrDefault(taak.Sleutel) + 1;
-                    if (n >= 2 && !_k.Overgeslagen.Contains(taak.Sleutel))
+                    if (n >= Afstelling.Geheel("MisluktDrempel") && !_k.Overgeslagen.Contains(taak.Sleutel))   // BUG #667: standaard 2
                     {
                         _k.Overgeslagen.Add(taak.Sleutel);
-                        _log.Waarschuwing($"Taak '{taak.Omschrijving}' is twee keer niet gelukt en wordt overgeslagen.");
+                        _log.Waarschuwing($"Taak '{taak.Omschrijving}' is {n} keer niet gelukt en wordt overgeslagen.");
                     }
                 }
                 // WAT (BUG #656): begint dezelfde taak voor de derde keer zonder dat er tussendoor één nieuw feit bij kwam (geen nieuwe stap, melder, wissel,
@@ -384,13 +470,13 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                     if (Feiten656() == feitenVoor656)
                     {
                         int l656 = _k.Lus656[taak.Omschrijving] = _k.Lus656.GetValueOrDefault(taak.Omschrijving) + 1;
-                        if (l656 >= 3 && !_k.Overgeslagen.Contains(taak.Sleutel))
+                        if (l656 >= Afstelling.Geheel("LusDrempel") && !_k.Overgeslagen.Contains(taak.Sleutel))   // BUG #667: standaard 3
                         {
                             _k.Overgeslagen.Add(taak.Sleutel);
                             _log.Waarschuwing($"LUS: de taak '{taak.Omschrijving}' is {l656} keer gedaan zonder één nieuw feit; hij wordt overgeslagen (BUG #656, nog niet getest op de baan).");
                         }
                         // komt hij toch steeds terug (de lijst overgeslagen taken wordt bij nieuws weer leeggemaakt, #394), dan na 6 keer voor deze sessie helemaal niet meer
-                        if (l656 >= 6 && !_overslaan657.Contains(taak.Omschrijving))
+                        if (l656 >= Afstelling.Geheel("LusSessie") && !_overslaan657.Contains(taak.Omschrijving))   // BUG #667: standaard 6
                         {
                             _overslaan657.Add(taak.Omschrijving);
                             _log.Waarschuwing($"LUS: de taak '{taak.Omschrijving}' komt na {l656} keer zonder nieuw feit deze sessie niet meer aan de beurt (BUG #656).");
@@ -398,7 +484,10 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                     }
                     else _k.Lus656.Remove(taak.Omschrijving);
                 }
+                _lader666.NaTaak(Ctx666, taak.Omschrijving, gelukt, Feiten656() != feitenVoor656);   // BUG #666
+                PasErvaringToe668();   // BUG #668
                 BewaarNu();
+                if (_stop666) break;   // BUG #666: STOP vanuit een aanpassing
             }
             Afronden();
             BewaarNu();
@@ -419,6 +508,9 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         }
         finally
         {
+            try { _lader666.StopAlles(Ctx666); } catch { }   // BUG #666
+            BewaarErvaring668(altijd: true);   // BUG #668
+            SchrijfLive667(altijd: true);   // BUG #667
             _hw.BezetmeldingGewijzigd -= _monitor.Ontvang;
             _hw.KortsluitingStatusGewijzigd -= KortsluitStatus;
         }
@@ -2587,6 +2679,8 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         _status.Module = 2;
         try { Bewaren?.Invoke(_status); }
         catch (Exception ex) { _log.Waarschuwing($"Voortgang bewaren mislukte: {ex.Message}"); }
+        SchrijfLive667();   // BUG #667
+        BewaarErvaring668();   // BUG #668
         MeldVoortgang();
     }
 

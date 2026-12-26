@@ -49,3 +49,8 @@ niet) en `Modeltreinbesturing/BLOKKENSCHEMA.md`.
 - Keerdriehoek/keerlus (Marco 16-12, tweede testbaan): daar telt de polariteit per blok. Baanverkenner module 2 leert polariteits-scheidingen zelf (BUG #559,
   polariteitsproef, Kennis2.PolGrenzen559) en zet vóór een overgang het blok aan de andere kant goed. Meten: `MARCO2_BALLON=1` (ballonlus in de simulatie).
   De Miniworld-baan heeft GEEN keerlus: daar blijft #422 gelden zolang er geen tegengestelde scheiding bewezen is.
+- Aanpassingen tijdens het rijden (Marco 26-12, BUG #666-#668): bij een lus of kleine fout tijdens Marco's rit NIET wachten op een nieuwe versie, maar
+  (1) meelezen in `C:\Marco\baanverkenner_live.txt` (device_stage_files), (2) eerst STUUR.txt (OVERLOOP/STOORDER/VERGEET/SLA OVER/SCHAKEL/ZET/ERVARING WEG),
+  (3) is echte code nodig: aanpassing maken naar `Tools/Aanpassingen/Voorbeeld`, bouwen met `bash Tools/Aanpassingen/maak.sh <map> <naam>.dll`, eerst testen
+  in de simulatie (Proef-project of een eigen proef met AANPASSINGEN_MAP), dan met device_commit_files naar `C:\Marco\Aanpassingen\<naam>.dll`.
+  Elke aanpassing ook in BUGS.md (nummer) en later in de gewone code opnemen. Ervaringsgeheugen: `C:\Marco\ervaring_baanverkenner.json`.

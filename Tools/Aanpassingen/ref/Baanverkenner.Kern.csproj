@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- BUG #666: referentie-bouw van Baanverkenner.Kern (zelfde bronbestanden, zelfde assemblynaam) zonder NuGet, om aanpassingen tegen te compileren
+       en ze hier met de echte laadomgeving (AssemblyLoadContext) te testen. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Baanverkenner.Kern</AssemblyName><RootNamespace>Baanverkenner.Kern</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems><NuGetAudit>false</NuGetAudit><NoWarn>$(NoWarn);CS8618;CS0067;CS0414;CS0169;CS1998;CS8602;CS8604;CS8600;CS0162;CS0219;CS0649;CS0168;CS8601;CS8603;CS8605;CS8625;CS8629;CS8619;CS8620;CS8714;CS8765;CS8767</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../Baanverkenner.Kern/**/*.cs" Exclude="../../../Baanverkenner.Kern/bin/**;../../../Baanverkenner.Kern/obj/**" />
+    <ProjectReference Include="Modeltreinbesturing.Hardware.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- BUG #666: sjabloon voor een aanpassing. Kopieer deze map, pas Aanpassing.cs aan en bouw met Tools/Aanpassingen/maak.sh <map> <naam>.
+       Baanverkenner.Kern/Hardware worden NIET meegeleverd (Private=false): op Marco's pc koppelt de aanpassing aan de Baanverkenner die al draait. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
+    <NuGetAudit>false</NuGetAudit><AssemblyName>aanpassing_voorbeeld</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../ref/Baanverkenner.Kern.csproj"><Private>false</Private></ProjectReference>
+    <ProjectReference Include="../ref/Modeltreinbesturing.Hardware.csproj"><Private>false</Private></ProjectReference>
+  </ItemGroup>
+</Project>

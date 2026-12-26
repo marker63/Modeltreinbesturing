@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- BUG #666: testaanpassing die met opzet fouten geeft (de verkenner moet hem na drie fouten uitzetten en gewoon doorgaan). Alleen voor de proef. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
+    <NuGetAudit>false</NuGetAudit><AssemblyName>aanpassing_fout</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../ref/Baanverkenner.Kern.csproj"><Private>false</Private></ProjectReference>
+  </ItemGroup>
+</Project>

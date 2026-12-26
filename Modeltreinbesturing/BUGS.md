@@ -5631,3 +5631,27 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Hervatten vanaf Marco's echte voortgang van 24-12 15:05 en 16:18 (met de lus): geen lus meer, geen hulp nodig; in de voortgang van 16:18 staat
   al een valse wissel 3 (uit de stilstand op 25 om 14:29): advies: een nieuwe verkenning beginnen.
 - Klem in de overloop (na een proef en bij hervatten) zelf opgelost (Overloop644Test, KlemBijHervatten648Test). CompileCheck ALLES OK, WPF OK.
+## #666 Aanpassingen tijdens het rijden (Marco 26-12: "een file in C:\Marco waarmee je een deel van de software on the fly aanpast, zodat het proces gewoon doorloopt")
+- Map `C:\Marco\Aanpassingen\*.dll` (met LEESMIJ.txt), vóór elke taak gecontroleerd: nieuw = inladen (eigen AssemblyLoadContext, uit het geheugen, bestand niet vast),
+  vervangen = oude uit, nieuwe in; weggehaald = uit. Haakpunten (IAanpassing): Start, VoorTaak (doorgaan/overslaan/stoppen), NaTaak, BijKortsluiting, Stop.
+  Context: Kennis2, logboek, klok, bezette melders, huidige taak, Opdracht(regel zoals STUUR.txt), Geheugen per aanpassing. Drie fouten = uitgezet, verkenning loopt door.
+- Bouwen zonder NuGet: `bash Tools/Aanpassingen/maak.sh <map> <uit.dll>` (referentie-bouw van Kern/Hardware in Tools/Aanpassingen/ref, zelfde assemblynamen).
+  Echte laadproef: `dotnet run --project Tools/Aanpassingen/Proef -c Release -- voorbeeld.dll fout.dll` -> "PROEF666 OK" (inladen, overslaan, fouten, vervangen, weghalen).
+- Nog niet getest op de baan.
+## #667 Afstelwaarden + live statusbestand
+- `ZET naam waarde` / `ZET ?` in STUUR.txt (en vanuit een aanpassing): LusDrempel 3, LusSessie 6, MisluktDrempel 2, ZelfZoekenMinuten 10, MaxTaken 900, StatusSeconden 5.
+  In de simulatie ook AFSTEL_naam. Een nieuwe verkenning begint weer met de standaardwaarden.
+- `C:\Marco\baanverkenner_live.txt` elke 5 s: taak, TOESTAND, aanpassingen, afstelling, lus-tellers, laatste 80 logregels (alleen als de map bestaat). ZONDER667=1 = uit.
+## #668 Ervaringsgeheugen over verkenningen heen: `C:\Marco\ervaring_baanverkenner.json` (simulatie: ERVARING_BESTAND)
+- Bewaart overloopsets (#651, met de melders rond beide wissels) en bekende kortsluitoorzaken (#653). Een nieuwe verkenning neemt een overloop pas over als beide
+  wissels opnieuw gevonden zijn en de melders eromheen overeenkomen (per wissel minstens één, samen minstens drie); een kortsluitoorzaak pas als de wissel bij
+  dezelfde stap gevonden is. Op een andere baan wordt niets overgenomen. Door Claude/Marco ingevoerde overlopen (stuurbestand) tellen niet als ervaring.
+  `ERVARING WEG` in STUUR.txt wist het. ZONDER668=1 = uit.
+- Simulatie (Marco's instellingen, strenge overloop): na het hervatten van Marco's voortgang van 24-12 11:52 staat overloop 1+2 in de ervaring; een nieuwe
+  verkenning vanaf melder 5 neemt hem over (wissel 1 werd daar van de andere kant gevonden: 13 -> 5 in plaats van 9 -> 1, daarom melders en geen exacte plek).
+  Kopsporenbaan: niets overgenomen.
+## Meting versie 668 (#666-#668) tegen 665
+- Standaardinstellingen zonder aanpassingen/ervaring (Miniworld + kopsporen vuil, zaad 1-2, 18 ritten): alle 18 uitkomsten precies gelijk aan 665.
+- Marco's instellingen + strenge overloop, zaad 1-2, start 5/13/8, ronde 2 met de ervaring van ronde 1: gelijk aan ronde 1 (in deze ritten werd geen
+  overloop geleerd, de 1-2 kortsluitoorzaken hadden geen invloed): het ervaringsgeheugen maakt niets slechter. Effect alleen in het geval van 24-12 (Ervaring668Test).
+- Tools/Aanpassingen/Proef: PROEF666 OK. CompileCheck ALLES OK, WPF OK.

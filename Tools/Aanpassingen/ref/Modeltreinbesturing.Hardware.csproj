@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- BUG #666: referentie-bouw van de hardwarebibliotheek ZONDER NuGet (SerialPort uit de stub), alleen om aanpassingen (DLL's) tegen te compileren.
+       Zelfde assemblynaam als het echte project, zodat een aanpassing op Marco's pc aan de echte Modeltreinbesturing.Hardware koppelt. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Modeltreinbesturing.Hardware</AssemblyName><RootNamespace>Modeltreinbesturing.Hardware</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems><NuGetAudit>false</NuGetAudit><NoWarn>CS8618;CS0067;CS0414;CS0169</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../Modeltreinbesturing.Hardware/*.cs" />
+    <Compile Include="../../CompileCheck/stub/SerialStub.cs" />
+  </ItemGroup>
+</Project>
