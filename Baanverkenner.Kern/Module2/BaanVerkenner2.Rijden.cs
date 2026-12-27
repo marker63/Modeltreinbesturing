@@ -357,6 +357,11 @@ public partial class BaanVerkenner2
         var stand = HuidigeStand();
         bool zelfdeStand = dood.Any(x => x.Stand.SequenceEqual(stand));
         if (dood.Sum(x => x.Aantal) < 2 && !zelfdeStand) return false;
+        // WAT (BUG #685): is vanaf deze melder in deze richting al eens echt doorgereden (andere melder bereikt), dan loopt het spoor daar door en is een
+        // 'doodlopend' met een andere wisselstand geen stootjuk voor élke stand: alleen blokkeren als precies deze stand doodlopend gaf.
+        // WAAROM (simulatie stroomloos hartstuk, start 8): stilvallen op de Engelse wissel gaf twee keer "na 24 (vooruit) doodlopend"; daarna gold 24 vooruit
+        // als bekend stootjuk, terwijl 24 -> 21 en 24 -> 8 al gereden waren. Alle taken via 24 faalden. ZONDER685=1 = oud.
+        if (!zelfdeStand && Environment.GetEnvironmentVariable("ZONDER685") != "1" && _k.Stappen.Any(x => x.Melder == m && x.Richting == h && x.Uitkomst > 0 && !x.Afgeleid)) return false;
         if (volgende > 0 && _k.Stappen.Any(x => x.Melder == m && x.Richting == h && x.Uitkomst == volgende && !x.Afgeleid && x.Stand.SequenceEqual(stand))) return false;
         return true;
     }
@@ -1026,11 +1031,19 @@ public partial class BaanVerkenner2
         // WAAROM (simulatie MARCO2_KRUISDOOD, start 25): een stilval op de kruiswissel werd "na melder 24 doodlopend"; daarna gold dat als bekend stootjuk
         // (#584), de loc reed die kant nooit meer op en de verkenning eindigde als 'voltooid' met 16 van de 23 melders. Op de baan (Marco 26-12) leerde de
         // verkenner zo bij 24/21 ook een vals stootjuk. ZONDER683=1 = oud.
-        bool grens683 = false;
+        bool grens683 = false; _grens686 = false;
         if (!locKwijt && res.Einde == RitEinde2.Doodlopend && Environment.GetEnvironmentVariable("ZONDER683") != "1"
             && _monitor.Bezet.Count == 2 && _monitor.Bezet.Contains(r[^1]))
         {
             locKwijt = true; grens683 = true;
+            // BUG #686 (opt-in MET686=1): stilvallen op een grens behandelen als 'deze wisselstand werkt hier niet', net als een kortsluiting (een stroomloos hartstuk
+            // is het zusje van een kortsluiting: de stand van de wissel past niet bij de route). Dan wordt het als kortsluiting-uitkomst vastgelegd en uitgezocht.
+            if (Environment.GetEnvironmentVariable("MET686") == "1")
+            {
+                _grens686 = true;
+                int via686 = r.Count >= 2 ? r[^2] : (terug ? 0 : startVia);
+                _k.Leg(via686, r[^1], h, stand, StapUitkomst.Kortsluiting, _klok.Nu, terug: r.Count == 1 && terug);
+            }
             _nietWeg410 = r[^1];
             if (Environment.GetEnvironmentVariable("MET683P") == "1") _stilval683 = true;
             _log.Waarschuwing($"Na melder {r[^1]} ({h.Tekst()}) kwam de loc niet verder, maar hij staat op de grens van melder {string.Join(" en ", _monitor.Bezet.OrderBy(x => x))}: " +
@@ -1074,6 +1087,9 @@ public partial class BaanVerkenner2
     /// vast. Pas als er toevallig iets omging, reed hij weer. In de simulatie (MARCO2_KRUISDOOD=1) liep één zo'n stilval de hele verkenning stuk.
     /// Uit: ZONDER681=1.
     /// </summary>
+    /// <summary>BUG #686: de laatste rit eindigde met een stilval op een grens (voor Proef: uitkomst als kortsluiting).</summary>
+    private bool _grens686;
+
     /// <summary>BUG #683 (proef, MET683P=1): na een stilval op een grens meteen de stilvalproef doen.</summary>
     private bool _stilval683;
 

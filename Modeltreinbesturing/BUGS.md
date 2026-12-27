@@ -5698,3 +5698,8 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
   683 = NIET 23/23 (alle 8 wissels), NIET 23/23, NIET 19/23. Geen valse 'voltooid' meer; start 8 wel slechter. Open voor zondag: start 8 en de resterende
   vragen (#675) bij stilvallen; MET683P=1 (meteen stilvalproef) gaf voltooid 16/23 (vals) / 23/23 / 23/23: nog niet goed genoeg, opt-in.
 - Open: waarom kan 'voltooid' gemeld worden met 16 van 23 melders (taken achter een stilval-plek overgeslagen)? Moet "NIET af" zijn.
+## #684 Niet 'voltooid' zolang er nog een open verkenningstaak is (ook niet-overgeslagen). (Vals 'voltooid' 16/23 na het heropenen door #675.)
+## #685 'Bekend stootjuk' (#584) alleen voor precies de doodlopende stand als vanaf die melder in die richting al eens is doorgereden (Engelse wissel 24).
+## #686 Stilvallen op een grens = 'deze stand werkt hier niet', vastgelegd als kortsluiting-uitkomst (stroomloos hartstuk ~ kortsluiting)
+- KRUISDOOD start 25/13/8 (zaad 1): 685 = NIET 23/23, NIET 23/23, NIET 19/23 (3 vragen); 686 (MET686=1) = voltooid 23/23 met alle 8 wissels, valse 0, vraag 0,
+  bij alle drie (132/73/108 min). Standaardmeting met MET686 loopt (z686/l686).

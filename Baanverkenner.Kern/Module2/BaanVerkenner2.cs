@@ -2742,6 +2742,11 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         // BUG #421 (simulatie start 25 'streng': 'voltooid' met 17 van de 23 melders): een overgeslagen verkenningstaak betekent dat er achter een melder
         // nog onbekende baan ligt; dan is de verkenning nooit af.
         var onverkend421 = _k.Overgeslagen.Where(x => x.StartsWith("V|")).ToList();
+        // WAT (BUG #684): ook een verkenningstaak die nog open staat (niet gedaan, niet overgeslagen) betekent onbekende baan. WAAROM (simulatie stroomloos
+        // hartstuk, start 25): na de vraag van #675 werden alle overgeslagen taken weer opengezet; konden ze daarna niet gepland worden, dan stond er niets meer
+        // in 'Overgeslagen' en meldde de verkenning 'voltooid' met 16 van de 23 melders.
+        if (Environment.GetEnvironmentVariable("ZONDER684") != "1")
+            foreach (var t684 in Kandidaten(Soort.Verken)) if (!onverkend421.Contains(t684.Sleutel)) onverkend421.Add(t684.Sleutel);
         // BUG #424 (Marco 18-11 10:03 "waarom stop je dan als je dat al weet?"): overgeslagen extra controles ('andersom', 'na de kortsluitproef') tellen niet
         // mee; die voegen alleen een bevestiging toe aan een al bekende wissel.
         int overgeslagen424 = _k.Overgeslagen.Count(x => !x.StartsWith("N|") && !x.StartsWith("A|"));

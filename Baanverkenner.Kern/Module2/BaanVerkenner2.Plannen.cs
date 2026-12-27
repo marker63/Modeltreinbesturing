@@ -597,6 +597,7 @@ public partial class BaanVerkenner2
             {
                 if (reeks.Count > idxM + 1) uitkomst = reeks[idxM + 1];
                 else if (uit.Einde == RitEinde2.Kortsluiting) uitkomst = StapUitkomst.Kortsluiting;
+                else if (uit.Einde == RitEinde2.Doodlopend && _grens686) uitkomst = StapUitkomst.Kortsluiting;   // BUG #686 (proef): stilval op een grens = verkeerde stand
                 else if (uit.Einde == RitEinde2.Doodlopend) uitkomst = StapUitkomst.Doodlopend;
             }
             // WAT (BUG #643): kwam de loc op de volgende melder Y en gaf het daar meteen kortsluiting (de rit eindigt met kortsluiting op Y), dan is niet zeker
