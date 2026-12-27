@@ -5703,3 +5703,6 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 ## #686 Stilvallen op een grens = 'deze stand werkt hier niet', vastgelegd als kortsluiting-uitkomst (stroomloos hartstuk ~ kortsluiting)
 - KRUISDOOD start 25/13/8 (zaad 1): 685 = NIET 23/23, NIET 23/23, NIET 19/23 (3 vragen); 686 (MET686=1) = voltooid 23/23 met alle 8 wissels, valse 0, vraag 0,
   bij alle drie (132/73/108 min). Standaardmeting met MET686 loopt (z686/l686).
+- 27-12: grote meting (zaad 1-10, 90 ritten, code 683) tegen 665: voltooid 80 = 80, melders 1976 / 1983, valse 3 / 4. De verliezen (v-7-8 'NIET af' 16/23
+  na 36 min, v-6-8, v-7-8 streng, kopsporen s-6-17 'voltooid' 14/22, s-10-17 valse 1) kwamen alle van #672 (met ZONDER672 gelijk aan 665).
+  #672 daarom standaard UIT (MET672=1). #686 standaard AAN (standaard zaad 1-2: gelijk; KRUISDOOD 25/13/8: alle drie voltooid 23/23, 8 wissels, 0 vragen).

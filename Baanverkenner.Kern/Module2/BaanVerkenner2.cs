@@ -2214,7 +2214,9 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         // kortsluiting opheft, maar elke proef zette 13 weer afbuigend: 10 keer achter elkaar kortsluiting, elk met 6 keer wissel 13 om (kortsluitproef).
         // (Geprobeerd: wissel 13 in de proeven in de 'goede' stand zetten. Dat gaf in de simulatie meer valse wissels: de proeven verschilden dan in twee
         // dingen van de eerste waarneming. Daarom nu alleen stoppen in plaats van doorzoeken; MET672OUD=1 = de geprobeerde versie.)
-        bool oud672 = Environment.GetEnvironmentVariable("MET672OUD") == "1", zonder672 = Environment.GetEnvironmentVariable("ZONDER672") == "1";
+        // (27-12: in de grote meting (zaad 1-10, 90 ritten) gaf dit 4 slechtere verkenningen, o.a. 'NIET af' met 16 van de 23 melders na 36 minuten;
+        // daarom nu standaard UIT: MET672=1 = aan.)
+        bool oud672 = Environment.GetEnvironmentVariable("MET672OUD") == "1", zonder672 = Environment.GetEnvironmentVariable("MET672") != "1";
         void PasToe672(IEnumerable<string> oplossingen)
         {
             foreach (var po in oplossingen.ToList())

@@ -1036,9 +1036,9 @@ public partial class BaanVerkenner2
             && _monitor.Bezet.Count == 2 && _monitor.Bezet.Contains(r[^1]))
         {
             locKwijt = true; grens683 = true;
-            // BUG #686 (opt-in MET686=1): stilvallen op een grens behandelen als 'deze wisselstand werkt hier niet', net als een kortsluiting (een stroomloos hartstuk
+            // BUG #686 (standaard aan, ZONDER686=1 = uit): stilvallen op een grens behandelen als 'deze wisselstand werkt hier niet', net als een kortsluiting (een stroomloos hartstuk
             // is het zusje van een kortsluiting: de stand van de wissel past niet bij de route). Dan wordt het als kortsluiting-uitkomst vastgelegd en uitgezocht.
-            if (Environment.GetEnvironmentVariable("MET686") == "1")
+            if (Environment.GetEnvironmentVariable("ZONDER686") != "1")
             {
                 _grens686 = true;
                 int via686 = r.Count >= 2 ? r[^2] : (terug ? 0 : startVia);
