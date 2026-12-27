@@ -360,8 +360,9 @@ public partial class BaanVerkenner2
         // WAT (BUG #685): is vanaf deze melder in deze richting al eens echt doorgereden (andere melder bereikt), dan loopt het spoor daar door en is een
         // 'doodlopend' met een andere wisselstand geen stootjuk voor élke stand: alleen blokkeren als precies deze stand doodlopend gaf.
         // WAAROM (simulatie stroomloos hartstuk, start 8): stilvallen op de Engelse wissel gaf twee keer "na 24 (vooruit) doodlopend"; daarna gold 24 vooruit
-        // als bekend stootjuk, terwijl 24 -> 21 en 24 -> 8 al gereden waren. Alle taken via 24 faalden. ZONDER685=1 = oud.
-        if (!zelfdeStand && Environment.GetEnvironmentVariable("ZONDER685") != "1" && _k.Stappen.Any(x => x.Melder == m && x.Richting == h && x.Uitkomst > 0 && !x.Afgeleid)) return false;
+        // als bekend stootjuk, terwijl 24 -> 21 en 24 -> 8 al gereden waren. Alle taken via 24 faalden. Standaard UIT (MET685=1): op de voorbeeldbaan
+        // ovaal gaf het een lus en "NIET af"; met #686 is het voor de Engelse wissel niet meer nodig.
+        if (!zelfdeStand && Environment.GetEnvironmentVariable("MET685") == "1" && _k.Stappen.Any(x => x.Melder == m && x.Richting == h && x.Uitkomst > 0 && !x.Afgeleid)) return false;
         if (volgende > 0 && _k.Stappen.Any(x => x.Melder == m && x.Richting == h && x.Uitkomst == volgende && !x.Afgeleid && x.Stand.SequenceEqual(stand))) return false;
         return true;
     }

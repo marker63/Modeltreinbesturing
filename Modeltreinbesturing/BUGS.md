@@ -5706,3 +5706,9 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - 27-12: grote meting (zaad 1-10, 90 ritten, code 683) tegen 665: voltooid 80 = 80, melders 1976 / 1983, valse 3 / 4. De verliezen (v-7-8 'NIET af' 16/23
   na 36 min, v-6-8, v-7-8 streng, kopsporen s-6-17 'voltooid' 14/22, s-10-17 valse 1) kwamen alle van #672 (met ZONDER672 gelijk aan 665).
   #672 daarom standaard UIT (MET672=1). #686 standaard AAN (standaard zaad 1-2: gelijk; KRUISDOOD 25/13/8: alle drie voltooid 23/23, 8 wissels, 0 vragen).
+- 27-12 middag: #685 standaard UIT (MET685=1): voorbeeldbaan ovaal start 1 werd er 'NIET af' door (lus); met #686 niet meer nodig (KRUISDOOD 25/13/8 zonder #685: alle drie voltooid 23/23).
+- Meting stand 688 (alles standaard) tegen 665:
+  - grote set zaad 1-10 (90 ritten, Miniworld gewoon/streng + kopsporen vuil): voltooid 80 = 80, melders 1983 = 1983, valse 4 = 4 (per rit dezelfde uitkomst).
+  - LEEG streng (6): gelijk. alles.sh (gewoon/streng/uitval, ruis, vuil, stootjuk, hervat, ballon): gelijk (1 s verschil). Voorbeeldbanen: gelijk.
+  - SCHEIDING en DOOD (zaad 1-3, start 13/8/25): gelijk. PIEK: melders 216 / 211, valse 4 / 6, voltooid 0 / 1 (die ene was 'voltooid' met 3 valse wissels).
+  - KRUISDOOD (zaad 1-3): 9 van 9 voltooid met 23/23 (1 valse wissel bij 3-25); zonder #683/#686 liep één stilval de verkenning stuk.
