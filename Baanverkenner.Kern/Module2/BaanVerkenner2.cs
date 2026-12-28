@@ -2217,6 +2217,8 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         // (27-12: in de grote meting (zaad 1-10, 90 ritten) gaf dit 4 slechtere verkenningen, o.a. 'NIET af' met 16 van de 23 melders na 36 minuten;
         // daarom nu standaard UIT: MET672=1 = aan.)
         bool oud672 = Environment.GetEnvironmentVariable("MET672OUD") == "1", zonder672 = Environment.GetEnvironmentVariable("MET672") != "1";
+        // BUG #672b (28-12, opt-in MET672B=1: grote meting 7 valse wissels tegen 4): stoppen pas als dit voor de DERDE keer in dezelfde zoektocht gebeurt (log Marco 26-12: tien keer achter elkaar).
+        int ks672b = 0;
         void PasToe672(IEnumerable<string> oplossingen)
         {
             foreach (var po in oplossingen.ToList())
@@ -2262,7 +2264,8 @@ public partial class BaanVerkenner2 : IBaanVerkenner
             var u = await Proef(t.Via, t.Melder, t.Richting, stand, herstel: a.Uitkomst > 0 ? new Dictionary<int, bool>(basis) : new Dictionary<int, bool>(), terugProef: terugProef453);
             _enkel599 = false;
             if (u is null) return false;
-            if (!oud672 && !zonder672 && u.Value == StapUitkomst.Kortsluiting && _ksOpl644 is (int m672, int a672, bool v672) && m672 == t.Melder && !kandidaten.Contains(a672) && rel.Contains(a672))
+            if (!oud672 && u.Value == StapUitkomst.Kortsluiting && _ksOpl644 is (int m672, int a672, bool v672) && m672 == t.Melder && !kandidaten.Contains(a672) && rel.Contains(a672)
+                && (!zonder672 || (Environment.GetEnvironmentVariable("MET672B") == "1" && ++ks672b >= 3)))   // #672b: pas bij de 3e keer in dezelfde zoektocht
             {
                 _log.Waarschuwing($"Proef {proeven} bij {t.Via} -> {t.Melder} gaf kortsluiting door de al gevonden wissel {a672} ({(v672 ? "afbuigend" : "rechtdoor")} heft hem op), niet door de verdachte adressen; " +
                                   $"deze proef telt niet en het uitzoeken stopt voor nu (BUG #672, nog niet getest op de baan).");

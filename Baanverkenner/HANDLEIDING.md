@@ -235,3 +235,17 @@ In het hardwarelog staat elke stap als "HERSTEL STAP n". Tijd per stap aanpassen
 ## Overgangen en wisselstanden: alleen echte wissels (26-12)
 De tabel toont per overgang alleen nog de wissels die de verkenner daar echt gevonden heeft, met hun stand ("5 afbuigend, 6 rechtdoor").
 "geen wissel" betekent: op dit stuk ligt (voor zover bekend) geen wissel. Adressen waar geen wissel zit, worden nergens meer genoemd.
+
+## Nieuw in de versie van 29-12 (nog niet getest op de baan)
+- **Overgangentabel**: eerste kolom "Rit" (bijv. "17 → 8 → 15 (vooruit)"), daarna kwam van / stond op / reed naar / richting. Afgeleide regels (de terugweg,
+  berekend, met dezelfde wisselstanden) staan standaard uit (vinkje). Regels die er gelijk uitzien worden samengevoegd; "tegenspraak (wordt nog uitgezocht)"
+  = zelfde overgang en wisselstand, toch verschillende uitkomsten. Bij kortsluitregels staat wat de kortsluitproef liet zien ("wissel 13 rechtdoor heft de
+  kortsluiting op").
+- **Stilvallen op een grens** (loc op twee melders, geen kortsluiting, bijv. op het hartstuk van de Engelse wissel): wordt niet meer als doodlopend of stootjuk
+  vastgelegd maar als "deze wisselstand werkt hier niet" (net als een kortsluiting), en de verkenner zoekt zelf de juiste stand. Lukt rijden in geen enkele
+  richting, dan zet hij met de loc stil de wissels één voor één om en probeert telkens kort te rijden (stilvalproef).
+- **Melder vlak na het stoppen**: raakt een nieuwe melder bezet terwijl de loc nog op de vorige staat, dan telt die als bereikt (lus bij 29/30).
+- **Loc komt niet van zijn plek**: na 10 minuten zelf proberen vraagt de verkenner u even te kijken, in plaats van te stoppen met "NIET af"; daarna krijgen
+  alle overgeslagen taken weer een kans.
+- **Geen 'voltooid' meer** zolang er nog een melder in een richting onverkend is.
+- **Dinamo zelf herstellen** bij wisselcommando's zonder terugmelding (zie hierboven).
