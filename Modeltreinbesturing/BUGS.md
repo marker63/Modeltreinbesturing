@@ -5715,3 +5715,8 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 ## #687 Overgangentabel: ook "zelf opgelost: wissel X ... hief de kortsluiting op" tonen bij de kortsluitregel (Marco 29-12 08:10)
 - Tot nu toe alleen de uitkomst van een kortsluitproef (#680); het zelf oplossen (terugzetten: Hints555, omzetten: nieuw KsOpgelost687, alleen voor de tabel)
   stond alleen in het logboek. Geen invloed op het rijden. Nog niet geleverd (volgende versie).
+## Logs 29-12 (versie 688, Marco rijdt), halfuurcontroles
+- 08:43: 3 wissels gevonden (14 na 8 vooruit, 13 na 21 achteruit, 2 na 16 vooruit), 26 kortsluitingen in 50 min. Ervaringsgeheugen (#668) werkte: om 08:20
+  "uit de ervaring: wissel 13 afbuigend geeft kortsluiting na 21 (achteruit)" overgenomen zodra 13 daar opnieuw gevonden was.
+- #688 (open): na WISSEL GEVONDEN 13 (08:20) bij 29 -> 21 nog 3 kortsluitingen in dezelfde stap, telkens "kortsluitproef: wissel 13 rechtdoor hief op",
+  daarna "combinatie". Zelfde patroon als #672 (in de simulatie gaven beide oplossingen meer valse wissels). Ook bij 13 -> 14: 2x "wissel 5 afbuigend hief op".
