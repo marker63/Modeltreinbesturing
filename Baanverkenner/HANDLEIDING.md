@@ -231,6 +231,8 @@ Komt er 2 minuten lang geen enkele terugmelding op wisselcommando's, dan stuurt 
 2 minuten niet, dan sluit het de COM-poort, opent hem opnieuw en stuurt de wissels zonder terugmelding opnieuw. Pas als ook dat niet helpt (en
 minstens 10 minuten na het begin) vraagt de Baanverkenner u de Dinamo uit en aan te zetten; na OK verbindt hij opnieuw. Eén terugmelding = hersteld.
 In het hardwarelog staat elke stap als "HERSTEL STAP n". Tijd per stap aanpassen: `ZET DinamoHerstelSeconden 300` in STUUR.txt (0 = uit).
+Zolang dit zelfherstel bezig is, vraagt de Baanverkenner niet meer na 3 minuten "Dinamo voert geen wisselcommando's uit" (versie 690, BUG #689). Lukt het
+herstel niet, dan komt meteen de vraag om de Dinamo uit en aan te zetten; na 20 minuten zonder resultaat alsnog de oude vraag.
 
 ## Overgangen en wisselstanden: alleen echte wissels (26-12)
 De tabel toont per overgang alleen nog de wissels die de verkenner daar echt gevonden heeft, met hun stand ("5 afbuigend, 6 rechtdoor").

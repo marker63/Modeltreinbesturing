@@ -5745,3 +5745,6 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Met #669 actief (DinamoHerstelSeconden > 0): geen vraag na 3 minuten; lukt #669 niet, dan stelt #669 de uit/aan-vraag meteen in de wachtlus
   (niet pas tussen twee taken). Na 20 minuten zonder resultaat alsnog de oude vraag. Uit: ZONDER689=1.
 - Alleen actief met de echte Dinamo (de simulatie gebruikt geen DinamoHardware): nog niet getest op de baan.
+## Versie 690 (geleverd 29-12 avond): 688 + #687, #689, #690 (#688 opt-in uit)
+- Gemeten tegen 688: zstuk zaad 1-10 (90 runs) per run identiek; LEEG streng identiek; ext SCHEIDING/PIEK/DOOD/KRUISDOOD (36 runs) identiek;
+  voorbeeldbanen identiek; alles.sh identiek. CompileCheck ALLES OK, WPF OK. #689 en #690 nog niet getest op de baan.
