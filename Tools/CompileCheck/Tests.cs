@@ -5203,6 +5203,35 @@ public static class Tests
                 $"ervaring (#668): rit 2 nam {uitErv} overloop(s) over; voltooid {v2.Kaart.Voltooid}/{v2z.Kaart.Voltooid}, kortsluitingen met ervaring {v2.Kennis.Kortsluitingen}, zonder {v2z.Kennis.Kortsluitingen}; onder-loc {s2.OnderLocOmgezet}/{s2z.OnderLocOmgezet}");
             var e2 = Ervaring668.Lees(pad);
             Eis(e2.Overlopen.Count >= e1.Overlopen.Count, $"ervaring (#668): na rit 2 nog steeds bewaard ({string.Join(",", e2.Overlopen.Select(o => $"{o.A1}+{o.A2} {o.Keer}x"))})");
+            // BUG #690: een (valse) overloop met een wissel die alleen bij een Engelse wissel/kruising (melder met 4+ buren) ligt, wordt achteraf vergeten en uit de
+            // ervaring gehaald (log Marco 29-12: overloop 9+10 kwam uit de ervaring terug).
+            {
+                var gevonden = v2.Kennis.Vondsten.Select(x => x.Adres).Distinct().OrderBy(x => x).ToList();
+                var kruis = gevonden.Where(a => v2.InKruising673(a)).ToList();
+                if (kruis.Count == 0 && gevonden.Count >= 2)
+                {
+                    // de simulatiebaan heeft geen melder met vier buren: maak er kunstmatig één (drie extra buren bij de plek van de eerste gevonden wissel)
+                    int a0 = gevonden.First(a => !v2.Kennis.Overloop651.Any(e => e.StartsWith(a + "|") || e.Split('|').ElementAtOrDefault(2) == a.ToString()));
+                    foreach (var m in v2.Kennis.Vondsten.Where(x => x.Adres == a0).Select(x => x.Melder).Distinct().ToList())
+                        foreach (var extra in new[] { 901, 902, 903 }) v2.Kennis.Stappen.Add(new StapWaarneming { Via = 0, Melder = m, Richting = Richting.Vooruit, Uitkomst = extra, Aantal = 1 });
+                    kruis = gevonden.Where(a => v2.InKruising673(a)).ToList();
+                }
+                var ander = gevonden.FirstOrDefault(a => !kruis.Contains(a) && !v2.Kennis.Overloop651.Any(e => e.StartsWith(a + "|") || e.Split('|').ElementAtOrDefault(2) == a.ToString()));
+                if (kruis.Count == 0 || ander == 0) Console.WriteLine($"   #690: geen wissel bij een kruising in rit 2 gevonden (kruis [{string.Join(",", kruis)}]), test overgeslagen");
+                else
+                {
+                    int k = kruis[0];
+                    v2.Kennis.Overloop651.Add($"{k}|True|{ander}|False|ervaring");
+                    var e = Ervaring668.Lees(pad); e.Overlopen.Add(new Ervaring668.Overloop { A1 = k, S1 = true, A2 = ander, S2 = false, Keer = 1 }); File.WriteAllText(pad, System.Text.Json.JsonSerializer.Serialize(e));
+                    v2.PasErvaringToe668();
+                    v2.BewaarErvaring668(true);
+                    var e3 = Ervaring668.Lees(pad);
+                    bool weg = !v2.Kennis.Overloop651.Any(x => x.StartsWith($"{k}|True|{ander}|"));
+                    bool uitBestand = !e3.Overlopen.Any(o => (o.A1 == k && o.A2 == ander) || (o.A1 == ander && o.A2 == k));
+                    Eis(weg && uitBestand && e3.Overlopen.Count >= e1.Overlopen.Count,
+                        $"ervaring (#690): valse overloop {k}+{ander} (wissel {k} bij kruising) vergeten {weg}, uit het ervaringsbestand {uitBestand}, echte overlopen bewaard ({string.Join(",", e3.Overlopen.Select(o => $"{o.A1}+{o.A2}"))})");
+                }
+            }
             // andere baan (kopsporen): niets overnemen
             var (v3, r3, _) = Rit(() => Baanverkenner.Kern.Simulatie.StootjukBaan.Maak(26), null);
             Eis(!r3.Any(x => x.Contains("uit de ervaring overgenomen") || x.Contains("Uit de ervaring (")), "ervaring (#668): op een andere baan wordt niets overgenomen");
@@ -6054,6 +6083,7 @@ public static class Tests
 
     public static int Main()
     {
+        if (Environment.GetEnvironmentVariable("ALLEEN_668") == "1") { Ervaring668Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_KEERLUS") == "1") { KeerlusTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_314") == "1") { OntsporingEersteBasisritTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_308") == "1") { AlarmVoorTerugmeldingTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }

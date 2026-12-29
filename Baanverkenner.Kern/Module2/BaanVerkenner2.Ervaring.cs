@@ -85,7 +85,7 @@ public partial class BaanVerkenner2
     }
 
     /// <summary>WAT: neemt ervaring over waarvan de wissels nu op dezelfde plek gevonden zijn. Na elke taak aangeroepen (kost bijna niets).</summary>
-    private void PasErvaringToe668()
+    internal void PasErvaringToe668()
     {
         if (Uit668) return;
         if (_ervaring668 is null)
@@ -140,7 +140,7 @@ public partial class BaanVerkenner2
     /// WAT: schrijft wat deze verkenning bewezen heeft bij in het ervaringsbestand (hooguit eens per halve minuut echte tijd, en aan het eind).
     /// Alleen feiten die deze verkenning zelf geleerd heeft (niet de feiten die uit de ervaring kwamen) tellen als een extra keer bevestigd.
     /// </summary>
-    private void BewaarErvaring668(bool altijd = false)
+    internal void BewaarErvaring668(bool altijd = false)
     {
         if (Uit668 || _ervaring668 is null || _ervaringPad668 is null) return;
         if (!altijd && (DateTime.UtcNow - _ervaringBewaard668).TotalSeconds < 30) return;
