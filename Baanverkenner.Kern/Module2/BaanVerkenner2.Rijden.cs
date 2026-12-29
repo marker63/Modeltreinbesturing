@@ -963,7 +963,14 @@ public partial class BaanVerkenner2
             if (eersteTerug && Environment.GetEnvironmentVariable("ZONDER661") != "1"
                 && _k.Stappen.Any(x => x.Melder == r[0] && x.Richting == hi.Om() && x.Uitkomst == StapUitkomst.Doodlopend && !x.Afgeleid)) { eersteTerug = false; omkeer661 = true; }
             int via = res.EersteStapOnzeker && i == 3 ? 0 : i >= 2 ? r[i - 2] : (eersteTerug || omkeer661 || draaiIndex == 1 ? 0 : startVia);
-            _k.Leg(via, r[i - 1], hi, stand, r[i], _klok.Nu, terug: eersteTerug, seconden: i - 1 < res.Seconden.Count ? res.Seconden[i - 1] : 0);
+            // WAT (BUG #688): bij de eerste stap van een rit komt 'via' uit de vorige rit. Het stuk via -> eerste melder is dus met de wisselstand van de VORIGE
+            // rit gereden; de omgekeerde stap (terug over dat stuk) mag dan niet met de stand van deze rit afgeleid worden.
+            // WAAROM (log Marco 29-12 08:06-08:22): de rit "24 -> 21" (wissel 13 rechtdoor) werd gevolgd door een rit vanaf 21 met alle adressen afbuigend. Daaruit
+            // werd afgeleid "29 -> 21 -> 24 kan met wissel 13 afbuigend". Dat spreekt de echte kortsluiting tegen; nadat wissel 13 gevonden was, begon daardoor
+            // meteen weer "uitzoeken welk adres de stap 29 -> 21 verandert", en die reed twee keer opnieuw de bekende kortsluiting.
+            // STANDAARD UIT (MET688=1): gemeten 29-12 veel slechter (op de kopsporenbaan zijn die afgeleide eerste stappen juist nodig: 12 i.p.v. 22 melders).
+            bool afleiden688 = !(i == 1 && via > 0 && via == startVia) || Environment.GetEnvironmentVariable("MET688") != "1";
+            _k.Leg(via, r[i - 1], hi, stand, r[i], _klok.Nu, terug: eersteTerug, seconden: i - 1 < res.Seconden.Count ? res.Seconden[i - 1] : 0, afleiden: afleiden688);
             _gereden412?.Add((r[i - 1], r[i], hi));   // BUG #412: voor de controle (welke overgangen zijn gereden)
         }
         // BUG #402: "doodlopend" alleen vastleggen als de loc nog op de laatste melder staat; is geen enkele melder meer bezet, dan is de loc kwijt (ontspoord,
@@ -1557,6 +1564,15 @@ public partial class BaanVerkenner2
             // WAAROM (BUG #419, 14-11 12:57-13:07): na de kortsluiting in blok 9 en 2 werd "wissel 9 afbuigend" 22 keer niet uitgevoerd.
             bool naKortsluiting = _laatsteKortsluiting419 is DateTime lk && t0 - lk < TimeSpan.FromMinutes(5);
             var vraagNa = naKortsluiting ? TimeSpan.FromMinutes(3) : ZelfZoekenMaximaal;
+            // WAT (BUG #689): herstelt de Dinamo-aansturing zichzelf (#669: Reset Fault, daarna opnieuw verbinden), dan hier nog niets vragen. Lukte dat niet,
+            // dan stelt #669 de vraag (uit/aan) meteen hier, ook midden in deze wachtlus. Pas na 20 minuten zonder enig resultaat alsnog de oude vraag.
+            // WAAROM (log Marco 29-12 08:50-08:57): na 3 minuten kwam de vraag "Dinamo voert geen wisselcommando's uit", terwijl #669 op dat moment al met
+            // stap 2 bezig was en om 08:57 zelf herstelde. Marco hoefde niets te doen. Uit: ZONDER689=1.
+            if (Environment.GetEnvironmentVariable("ZONDER689") != "1" && _hw is DinamoHardware dh689 && dh689.Herstel669.Seconden > 0)
+            {
+                if (_uitAan669 is not null) { await DinamoHerstel669(); gevraagd = true; }
+                vraagNa = vraagNa < TimeSpan.FromMinutes(20) ? TimeSpan.FromMinutes(20) : vraagNa;
+            }
             if (!gevraagd && _klok.Nu - t0 > vraagNa)
             {
                 gevraagd = true;

@@ -5734,3 +5734,14 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
   CompileCheck ALLES OK, WPF OK. Nog niet getest op de baan.
 - 14:33-15:53 hervat en VOLTOOID (688): 23 melders, 8 wissels, controle 15:52: 52/52 overgangen zonder kortsluiting, 49 ritten. 129->24 (achteruit)
   terecht weggehaald als foute waarneming. Overloop 9+10 bleef (688, zonder #690); wissel 10 werd om 14:56 ook bij melder 24 gevonden.
+## #688 Na een gevonden wissel meteen weer de bekende kortsluiting rijden (log 29-12 08:20-08:22, 2 onnodige kortsluitingen)
+- Oorzaak: de eerste stap van een rit krijgt 'via' uit de vorige rit; de omgekeerde stap werd afgeleid met de stand van de NIEUWE rit
+  ("29 -> 21 -> 24 met wissel 13 afbuigend"), terwijl het stuk 24 -> 21 met de oude stand gereden was. Die valse afgeleide waarneming gaf na de vondst
+  van wissel 13 een tegenspraak, en "uitzoeken welk adres ..." reed twee keer de bekende kortsluiting.
+- Oplossing gebouwd (geen afleiding uit de eerste stap van een rit), maar gemeten 29-12 veel slechter (kopsporenbaan: 12 i.p.v. 22 melders, Miniworld
+  vaker niet voltooid). Daarom STANDAARD UIT (MET688=1). Blijft open: later gerichter oplossen (alleen niet afleiden als de stand van een wissel tussen
+  via en melder sinds de vorige rit veranderd is).
+## #689 Vraag "Dinamo voert geen wisselcommando's uit" (#419) wacht op het zelfherstel van #669
+- Met #669 actief (DinamoHerstelSeconden > 0): geen vraag na 3 minuten; lukt #669 niet, dan stelt #669 de uit/aan-vraag meteen in de wachtlus
+  (niet pas tussen twee taken). Na 20 minuten zonder resultaat alsnog de oude vraag. Uit: ZONDER689=1.
+- Alleen actief met de echte Dinamo (de simulatie gebruikt geen DinamoHardware): nog niet getest op de baan.

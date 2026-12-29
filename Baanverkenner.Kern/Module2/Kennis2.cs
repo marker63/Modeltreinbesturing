@@ -121,7 +121,7 @@ public class Kennis2
     /// <summary>WAT: legt een gereden stap vast (of telt hem op als hij al bekend is). WAAROM: elke rit is bewijs; een stap die vaker
     /// gezien is, is betrouwbaarder. Bij een doorgang (Via &gt; 0, uitkomst een melder) wordt ook de omgekeerde stap afgeleid: met
     /// dezelfde wisselstanden kan de loc dezelfde weg terug (de wissels waar hij overheen reed liggen dan goed).</summary>
-    public StapWaarneming Leg(int via, int melder, Richting r, IEnumerable<int> stand, int uitkomst, DateTime nu, bool terug = false, double seconden = 0)
+    public StapWaarneming Leg(int via, int melder, Richting r, IEnumerable<int> stand, int uitkomst, DateTime nu, bool terug = false, double seconden = 0, bool afleiden = true)
     {
         var st = stand.Distinct().OrderBy(a => a).ToList();
         // WAT (BUG #554): is al bewezen dat de loc vanaf deze melder (in deze richting) eerst over melder X komt, en sloeg de detectie X nu over (vuil spoor),
@@ -144,7 +144,7 @@ public class Kennis2
         w.Aantal++;
         w.Laatst = nu;
         if (seconden > 0) { w.Seconden = (w.Seconden * w.Metingen + seconden) / (w.Metingen + 1); w.Metingen++; }
-        if (via > 0 && uitkomst > 0 && !terug)
+        if (via > 0 && uitkomst > 0 && !terug && afleiden)
         {
             // de omgekeerde doorgang: van Uitkomst via Melder naar Via, andere richting
             var o = Stappen.FirstOrDefault(s => s.Afgeleid && s.Via == uitkomst && s.Melder == melder && s.Richting == r.Om() && s.Uitkomst == via && s.Stand.SequenceEqual(st));
