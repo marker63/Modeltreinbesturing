@@ -5725,3 +5725,7 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
   08:57:15 "Dinamo meldt weer terug, herstel geslaagd". Tegelijk vroeg #419 ("Dinamo voert al 3 minuten niets uit") Marco om controle: dubbel; #419 zou pas
   na de herstelstappen van #669 mogen vragen (#689, open).
 - Polariteitsproef (#559) liep op de Miniworld-baan bij 24 (blok 8/9); op deze baan zonder keerlus overbodig maar onschadelijk (2x 4 s).
+- 09:55 verkenning gestopt na 2 u: 23 melders, alle 8 echte wissels (1, 2, 5, 6, 9, 10, 13, 14), adressen 3/4/7/8/11/12/15-32 zonder effect, geen valse wissels.
+  Maar: valse overloop 9+10 kwam terug uit de ervaring (09:38), omdat melder 129 toen nog 3 buren had (vierde pas 09:43).
+## #690 Overloop alsnog vergeten (en uit de ervaring halen) zodra een van de wissels alleen bij een Engelse wissel/kruising blijkt te liggen (#673 achteraf)
+- Gebouwd (PasErvaringToe668, na elke taak). Nog meten/testen (simulatie + Marco's voortgang van 29-12).

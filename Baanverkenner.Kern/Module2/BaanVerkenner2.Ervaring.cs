@@ -55,6 +55,8 @@ public partial class BaanVerkenner2
     private string? _ervaringPad668;
     private readonly HashSet<string> _ervaringToegepast668 = new();
     private DateTime _ervaringBewaard668 = DateTime.MinValue;
+    /// <summary>BUG #690: overlopen die deze verkenning verworpen heeft (kleinste adres, grootste adres); worden uit het ervaringsbestand gehaald.</summary>
+    private readonly HashSet<(int, int)> _verworpen690 = new();
 
     private static bool Uit668 => Environment.GetEnvironmentVariable("ZONDER668") == "1";
 
@@ -98,12 +100,28 @@ public partial class BaanVerkenner2
         {
             string sl = $"O{o.A1}+{o.A2}";
             if (_ervaringToegepast668.Contains(sl) || !_k.IsGevonden(o.A1) || !_k.IsGevonden(o.A2)) continue;
+            if (_verworpen690.Contains((Math.Min(o.A1, o.A2), Math.Max(o.A1, o.A2)))) continue;
             if (!ZelfdePlek668(o)) continue;
             _ervaringToegepast668.Add(sl);
             int voor = _k.Overloop651.Count;
             LeerOverloop651(o.A1, o.S1, o.A2, o.S2, $"ervaring uit {o.Keer} eerdere verkenning(en), beide wissels nu weer op dezelfde plek gevonden (#668)");
             if (_k.Overloop651.Count > voor) _log.Info($"(BUG #668: overloop {o.A1}+{o.A2} uit de ervaring overgenomen.)");
         }
+        // WAT (BUG #690): een overloop waarvan een wissel later alleen bij een Engelse wissel/kruising blijkt te liggen (#673), alsnog vergeten, en ook uit het
+        // ervaringsbestand halen. WAAROM (log Marco 29-12 09:38): de valse overloop 9+10 kwam uit de ervaring terug, omdat melder 129 op dat moment nog maar 3
+        // buren had; pas om 09:43 werd de vierde gezien. #673 keek alleen op het moment van leren.
+        if (Environment.GetEnvironmentVariable("ZONDER673") != "1")
+            foreach (var e in _k.Overloop651.ToList())
+            {
+                var d = e.Split('|');
+                if (d.Length < 4 || !int.TryParse(d[0], out var x1) || !int.TryParse(d[2], out var x2)) continue;
+                if (d.Length >= 5 && d[4] == "stuurbestand") continue;
+                if (!InKruising673(x1) && !InKruising673(x2)) continue;
+                _k.Overloop651.Remove(e);
+                _verworpen690.Add((Math.Min(x1, x2), Math.Max(x1, x2)));
+                _log.Waarschuwing($"Overloop {x1}+{x2} wordt vergeten: wissel {(InKruising673(x1) ? x1 : x2)} ligt bij een melder met vier of meer buren (Engelse wissel of kruising); " +
+                                  "daar horen wissels niet als overloop bij elkaar. Ook uit het ervaringsgeheugen gehaald (BUG #690, nog niet getest op de baan).");
+            }
         foreach (var st in _ervaring668.Stoorders)
         {
             var d = st.Feit.Split('|');
@@ -130,7 +148,7 @@ public partial class BaanVerkenner2
         try
         {
             var schijf = Ervaring668.Lees(_ervaringPad668);   // een andere verkenning (of Claude) kan het bestand intussen bijgewerkt hebben
-            bool veranderd = false;
+            bool veranderd = schijf.Overlopen.RemoveAll(o => _verworpen690.Contains((Math.Min(o.A1, o.A2), Math.Max(o.A1, o.A2)))) > 0;   // BUG #690
             foreach (var e in _k.Overloop651)
             {
                 var d = e.Split('|');
