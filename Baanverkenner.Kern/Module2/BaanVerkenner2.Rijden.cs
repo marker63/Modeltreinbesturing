@@ -1782,6 +1782,7 @@ public partial class BaanVerkenner2
                 if (await WachtOpGeenKortsluiting(TimeSpan.FromSeconds(3)))
                 {
                     _log.Info($"Zelf opgelost: wissel {a} omzetten hief de kortsluiting op.");
+                    { var k687 = $"{melder}|{r}|{a}|{!oud}"; _k.KsOpgelost687[k687] = _k.KsOpgelost687.GetValueOrDefault(k687) + 1; }   // BUG #687 (alleen tabel)
                     // BUG #395: deze wissel ligt dus onder of vlak bij de loc. Niet terugzetten zolang de loc op deze melder(s) staat (simulatie: wissel 14 hief de kortsluiting
                     // op melder 8 op; de volgende proef zette hem meteen terug, met de loc nog op 8 = omgezet onder de loc).
                     OnthoudOnderLoc395(a);

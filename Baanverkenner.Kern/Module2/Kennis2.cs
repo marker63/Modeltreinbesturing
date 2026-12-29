@@ -644,6 +644,9 @@ public class Kennis2
     /// Daarmee rijdt de verkenner die stap later opnieuw, nu met die stand, om te zien welke melder er achter de wissel ligt (Marco 14-11 15:22).
     /// </summary>
     public HashSet<string> ProefOplossingen { get; set; } = new();
+    /// <summary>BUG #687: alleen voor de overgangentabel: welke wissel (omzetten) een kortsluiting zelf ophief, "melder|richting|adres|stand" -> aantal keer.
+    /// (Het terugzetten staat al in Hints555.) Heeft geen invloed op het rijden.</summary>
+    public Dictionary<string, int> KsOpgelost687 { get; set; } = new();
     /// <summary>BUG #651: zelf geleerde overloopsets: "adresA|standA|adresB|standB" (fysieke stand, true = afbuigend). Staat A in standA, dan moet B in standB
     /// (en andersom); ook samen terug naar de andere stand. Geleerd uit een kortsluiting op de grens die alleen met beide wissels samen verdween.</summary>
     public List<string> Overloop651 { get; set; } = new();

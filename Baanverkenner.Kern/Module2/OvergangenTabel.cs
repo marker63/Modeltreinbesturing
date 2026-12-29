@@ -37,6 +37,15 @@ public static class OvergangenTabel
                     if (d.Length == 4 && bool.TryParse(d[3], out var goed))
                         opm = (opm.Length > 0 ? opm + "; " : "") + $"kortsluitproef: wissel {d[2]} {(goed ? "afbuigend" : "rechtdoor")} heft de kortsluiting op";
                 }
+            // BUG #687 (Marco 29-12: "je hebt al een paar keer een wissel omgezet die een kortsluiting verhielp, die verwachtte ik in de tabel terug te zien"):
+            // ook wat bij het zelf oplossen van een kortsluiting hielp ("Zelf opgelost: wissel 14 terugzetten hief de kortsluiting op"), met hoe vaak.
+            if (x.Uitkomst == StapUitkomst.Kortsluiting)
+                foreach (var (h, n) in k.Hints555.Concat(k.KsOpgelost687).Where(kv => kv.Key.StartsWith($"{x.Melder}|{x.Richting}|")).ToList())
+                {
+                    var d = h.Split('|');
+                    if (d.Length == 4 && bool.TryParse(d[3], out var st) && !opm.Contains($"wissel {d[2]} "))
+                        opm = (opm.Length > 0 ? opm + "; " : "") + $"zelf opgelost: wissel {d[2]} {(st ? "afbuigend" : "rechtdoor")} hief de kortsluiting op ({n}x)";
+                }
             lijst.Add(new Regel(x.Laatst == default ? "" : x.Laatst.ToString("HH:mm:ss"), x.Melder, x.Richting.Tekst(), x.Via > 0 ? x.Via.ToString() : "",
                 StapUitkomst.Tekst(x.Uitkomst), hier.Count == 0 ? (tellen.Count == 0 ? "(nog geen wissel gevonden)" : "geen wissel") : string.Join(", ", hier.Select(a => $"{a} {(x.Stand.Contains(a) ? "afbuigend" : "rechtdoor")}")), x.Aantal,
                 x.Metingen > 0 ? x.Seconden.ToString("0.0") : "", split.Contains((x.Melder, x.Richting)) ? "WISSEL" : "", opm));

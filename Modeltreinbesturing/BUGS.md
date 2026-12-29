@@ -5712,3 +5712,6 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
   - LEEG streng (6): gelijk. alles.sh (gewoon/streng/uitval, ruis, vuil, stootjuk, hervat, ballon): gelijk (1 s verschil). Voorbeeldbanen: gelijk.
   - SCHEIDING en DOOD (zaad 1-3, start 13/8/25): gelijk. PIEK: melders 216 / 211, valse 4 / 6, voltooid 0 / 1 (die ene was 'voltooid' met 3 valse wissels).
   - KRUISDOOD (zaad 1-3): 9 van 9 voltooid met 23/23 (1 valse wissel bij 3-25); zonder #683/#686 liep één stilval de verkenning stuk.
+## #687 Overgangentabel: ook "zelf opgelost: wissel X ... hief de kortsluiting op" tonen bij de kortsluitregel (Marco 29-12 08:10)
+- Tot nu toe alleen de uitkomst van een kortsluitproef (#680); het zelf oplossen (terugzetten: Hints555, omzetten: nieuw KsOpgelost687, alleen voor de tabel)
+  stond alleen in het logboek. Geen invloed op het rijden. Nog niet geleverd (volgende versie).
