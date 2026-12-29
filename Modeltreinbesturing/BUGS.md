@@ -5720,3 +5720,8 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
   "uit de ervaring: wissel 13 afbuigend geeft kortsluiting na 21 (achteruit)" overgenomen zodra 13 daar opnieuw gevonden was.
 - #688 (open): na WISSEL GEVONDEN 13 (08:20) bij 29 -> 21 nog 3 kortsluitingen in dezelfde stap, telkens "kortsluitproef: wissel 13 rechtdoor hief op",
   daarna "combinatie". Zelfde patroon als #672 (in de simulatie gaven beide oplossingen meer valse wissels). Ook bij 13 -> 14: 2x "wissel 5 afbuigend hief op".
+- 09:25: 5 wissels gevonden (2, 5, 6, 13, 14). 08:48-09:22 kortsluiting na 24 (vooruit) in blok 8/9 niet zelf op te lossen; na 10 min Marco gevraagd (zoals bedoeld, #305).
+  Wissel 10 kreeg 08:49-08:57 geen terugmelding: #669 werkte op de baan: 08:50:58 stap 1 Reset Fault, 08:52:58 stap 2 COM10 opnieuw geopend + wissel 10 opnieuw,
+  08:57:15 "Dinamo meldt weer terug, herstel geslaagd". Tegelijk vroeg #419 ("Dinamo voert al 3 minuten niets uit") Marco om controle: dubbel; #419 zou pas
+  na de herstelstappen van #669 mogen vragen (#689, open).
+- Polariteitsproef (#559) liep op de Miniworld-baan bij 24 (blok 8/9); op deze baan zonder keerlus overbodig maar onschadelijk (2x 4 s).
