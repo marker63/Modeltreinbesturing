@@ -104,3 +104,14 @@ Pas als Marco erom vraagt: één complete, langdurig geteste versie met alle fix
 | #657 | 24-12 (Marco) | Bijsturen via een bestand in C:\Marco. | - | in versie 665: STUUR.txt |
 | - | 24-12 16:18 (voortgang) | Dinamo gaf voor adres 2 en 6 geen terugmelding meer (#553): die doen niet meer mee als adres. | Opletten. | in versie 665 (#665): Dinamo voerde helemaal niets meer uit; adres 2 en 6 worden bij hervatten weer meegenomen |
 | #664 | 24-12 (voorbeeldbanen) | Op banen met alleen kopsporen (Timesaver) wordt een tegenspraak vlak na een stootjuk (via 0) nog niet uitgezocht, en wissels in het meldergebied van het enige toegangsspoor zijn moeilijk te bereiken. | Timesaver 5/8 melders. | open (de Miniworld-baan heeft hier geen last van) |
+
+## Ideeën uit Mobawerk Control (Marco 29-12, mobawerk.de, Stummiforum, instagram @mobawerk; release 2027, nu nog in ontwikkeling)
+- Gleisbild met per trein het nummer op het spoor, plus de ingestelde route en de geplande stopplek; de route licht op en blijft vergrendeld tot de trein voorbij is.
+- Route stellen door op start en doel te tikken.
+- Statusbalk "Gleis 1 frei / Gleis 2 besetzt" met altijd zichtbare NOTHALT; NOTHALT op elk apparaat.
+- Fahrpult met snelheidsmeter (Tacho), regelaar, Halt en NOTHALT; ook op de telefoon via de browser (QR-code, eigen wifi, geen app nodig).
+- Punktgenau halten: stoppen op een markering, na eenmalig inmeten van de loc (wij hebben de snelheidsijking al).
+- Bildfahrplan (grafische dienstregeling: elke trein een gekleurde lijn tijd/station) en een vertrektijdenbord per station.
+- Simulatormodus om alles te proberen zonder te rijden (hebben wij voor de Baanverkenner al; voor het hoofdprogramma nog niet).
+- Voor de Baanverkenner: in het melderschema de loc als pijl met rijrichting tonen, het gereden traject van de laatste rit oplichten, en gevonden wissels
+  met hun stand als symbool op de lijn (in plaats van alleen tekstlabels).
