@@ -5732,3 +5732,5 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
   ervaringsbestand gehaald, de echte overloop 1+2 blijft; met ZONDER673=1 faalt de test (dus de test meet echt iets).
 - Gemeten 29-12: zstuk zaad 1-10 (90 runs) per run identiek aan 688 (zz687); de simulatie heeft geen ervaring met een valse overloop, dus geen effect daar.
   CompileCheck ALLES OK, WPF OK. Nog niet getest op de baan.
+- 14:33-15:53 hervat en VOLTOOID (688): 23 melders, 8 wissels, controle 15:52: 52/52 overgangen zonder kortsluiting, 49 ritten. 129->24 (achteruit)
+  terecht weggehaald als foute waarneming. Overloop 9+10 bleef (688, zonder #690); wissel 10 werd om 14:56 ook bij melder 24 gevonden.
