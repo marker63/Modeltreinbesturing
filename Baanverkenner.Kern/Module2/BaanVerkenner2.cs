@@ -63,6 +63,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     /// naar STUUR_verwerkt_datum_tijd.txt en staat in het logboek wat er met elke regel gebeurd is. Zo kan Claude (of Marco) tijdens het rijden bijsturen
     /// zonder nieuwe versie. Alleen deze opdrachten bestaan; al het andere wordt genegeerd:
     ///   OVERLOOP a b            wissel a en b zijn een overloop (beide afbuigend samen, beide rechtdoor samen), zie #651
+    ///   OVERLOOP a afb b recht  idem met eigen Dinamo-standen (als een wissel omgekeerd aangesloten is, #692)
     ///   STOORDER m richting a s bij de stap na melder m (vooruit/achteruit) geeft wissel a in de andere stand dan s (afbuigend/rechtdoor) kortsluiting (#653)
     ///   VERGEET m richting u    vergeet de waarnemingen "na melder m (richting) -> u" (u = melder, kortsluiting of doodlopend)
     ///   SLA OVER tekst          sla taken over waarvan de omschrijving deze tekst bevat
@@ -248,8 +249,20 @@ public partial class BaanVerkenner2 : IBaanVerkenner
         string op = w[0].ToUpperInvariant(), uit;
         try
         {
-            if (op == "OVERLOOP" && w.Length >= 3 && int.TryParse(w[1], out var a1) && int.TryParse(w[2], out var a2))
-            { LeerOverloop651(a1, true, a2, true, "stuurbestand"); uit = $"overloop {a1}+{a2} vastgelegd"; }
+            if (op == "OVERLOOP" && w.Length >= 3 && int.TryParse(w[1], out var a1))
+            {
+                // WAT (BUG #692): "OVERLOOP 5 6" (beide afbuigend) of "OVERLOOP 5 afbuigend 6 rechtdoor" (Dinamo-standen; nodig als een van de twee omgekeerd
+                // aangesloten is). Daarna eerlijk melden of de overloop echt is vastgelegd.
+                // WAAROM (log Marco 30-12 09:36): "OVERLOOP 5 6" werd door #673 geweigerd, maar de melding zei "overloop 5+6 vastgelegd".
+                bool s1 = true, s2 = true; int a2;
+                if (w.Length >= 5 && St(w[2]) is bool x1 && int.TryParse(w[3], out a2) && St(w[4]) is bool x2) { s1 = x1; s2 = x2; }
+                else if (!int.TryParse(w[2], out a2)) return $"onbekende opdracht: {r}";
+                int voor = _k.Overloop651.Count;
+                LeerOverloop651(a1, s1, a2, s2, "stuurbestand");
+                uit = _k.Overloop651.Count > voor || Environment.GetEnvironmentVariable("ZONDER692") == "1"
+                    ? $"overloop {a1} {(s1 ? "afbuigend" : "rechtdoor")} + {a2} {(s2 ? "afbuigend" : "rechtdoor")} vastgelegd"
+                    : $"overloop {a1}+{a2} NIET vastgelegd (al bekend of geweigerd; zie de regel hierboven in het logboek)";
+            }
             else if (op == "STOORDER" && w.Length >= 5 && int.TryParse(w[1], out var sm) && Rt(w[2]) is Richting sr && int.TryParse(w[3], out var sa) && St(w[4]) is bool sg)
             { _k.Stoorders653.Add($"{sm}|{sr}|{sa}|{sg}"); uit = $"na melder {sm} ({sr.Tekst()}): wissel {sa} {(sg ? "afbuigend" : "rechtdoor")} is de goede stand"; }
             else if (op == "VERGEET" && w.Length >= 4 && int.TryParse(w[1], out var vm) && Rt(w[2]) is Richting vr)

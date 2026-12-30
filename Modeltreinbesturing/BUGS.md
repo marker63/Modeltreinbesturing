@@ -5768,3 +5768,8 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Op te lossen: eerlijke melding; syntax "OVERLOOP 5 afbuigend 6 rechtdoor" toestaan.
 - Op te lossen (volgende versie, eerst meten): stilvalproef ook gevonden wissels met de grens in hun zone (en hun overlooppartner) proberen; bij een korte
   kortsluitpiek even wachten en doorgaan i.p.v. stoppen; ervaring-overloop ook toepassen als beide wissels als buren bij elkaar gevonden zijn.
+- #691 gebouwd: stilvalproef probeert na de onbekende adressen ook gevonden wissels bij de grens; een kortsluitmelding die binnen 5 s na stoppen weg is,
+  stopt de proef niet meer (anders melding in het logboek). Uit: ZONDER691=1.
+- #692 gebouwd: 'OVERLOOP a afbuigend b rechtdoor' (Dinamo-standen) en eerlijke melding "NIET vastgelegd" (test in Stuurbestand657Test).
+- Gemeten 30-12 tegen 690: zstuk zaad 1-10, LEEG streng, ext SCHEIDING/PIEK/DOOD/KRUISDOOD, voorbeeldbanen, alles.sh: alles identiek (de simulatie
+  komt het geval van 30-12 niet tegen). CompileCheck ALLES OK, WPF OK. Nog niet getest op de baan.

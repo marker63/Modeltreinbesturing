@@ -1113,12 +1113,26 @@ public partial class BaanVerkenner2
         var kand = grens.SelectMany(m => _k.RelevantInKnoop(m, h).Concat(_k.RelevantInKnoop(m, h.Om())))
             .Concat(_adressen.Where(a => grens.Any(m => _k.Zone(a).Contains(m))))
             .Concat(_adressen.Where(kans.Contains)).Concat(_adressen).Distinct().ToList();
+        // WAT (BUG #691): ook al gevonden wissels die bij een van de twee melders liggen meenemen (na de onbekende adressen).
+        // WAAROM (log Marco 30-12 08:56-09:50): de loc stond 54 minuten op de grens 14/129; alleen wissel 5 werd geprobeerd.
+        bool met691 = Environment.GetEnvironmentVariable("ZONDER691") != "1";
+        if (met691)
+            kand.AddRange(_k.Vondsten.Select(x => x.Adres).Distinct().Where(a => !kand.Contains(a) && grens.Any(m => _k.Zone(a).Contains(m))).OrderBy(a => a));
         _log.Waarschuwing($"De loc staat op de grens van melder {grens[0]} en {grens[1]} en komt in geen richting weg, zonder kortsluiting: waarschijnlijk een stroomloos " +
                           $"hartstuk (wissel verkeerd). Stilvalproef: met de loc stil de wissels één voor één omzetten en telkens kort proberen te rijden (BUG #681, nog niet getest op de baan).");
         foreach (var a in kand)
         {
             if (_klok.Nu - t0 >= ZelfZoekenMaximaal / 2) break;
-            if (Kortsluiting()) return false;
+            if (Kortsluiting())
+            {
+                // BUG #691: een melding die na het terugzetten van de vorige wissel en het stoppen binnen 5 s weer weg is (rijstroom op alle blokken, kortsluitpiek
+                // #631), is geen reden om de hele proef op te geven: even wachten en dan de volgende wissel proberen.
+                if (!met691) return false;
+                StuurSnelheid(0, h, AlleBlokken());
+                var tot = _klok.Nu + TimeSpan.FromSeconds(5);
+                while (_klok.Nu < tot && Kortsluiting()) await _klok.Wacht(TimeSpan.FromMilliseconds(200));
+                if (Kortsluiting()) { _log.Info($"Stilvalproef gestopt: er blijft een kortsluiting (wissel {a} en verder niet meer geprobeerd, BUG #691)."); return false; }
+            }
             bool oud = Fysiek(a);
             await ZetAdres(a, !oud);
             if (await Beweegt681(grens, h))

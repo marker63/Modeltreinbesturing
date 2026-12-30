@@ -5101,6 +5101,11 @@ public static class Tests
             Eis(r.Count(x => x.StartsWith("STUURBESTAND:")) == 8 && r.Any(x => x.Contains("onbekende opdracht")), "stuurbestand (#657): elke regel in het logboek, onbekende genegeerd");
             Eis(r.Any(x => x.Contains("'ZET LusDrempel 4' -> LusDrempel = 4")) && r.Any(x => x.Contains("onbekende afstelwaarde 'Onzin'")), "stuurbestand (#667): ZET past een afstelwaarde aan, onbekende naam geweigerd");
             Eis(File.Exists(Path.Combine(map, "baanverkenner_live.txt")) && File.ReadAllText(Path.Combine(map, "baanverkenner_live.txt")).Contains("TOESTAND:"), "live-statusbestand (#667) in de map geschreven");
+            // BUG #692: eigen standen en eerlijke melding (al bekend = niet opnieuw vastgelegd)
+            var m1 = v.VoerStuurRegelUit("OVERLOOP 13 afbuigend 14 rechtdoor");
+            var m2 = v.VoerStuurRegelUit("OVERLOOP 1 2");
+            Eis(v.Kennis.Overloop651.Any(e => e.StartsWith("13|True|14|False")) && m1.Contains("vastgelegd") && !m1.Contains("NIET") && m2.Contains("NIET vastgelegd"),
+                $"stuurbestand (#692): 'OVERLOOP 13 afbuigend 14 rechtdoor' -> '{m1}'; nog eens 'OVERLOOP 1 2' -> '{m2}'");
             // een nieuwe verkenning begint weer met de standaardwaarden
             _ = new BaanVerkenner2(sim, ins, klok, new VerkenLog(klok), (kop, tekst) => Task.FromResult(true), null);
             Eis(Baanverkenner.Kern.Aanpassingen.Afstelling.Geheel("LusDrempel") == 3, "afstelling (#667): nieuwe verkenning = standaardwaarden");
