@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- BUG #666: proef van het aanpassingen-mechanisme met de ECHTE laadomgeving: Baanverkenner.Kern als eigen assembly (zoals op Marco's pc),
+       Miniworld-simulatie, en tijdens de verkenning aanpassingen (DLL's) neerzetten, vervangen en weghalen. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../ref/Baanverkenner.Kern.csproj" />
+    <ProjectReference Include="../ref/Modeltreinbesturing.Hardware.csproj" />
+  </ItemGroup>
+</Project>

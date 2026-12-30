@@ -5754,10 +5754,17 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Herhaling: "kortsluitproef na melder 14 (vooruit): wissel 5 afbuigend hief de kortsluiting op" om 08:40 (129), 08:43 en 08:47: drie keer dezelfde
   kortsluiting voordat wissel 5 om 08:50 gevonden werd (zelfde patroon als #688). 08:54-08:56 stilval/doodlopend na 14 vooruit, daarna weer verder.
 ## #691 Loc 35+ minuten vast op de grens 14/129 (30-12 08:56-09:34), stilvalproef zet alleen wissel 5 om
-- Toestand: wissel 5 afbuigend, wissel 6 rechtdoor (plan "129->14 vooruit, 5A 6R"). Op de baan zijn 5+6 een overloopset: 5A met 6R = stroomloos hartstuk.
+- Toestand: wissel 5 afbuigend, wissel 6 rechtdoor (Dinamo-standen, plan "129->14 vooruit, 5A 6R"). CORRECTIE 10:05: wissel 6 is omgekeerd aangesloten,
+  dus 5A/6R (Dinamo) = op de baan beide afbuigend = de overloop klopt. De eerste diagnose (stroomloos hartstuk door 5/6) was FOUT.
 - De ervaring (#668) kende overloop 5+6, maar paste hem niet toe: wissel 5/6 werden nu bij melder 14 gevonden, de ervaring had een andere plek.
 - Stilvalproef (#681): kandidaat 5 (relevant) omgezet, daarna stopte de proef zonder melding (vermoedelijk Kortsluiting() kort waar door de kortsluitpieken
   bij 129, #631); wissel 6 (gevonden, niet meer in _adressen, niet relevant in deze knoop) kwam nooit aan de beurt.
-- Ingegrepen 09:33: C:\Marco\STUUR.txt "OVERLOOP 5 6" (wordt vóór de volgende taak gelezen).
+- Ingegrepen 09:33: C:\Marco\STUUR.txt "OVERLOOP 5 6". Gelukkig door #673 geweigerd (09:36:54): OVERLOOP zet beide Dinamo-afbuigend, wat met 6 omgekeerd
+  op de baan NIET klopt. Proef (Tools/Aanpassingen/Proef691, Marco's instellingen) met een aanpassing die 5+6 (beide afbuigend) toch afdwong: slechter
+  (start 8 niet voltooid, 68 i.p.v. 41 kortsluitingen). Niet gebruikt. Les: bij STUUR altijd de Dinamo-standen (omgekeerd aangesloten!) meenemen.
+- 09:50 vraag aan Marco (#675 "loc komt bij melder 14 niet van zijn plek"); Marco stopte de verkenning om 09:50:43.
+- Vermoedelijke echte oorzaak: wissel 9 (bij melder 129, nog niet gevonden, omgekeerd aangesloten) verkeerd; de stilvalproef stopte na kandidaat 5.
+## #692 STUUR-regel 'OVERLOOP a b' meldt "vastgelegd" terwijl #673 hem weigerde (log 09:36:54); OVERLOOP kan geen tegengestelde standen (omgekeerd aangesloten)
+- Op te lossen: eerlijke melding; syntax "OVERLOOP 5 afbuigend 6 rechtdoor" toestaan.
 - Op te lossen (volgende versie, eerst meten): stilvalproef ook gevonden wissels met de grens in hun zone (en hun overlooppartner) proberen; bij een korte
   kortsluitpiek even wachten en doorgaan i.p.v. stoppen; ervaring-overloop ook toepassen als beide wissels als buren bij elkaar gevonden zijn.
