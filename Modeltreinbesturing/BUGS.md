@@ -5748,3 +5748,8 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 ## Versie 690 (geleverd 29-12 avond): 688 + #687, #689, #690 (#688 opt-in uit)
 - Gemeten tegen 688: zstuk zaad 1-10 (90 runs) per run identiek; LEEG streng identiek; ext SCHEIDING/PIEK/DOOD/KRUISDOOD (36 runs) identiek;
   voorbeeldbanen identiek; alles.sh identiek. CompileCheck ALLES OK, WPF OK. #689 en #690 nog niet getest op de baan.
+## Logs 30-12 (versie 690)
+- 07:50-08:00 eerst een kleine testbaan (melders 132-144): 7 melders, 0 wissels, 2 doodlopende einden, 0 kortsluitingen, netjes voltooid.
+- 08:01 Miniworld opnieuw: om 08:50 al 6 wissels (2, 5, 6, 13, 14; 14 in beide richtingen), 20 kortsluitingen, 101 ritten. Sneller dan 29-12.
+- Herhaling: "kortsluitproef na melder 14 (vooruit): wissel 5 afbuigend hief de kortsluiting op" om 08:40 (129), 08:43 en 08:47: drie keer dezelfde
+  kortsluiting voordat wissel 5 om 08:50 gevonden werd (zelfde patroon als #688). 08:54-08:56 stilval/doodlopend na 14 vooruit, daarna weer verder.
