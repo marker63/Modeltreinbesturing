@@ -5753,3 +5753,11 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - 08:01 Miniworld opnieuw: om 08:50 al 6 wissels (2, 5, 6, 13, 14; 14 in beide richtingen), 20 kortsluitingen, 101 ritten. Sneller dan 29-12.
 - Herhaling: "kortsluitproef na melder 14 (vooruit): wissel 5 afbuigend hief de kortsluiting op" om 08:40 (129), 08:43 en 08:47: drie keer dezelfde
   kortsluiting voordat wissel 5 om 08:50 gevonden werd (zelfde patroon als #688). 08:54-08:56 stilval/doodlopend na 14 vooruit, daarna weer verder.
+## #691 Loc 35+ minuten vast op de grens 14/129 (30-12 08:56-09:34), stilvalproef zet alleen wissel 5 om
+- Toestand: wissel 5 afbuigend, wissel 6 rechtdoor (plan "129->14 vooruit, 5A 6R"). Op de baan zijn 5+6 een overloopset: 5A met 6R = stroomloos hartstuk.
+- De ervaring (#668) kende overloop 5+6, maar paste hem niet toe: wissel 5/6 werden nu bij melder 14 gevonden, de ervaring had een andere plek.
+- Stilvalproef (#681): kandidaat 5 (relevant) omgezet, daarna stopte de proef zonder melding (vermoedelijk Kortsluiting() kort waar door de kortsluitpieken
+  bij 129, #631); wissel 6 (gevonden, niet meer in _adressen, niet relevant in deze knoop) kwam nooit aan de beurt.
+- Ingegrepen 09:33: C:\Marco\STUUR.txt "OVERLOOP 5 6" (wordt vóór de volgende taak gelezen).
+- Op te lossen (volgende versie, eerst meten): stilvalproef ook gevonden wissels met de grens in hun zone (en hun overlooppartner) proberen; bij een korte
+  kortsluitpiek even wachten en doorgaan i.p.v. stoppen; ervaring-overloop ook toepassen als beide wissels als buren bij elkaar gevonden zijn.
