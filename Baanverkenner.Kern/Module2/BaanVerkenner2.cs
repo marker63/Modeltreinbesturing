@@ -141,6 +141,98 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     private bool LooptDoor675(int m, Richting r) =>
         _k.Stappen.Any(x => (x.Melder == m && x.Richting == r && x.Uitkomst > 0) || (x.Uitkomst == m && x.Richting == r.Om() && x.Melder > 0 && x.Melder != m));
 
+    /// <summary>BUG #693: doodlopende einden die aan het eind nog één keer gereden zijn (melder, richting).</summary>
+    private readonly HashSet<(int, Richting)> _doodHerhaald693 = new();
+    /// <summary>BUG #693: melders waar aan het eind al een stilvalproef (één melder) gedaan is.</summary>
+    private readonly HashSet<int> _stilEind693 = new();
+    private bool _eindVraag693;
+    private int _eindPogingen693;
+
+    /// <summary>
+    /// WAT (BUG #693): vlak voordat de verkenning zou stoppen (klaar of "nog NIET af"):
+    /// 1. (alleen zolang er nog geen wissel gevonden is) elk doodlopend einde dat maar één keer gezien is, nog één keer rijden (de waarneming vergeten, zodat de gewone taak "verkennen wat er na melder X
+    ///    komt" terugkomt); pas bij de tweede keer doodlopend telt het echt;
+    /// 2. zijn er nog taken die niet te plannen zijn en kwam de loc de laatste ritten niet van zijn plek: eerst de stilvalproef met de loc op één melder
+    ///    (wissels één voor één om, in beide richtingen proberen), en lukt dat niet, Marco vragen de loc na te kijken in plaats van te stoppen.
+    /// WAAROM (Marco 31-12: "met deze en vorige versie stop je de verkenning veel te vroeg, dat mag niet gebeuren"): 30-12 07:58 stopte de verkenning na
+    /// 7 melders als 'voltooid' (na 139 vooruit en 143 achteruit één keer doodlopend), 31-12 07:58 na 9 melders als "NIET af": de loc viel bij melder 27
+    /// in beide richtingen stil, beide werden als doodlopend vastgelegd, en daarna was er geen enkele taak meer te plannen.
+    /// Uit: ZONDER693=1.
+    /// </summary>
+    private async Task<bool> EindControle693()
+    {
+        if (Environment.GetEnvironmentVariable("ZONDER693") == "1") return false;
+        // alleen als er nog GEEN enkele wissel gevonden is: dan is een verkenning die al na een paar melders 'klaar' is, vrijwel zeker te vroeg (beide gevallen
+        // van Marco). Met gevonden wissels kost het opnieuw rijden van elk einde in de simulatie meer dan het oplevert (kopsporenbaan: 2x zo vaak tegen een
+        // stootjuk, meer kortsluitingen en een valse wissel).
+        var twijfel = _k.Vondsten.Count > 0 ? new List<(int, Richting)>() : _k.Stappen.Where(x => x.Uitkomst == StapUitkomst.Doodlopend && !x.Afgeleid && x.Melder > 0 && !_doodHerhaald693.Contains((x.Melder, x.Richting)))
+            .GroupBy(x => (x.Melder, x.Richting)).Where(g => g.Sum(x => x.Aantal) <= 1).Select(g => g.Key).ToList();
+        if (twijfel.Count > 0)
+        {
+            foreach (var d in twijfel) _doodHerhaald693.Add(d);
+            _k.Stappen.RemoveAll(x => x.Uitkomst == StapUitkomst.Doodlopend && !x.Afgeleid && twijfel.Contains((x.Melder, x.Richting)));
+            _k.Overgeslagen.Clear(); _k.Mislukt.Clear(); _herkansing404 = false;
+            _log.Waarschuwing($"Voor het einde: {twijfel.Count} doodlopend(e) einde(n) is maar één keer gezien en wordt nog één keer gereden: " +
+                              $"{string.Join(", ", twijfel.Select(d => $"na melder {d.Item1} ({d.Item2.Tekst()})"))} (BUG #693, nog niet getest op de baan).");
+            _monitor.Bijwerken();
+            return true;
+        }
+        // nog steeds geen enkele wissel en toch klaar: één keer Marco laten kijken of de loc bij een einde vastzat (het spoor daar echt ophoudt).
+        if (_k.Vondsten.Count == 0 && !_eindVraag693 && _k.LocMelder > 0 && Environment.GetEnvironmentVariable("ZONDER675") != "1"
+            && _k.Stappen.Any(x => x.Uitkomst == StapUitkomst.Doodlopend && !x.Afgeleid))
+        {
+            _eindVraag693 = true;
+            var einden = _k.Stappen.Where(x => x.Uitkomst == StapUitkomst.Doodlopend && !x.Afgeleid).Select(x => $"na melder {x.Melder} ({x.Richting.Tekst()})").Distinct().ToList();
+            var tekst = $"De verkenning lijkt klaar na {_k.Melders.Count()} melders, zonder één wissel. Doodlopend: {string.Join(", ", einden)}. " +
+                        $"Houdt het spoor daar echt op? Zo niet: kijk of de loc bij melder {_k.LocMelder} vastzit of het spoor vuil is, maak het zo nodig schoon of duw de loc even aan. " +
+                        "Klik daarna op OK; de verkenning rijdt de einden dan nog één keer.";
+            _log.Waarschuwing($"VRAAG AAN MARCO: {tekst} (BUG #693, nog niet getest op de baan)");
+            await _vraag("Verkenning al klaar?", tekst);
+            _k.Stappen.RemoveAll(x => x.Uitkomst == StapUitkomst.Doodlopend && !x.Afgeleid);
+            _vast675.Clear(); _zonderBeweging675 = 0; _nietWeg572.Clear();
+            _k.Overgeslagen.Clear(); _k.Mislukt.Clear(); _k.Lus656.Clear(); _overslaan657.Clear(); _herkansing404 = false;
+            _monitor.Bijwerken();
+            return true;
+        }
+        if (_onbereikbaar <= 0) return false;
+        // hoogstens 3 keer per verkenning opnieuw beginnen via de stilvalproef/vraag hieronder (simulatie met kortsluitpieken: anders uren extra rijden en
+        // meer valse wissels)
+        if (_eindPogingen693 >= 3) return false;
+        // alleen als de loc de laatste ritten niet van zijn plek kwam (anders is het een gewone "nog niet af", #402)
+        if (_zonderBeweging675 < 2) return false;
+        _monitor.Bijwerken();
+        int hier = _k.LocMelder;
+        if (hier > 0 && !Kortsluiting() && _monitor.Bezet.Count is 1 or 2 && _stilEind693.Add(hier))
+        {
+            _log.Waarschuwing($"Er zijn nog taken, maar vanaf melder {hier} is niets meer te plannen: eerst kijken of de loc stilvalt door een wissel (BUG #693).");
+            _eindPogingen693++;
+            if (await Stilvalproef681(eenMelder: true))
+            {
+                int weg = _k.Stappen.RemoveAll(x => x.Uitkomst == StapUitkomst.Doodlopend && _monitor.Bezet.Contains(x.Melder) || (x.Uitkomst == StapUitkomst.Doodlopend && x.Melder == hier));
+                _k.Overgeslagen.Clear(); _k.Mislukt.Clear(); _herkansing404 = false;
+                if (weg > 0) _log.Info($"'Doodlopend' bij melder {hier} was een stilval en wordt vergeten (BUG #693).");
+                return true;
+            }
+        }
+        if (hier > 0 && _vastGevraagd675.GetValueOrDefault(hier) < 3 && Environment.GetEnvironmentVariable("ZONDER675") != "1")
+        {
+            _vastGevraagd675[hier] = _vastGevraagd675.GetValueOrDefault(hier) + 1;
+            _eindPogingen693++;
+            var tekst = $"De verkenning is nog niet af, maar vanaf melder {hier} kan de loc nergens meer heen (in beide richtingen 'doodlopend' of niet te plannen). " +
+                        $"Kijk of de loc bij melder {hier} vastzit of het spoor daar vuil is; maak het zo nodig schoon of duw de loc even aan (laat hem op of bij melder {hier} staan). " +
+                        "Klik daarna op OK; de verkenning gaat dan verder.";
+            _log.Waarschuwing($"VRAAG AAN MARCO: {tekst} (BUG #693, nog niet getest op de baan)");
+            await _vraag("Verkenning nog niet af", tekst);
+            _k.Stappen.RemoveAll(x => x.Melder == hier && x.Uitkomst == StapUitkomst.Doodlopend);
+            _vast675.Remove(hier); _zonderBeweging675 = 0;
+            _nietWeg572.Remove($"{hier}|{Richting.Vooruit}"); _nietWeg572.Remove($"{hier}|{Richting.Achteruit}");
+            _k.Overgeslagen.Clear(); _k.Mislukt.Clear(); _herkansing404 = false;   // de lusbescherming (#656) blijft staan
+            _monitor.Bijwerken();
+            return true;
+        }
+        return false;
+    }
+
     private async Task<bool> VastVraag675(bool eindeVerkenning)
     {
         if (Environment.GetEnvironmentVariable("ZONDER675") == "1") return false;
@@ -520,6 +612,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
                         verplaatst = 0; _herkansing404 = false;
                         continue;
                     }
+                    if (await EindControle693()) { verplaatst = 0; continue; }   // BUG #693
                     break;
                 }
                 verplaatst = 0;

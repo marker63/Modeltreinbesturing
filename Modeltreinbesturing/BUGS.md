@@ -5774,3 +5774,14 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Gemeten 30-12 tegen 690: zstuk zaad 1-10, LEEG streng, ext SCHEIDING/PIEK/DOOD/KRUISDOOD, voorbeeldbanen, alles.sh: alles identiek (de simulatie
   komt het geval van 30-12 niet tegen). CompileCheck ALLES OK, WPF OK. Nog niet getest op de baan.
 ## Versie 692 (geleverd 31-12): 690 + #691, #692 (gemeten identiek aan 690, nog niet getest op de baan)
+## #693 Verkenning stopt veel te vroeg (Marco 31-12: "dat mag niet gebeuren")
+- 30-12 07:58: 'voltooid' na 7 melders, 0 wissels (na 139 vooruit en 143 achteruit één keer doodlopend).
+- 31-12 07:58: "NIET af" na 9 melders: de loc viel bij melder 27 in beide richtingen stil; beide als doodlopend vastgelegd, daarna niets meer te plannen.
+- Nagespeeld: MARCO2_VAST=27:0:15 MARCO2_START=5 (zaad 1): 692 = NIET-voltooid 8/23 na 7 min (precies als Marco); 693 = voltooid 23/23, alle 8 wissels.
+- Oplossing (EindControle693, vlak voor het stoppen):
+  1. zolang er geen enkele wissel gevonden is: elk maar één keer geziene doodlopend einde nog één keer rijden, en daarna één keer Marco vragen of het
+     spoor daar echt ophoudt (loc vast/vuil?) voordat 'klaar' geldt;
+  2. nog taken over en de loc kwam de laatste 2 ritten niet van zijn plek: stilvalproef met de loc op één melder (beide richtingen), daarna Marco vragen
+     (hoogstens 3 keer per verkenning; de lusbescherming #656 blijft staan).
+- Eerste versie (opnieuw rijden ook met gevonden wissels, zonder de 'niet van zijn plek'-voorwaarde) gemeten slechter (kopsporen 2x zo vaak tegen een
+  stootjuk, PIEK 1760 ritten en een valse wissel meer): aangepast. Uit: ZONDER693=1.

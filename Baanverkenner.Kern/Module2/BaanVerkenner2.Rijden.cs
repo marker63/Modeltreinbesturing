@@ -1101,12 +1101,12 @@ public partial class BaanVerkenner2
     /// <summary>BUG #683 (proef, MET683P=1): na een stilval op een grens meteen de stilvalproef doen.</summary>
     private bool _stilval683;
 
-    private async Task<bool> Stilvalproef681()
+    private async Task<bool> Stilvalproef681(bool eenMelder = false)
     {
-        if (Environment.GetEnvironmentVariable("ZONDER681") == "1" || _adressen.Count == 0) return false;
+        if (Environment.GetEnvironmentVariable("ZONDER681") == "1" || (_adressen.Count == 0 && !eenMelder)) return false;
         _monitor.Bijwerken();
         var grens = _monitor.Bezet.OrderBy(x => x).ToList();
-        if (grens.Count != 2) return false;
+        if (grens.Count != 2 && !(eenMelder && grens.Count == 1)) return false;   // BUG #693: aan het eind ook met de loc op één melder
         var h = _k.LocRichting;
         var t0 = _klok.Nu;
         var kans = KansrijkeAdressen563();
@@ -1118,7 +1118,8 @@ public partial class BaanVerkenner2
         bool met691 = Environment.GetEnvironmentVariable("ZONDER691") != "1";
         if (met691)
             kand.AddRange(_k.Vondsten.Select(x => x.Adres).Distinct().Where(a => !kand.Contains(a) && grens.Any(m => _k.Zone(a).Contains(m))).OrderBy(a => a));
-        _log.Waarschuwing($"De loc staat op de grens van melder {grens[0]} en {grens[1]} en komt in geen richting weg, zonder kortsluiting: waarschijnlijk een stroomloos " +
+        string waar = grens.Count == 2 ? $"de grens van melder {grens[0]} en {grens[1]}" : $"melder {grens[0]}";
+        _log.Waarschuwing($"De loc staat op {waar} en komt in geen richting weg, zonder kortsluiting: waarschijnlijk een stroomloos " +
                           $"hartstuk (wissel verkeerd). Stilvalproef: met de loc stil de wissels één voor één omzetten en telkens kort proberen te rijden (BUG #681, nog niet getest op de baan).");
         foreach (var a in kand)
         {
@@ -1135,9 +1136,11 @@ public partial class BaanVerkenner2
             }
             bool oud = Fysiek(a);
             await ZetAdres(a, !oud);
-            if (await Beweegt681(grens, h))
+            bool beweegt = await Beweegt681(grens, h);
+            if (!beweegt && grens.Count == 1 && !Kortsluiting() && await Beweegt681(grens, h.Om())) { beweegt = true; h = h.Om(); }   // BUG #693: één melder: beide richtingen
+            if (beweegt)
             {
-                _log.Vondst($"Stilvalproef op de grens {grens[0]}/{grens[1]}: na het omzetten van wissel {a} naar {(!oud ? "afbuigend" : "rechtdoor")} reed de loc weer ({h.Tekst()}). " +
+                _log.Vondst($"Stilvalproef op {waar}: na het omzetten van wissel {a} naar {(!oud ? "afbuigend" : "rechtdoor")} reed de loc weer ({h.Tekst()}). " +
                             $"Deze wissel moet hier zo staan en blijft zo staan (BUG #681, nog niet getest op de baan).");
                 int m681 = _k.LocMelder > 0 && grens.Contains(_k.LocMelder) ? _k.LocMelder : grens[0];
                 _k.ProefOplossingen.Add($"{m681}|{h}|{a}|{!oud}");
