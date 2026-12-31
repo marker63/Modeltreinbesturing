@@ -202,6 +202,8 @@ De instellingen in de modules zelf (TM44: HFI, vertragingen, PWM, OCD; PM32: pul
 - **Stuurbestand** `C:\Marco\STUUR.txt` (de map van de tussenstanden): vóór elke taak gelezen, daarna hernoemd naar `STUUR_verwerkt_<tijd>.txt`.
   Eén opdracht per regel:
   - `OVERLOOP 1 2` - wissel 1 en 2 vormen een overloop (altijd samen om)
+  - `OVERLOOP 5 afbuigend 6 rechtdoor` - idem met eigen Dinamo-standen (nodig als een van de twee omgekeerd aangesloten is, versie 692). Wordt een
+    overloop geweigerd, dan staat er "NIET vastgelegd" in het logboek.
   - `STOORDER 16 vooruit 2 rechtdoor` - na melder 16 (vooruit) moet wissel 2 rechtdoor staan, anders kortsluiting
   - `VERGEET 25 achteruit doodlopend` - vergeet de waarnemingen "na melder 25 (achteruit) doodlopend" (ook een melder of `kortsluiting`)
   - `SLA OVER tekst` - sla taken over waarvan de omschrijving deze tekst bevat

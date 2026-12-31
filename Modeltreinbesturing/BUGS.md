@@ -5773,3 +5773,4 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - #692 gebouwd: 'OVERLOOP a afbuigend b rechtdoor' (Dinamo-standen) en eerlijke melding "NIET vastgelegd" (test in Stuurbestand657Test).
 - Gemeten 30-12 tegen 690: zstuk zaad 1-10, LEEG streng, ext SCHEIDING/PIEK/DOOD/KRUISDOOD, voorbeeldbanen, alles.sh: alles identiek (de simulatie
   komt het geval van 30-12 niet tegen). CompileCheck ALLES OK, WPF OK. Nog niet getest op de baan.
+## Versie 692 (geleverd 31-12): 690 + #691, #692 (gemeten identiek aan 690, nog niet getest op de baan)
