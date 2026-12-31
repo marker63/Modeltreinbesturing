@@ -5075,6 +5075,32 @@ public static class Tests
     }
 
     /// <summary>BUG #657: het stuurbestand (STUUR.txt in de map van de tussenstanden) wordt vóór de volgende taak gelezen, uitgevoerd en hernoemd.</summary>
+    /// <summary>BUG #694: Marco's voortgang van 31-12 09:29 (versie 692 stopte na 16 melders): 'doodlopend na 27' in beide richtingen spreekt gereden stappen
+    /// tegen (28 -> 27 achteruit, 20 -> 27 vooruit) en moet vlak voor het einde vergeten worden.</summary>
+    private static void Eind694Test()
+    {
+        var status = VerkenStatus.VanJson(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "testdata", "voortgang_2026-12-31_0929.json")))!;
+        var ins = status.Instellingen!; ins.AutoTussenstandMap = Path.GetTempPath();
+        var sim = Baanverkenner.Kern.Simulatie.MiniworldBaan.Maak(true, 27);
+        sim.VerbindenAsync("SIM").GetAwaiter().GetResult();
+        var klok = new VirtueleKlok(); klok.Getikt += sim.Tik;
+        var log = new VerkenLog(klok);
+        var v = new BaanVerkenner2(sim, ins, klok, log, (kop, tekst) => Task.FromResult(true), status);
+        int voor = v.Kennis.Stappen.Count(x => x.Melder == 27 && x.Uitkomst == StapUitkomst.Doodlopend);
+        bool opnieuw = v.EindControle693().GetAwaiter().GetResult();
+        int na = v.Kennis.Stappen.Count(x => x.Melder == 27 && x.Uitkomst == StapUitkomst.Doodlopend);
+        Eis(voor == 2 && na == 0 && opnieuw && log.Regels.Any(r => r.Tekst.Contains("BUG #694")),
+            $"einde (#694): 'doodlopend na 27' (tegengesproken door 28->27 en 20->27) vergeten: voor {voor}, na {na}, verkenning gaat door {opnieuw}");
+        Environment.SetEnvironmentVariable("ZONDER694", "1");
+        try
+        {
+            var v2 = new BaanVerkenner2(sim, ins, klok, new VerkenLog(klok), (kop, tekst) => Task.FromResult(true), VerkenStatus.VanJson(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "testdata", "voortgang_2026-12-31_0929.json")))!);
+            v2.EindControle693().GetAwaiter().GetResult();
+            Eis(v2.Kennis.Stappen.Count(x => x.Melder == 27 && x.Uitkomst == StapUitkomst.Doodlopend) == 2, "einde (#694): met ZONDER694=1 blijft het oude gedrag (test meet echt iets)");
+        }
+        finally { Environment.SetEnvironmentVariable("ZONDER694", null); }
+    }
+
     private static void Stuurbestand657Test()
     {
         Baanverkenner.Kern.Simulatie.MiniworldBaan.EchteAansluiting = true;
@@ -6088,6 +6114,7 @@ public static class Tests
 
     public static int Main()
     {
+        if (Environment.GetEnvironmentVariable("ALLEEN_694") == "1") { Eind694Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_668") == "1") { Ervaring668Test(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_KEERLUS") == "1") { KeerlusTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
         if (Environment.GetEnvironmentVariable("ALLEEN_314") == "1") { OntsporingEersteBasisritTest(); Console.WriteLine(_fouten == 0 ? "ALLES OK" : $"{_fouten} FOUT(EN)"); return _fouten == 0 ? 0 : 1; }
@@ -6342,6 +6369,7 @@ public static class Tests
         Ervaring668Test();
         WisselHerstel669Test();
         Tabel671Test();
+        Eind694Test();
         SectieTest455();
         TreinlengteTest471();
         StootjukTest475();

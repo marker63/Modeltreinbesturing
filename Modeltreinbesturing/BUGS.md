@@ -5788,3 +5788,12 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
 - Gemeten 31-12 (definitief): zstuk zaad 1-10, LEEG streng, ext SCHEIDING/PIEK/DOOD/KRUISDOOD, voorbeeldbanen, alles.sh: per run identiek aan 692;
   geval Marco (MARCO2_VAST=27:0:15 start 5) nu voltooid 23/23. CompileCheck ALLES OK, WPF OK. Nog niet getest op de baan.
 ## Versie 693 (geleverd 31-12): 692 + #693
+## #694 'Doodlopend' dat een gereden rit tegenspreekt, vlak voor het einde vergeten (log Marco 31-12 09:29, versie 692: 'klaar' na 16 melders, 2 wissels)
+- Melder 27 stond in beide richtingen als doodlopend, terwijl 28 -> 27 (achteruit) en 20 -> 27 (vooruit) gereden waren; #584 weigerde 27 -> 28.
+- EindControle693: zulke waarnemingen (één keer per plek) vergeten en doorgaan. Test Eind694Test met Marco's voortgang (testdata voortgang_2026-12-31_0929.json).
+- Gemeten 31-12 tegen 693: Miniworld 90 runs identiek; kopsporen 2 runs beter (NIET-voltooid -> voltooid); voorbeeldbanen 1 baan NIET-voltooid -> voltooid;
+  DOOD (dode plek 25, 30%): start 8/25 nu 23/23 melders i.p.v. 13-15 (688 stopte daar na 18 ritten zonder wissel = Marco's probleem), maar 0-3 VALSE
+  wissels (3, 4, 7, 8, 11) doordat stilvallen op de dode plek aan adressen wordt toegeschreven -> #695; alles.sh 'spook': kleine verschillen
+  (melders 19 i.p.v. 18, onder-loc 72 i.p.v. 26 in één run, stootjuk 1-2x meer). Afweging: niet te vroeg stoppen (Marco 31-12) gaat voor.
+## #695 Open: valse wissels bij een dode plek (simulatie DOOD), komt pas aan het licht nu de verkenning daar doorrijdt (#694)
+## Versie 694 (geleverd 31-12): 693 + #694

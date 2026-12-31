@@ -146,6 +146,7 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     /// <summary>BUG #693: melders waar aan het eind al een stilvalproef (één melder) gedaan is.</summary>
     private readonly HashSet<int> _stilEind693 = new();
     private bool _eindVraag693;
+    private readonly HashSet<(int, Richting)> _tegen694 = new();
     private int _eindPogingen693;
 
     /// <summary>
@@ -159,9 +160,29 @@ public partial class BaanVerkenner2 : IBaanVerkenner
     /// in beide richtingen stil, beide werden als doodlopend vastgelegd, en daarna was er geen enkele taak meer te plannen.
     /// Uit: ZONDER693=1.
     /// </summary>
-    private async Task<bool> EindControle693()
+    internal async Task<bool> EindControle693()
     {
         if (Environment.GetEnvironmentVariable("ZONDER693") == "1") return false;
+        // WAT (BUG #694): een 'doodlopend' (of bekend stootjuk) na melder m in richting r, terwijl de loc daar al eens in die richting verder is gereden of
+        // vanaf de andere kant naar m is gekomen, kan niet kloppen: dat was een stilval. Vlak voor het einde zulke waarnemingen vergeten (één keer per plek),
+        // zodat de taken daarachter weer gepland kunnen worden.
+        // WAAROM (log Marco 31-12 09:29, versie 692): de loc kwam via 28 (achteruit) op 27; later gold "na 27 vooruit" als bekend stootjuk (#584), de rit
+        // 27 -> 28 werd geweigerd en de verkenning was 'klaar' na 16 melders en 2 wissels, met nog 30 adressen ongetest.
+        if (Environment.GetEnvironmentVariable("ZONDER694") != "1")
+        {
+            var tegen = _k.Stappen.Where(x => x.Uitkomst == StapUitkomst.Doodlopend && !x.Afgeleid && x.Melder > 0 && !_tegen694.Contains((x.Melder, x.Richting))
+                                              && LooptDoor675(x.Melder, x.Richting)).Select(x => (x.Melder, x.Richting)).Distinct().ToList();
+            if (tegen.Count > 0)
+            {
+                foreach (var d in tegen) _tegen694.Add(d);
+                _k.Stappen.RemoveAll(x => x.Uitkomst == StapUitkomst.Doodlopend && !x.Afgeleid && tegen.Contains((x.Melder, x.Richting)));
+                _k.Overgeslagen.Clear(); _k.Mislukt.Clear(); _herkansing404 = false;
+                _log.Waarschuwing($"Voor het einde: 'doodlopend' {string.Join(", ", tegen.Select(d => $"na melder {d.Item1} ({d.Item2.Tekst()})"))} kan niet kloppen " +
+                                  "(daar is de loc al eens verder gereden of vandaan gekomen); dat was een stilval en wordt vergeten (BUG #694, nog niet getest op de baan).");
+                _monitor.Bijwerken();
+                return true;
+            }
+        }
         // alleen als er nog GEEN enkele wissel gevonden is: dan is een verkenning die al na een paar melders 'klaar' is, vrijwel zeker te vroeg (beide gevallen
         // van Marco). Met gevonden wissels kost het opnieuw rijden van elk einde in de simulatie meer dan het oplevert (kopsporenbaan: 2x zo vaak tegen een
         // stootjuk, meer kortsluitingen en een valse wissel).
