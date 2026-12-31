@@ -253,3 +253,11 @@ De tabel toont per overgang alleen nog de wissels die de verkenner daar echt gev
   alle overgeslagen taken weer een kans.
 - **Geen 'voltooid' meer** zolang er nog een melder in een richting onverkend is.
 - **Dinamo zelf herstellen** bij wisselcommando's zonder terugmelding (zie hierboven).
+
+
+## Einde van de verkenning (versie 693, BUG #693)
+De verkenning stopt niet meer te vroeg. Vlak voor het einde:
+- is er nog geen enkele wissel gevonden, dan wordt elk doodlopend einde nog één keer gereden, en daarna vraagt het programma één keer of het spoor daar
+  echt ophoudt (loc vast of spoor vuil?);
+- zijn er nog taken over en komt de loc niet van zijn plek, dan zet het programma met de loc stil de wissels één voor één om (stilvalproef) en vraagt pas
+  daarna of je de loc wilt nakijken (hoogstens 3 keer per verkenning).

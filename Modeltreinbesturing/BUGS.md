@@ -5785,3 +5785,6 @@ Marco's log (gemiste 142, hint wissel 24, uitweg na een net gevonden wissel) kom
      (hoogstens 3 keer per verkenning; de lusbescherming #656 blijft staan).
 - Eerste versie (opnieuw rijden ook met gevonden wissels, zonder de 'niet van zijn plek'-voorwaarde) gemeten slechter (kopsporen 2x zo vaak tegen een
   stootjuk, PIEK 1760 ritten en een valse wissel meer): aangepast. Uit: ZONDER693=1.
+- Gemeten 31-12 (definitief): zstuk zaad 1-10, LEEG streng, ext SCHEIDING/PIEK/DOOD/KRUISDOOD, voorbeeldbanen, alles.sh: per run identiek aan 692;
+  geval Marco (MARCO2_VAST=27:0:15 start 5) nu voltooid 23/23. CompileCheck ALLES OK, WPF OK. Nog niet getest op de baan.
+## Versie 693 (geleverd 31-12): 692 + #693
